@@ -28,6 +28,8 @@ run "java test expectations match the model" \
     python3 bench/verify_java_expectations.py
 run "identity registry expectations match the model (14 cases)" \
     python3 bench/verify_identity_expectations.py
+run "holdout: unseen generated cases agree with an independent oracle" \
+    python3 bench/holdout_parity.py
 echo
 
 echo "== benchmarks (regenerates bench/results/) =="
