@@ -211,6 +211,55 @@ def check_afk(tmp: Path) -> None:
               c["rust_decide"] == j["expected"],
               f"c={c['rust_decide']} json={j['expected']}")
 
+    # ---------------------------------------------------------------- batch
+    # `batch_mixed_6` sat in the golden JSON from the start and nothing ever
+    # ran it. It is the only vector that exercises several branches of
+    # `decide_all` in one call, so a bug that leaks state between players
+    # (a shared `last`, a `return` where Java needs `continue`) is invisible
+    # to every single-player vector above.
+    print("\n== afk_idle: the batch case, which nothing used to run ==")
+    b = data.get("batch")
+    check("afksim.c emits the batch case at all", b is not None,
+          "the batch block is missing from the C harness")
+    if b:
+        check("the batch case is the golden one", b["name"] == golden["batch"]["name"],
+              f"c={b['name']} json={golden['batch']['name']}")
+        check("the batch vectors are the golden vectors, element for element",
+              b["expected"] == golden["batch"]["expected"],
+              f"c={b['expected']} json={golden['batch']['expected']}")
+        check("decide_all agrees with the golden batch expectation",
+              b["match"] == "true", f"c decides {b['decide']}")
+        check("every branch fires somewhere in the one call",
+              b["decide"] == [0, 1, 2, 1, 1, 0],
+              f"c decides {b['decide']}")
+
+        # ------------------------------------------------------- count_none
+        # The batch helper, transliterated from lib.rs:196. Its only real
+        # behaviour is the clamp, so count on a short buffer as well as on the
+        # full one: disagreeing there means the C reads past the end where
+        # Rust's `n.min(out.len())` stops.
+        print("\n== afk_idle: count_none, previously untested ==")
+        cn = b.get("count_none")
+        check("afksim.c exposes count_none", cn is not None, "no count_none block")
+        if cn:
+            check("count_none matches Java and the expected count",
+                  cn["match"] == "true" and cn["rust"] == 2,
+                  f"rust={cn['rust']} java={cn['java']}")
+            check("C and Java agree on count_none", cn["rust"] == cn["java"],
+                  f"rust={cn['rust']} java={cn['java']}")
+            # The clamp: a slice shorter than `n`. Without this the clamp is
+            # unreachable and deleting it is undetectable -- which is exactly
+            # what happened on the first attempt.
+            cl = cn.get("clamped")
+            check("count_none clamps to the slice length, not to n", cl is not None,
+                  "no clamped sub-case: deleting the clamp would go unnoticed")
+            if cl:
+                check("count_none stops at the end of a short slice",
+                      cl["match"] == "true" and cl["rust"] == 1,
+                      f"n={cl['n']} slice={cl['slice']} got {cl['rust']}")
+                check("C and Java agree on the clamped count",
+                      cl["rust"] == cl["java"], f"{cl['rust']} vs {cl['java']}")
+
 
 # ---------------------------------------------------------------- section 4
 def check_spatial(tmp: Path) -> None:
@@ -279,6 +328,15 @@ MUTATIONS = [
     ("afksim.c", "if (auto_kick_secs > 0 && last > 0 && kick_exempt[i] == 0) {",
      "if (auto_kick_secs > 0 && kick_exempt[i] == 0) {",
      "afk: the `last > 0` guard removed"),
+    # count_none's clamp. `i < out_len` is Rust's `n.min(out.len())`; removing
+    # it means the count walks past the end of the decision array. On the
+    # six-player batch the extra reads happen to be zeroes here, so the COUNT
+    # still look right on the full buffer. It is caught only by the
+    # `clamped` sub-case, which counts a slice SHORTER than n -- the first
+    # version of this test lacked that case and the mutation survived, so the
+    # test was decoration until the case was added.
+    ("afksim.c", "int limit = n < out_len ? n : out_len;   /* n.min(out.len()) */",
+     "int limit = n;", "afk: count_none loses its clamp"),
     # NOT floor -> truncation. That mutation was tried, and it SURVIVES, because
     # it is not a correctness bug: the search window is widened by the max cell
     # span on every axis, so the prefilter is exact for *any* monotone cell
@@ -333,10 +391,17 @@ def check_mutations(tmp: Path) -> None:
         rc, out = compile_and_run(mut, mode, tmp, extra=())
         caught = rc != 0
         if not caught:
-            # spatialsim reports failures inside JSON and still exits 0 when
-            # the parse works; accept a non-zero `failures` field too.
+            # spatialsim and fuzz_kernels report failures inside JSON and still
+            # exit 0 when the parse works; accept a non-zero `failures` field.
+            #
+            # The default used to be 1, and that made this whole section
+            # secretly vacuous for `afksim.c`: its JSON has no `failures` key,
+            # so every afk mutation was reported "caught" without ever having
+            # been caught. A mutation with no `failures` key has no aggregate
+            # failure count to read, so it must fall through to the per-case
+            # checks below with caught still False.
             try:
-                caught = json.loads(out).get("failures", 1) > 0
+                caught = json.loads(out).get("failures", 0) > 0
             except Exception:
                 caught = False
         if not caught and fname == "stovesim.c":
@@ -345,8 +410,23 @@ def check_mutations(tmp: Path) -> None:
             except Exception:
                 caught = False
         if not caught and fname == "afksim.c":
+            # afksim reports per-case `match` strings and, nested under
+            # `batch`, a batch `match`, a count_none `match` and a clamped
+            # `match`. Enumerating those paths by hand let a mutation through
+            # once (the clamped case was added after the catcher was written),
+            # so walk the whole document instead: any "false" anywhere is a
+            # failure, wherever a future field puts it.
             try:
-                caught = any(c.get("match") == "false" for c in json.loads(out)["cases"])
+                doc = json.loads(out)
+
+                def any_false(node) -> bool:
+                    if isinstance(node, dict):
+                        return any(any_false(v) for v in node.values())
+                    if isinstance(node, list):
+                        return any(any_false(v) for v in node)
+                    return node == "false"
+
+                caught = any_false(doc)
             except Exception:
                 caught = False
         check(f"caught: {label}", caught,

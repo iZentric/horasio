@@ -61,6 +61,30 @@ acel mod rămâne în Java. Nu se negociază pentru viteză.
 
 **Nu există niciun număr de TPS sau MSPT nicăieri în proiect.** Nu pentru că e ascuns, ci pentru că nu a fost măsurat: nu s-a bootat niciodată un server.
 
+### Runda 12c: două găuri reale în verificator, găsite prin mutații
+
+`batch_mixed_6` stătea în `bench/golden/afk_vectors.json` de la început și
+**nimic nu o rula**. `count_none` nu era testat deloc. Ambele acoperite acum.
+
+Dar găurile mai grave erau în verificatorul însuși:
+
+1. **Mutațiile afk erau „prinse" din greșeală.** `json.loads(out).get("failures", 1)`
+   — valoarea implicită 1 însemna că orice mutație pe un fișier fără cheia
+   `failures` (adică `afksim.c`) era raportată ca prinsă **fără să fie prinsă**.
+   Corectat la `get("failures", 0)`, plus o plimbare generică prin tot JSON-ul
+   după orice `"false"`.
+
+2. **Testul pentru `count_none` era decor.** Mutația care șterge clamp-ul
+   `n.min(out.len())` **supraviețuia**, pentru că testul folosea bufferul plin,
+   unde `n == out_len` și clamp-ul e de neatins. Adăugat sub-cazul `clamped`
+   (`n = 6`, felie de 3), care chiar atinge clamp-ul.
+
+Asta e a treia oară în două runde când un test trece fără să poată pica.
+Regula care a ieșit din ele: **o mutație care supraviețuiește nu înseamnă că
+testul e rău — înseamnă că nu știai ce testează.**
+
+`bench/verify_kernels_c.py` → **115 verificări**, 6 mutații, toate ucise.
+
 ### Runda 12c: fast-anything, instalat și folosit
 
 Owner-ul a dat linkul `EL4CTEO/fast-anything`. Nu l-am citit și citat — l-am

@@ -85,6 +85,46 @@ int rust_decide_all(const int64_t *last_activity, const uint8_t *not_afk,
     return OK;
 }
 
+/*
+ * count_none: the batch helper, transliterated from
+ * `native/kernels/afk_idle/src/lib.rs:196`.
+ *
+ *   pub fn count_none(out: &[u8], n: usize) -> i32 {
+ *       let mut c = 0i32;
+ *       for i in 0..n.min(out.len()) { if out[i] == DECIDE_NONE { c += 1; } }
+ *       c
+ *   }
+ *
+ * It exists so the Java caller does not loop over the decision array in the
+ * hot path: one JNI call returns "how many players were left alone". The
+ * `n.min(out.len())` is the guard, and it is the whole test surface here: an
+ * `n` larger than the buffer must clamp, not read past the end. Java's
+ * equivalent is `for (int i = 0; i < n && i < out.length; i++)`, so the
+ * clamp is the behaviour both must share.
+ *
+ * Note the `i32` return and the `+= 1`, not `c++`: the Rust counts into an
+ * i32 with the default (non-wrapping) settings, so a buffer long enough to
+ * overflow it is not reachable through MAXN. The clamping is what matters.
+ */
+int rust_count_none(const uint8_t *out, int n, int out_len) {
+    if (n < 0 || out_len < 0) return -1;
+    int limit = n < out_len ? n : out_len;   /* n.min(out.len()) */
+    int c = 0;
+    for (int i = 0; i < limit; i++) {
+        if (out[i] == DECIDE_NONE) c += 1;
+    }
+    return c;
+}
+
+/* Java's loop, written the way the call site would write it. */
+int java_count_none(const uint8_t *out, int n, int out_len) {
+    int c = 0;
+    for (int i = 0; i < n && i < out_len; i++) {
+        if (out[i] == DECIDE_NONE) c++;
+    }
+    return c;
+}
+
 /* ==================================================================== */
 /* java_*: transliteration of User#checkActivity()                       */
 /* ==================================================================== */
@@ -157,6 +197,40 @@ static const AfkCase CASES[] = {
 };
 static const int N_CASES = (int)(sizeof CASES / sizeof CASES[0]);
 
+/*
+ * Verbatim copy of the `batch` case in bench/golden/afk_vectors.json:
+ * `batch_mixed_6`. Six players in one tick, chosen so that every branch of
+ * `decide_all` fires somewhere in the same call:
+ *
+ *   [0] just moved          -> NONE
+ *   [1] 400 s idle          -> SET_AFK
+ *   [2] 2000 s idle         -> KICK
+ *   [3] lastActivity == 0   -> SET_AFK   (the trap: zero is not "just moved")
+ *   [4] kick-exempt, 2000 s -> SET_AFK   (exemption falls through, not out)
+ *   [5] already AFK         -> NONE
+ *
+ * A single-player vector cannot catch a bug that mixes branches across
+ * players, e.g. a shared `last` variable or an early `return` instead of
+ * `continue`. That is why this case exists, and it was in the JSON from the
+ * start while nothing ever ran it.
+ */
+typedef struct {
+    int64_t last_activity;
+    uint8_t not_afk, can_auto_afk, kick_exempt;
+} AfkPlayer;
+
+static const AfkPlayer BATCH_MIXED_6[] = {
+    {1764825599000LL, 1, 1, 0},
+    {1764825200000LL, 1, 1, 0},
+    {1764823600000LL, 1, 1, 0},
+    {0LL,             1, 1, 0},
+    {1764823600000LL, 1, 1, 1},
+    {1764824700000LL, 0, 1, 0},
+};
+static const int BATCH_MIXED_6_N = (int)(sizeof BATCH_MIXED_6 / sizeof BATCH_MIXED_6[0]);
+static const int64_t BATCH_NOW = 1764825600000LL;
+static const uint8_t BATCH_EXPECTED[] = {0, 1, 2, 1, 1, 0};
+
 static const int64_t NOW = 1600000000000LL + 1000000; /* 1000 s after the base */
 
 int main(int argc, char **argv) {
@@ -183,7 +257,68 @@ int main(int argc, char **argv) {
                    c->name, rcr, rcj, rout, jout, c->expected, match,
                    i + 1 < N_CASES ? "," : "");
         }
-        printf("]}\n");
+        printf("],");
+
+        /* --- the batch case, the one nothing used to run ---------------- */
+        {
+            int64_t last[BATCH_MIXED_6_N];
+            uint8_t not_afk[BATCH_MIXED_6_N], can[BATCH_MIXED_6_N];
+            uint8_t exempt[BATCH_MIXED_6_N];
+            uint8_t rout[BATCH_MIXED_6_N], jout[BATCH_MIXED_6_N];
+            for (int i = 0; i < BATCH_MIXED_6_N; i++) {
+                last[i] = BATCH_MIXED_6[i].last_activity;
+                not_afk[i] = BATCH_MIXED_6[i].not_afk;
+                can[i] = BATCH_MIXED_6[i].can_auto_afk;
+                exempt[i] = BATCH_MIXED_6[i].kick_exempt;
+            }
+            int rcr = rust_decide_all(last, not_afk, can, exempt,
+                                      BATCH_MIXED_6_N, BATCH_NOW, 300, 1800, rout);
+            int per_player_java_ok = 1;
+            for (int i = 0; i < BATCH_MIXED_6_N; i++) {
+                int rcj = java_check_activity(last[i], not_afk[i], can[i], exempt[i],
+                                              BATCH_NOW, 300, 1800, &jout[i]);
+                if (rcj != OK || jout[i] != BATCH_EXPECTED[i]) per_player_java_ok = 0;
+            }
+            int all_ok = (rcr == OK) && per_player_java_ok;
+            for (int i = 0; i < BATCH_MIXED_6_N; i++) {
+                if (rout[i] != BATCH_EXPECTED[i]) all_ok = 0;
+            }
+            printf("\"batch\":{\"name\":\"batch_mixed_6\",\"decide\":[");
+            for (int i = 0; i < BATCH_MIXED_6_N; i++)
+                printf("%s%d", i ? "," : "", rout[i]);
+            printf("],\"expected\":[");
+            for (int i = 0; i < BATCH_MIXED_6_N; i++)
+                printf("%s%d", i ? "," : "", BATCH_EXPECTED[i]);
+            printf("],\"match\":\"%s\",", all_ok ? "true" : "false");
+
+            /* count_none over the same output: [0,1,2,1,1,0] has two
+               DECIDE_NONE entries (players 0 and 5). */
+            int cn = rust_count_none(rout, BATCH_MIXED_6_N, BATCH_MIXED_6_N);
+            int cj = java_count_none(rout, BATCH_MIXED_6_N, BATCH_MIXED_6_N);
+            /*
+             * A second count over a slice SHORTER than `n`. In Rust the
+             * caller passes `&out[..3]` with `n = 6`, and `n.min(out.len())`
+             * stops at 3; the first three decisions are [0,1,2], so exactly
+             * one is DECIDE_NONE. Without the clamp the count walks to 6 and
+             * returns 2.
+             *
+             * This sub-case exists because the first version of count_none's
+             * test used the full buffer, where n == out_len and the clamp is
+             * unreachable -- a mutation that deleted the clamp survived, and
+             * the test was decoration. Found by running the mutation, not by
+             * reading the code.
+             */
+            int shortc = rust_count_none(rout, BATCH_MIXED_6_N, 3);
+            int shortj = java_count_none(rout, BATCH_MIXED_6_N, 3);
+            printf("\"count_none\":{\"rust\":%d,\"java\":%d,\"expected\":2,", cn, cj);
+            printf("\"match\":\"%s\",", (cn == 2 && cj == 2) ? "true" : "false");
+            printf("\"clamped\":{\"n\":%d,\"slice\":3,\"rust\":%d,\"java\":%d,"
+                   "\"expected\":1,\"match\":\"%s\"}}}",
+                   BATCH_MIXED_6_N, shortc, shortj,
+                   (shortc == 1 && shortj == 1) ? "true" : "false");
+        }
+
+        printf("}\n");
         return 0;
     }
 
