@@ -257,6 +257,7 @@
 
     <div class="cta">
       <a class="btn btn-primary" href="#masurat">Cifrele măsurate →</a>
+      <a class="btn btn-ghost" href="#ce-face">Ce facem, exact</a>
       <a class="btn btn-ghost" href="#modul-tau">Modul tău</a>
     </div>
 
@@ -860,6 +861,97 @@
       <code>docs/CUM-ADAUGI-UN-MOD.md</code>. Verificarea jar-ului:
       <code>python3 mods/oxihybrid-core/tooling/check_mod.py mod.jar</code>.
     </p>
+  </div>
+</section>
+
+<section id="ce-face" style="border-top:1px solid var(--line)">
+  <div class="wrap">
+    <p class="eyebrow">Ce facem, exact</p>
+    <h2>Moduri și pluginuri, de la oricine.<br>Nu doar ale noastre.</h2>
+    <p class="sub">
+      Ăsta e proiectul. Nu un server nou. Nu un mod nou. <strong>Serverul tău, cu
+      modurile și pluginurile pe care le ai deja</strong>, unde o bucată din ce
+      consumă cel mai mult se mută în Rust, iar clientul tău cu Forge normal intră
+      fără să instaleze nimic.
+    </p>
+    <div class="cards">
+      <div class="card">
+        <div class="ico">📦</div>
+        <h3>Modul rămâne mod</h3>
+        <p>Jar-ul original stă neatins pe clientul tău. Serverul rulează o copie
+        modificată a <em>aceleiași</em> versiuni. Semnătura și registrul de blocuri
+        nu se ating — de asta clientul nu simte nimic.</p>
+      </div>
+      <div class="card">
+        <div class="ico">🔌</div>
+        <h3>Pluginul rămâne plugin</h3>
+        <p>API-ul Bukkit/Spigot rămâne același. Un plugin care rulează azi pe
+        Paper rulează aici. Ce se mută în Rust e bucla, nu contractul.</p>
+      </div>
+      <div class="card">
+        <div class="ico">🦀</div>
+        <h3>Rust doar la miez</h3>
+        <p>Nu totul. <strong>Doar funcția de 2%</strong> unde se duce timpul, dovedită
+        cu profilare. Restul rămâne Java, pentru că altfel modurile nu mai merg.</p>
+      </div>
+    </div>
+
+    <p class="sub" style="margin:30px 0 18px;font-size:16px">
+      <strong>Și de ce nu totul în Rust?</strong> Pentru că un mod Forge <em>este</em>
+      cod Java care se încarcă în JVM. Nu poți muta registrul de blocuri, rețetele
+      sau arborii de decizie ai unui mod în Rust fără să rescrii modurile — ale tale
+      și ale altora. Rust intră unde JVM-ul doar pierde timp: bucle numerice, căutări
+      spațiale, numărători pe tick, sortări. Acolo câștigul e real. În rest, e rescriere.
+    </p>
+
+    <h2 style="margin-top:60px;font-size:clamp(21px,2.8vw,27px)">Hibridele care există, ca sursă de idei</h2>
+    <p class="sub" style="margin-bottom:18px">
+      Toate cifrele de mai jos sunt citite din API-ul GitHub la 4 decembrie 2026.
+      Trei dintre ele <strong>nu au deloc 1.16.5</strong> — deci nu sunt alternative
+      la noi, sunt lecții.
+    </p>
+    <div class="cmp" style="grid-template-columns:1.4fr .7fr 1.5fr">
+      <div class="h">Proiect</div>
+      <div class="h">1.16.5?</div>
+      <div class="h">Ce aflu de acolo</div>
+
+      <div class="lbl"><code>MohistMC/Mohist</code><br><span style="color:var(--dim);font-size:13px">1506★ · ultim commit 2026-11-21</span></div>
+      <div class="yes">da, activ</div>
+      <div>Forge <strong>36.2.42</strong>, Java 11, branch <code>1.16.5</code> încă primind commit-uri. E singurul hibrid matur pe versiunea noastră. Structura lui de patch-uri e ce copiem.</div>
+
+      <div class="lbl"><code>IzzelAliz/Arclight</code><br><span style="color:var(--dim);font-size:13px">2082★ · ultim commit 2026-12-02</span></div>
+      <div class="no">nu mai există</div>
+      <div>A trecut pe 1.21+ / „26.1". Branch-ul 1.16.5 a fost scos. Cine zice „folosește Arclight" pentru 1.16.5 vorbește despre o versiune care nu se mai întreține.</div>
+
+      <div class="lbl"><code>CrucibleMC/Crucible</code><br><span style="color:var(--dim);font-size:13px">246★ · activ, dar pe 1.7.10</span></div>
+      <div class="no">nu</div>
+      <div>Fork de Thermos, încă întreținut, dar blocat pe 1.7.10. Lecția bună: cum se ține un hibrid în viață ani după ce upstream moare.</div>
+
+      <div class="lbl"><code>MagmaFoundation/Magma</code><br><span style="color:var(--dim);font-size:13px">78★ · ultim release 2022</span></div>
+      <div class="no">nu</div>
+      <div>Mort din 2022. Exact ce se întâmplă cu un hibrid care nu are un motiv să existe după ce Forge se schimbă.</div>
+    </div>
+
+    <div class="honest" style="margin-top:34px">
+      <div class="honest-head">
+        <span>🧊</span>
+        <b>„Fără garbage collector" — ce înseamnă de fapt, la jumate Java</b>
+      </div>
+      <div class="honest-body">
+        <div class="hrow">
+          <div class="t no">Ce nu e posibil</div>
+          <div class="d">Cu jumătate de server în Java, <strong>GC-ul rulează</strong>. Nu poți promite „zero GC" și „modurile tale merg" în aceeași propoziție — a doua o cere pe prima. Orice site care zice altceva vinde ceva ce nu are.</div>
+        </div>
+        <div class="hrow">
+          <div class="t ok">Ce e posibil, și e mai bun</div>
+          <div class="d">Să elimini <strong>cauza</strong> GC-ului: obiectele aruncate pe tick. O bucată de Rust care numără 20 de jucători nu alocă nimic — zero obiecte, zero presiune pe GC. Asta nu e „fără GC", e <strong>mai puțin GC pentru că e mai puțin gunoi</strong>. E măsurabil, și e onest.</div>
+        </div>
+        <div class="hrow">
+          <div class="t">Ce se câștigă concret</div>
+          <div class="d">Pauzele GC sunt proporționale cu alocările. Scoți alocările din bucla fierbinte și pauzele scad — fără să atingi JVM-ul, fără să rescrii moduri, fără să schimbi nimic la client. Ăsta e singurul drum care duce la „mai mulți jucători" <em>și</em> la „modurile mele merg".</div>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
