@@ -42,8 +42,10 @@ acel mod rămâne în Java. Nu se negociază pentru viteză.
 | Patch mod + patch plugin | **aplică pe upstream real + parsează** | `patches/`, `bench/verify_ports.py` |
 | Site public | live | https://oxihybrid-status.vercel.app |
 
-`bash scripts/verify-all.sh` → **exit 0**, 10 verificări executabile.
+`bash scripts/verify-all.sh` → **exit 0**, 12 verificări executabile.
 `python3 bench/verify_ports.py` → **47 verificări, exit 0** (singur).
+`python3 bench/verify_native_bench.py` → **25 verificări, exit 0** (singur).
+`python3 bench/verify_java_wasm.py` → **12 verificări, exit 0** (singur).
 
 ### Ce NU există — și nu se pretinde că există
 
@@ -52,10 +54,34 @@ acel mod rămâne în Java. Nu se negociază pentru viteză.
 | Build Rust | nu există toolchain Rust în mediul de dezvoltare | `cargo build --release` pe o mașină cu Rust |
 | Build Java | nu există JDK | `cd mods/oxihybrid-core && ./build.sh` |
 | Server bootat | nu există JDK + jar de server | pasul 3 de mai jos |
-| **Orice cifră de performanță** | nu există server bootat | profil real, după pasul 4 |
+| **Orice cifră de performanță de server** (MSPT, TPS) | nu există server bootat | profil real, după pasul 4 |
 | Benchmark `fast-anything` | cere Java 22+, noi avem 11 | nu se rezolvă; se adoptă doar metoda |
 
-**Nu există niciun număr de TPS, MSPT sau ns nicăieri în proiect.** Nu pentru că e ascuns, ci pentru că nu a fost măsurat. Dacă un raport viitor conține o cifră fără o comandă care a produs-o, cifra e inventată.
+**Nu există niciun număr de TPS sau MSPT nicăieri în proiect.** Nu pentru că e ascuns, ci pentru că nu a fost măsurat: nu s-a bootat niciodată un server.
+
+### Ce s-a schimbat în runda 12: există ns
+
+Două descoperiri de toolchain au mutat plafonul:
+
+1. **`gcc 12.2.0` există** în mediu (x86_64, 2 vCPU). C e compilabil și rulabil.
+2. **`javac` există ca WebAssembly** — `@live-codes/java-wasm` 0.1.0 (Apache-2.0), javac construit din sursele OpenJDK 25, prin TeaVM. Rulează în Node cu un `Worker` construit pe `vm` (`tools/java-wasm/run-java-test.cjs`).
+
+Deci acum există, măsurat, în `bench/results/native-hash-20261204.json`:
+
+| Entități | brute force | spatial hash | raport |
+|---|---|---|---|
+| 64 | 3,1 µs | 9,5 µs | **0,33×** |
+| 256 | 44,5 µs | 68,1 µs | **0,65×** |
+| 1024 | 638 µs | 419 µs | 1,52× |
+| 4096 | 9.110 µs | 1.701 µs | **5,36×** |
+
+Trei lucruri pe care le reține cititorul, în ordinea importanței:
+
+- **Sub ~500 de entități, spatial hash-ul e mai LENT decât bucla naivă.** Construcția grilei costă mai mult decât economisește. Cifra din runda 3 („85,9% teste evitate") era un număr de *teste*, nu de *timp*. Un test evitat nu e un test gratuit.
+- Cifrele sunt **C vs C**, același `gcc -O2`. Nu sunt Java vs Rust, nu sunt MSPT. Kernel-ul Rust face același calcul, dar nu a fost rulat (nu există `rustc`).
+- Prima rulare a bench-ului a raportat `identical: false` la fiecare mărime. Nu era un bug de algoritm — era **ordine**: hash-ul găsea vecinii în ordinea celulelor. Un apelant care aplică perechile în ordine ar fi rulat alt program. Reparat cu o sortare per-`i`; acum `memcmp` trece la toate mărimile.
+
+Java: `NativeConfig` + `NativeConfigTest` (283 linii) compilează cu javac real în ~206 ms și rulează **17 aserțiuni, 0 eșecuri**. Verificatorul strică intenționat un default și cere ca testul să pice, ca să se vadă că mușcă. Ce rămâne blocat: sursele patchate Farmer's Delight și EssentialsX, care cer API-ul complet Forge/Bukkit.
 
 ---
 

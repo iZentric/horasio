@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# Everything that can be verified without a JDK, a Rust toolchain or a server.
+# Everything that can be verified without a full JDK, a Rust toolchain or a server.
+#
+# Note: a *subset* of the Java IS compiled and run now — see
+# bench/verify_java_wasm.py, which uses a javac compiled to WebAssembly.
 #
 # This script is the honest answer to "what did you actually check?". It runs
 # the executable proofs and prints the ones that need the owner's machine.
@@ -38,6 +41,10 @@ run "mod: ABI version matches between Rust and Java" \
     python3 bench/verify_abi_contract.py
 run "ports: patches apply to upstream, bridge is optional" \
     python3 bench/verify_ports.py
+run "native: measured bench is internally consistent (25 checks)" \
+    python3 bench/verify_native_bench.py
+run "java: compiled and executed by javac-in-wasm (12 checks)" \
+    python3 bench/verify_java_wasm.py
 echo
 
 echo "== benchmarks (regenerates bench/results/) =="
