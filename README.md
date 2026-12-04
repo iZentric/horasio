@@ -107,3 +107,23 @@ Unde stau datele, pe scurt — detalii în `docs/CONNECTORS.md`:
 | matricea de compatibilitate | Google Sheets |
 | documentația narativă | Notion |
 | anunțuri pentru jucători | WordPress `zentric4.wordpress.com` |
+
+---
+
+## Stare curentă: schelet dovedit, build nedovedit
+
+Ce funcționează **acum**, verificabil cu `./scripts/verify-all.sh`:
+
+- contractul de paritate al kernel-ului de coliziune — 18 cazuri, brute-force == hashed, ordine identică
+- așteptările din testele Java — verificate independent contra modelului
+- măsurătoarea care a schimbat designul — celule per-axă vs cub, în `bench/results/`
+
+Ce **nu** s-a putut verifica, pentru că mediul de lucru nu are JDK, Gradle sau Rust:
+
+- `cargo build`, `cargo test` — codul Rust e scris, necompilat
+- `gradle test` — testele Java sunt scrise, nerulate
+- boot de server, profil spark, soak, MSPT/TPS — niciun număr
+
+Raportul complet, cu tot ce a eșuat: `docs/REPORT.md`. Decizia de bază cu dovezi din API: `docs/DECISION.md`.
+
+> Proiect neafiliat și neaprobat de Mojang sau Microsoft. Nu se distribuie jar de server; `scripts/build` descarcă jar-ul oficial la build.

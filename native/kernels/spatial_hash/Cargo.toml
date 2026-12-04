@@ -1,0 +1,14 @@
+[package]
+name = "oxihybrid-spatial-hash"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Packed-snapshot spatial hash for entity collision. No Java objects, no world access."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+name = "oxihybrid_spatial_hash"
+
+[dependencies]
+# Deliberately zero dependencies. Every crate is an attack surface and
+# a supply-chain risk for a library that loads into the JVM.

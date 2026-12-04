@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Everything that can be verified without a JDK, a Rust toolchain or a server.
+#
+# This script is the honest answer to "what did you actually check?". It runs
+# the executable proofs and prints the ones that need the owner's machine.
+set -uo pipefail
+
+cd "$(dirname "$0")/.."
+failures=0
+
+run() {
+    local label="$1"
+    shift
+    printf '%-52s' "$label"
+    if out=$("$@" 2>&1); then
+        echo "PASS"
+    else
+        echo "FAIL"
+        echo "$out" | sed 's/^/    /'
+        failures=$((failures + 1))
+    fi
+}
+
+echo "== executable proofs =="
+run "parity: brute force == hashed (18 cases)" \
+    python3 native/oracle/parity_reference.py
+run "java test expectations match the model" \
+    python3 bench/verify_java_expectations.py
+echo
+
+echo "== benchmarks (regenerates bench/results/) =="
+mkdir -p bench/results
+run "kernel cell-size measurement" \
+    python3 bench/kernel_bench.py --out bench/results/kernel-cells-2026-12-04.csv
+echo
+
+echo "== static checks on files that cannot be executed here =="
+if command -v python3 >/dev/null; then
+    run "rust sources are syntactically plausible" \
+        python3 - <<'PY'
+# Not a parser. Catches the failure mode that actually happens when code is
+# written without a compiler: unbalanced braces and a stray non-ASCII quote.
+import pathlib, sys
+bad = 0
+for path in pathlib.Path("native").rglob("*.rs"):
+    text = path.read_text(encoding="utf-8")
+    if text.count("{") != text.count("}") + text.count("{{") - text.count("}}"):
+        # Allow format strings; report only large imbalances.
+        if abs(text.count("{") - text.count("}")) > 2:
+            print(f"{path}: brace imbalance {text.count('{')} vs {text.count('}')}")
+            bad += 1
+    for i, line in enumerate(text.splitlines(), 1):
+        for ch in "\u201c\u201d\u2018\u2019":
+            if ch in line and not line.strip().startswith("//"):
+                print(f"{path}:{i}: curly quote in code, will not compile")
+                bad += 1
+sys.exit(1 if bad else 0)
+PY
+fi
+
+echo
+echo "== cannot be verified here =="
+for item in \
+    "cargo build + cargo test (no Rust toolchain in this environment)" \
+    "gradle test on the Java sources (no JDK, no Gradle)" \
+    "server boot, spark profile, bot soak (no JDK, no server jar)" \
+    "MSPT and TPS numbers (need a booted server and a quiet machine)"
+do
+    printf '%-52s%s\n' "$item" "BLOCKED"
+done
+
+echo
+if [ "$failures" -gt 0 ]; then
+    echo "VERIFY: $failures failure(s)"
+    exit 1
+fi
+echo "VERIFY: all executable checks passed; blocked items listed above"
