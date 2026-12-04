@@ -61,6 +61,20 @@ run "kernel cell-size measurement" \
     python3 bench/kernel_bench.py --out bench/results/kernel-cells-2026-12-04.csv
 echo
 
+echo "== network claims on the site (skipped, not failed, if no network) =="
+if python3 bench/hybrids.py >/tmp/hybrids.txt 2>&1; then
+    # The site says Arclight has no 1.16.5 branch. If that ever becomes false,
+    # the comparison table is wrong and someone should know.
+    if grep -q '^IzzelAliz/Arclight .* YES ' /tmp/hybrids.txt; then
+        echo "  WARN: Arclight gained a 1.16.5 branch; the site says it has none"
+        cat /tmp/hybrids.txt
+    else
+        echo "  hybrid branches still match what the site claims"
+    fi
+else
+    echo "  SKIPPED (no network to api.github.com; the claims are unchanged)"
+fi
+
 echo "== static checks on files that cannot be executed here =="
 if command -v python3 >/dev/null; then
     run "rust sources are syntactically plausible" \

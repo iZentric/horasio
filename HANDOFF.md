@@ -85,6 +85,39 @@ testul e rău — înseamnă că nu știai ce testează.**
 
 `bench/verify_kernels_c.py` → **115 verificări**, 6 mutații, toate ucise.
 
+### Runda 13: „ce facem, exact" — și o corecție necesară
+
+Owner-ul a re-explicat scopul: **toate** modurile și pluginurile, de la oricine,
+nu doar ale noastre; jumătate Java / jumătate Rust doar cât să funcționeze;
+clientul cu Forge normal trebuie să intre; și „fără garbage collector".
+
+Corecția care conta: **cu jumătate de server în Java, GC-ul rulează**. Nu poți
+promite „zero GC" și „modurile tale merg" în aceeași propoziție. Ce *poți*
+elimina e cauza: obiectele aruncate pe tick. O bucată de Rust care numără 20 de
+jucători nu alocă nimic. Asta e „mai puțin GC", nu „fără GC" — și e măsurabil.
+
+Verificat în API-ul GitHub, nu din memorie (`bench/hybrids.py`):
+
+| Proiect | ★ | ultim push | 1.16.5 |
+|---|---|---|---|
+| MohistMC/Mohist | 1506 | 2026-11-21 | **DA** (Forge 36.2.42, Java 11) |
+| IzzelAliz/Arclight | 2082 | 2026-12-02 | **NU — branch-ul nu există** |
+| CrucibleMC/Crucible | 246 | 2026-11-01 | NU (1.7.10) |
+| MagmaFoundation/Magma | 78 | 2026-04-29 | NU (mort) |
+| PaperMC/Paper | 12848 | 2026-12-03 | NU (plugin-only) |
+| MinecraftForge/MinecraftForge | 7880 | 2026-11-18 | doar `1.16.x` |
+
+Deci „folosește Arclight" pentru 1.16.5 e o recomandare pentru o versiune care
+nu se mai întreține. Mohist rămâne singurul hibrid matur pe 1.16.5.
+
+`scripts/verify-all.sh` rulează acum `bench/hybrids.py` ca verificare de rețea:
+dacă Arclight capătă vreodată 1.16.5, apare WARN. Fără rețea → SKIPPED, nu FAIL.
+
+**Ce NU s-a făcut, și e important:** nu am bootat Mohist, nu am rulat un mod real
+prin `check_mod.py` pe un jar descărcat, și nu există încă niciun kernel Rust
+pentru un mod anume. Astea cer un JDK și un jar de server, niciunul prezent aici.
+Site-ul spune asta explicit, în secțiunea `#ce-face`.
+
 ### Runda 12c: fast-anything, instalat și folosit
 
 Owner-ul a dat linkul `EL4CTEO/fast-anything`. Nu l-am citit și citat — l-am
