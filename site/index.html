@@ -140,7 +140,7 @@
   .cmp .yes{color:var(--ok)}
   .cmp .no{color:var(--bad)}
   .cmp .ours{background:rgba(94,179,255,.055)}
-  .cmp > div:nth-last-child(-n+3){border-bottom:0}
+  .cmp > .note{border-bottom:0}
 
   /* honesty block */
   .honest{
@@ -270,36 +270,100 @@
     <p class="eyebrow">Soluția</p>
     <h2>Java gazda. Rust doar unde doare.</h2>
     <p class="sub">
-      Nu rescriem Minecraft. Nu cerem moduri noi. Luăm părțile care se dovedesc
+      Hibridul există deja — CatServer și Tenet fac moduri plus pluginuri pe 1.16.5.
+      Noi nu rescriem Minecraft și nu cerem moduri noi. Luăm doar părțile care se dovedesc
       <em>măsurate</em> ca fiind lente și le mutăm în Rust, în spatele unui comutator,
       cu varianta Java ca rezervă.
     </p>
 
     <div class="cmp">
       <div class="h">Ce vrei</div>
-      <div class="h">Server normal</div>
+      <div class="h">Server Forge<br><small style="font-weight:500;text-transform:none;letter-spacing:0;color:var(--dim)">fără Bukkit</small></div>
+      <div class="h">Hibrid obișnuit<br><small style="font-weight:500;text-transform:none;letter-spacing:0;color:var(--dim)">CatServer, Tenet</small></div>
       <div class="h ours">OxiHybrid</div>
 
       <div class="lbl">Moduri Forge</div>
+      <div class="yes">✓</div>
       <div class="yes">✓</div>
       <div class="yes ours">✓</div>
 
       <div class="lbl">Pluginuri Bukkit</div>
       <div class="no">✗</div>
+      <div class="yes">✓</div>
       <div class="yes ours">✓</div>
 
       <div class="lbl">Client normal, fără nimic instalat</div>
       <div class="yes">✓</div>
+      <div class="yes">✓</div>
       <div class="yes ours">✓</div>
 
       <div class="lbl">Merge pe plăci grafice vechi</div>
-      <div class="yes">✓ <small style="color:var(--dim)">(dacă e 1.16.5)</small></div>
+      <div class="yes">✓</div>
+      <div class="yes">✓</div>
       <div class="yes ours">✓</div>
 
       <div class="lbl">Calcul greu mutat din Java</div>
       <div class="no">✗</div>
-      <div class="yes ours">✓ unde merită</div>
+      <div class="no">✗</div>
+      <div class="yes ours">✓ unde s-a măsurat</div>
+
+      <div class="lbl">Se poate opri pe loc, cu rezervă Java</div>
+      <div class="no">—</div>
+      <div class="no">—</div>
+      <div class="yes ours">✓ comutator</div>
+
+      <div class="note">
+        Pe hârtie, un hibrid obișnuit are aproape tot ce avem noi — și e normal, pentru că
+        pornim de la el. Nu-ți vindem o listă de funcții pe care CatServer nu o are.
+        Diferența e în ce facem cu timpul de tick: fiecare bucată mutată în Rust trebuie să
+        treacă un test de paritate și are un comutator care o scoate din joc la prima diferență.
+      </div>
+</div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <p class="eyebrow">Întrebarea corectă</p>
+    <h2>„Și de ce nu folosesc direct CatServer?”</h2>
+    <p class="sub">
+      E o întrebare bună, iar răspunsul onest e: dacă ai nevoie doar de moduri plus pluginuri,
+      <strong>folosește CatServer</strong>. E mai vechi, are mai mulți oameni care l-au încercat
+      și nu depinde de codul nostru. OxiHybrid are sens doar dacă te interesează partea a doua.
+    </p>
+    <div class="cards">
+      <div class="card">
+        <div class="ico">📉</div>
+        <h3>Pentru că tick-ul e problema, nu lista de funcții</h3>
+        <p>
+          La 20+ jucători cu ferme și mobi, timpul de tick se duce în câteva locuri precise.
+          Hibridul obișnuit nu se atinge de ele. Noi ne uităm exact acolo și nu ne atingem
+          de restul.
+        </p>
+      </div>
+      <div class="card">
+        <div class="ico">⚖️</div>
+        <h3>Pentru că fiecare schimbare e cântăribilă</h3>
+        <p>
+          Nimic nu intră „pentru că e în Rust”. O piesă intră doar dacă trece paritatea cu Java
+          și doar dacă ocupă destul timp cât să conteze. Cifra care nu apare e aia pe care
+          n-am măsurat-o încă.
+        </p>
+      </div>
+      <div class="card">
+        <div class="ico">🔌</div>
+        <h3>Pentru că poți renunța fără să pierzi nimic</h3>
+        <p>
+          Un comutator scoate partea nativă și serverul merge în continuare. Nu e o migrație,
+          nu e un client nou, nu e un format de lume nou. Dacă nu-ți place, stingi și rămâi
+          cu ce aveai.
+        </p>
+      </div>
     </div>
+    <p class="sub" style="margin:26px 0 0;font-size:15px;color:var(--dim)">
+      Și dacă după ce măsurăm nu iese niciun câștig real — o spunem, în loc să vindem
+      un grafic frumos.
+    </p>
   </div>
 </section>
 
@@ -373,6 +437,10 @@
     <p style="font-size:13px;color:var(--dim);margin:-24px 0 34px;font-family:ui-monospace,monospace">ultima actualizare: 2026-12-04</p>
 
     <div class="road">
+      <div class="step done">
+        <b>Poziționarea față de hibridele existente <span class="pill done">gata</span></b>
+        <p>Nu concurăm pe funcții cu CatServer — pornim de la el. Concurăm pe timpul de tick, cu dovezi.</p>
+      </div>
       <div class="step done">
         <b>Decizia de versiune <span class="pill done">gata</span></b>
         <p>1.16.5, ales din trei motive verificabile, nu din preferință. OpenGL e argumentul care nu are contraargument.</p>
