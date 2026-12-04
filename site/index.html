@@ -449,6 +449,48 @@
   </div>
 </section>
 
+<section id="moduri">
+  <div class="wrap">
+    <p class="eyebrow">Garanția care contează cel mai mult</p>
+    <h2>Modurile noastre merg. Clientul tău nu simte nimic.</h2>
+    <p class="sub">
+      Un mod scris de noi trebuie să fie un <strong>mod Forge normal</strong>. Nu unul care
+      are nevoie de serverul nostru ca să pornească. Dacă l-ai pune pe un server Forge pur,
+      trebuie să se încarce fără nicio eroare.
+    </p>
+    <div class="cards">
+      <div class="card">
+        <div class="ico">🧪</div>
+        <h3>Testul care dovedește</h3>
+        <p>
+          Fiecare mod al nostru se încarcă pe un Forge 1.16.5 pur, fără OxiHybrid.
+          Dacă nu se încarcă, modul e cuplat de serverul nostru și se reface.
+        </p>
+      </div>
+      <div class="card">
+        <div class="ico">🔐</div>
+        <h3>Patru lucruri nu se ating</h3>
+        <p>
+          Registrul de blocuri și itemuri, protocolul, formatul de salvare, semnătura
+          modului. Se schimbă unul, build-ul se oprește — nu se „rezolvă mai târziu".
+        </p>
+      </div>
+      <div class="card">
+        <div class="ico">🪞</div>
+        <h3>Dovada că optimizarea e invizibilă</h3>
+        <p>
+          Scoatem tot Rust-ul din proiect: clientul nu observă nicio diferență.
+          Doar serverul e ceva mai lent. Asta e testul, nu o promisiune.
+        </p>
+      </div>
+    </div>
+    <p class="sub" style="margin:26px 0 0;font-size:15px;color:var(--dim)">
+      O distincție care se înțelege greșit des: „client nemodificat" înseamnă
+      <em>nemodificat de noi</em>. Ai nevoie de Forge — dar nu de nimic de la OxiHybrid.
+    </p>
+  </div>
+</section>
+
 <section id="stare" style="background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
   <div class="wrap">
     <p class="eyebrow">Transparență</p>
@@ -490,6 +532,10 @@
     <p style="font-size:13px;color:var(--dim);margin:-24px 0 34px;font-family:ui-monospace,monospace">ultima actualizare: 2026-12-04</p>
 
     <div class="road">
+      <div class="step done">
+        <b>Cazuri de paritate ținute deoparte <span class="pill done">gata</span></b>
+        <p>8 scenarii generate, 819 perechi comparate, pe care autorul kernel-ului nu le-a văzut înainte. Prima variantă a testului nu prindea nimic — de trei ori.</p>
+      </div>
       <div class="step done">
         <b>Registrul de identitate (grupa A) <span class="pill done">cod gata</span></b>
         <p>Un singur înregistrator canonic pentru tipurile de entitate, ca pluginurile să vadă exact ce vede Forge. 14 cazuri verificate prin model, fără JDK.</p>
