@@ -49,6 +49,10 @@ run "kernels: three C transliterations vs the golden vectors (103 checks)" \
     python3 bench/verify_kernels_c.py
 run "mod jar checker: its own five synthetic cases" \
     python3 mods/oxihybrid-core/tooling/check_mod.py --self-test
+run "safety: hostile inputs under ASan+UBSan, guarded vs unguarded (24 checks)" \
+    python3 bench/verify_safety.py
+run "fast-anything: scan + port work, verify blocked by cargo (21 checks)" \
+    python3 bench/verify_fast_anything.py
 echo
 
 echo "== benchmarks (regenerates bench/results/) =="

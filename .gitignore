@@ -45,3 +45,8 @@ eula.txt
 tmp/
 .cache/
 __pycache__
+
+# fast-anything: profile/record scratch lives in .fast/. Its own .gitignore
+# already keeps the ports' generated glue out; the state, recordings and
+# profile dumps are machine-local and are not evidence anyone can re-run.
+.fast/

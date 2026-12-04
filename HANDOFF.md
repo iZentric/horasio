@@ -42,7 +42,7 @@ acel mod rămâne în Java. Nu se negociază pentru viteză.
 | Patch mod + patch plugin | **aplică pe upstream real + parsează** | `patches/`, `bench/verify_ports.py` |
 | Site public | live | https://oxihybrid-status.vercel.app |
 
-`bash scripts/verify-all.sh` → **exit 0**, 14 verificări executabile.
+`bash scripts/verify-all.sh` → **exit 0**, 16 verificări executabile.
 `python3 bench/verify_ports.py` → **47 verificări, exit 0** (singur).
 `python3 bench/verify_native_bench.py` → **25 verificări, exit 0** (singur).
 `python3 bench/verify_java_wasm.py` → **12 verificări, exit 0** (singur).
@@ -60,6 +60,42 @@ acel mod rămâne în Java. Nu se negociază pentru viteză.
 | Benchmark `fast-anything` | cere Java 22+, noi avem 11 | nu se rezolvă; se adoptă doar metoda |
 
 **Nu există niciun număr de TPS sau MSPT nicăieri în proiect.** Nu pentru că e ascuns, ci pentru că nu a fost măsurat: nu s-a bootat niciodată un server.
+
+### Runda 12c: fast-anything, instalat și folosit
+
+Owner-ul a dat linkul `EL4CTEO/fast-anything`. Nu l-am citit și citat — l-am
+instalat și rulat. Detalii în **`docs/FAST-ANYTHING.md`**.
+
+| Pas | Rezultat |
+|---|---|
+| `scan` | **merge** — a găsit funcția fierbinte (95,9%), verdict „✓ port it" |
+| `port` | **merge** — 400 de apeluri reale înregistrate, crate Rust cu `TASK.md` |
+| `verify` | **BLOCKED de `cargo`** — asertat ca blocat, nu ascuns |
+
+`python3 bench/verify_fast_anything.py` → **21 verificări**.
+
+### Runda 12c: „șansa să crape e mai mică în Rust decât în C", testat
+
+Owner-ul a spus-o. E corect, și acum e o aserțiune, nu o propoziție.
+
+`bench/fuzz_kernels.c` hrănește cele trei kernel-uri cu NaN, ±inf,
+`i32::MIN/MAX`, buffere prea mici, lungimi invalide: **24 de cazuri, toate
+refuză cu cod documentat**, sub ASan+UBSan cu `-fno-sanitize-recover=all`.
+
+`bench/fuzz_contrast.c` scrie aceeași logică **fără gărzi**:
+
+```
+guarded   slot-index : refused, rc=-1
+unguarded              AddressSanitizer: stack-buffer-overflow
+```
+
+`bench/verify_safety.py` → **24 verificări**, inclusiv: șterge o gardă reală din
+kernel și cere ca sanitizerul să pice. Prima versiune a testului trecea fără să
+pice, pentru că niciun caz nu umplea bufferul — exact ce voiam să prind.
+
+**Limita, spusă clar:** un sanitizer vede doar inputurile pe care un test le
+execută. Rust impune regula pentru *orice* input. Diferența e de natură, nu de
+grad.
 
 ### Ce s-a schimbat în runda 12, partea a doua: kernel-urile au rulat
 
