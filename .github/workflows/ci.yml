@@ -1,0 +1,54 @@
+name: ci
+
+# This workflow is written but has never run: the token available to the agent
+# that created it cannot reach the Actions API (404 on /actions/workflows).
+# It is here so the first push of this branch with a normal token executes it.
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  parity-and-bench:
+    name: parity + bench (container, no toolchain needed)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: verify everything that runs without a toolchain
+        run: ./scripts/verify-all.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kernel-cells
+          path: bench/results/*.csv
+
+  rust:
+    name: cargo test (requires 1.88)
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.88
+        with:
+          components: clippy
+      - run: cargo test --manifest-path native/Cargo.toml --all-targets
+      - run: cargo clippy --manifest-path native/Cargo.toml --all-targets -- -D warnings
+      - run: cargo build --release --manifest-path native/Cargo.toml
+
+  java:
+    name: gradle test (JDK 11)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "11"
+      - uses: gradle/actions/setup-gradle@v3
+      - run: gradle -p hybrid test
