@@ -63,9 +63,12 @@ Toate verificate prin GitHub API pe 2026-12-04.
 |---|---|---|---|---|---|
 | **Tenet** (ex-Mohist) | `TiangongCraft/Tenet` | 1.506 | GPL-3.0 | 2026-11-21 | **ales** |
 | CatServer | `Luohuayu/CatServer` | 2.054 | LGPL-3.0 | 2026-02-25 | plan B |
-| Magma | — | — | — | — | **respins** |
-| Arclight | — | — | — | — | de verificat |
-| Mist / LoliServer | — | — | — | — | de verificat |
+| Arclight | `IzzelAliz/Arclight` | 2.082 | GPL-3.0 | 2026-12-02 | respins: branch 1.16 îngheţat din 2024-05-01 |
+| Youer | `YouerMC/Youer` | 1 | NOASSERTION | 2025-12-20 | respins: 1★, licenţă neclară |
+| Kettle | `KettleFoundation/Kettle` | 160 | GPL-3.0 | 2021-03-23 | respins: arhivat |
+| Magma | — | — | — | — | **nu există** (404) |
+| Mist | — | — | — | — | **nu există** (404) |
+| LoliServer | — | — | — | — | **nu există** (404) |
 
 ### De ce Tenet, concret
 
@@ -78,9 +81,13 @@ Branch `1.16.5` există și e viu:
 
 Ultimul commit rezolvă exact clasa de bug-uri care ne interesează: evenimente Forge declanșate pe fir greșit. Ăsta e genul de defect care produce deadlock-uri în hibrizi, iar faptul că e reparat recent pe branch-ul nostru e un argument real, nu unul de marketing.
 
-### De ce Magma e respins
+### De ce Magma, Mist și LoliServer sunt respinse
 
-Repo-ul nu are branch pentru 1.16.5 — doar 1.12.2. Verificat anterior prin API. Nu se poate construi ce nu există.
+Nu există pe GitHub sub acele nume. Verificate individual pe 2026-12-04, fiecare întoarce 404. Nu sunt „greu de găsit" — nu sunt. Verificarea asta trebuie refăcută dacă apar sub alt nume, dar pe datele de azi nu se poate construi ce nu există.
+
+### De ce Arclight e respins, deşi e cel mai mare
+
+2.082★ şi push 2026-12-02 — proiectul e viu. Dar **pe branch-ul `1.16` ultimul commit e 2024-05-01**. Dezvoltarea s-a mutat pe branch-ul `CelestialSpring` (versiuni noi). Pe 1.16 nu mai primeşte nimic de peste un an şi jumătate, deci nu primeşte nici fix-uri de securitate.
 
 ### Ce trebuie făcut ÎNAINTE de a construi Tenet
 
