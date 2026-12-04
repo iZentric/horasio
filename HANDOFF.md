@@ -1,0 +1,227 @@
+# HANDOFF.md — ce face agentul, în ordine, cu date verificate
+
+**Citește fișierul ăsta primul.** Restul documentelor din `docs/` explică *de ce*; fișierul ăsta spune *ce*, în ce ordine, și ce e deja făcut.
+
+Ultima verificare a datelor: **2026-12-04**, prin GitHub API. Orice cifră de aici a fost citită din API, nu din memorie. Ce nu a fost verificat scrie explicit „neverificat".
+
+---
+
+## 0. Regula care nu se negociază
+
+```
+Un jucător cu client Forge 1.16.5 normal și jar-urile de moduri normale
+TREBUIE să poată intra. Mereu. Fără excepție, fără „doar în versiunea beta".
+
+Rust poate schimba DOAR calculul de pe server.
+Nu registrele. Nu ID-urile. Nu protocolul. Nu formatul de salvare.
+Nu semnătura modurilor. Nu ce verifică clientul la login.
+
+Dacă un mod ar avea nevoie de o schimbare pe client ca să meargă:
+acel mod rămâne în Java. Nu se negociază pentru viteză.
+```
+
+Ăsta e testul care ține tot proiectul onest. Orice decizie care încalcă regula e respinsă, indiferent cât de multă performanță promite.
+
+---
+
+## 1. Unde suntem acum
+
+### Ce există și trece
+
+| Componentă | Stare | Dovada |
+|---|---|---|
+| Kernel coliziune în Rust | cod scris | `native/kernels/spatial_hash/` |
+| Paritate kernel vs Java | **18/18 trec** | `native/oracle/parity_reference.py` |
+| Holdout (cazuri nevăzute) | **819 perechi, trec** | `bench/holdout_parity.py` |
+| Registru de identitate | **14/14 trec** | `bench/verify_identity_expectations.py` |
+| Mod `oxihybrid-core` | cod scris, structură verificată | `mods/oxihybrid-core/` |
+| Contract de compatibilitate | scris | `docs/COMPAT-CONTRACT.md` |
+| Evaluare tooling extern | scris | `docs/TOOLING-EXTERN.md` |
+| Site public | live | https://oxihybrid-status.vercel.app |
+
+`bash scripts/verify-all.sh` → **exit 0**, 9 verificări executabile.
+
+### Ce NU există — și nu se pretinde că există
+
+| Lipsă | De ce | Ce o deblochează |
+|---|---|---|
+| Build Rust | nu există toolchain Rust în mediul de dezvoltare | `cargo build --release` pe o mașină cu Rust |
+| Build Java | nu există JDK | `cd mods/oxihybrid-core && ./build.sh` |
+| Server bootat | nu există JDK + jar de server | pasul 3 de mai jos |
+| **Orice cifră de performanță** | nu există server bootat | profil real, după pasul 4 |
+| Benchmark `fast-anything` | cere Java 22+, noi avem 11 | nu se rezolvă; se adoptă doar metoda |
+
+**Nu există niciun număr de TPS, MSPT sau ns nicăieri în proiect.** Nu pentru că e ascuns, ci pentru că nu a fost măsurat. Dacă un raport viitor conține o cifră fără o comandă care a produs-o, cifra e inventată.
+
+---
+
+## 2. Baza: decizie luată pe date, nu pe reputație
+
+Toate verificate prin GitHub API pe 2026-12-04.
+
+| Proiect | Repo real | ★ | Licență | Ultimul push | Verdict |
+|---|---|---|---|---|---|
+| **Tenet** (ex-Mohist) | `TiangongCraft/Tenet` | 1.506 | GPL-3.0 | 2026-11-21 | **ales** |
+| CatServer | `Luohuayu/CatServer` | 2.054 | LGPL-3.0 | 2026-02-25 | plan B |
+| Magma | — | — | — | — | **respins** |
+| Arclight | — | — | — | — | de verificat |
+| Mist / LoliServer | — | — | — | — | de verificat |
+
+### De ce Tenet, concret
+
+Branch `1.16.5` există și e viu:
+
+- ultimul commit pe branch: **2025-11-13**, `754b578e`, „Forge should fire only 'sync' events rather than 'async' ones"
+- `forge_version = "36.2.42"` în `build.gradle`
+- `java.toolchain.languageVersion = JavaLanguageVersion.of(11)`
+- licență **GPL-3.0**
+
+Ultimul commit rezolvă exact clasa de bug-uri care ne interesează: evenimente Forge declanșate pe fir greșit. Ăsta e genul de defect care produce deadlock-uri în hibrizi, iar faptul că e reparat recent pe branch-ul nostru e un argument real, nu unul de marketing.
+
+### De ce Magma e respins
+
+Repo-ul nu are branch pentru 1.16.5 — doar 1.12.2. Verificat anterior prin API. Nu se poate construi ce nu există.
+
+### Ce trebuie făcut ÎNAINTE de a construi Tenet
+
+1. **Audit de licență.** GPL-3.0 e virală. Dacă distribui un jar construit din Tenet, trebuie să distribui și sursa, sub GPL-3.0. Asta e permis — dar trebuie decis conștient, nu descoperit după.
+2. **Build din sursă**, nu descărcare de jar de la terți. Un jar de la o terță parte dintr-un proiect GPL nu are proveniență verificabilă.
+3. **Audit de securitate** pe patch-urile proprii ale Tenet, înainte de a-l pune pe un server cu jucători reali.
+
+---
+
+## 3. Ordinea de lucru
+
+Fiecare pas are un criteriu de trecere verificabil. Nu se trece la următorul până nu trece cel curent.
+
+### Pasul 1 — Primul build real (blocat pe toolchain, nu pe cod)
+
+```bash
+# Rust
+cd native && cargo build --release && cargo test
+
+# Java
+cd mods/oxihybrid-core && ./build.sh
+```
+
+**Criteriu de trecere:** ambele comenzi ies cu 0, iar `build.sh` confirmă că jar-ul nu conține clase ale serverului hibrid.
+
+**Așteptare realistă:** primul `gradle build` **va eșua**. Cel mai probabil pe o semnătură de metodă Forge — `FMLServerStartingEvent`, `ExtensionPoint.DISPLAYTEST`, sau `FMLNetworkConstants.IGNORESERVERONLY`. Codul a fost scris fără compilator. Nu e un eșec al planului, e primul pas normal.
+
+### Pasul 2 — Modul pe un Forge pur
+
+Pune `oxihybrid-core` într-un Forge 1.16.5 **curat, fără Tenet, fără nimic de la noi**.
+
+**Criteriu de trecere:** în log apare
+```
+[OxiHybrid] Backend: nativ indisponibil (...); serverul ruleaza pe Java pur
+```
+și serverul ajunge la `Done` și acceptă un client normal.
+
+**Dacă mesajul lipsește:** modul nu s-a încărcat → problemă de `mods.toml`.
+**Dacă serverul nu pornește:** modul nu e pur → se reface, nu se patch-uiește.
+
+### Pasul 3 — Tenet construit din sursă
+
+```bash
+git clone -b 1.16.5 https://github.com/TiangongCraft/Tenet
+cd Tenet && ./gradlew build
+```
+
+**Criteriu de trecere:** pornește, acceptă un client Forge 1.16.5 normal, și încarcă un mod Forge de test + un plugin Bukkit de test în același proces.
+
+### Pasul 4 — Baseline, măsurat
+
+**Înainte de orice optimizare.** Profil la 20 jucători simulați (boți), lume fixă, aceleași moduri.
+
+**Criteriu de trecere:** un fișier cu profil real, care arată unde se duce timpul de tick. Fără el, orice decizie de portare e o presupunere.
+
+**Regula de portare:** intră în Rust doar ce trece de **2% din timpul de tick**. Sub asta, câștigul maxim e mai mic decât costul întreținerii a două limbaje.
+
+### Pasul 5 — Portare, cu dovezi
+
+Pentru fiecare bucată:
+
+1. Profil arată >2% din tick.
+2. Codul e **pur**: aceleași intrări → aceleași ieșiri, fără stare globală, fără obiecte Java.
+3. Port în Rust.
+4. Paritate: `bench/holdout_parity.py` + cazurile specifice bucății.
+5. Holdout: cazuri generate pe care autorul portului **nu le-a văzut**.
+6. Comutator: `OXIHYBRID_DISABLE=1` → Java pur, fără cod mort.
+7. Dacă e mai lent per apel decât Java, **rămâne oprit**. Fără excepții.
+
+**Criteriu de trecere:** toate 7, plus un număr măsurat înainte și după, pe aceeași mașină, cu aceeași sarcină.
+
+### Pasul 6 — Loader propriu (opțional, ultimul)
+
+**Nu începe aici.** Un server stabil fără loader propriu e mai valoros decât un loader propriu fără server stabil.
+
+Dacă se ajunge aici: modelul e `.hmod` din Horizon — compilat împotriva unui commit exact, refuzat la încărcare dacă nu se potrivește. Nu încercare-și-eroare la runtime.
+
+---
+
+## 4. Reguli de lucru, fără excepție
+
+### Cifre
+- Zero cifre inventate. Zero estimări prezentate ca măsurători.
+- Fiecare număr are o comandă care l-a produs, în același commit.
+- Unde nu există măsurătoare, se scrie „nu există măsurătoare".
+
+### Cod
+- Zero cod Mojang în repo. Serverul se construiește local dintr-un script care descarcă jar-ul oficial.
+- Zero cod străin copiat. Din proiectele externe se ia **metoda**, nu codul.
+- Fiecare bucată din Rust are variantă Java echivalentă și comutator.
+- Nicio bucată nu se activează până nu trec toate cazurile de paritate ȘI holdout-ul.
+
+### Teste
+- Un test care trece fără să poată eșua e mai rău decât lipsa lui. Se verifică introducând deliberat un defect și confirmând că testul îl prinde.
+- Oracolul de paritate trebuie să fie **independent**, nu doar lent. Dacă împarte cod cu ce verifică, verifică nimic.
+- Cazurile de holdout se generează, nu se aleg. Altfel cine le scrie le poate „potrivi".
+
+### Distribuire
+- GPL-3.0 de la Tenet se respectă sau nu se folosește Tenet.
+- Orice publicare (repo public, release, anunț) cere acord explicit înainte.
+
+---
+
+## 5. Ce am învățat deja, și nu se repetă
+
+Acestea au fost plătite deja. Nu le plăti din nou.
+
+| Greșeală | Costul | Regula |
+|---|---|---|
+| Holdout care genera 0 perechi în 2 din 8 cazuri | un test care trecea fără să testeze | verifică numărul de cazuri efective, nu doar „PASS" |
+| Oracol care folosea aceeași funcție ca modelul | nu prindea niciunul din 3 bug-uri introduse | oracol independent, formulat altfel |
+| `mods.toml` scris ca JSON | nu s-ar fi încărcat niciodată | TOML, nu JSON |
+| Verificator care citea comentariile ca pe cod | raportează „folosim Side.CLIENT" când comentariul explica de ce NU | scoate comentariile înainte de a căuta tokeni |
+| `CatServer/CatServer` (5★, gol) confundat cu repo-ul real | decizie pe date false | verifică repo-ul prin API înainte de a-l numi |
+| Linear cu team_id ghicit | `Entity not found` | ia ID-urile din listări, nu din memorie |
+
+---
+
+## 6. Ce trebuie să dea proprietarul
+
+Ca să nu se blocheze pe presupuneri:
+
+1. **Versiunea Forge exactă** — Tenet 1.16.5 folosește `36.2.42`; dacă modurile cer alta, se aliniază la ele.
+2. **Lista de moduri** — nume + versiune + dacă au parte de client.
+3. **Lista de pluginuri** — nume + versiune.
+4. **Specificații server** — CPU, RAM, OS, versiunea Java.
+5. **Câți jucători simultan** e ținta.
+
+Fără 1–3, pașii 3–5 nu pot începe. Fără 4–5, rezultatele din pasul 4 nu se pot compara cu nimic.
+
+---
+
+## 7. Cum arată succesul
+
+Nu „merge mai repede". Ci:
+
+- Un client Forge 1.16.5 **nemodificat** intră pe server și joacă.
+- Un mod Forge de test și un plugin Bukkit de test rulează în același proces.
+- `OXIHYBRID_DISABLE=1` → serverul merge, mai încet, fără nicio eroare.
+- Există un tabel cu profil înainte/după, pe aceeași mașină, cu aceeași sarcină.
+- Fiecare rând din tabel are comanda care l-a produs.
+- Modurile noastre se încarcă pe un Forge pur, fără serverul nostru.
+
+Dacă unul dintre punctele astea lipsește, proiectul nu e gata — indiferent ce arată site-ul.
