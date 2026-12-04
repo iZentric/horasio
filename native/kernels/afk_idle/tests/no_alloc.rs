@@ -1,0 +1,202 @@
+//! The claim "this generates no garbage" as an assertion.
+//!
+//! A comment saying `Arena` does not allocate is worth nothing: it is the kind
+//! of thing that is true on the day it is written and false two commits later.
+//! This installs a counting global allocator and asserts the count is **zero**
+//! across ten thousand ticks.
+//!
+//! It also asserts the inverse, which is what makes it a real test rather than
+//! decoration: building the arena's inputs the way a Java caller would -- six
+//! fresh vectors per tick -- must produce a non-zero count on the same
+//! allocator. If no allocation is ever observed, the counter is broken and the
+//! "zero" result above means nothing. That is the same trap that let three
+//! tests pass without being able to fail in earlier rounds; the guard is here
+//! on purpose.
+//!
+//! Run: `cargo test --test no_alloc` (needs a Rust toolchain, which this
+//! sandbox does not have -- see HANDOFF.md. It will run the moment one exists.)
+
+use std::alloc::{GlobalAlloc, Layout, System};
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+// ---------------------------------------------------------------------------
+// A counting shim in front of the system allocator. It counts *allocations*,
+// not bytes: six small allocations and one large one are equally interesting
+// to a generational collector, because the cost is in the objects.
+// ---------------------------------------------------------------------------
+
+static ALLOCS: AtomicUsize = AtomicUsize::new(0);
+static FREES: AtomicUsize = AtomicUsize::new(0);
+/// Set while we are measuring, so the harness's own setup does not pollute the
+/// count. Every allocation anywhere in the test binary goes through here.
+static WATCHING: AtomicUsize = AtomicUsize::new(0);
+
+struct Counting;
+
+unsafe impl GlobalAlloc for Counting {
+    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        if WATCHING.load(Ordering::Relaxed) != 0 {
+            ALLOCS.fetch_add(1, Ordering::Relaxed);
+        }
+        unsafe { System.alloc(layout) }
+    }
+
+    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+        if WATCHING.load(Ordering::Relaxed) != 0 {
+            FREES.fetch_add(1, Ordering::Relaxed);
+        }
+        unsafe { System.dealloc(ptr, layout) }
+    }
+
+    unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
+        if WATCHING.load(Ordering::Relaxed) != 0 {
+            ALLOCS.fetch_add(1, Ordering::Relaxed);
+        }
+        unsafe { System.realloc(ptr, layout, new_size) }
+    }
+}
+
+#[global_allocator]
+static GLOBAL: Counting = Counting;
+
+/// Run `f` with the counter on, and return how many allocations it made.
+fn count_allocs<F: FnOnce()>(f: F) -> usize {
+    ALLOCS.store(0, Ordering::SeqCst);
+    FREES.store(0, Ordering::SeqCst);
+    WATCHING.store(1, Ordering::SeqCst);
+    f();
+    WATCHING.store(0, Ordering::SeqCst);
+    ALLOCS.load(Ordering::SeqCst)
+}
+
+use oxihybrid_afk_idle::arena::{Arena, ArenaError};
+
+// ---------------------------------------------------------------------------
+
+/// The claim, measured: a steady-state tick over preallocated buffers does not
+/// ask the allocator for anything.
+#[test]
+fn a_warm_tick_allocates_nothing() {
+    const PLAYERS: usize = 40;
+    const TICKS: usize = 10_000;
+
+    // Everything that needs to allocate happens outside the measurement:
+    // the arena itself, and the caller's input buffer, which in a real server
+    // is a `long[]` the plugin keeps and writes into.
+    let mut arena = Arena::new(PLAYERS);
+    let mut last = vec![0i64; PLAYERS];
+
+    // One warm-up tick, so the first call is not counted: it is the one that
+    // would legitimately touch lazy internals, and we care about steady state.
+    let _ = arena.tick(&last, 1, 1, 0, PLAYERS, 1_000_000, 300, 1800).unwrap();
+
+    let allocs = count_allocs(|| {
+        for t in 0..TICKS {
+            // Writing into an existing Vec is not an allocation.
+            for (i, slot) in last.iter_mut().enumerate() {
+                *slot = 1_000_000 - 100_000 - (i as i64) - (t as i64 % 3);
+            }
+            let out = arena.tick(&last, 1, 1, 0, PLAYERS, 1_000_000, 300, 1800);
+            // `.unwrap()` on a Result<&[u8], _> does not allocate; the Err
+            // variant is a Copy enum. Assert anyway so a panic cannot be the
+            // thing we are measuring.
+            assert!(out.is_ok());
+        }
+    });
+
+    assert_eq!(
+        allocs, 0,
+        "{TICKS} ticks allocated {allocs} times; the arena is supposed to reuse \
+         its buffers, so something in the tick path started allocating"
+    );
+    assert_eq!(arena.ticks(), TICKS as u64 + 1);
+}
+
+/// The counter must be able to see allocations at all. Without this, the test
+/// above would pass on a broken counter.
+#[test]
+fn the_counter_actually_counts() {
+    let allocs = count_allocs(|| {
+        let mut v: Vec<Vec<u8>> = Vec::new();
+        for _ in 0..100 {
+            v.push(vec![0u8; 64]);
+        }
+        std::hint::black_box(&v);
+    });
+    assert!(allocs >= 100, "counter saw only {allocs} of 100 allocations");
+}
+
+/// The negative control: the shape a Java caller would use, rebuilt per tick.
+/// This must allocate, and by a lot. It is the thing `Arena` replaces.
+#[test]
+fn the_java_shape_allocates_every_tick() {
+    const PLAYERS: usize = 40;
+    const TICKS: usize = 100;
+
+    let allocs = count_allocs(|| {
+        for _ in 0..TICKS {
+            // Six fresh buffers per tick, exactly as the caller in
+            // `docs/GC-SI-RUST.md` builds them.
+            let last: Vec<i64> = vec![0; PLAYERS];
+            let not_afk: Vec<u8> = vec![1; PLAYERS];
+            let can: Vec<u8> = vec![1; PLAYERS];
+            let exempt: Vec<u8> = vec![0; PLAYERS];
+            let mut out: Vec<u8> = vec![0; PLAYERS];
+            let scratch: Vec<i32> = vec![0; PLAYERS];
+
+            oxihybrid_afk_idle::decide_all(
+                &last, &not_afk, &can, &exempt, PLAYERS, 1_000_000, 300, 1800,
+                &mut out,
+            );
+
+            std::hint::black_box((&out, &scratch));
+        }
+    });
+
+    assert!(
+        allocs >= TICKS * 6,
+        "expected at least {} allocations, saw {allocs}",
+        TICKS * 6
+    );
+}
+
+/// Shrinking the player count must not be the way a buffer gets "freed": the
+/// arena's capacity is fixed at construction and a smaller `n` only slices.
+#[test]
+fn a_smaller_tick_does_not_allocate_or_shrink() {
+    let mut arena = Arena::new(64);
+    let last = vec![0i64; 64];
+    let _ = arena.tick(&last, 1, 1, 0, 64, 1_000_000, 300, 1800).unwrap();
+    let cap = arena.capacity();
+
+    let allocs = count_allocs(|| {
+        for n in 0..=64 {
+            let _ = arena.tick(&last[..n], 1, 1, 0, n, 1_000_000, 300, 1800);
+        }
+    });
+
+    assert_eq!(allocs, 0, "varying the player count allocated {allocs} times");
+    assert_eq!(arena.capacity(), cap);
+}
+
+/// Exceeding capacity is refused, and refusing must also not allocate (an
+/// error path that allocates a message would be a garbage source of its own).
+#[test]
+fn the_refusal_path_does_not_allocate() {
+    let mut arena = Arena::new(4);
+    let last = vec![0i64; 64];
+
+    // One call outside the measurement establishes the error type is as
+    // expected, so the measured call below is known to take the Err path.
+    assert!(matches!(
+        arena.tick(&last, 1, 1, 0, 64, 1_000_000, 300, 1800),
+        Err(ArenaError::TooManyPlayers { .. })
+    ));
+
+    let allocs = count_allocs(|| {
+        for _ in 0..1000 {
+            assert!(arena.tick(&last, 1, 1, 0, 64, 1_000_000, 300, 1800).is_err());
+        }
+    });
+    assert_eq!(allocs, 0, "the refusal path allocated {allocs} times");
+}

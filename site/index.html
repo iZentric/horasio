@@ -258,6 +258,7 @@
     <div class="cta">
       <a class="btn btn-primary" href="#masurat">Cifrele măsurate →</a>
       <a class="btn btn-ghost" href="#ce-face">Ce facem, exact</a>
+      <a class="btn btn-ghost" href="#gc">Fără GC</a>
       <a class="btn btn-ghost" href="#modul-tau">Modul tău</a>
     </div>
 
@@ -952,6 +953,104 @@
         </div>
       </div>
     </div>
+  </div>
+</section>
+
+<section id="gc" style="background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <p class="eyebrow">„Să nu se mai ducă în GC, să se ducă în Rust"</p>
+    <h2>Gunoiul nu dispare. Se mută unde nu mai costă nimic.</h2>
+    <p class="sub">
+      Ai spus-o mai precis decât sună. Uită-te la ce face kernel-ul nostru:
+      primitive intră, primitive ies, <strong>nu alocă nimic</strong>. N-a fost
+      niciodată el sursa de gunoi. Gunoiul era un nivel mai sus — în codul Java
+      care-și construia intrările, la fiecare tick.
+    </p>
+
+    <div class="honest" style="margin-top:0">
+      <div class="honest-head">
+        <span>🗑️</span>
+        <b>Șase obiecte pe tick, 20 de ori pe secundă, la infinit</b>
+      </div>
+      <div class="honest-body">
+        <div class="hrow">
+          <div class="t no">Ce făcea apelantul</div>
+          <div class="d"><code>new long[n]</code>, <code>new byte[n]</code> × 4, <code>new byte[n]</code> — șase tablouri noi la fiecare tick. Inaccesibile imediat ce apelul se întoarce. Ăsta e tot gunoiul funcției, și există chiar dacă nu se întâmplă nimic.</div>
+        </div>
+        <div class="hrow">
+          <div class="t ok">Ce face acum</div>
+          <div class="d">Se alocă <strong>o dată</strong>, la pornirea serverului, dimensionat pentru numărul maxim de jucători. Apoi se refolosesc la infinit. JVM-ul nu vede memoria deloc — e deținută de Rust.</div>
+        </div>
+        <div class="hrow">
+          <div class="t">De ce nu e „GC dezactivat"</div>
+          <div class="d">Pentru că jumătate din server e Java, iar GC-ul rulează. E <strong>GC-ul care nu are ce colecta</strong> pe calea asta. Singura versiune a promisiunii care e adevărată.</div>
+        </div>
+      </div>
+    </div>
+
+    <h3 style="margin:44px 0 6px;font-size:19px">Cifrele, numărate — nu estimate</h3>
+    <p class="sub" style="margin-bottom:20px;font-size:14.5px">
+      <code>gcc -O2 -o /tmp/ledger bench/alloc_ledger.c &amp;&amp; /tmp/ledger 20 1000</code>
+      — 20 de jucători, 1000 de tick-uri = 50 de secunde de joc.
+    </p>
+    <div class="cmp" style="grid-template-columns:1.5fr 1fr 1fr .9fr">
+      <div class="h"></div>
+      <div class="h">forma veche</div>
+      <div class="h">forma nouă</div>
+      <div class="h">câștig</div>
+
+      <div class="lbl">Alocări, 50 s de joc</div>
+      <div>6 000</div>
+      <div class="yes"><strong>6</strong></div>
+      <div class="yes"><strong>1 000×</strong></div>
+
+      <div class="lbl">Alocări pe tick</div>
+      <div>6,00</div>
+      <div class="yes">0,006</div>
+      <div></div>
+
+      <div class="lbl">Octeți pe secundă (20 juc.)</div>
+      <div>6 400</div>
+      <div class="yes">6,4</div>
+      <div class="yes">1 000×</div>
+
+      <div class="lbl">Octeți pe secundă (200 juc.)</div>
+      <div>64 000</div>
+      <div class="yes">64</div>
+      <div class="yes">1 000×</div>
+    </div>
+
+    <p class="sub" style="margin:22px 0 0;font-size:14.5px;color:var(--dim)">
+      Numărul care contează e <strong>octeți pe secundă</strong>: e intrarea
+      funcției de care depinde pauza GC. Nu e pauza în sine — aia cere un JVM, și
+      aici nu există. Cine ar cita o pauză în milisecunde din măsurătoarea asta ar
+      inventa-o.
+    </p>
+
+    <div class="honest" style="margin-top:34px">
+      <div class="honest-head">
+        <span>🐛</span>
+        <b>Bug-ul găsit scriind asta — și de ce a fost prins</b>
+      </div>
+      <div class="honest-body">
+        <div class="hrow">
+          <div class="t no">Prima versiune</div>
+          <div class="d">Lua steagurile per jucător ca <strong>scalari</strong> (<code>not_afk: u8</code>) și umplea bufferul cu o singură valoare, pe presupunerea că „steagurile sunt de obicei uniforme". Nu sunt: vectorul de aur are <code>[1,1,1,1,1,0]</code>. Decidea AFK pentru un jucător deja AFK.</div>
+        </div>
+        <div class="hrow">
+          <div class="t ok">Cum a fost prins</div>
+          <div class="d">Rulând batch-ul prin arena în C, <strong>nu citind codul</strong>. Acum e blocat de o mutație: cine reintroduce bug-ul, pică testul.</div>
+        </div>
+      </div>
+    </div>
+
+    <p class="sub" style="margin:26px 0 0;font-size:15px;color:var(--fg2)">
+      Testul care chiar dovedește zero alocări e
+      <code>native/kernels/afk_idle/tests/no_alloc.rs</code>: un alocator care
+      numără, 10 000 de tick-uri, <strong>zero alocări cerute</strong> — plus
+      contrariul, ca să nu fie decor. Cere <code>cargo</code>, deci nu a rulat
+      încă. Detalii: <code>docs/GC-SI-RUST.md</code>.
+    </p>
   </div>
 </section>
 

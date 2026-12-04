@@ -85,6 +85,39 @@ testul e rău — înseamnă că nu știai ce testează.**
 
 `bench/verify_kernels_c.py` → **115 verificări**, 6 mutații, toate ucise.
 
+### Runda 13b: „gunoiul să se ducă în Rust" — construit și măsurat
+
+Owner-ul: *„fă să nu mai aibă GC — sau în loc să se ducă în GC, să se ducă în
+Rust"*. A doua parte e exact realizabilă și e ce am făcut. Prima nu se poate
+promite cu jumătate de server în Java, și documentul spune de ce.
+
+**Insight-ul:** kernel-ul `decide_all` nu a alocat niciodată — primitive intră,
+primitive ies. Gunoiul era în apelantul Java, care construia șase tablouri noi
+pe tick. Ăsta e tot gunoiul funcției.
+
+**Construit:** `native/kernels/afk_idle/src/arena.rs` — buffere alocate o dată la
+pornire, refolosite la infinit. Nu „GC dezactivat", ci GC fără ce colecta.
+
+**Măsurat** (`bench/alloc_ledger.c`, două forme, același răspuns):
+
+| | forma veche | forma nouă | câștig |
+|---|---|---|---|
+| alocări / 50 s joc | 6 000 | **6** | **1 000×** |
+| octeți / s (20 juc.) | 6 400 | **6,4** | 1 000× |
+| octeți / s (200 juc.) | 64 000 | **64** | 1 000× |
+
+**Bug real găsit rulând, nu citind:** prima versiune a lui `Arena::tick` lua
+steagurile per jucător ca scalari (`not_afk: u8`) și umplea bufferul cu o singură
+valoare. Vectorul de aur are `not_afk = [1,1,1,1,1,0]` — nu e uniform. Decidea
+AFK pentru un jucător deja AFK. Prins de transliterarea C a arenei, acum blocat
+de o mutație.
+
+**Testul care dovedește zero alocări:** `tests/no_alloc.rs`, alocator numărător,
+10 000 de tick-uri, zero alocări — plus contrariul (forma Java trebuie să aloce),
+ca să nu fie decor. **Nu a rulat:** cere cargo.
+
+`bench/verify_kernels_c.py` → **132 verificări**, 7 mutații. `docs/GC-SI-RUST.md`.
+
 ### Runda 13: „ce facem, exact" — și o corecție necesară
 
 Owner-ul a re-explicat scopul: **toate** modurile și pluginurile, de la oricine,
