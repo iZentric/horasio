@@ -678,6 +678,93 @@
   </div>
 </section>
 
+<section id="fast-anything" style="background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <p class="eyebrow">Unealta pe care mi-ai dat-o</p>
+    <h2>fast-anything: am instalat-o și am rulat-o, n-am citat-o</h2>
+    <p class="sub">
+      <code>EL4CTEO/fast-anything</code> — <em>„Don't rewrite it in Rust. Rewrite
+      the 5% that's slow."</em> Metoda lui e exact metoda proiectului ăstuia:
+      profilează, alege funcția, portează, dovedește că se comportă la fel,
+      comută. Și suportă Java, cu bridge JNI generat. Deci nu e un instrument
+      pentru alt limbaj — e pentru exact cazul nostru.
+    </p>
+
+    <div class="cmp" style="grid-template-columns:.7fr 1.3fr 1.6fr">
+      <div class="h">Pas</div>
+      <div class="h">Rezultat aici</div>
+      <div class="h">Dovada</div>
+
+      <div class="lbl"><code>scan</code></div>
+      <div class="yes">merge</div>
+      <div>A găsit singur funcția fierbinte: <strong>95,9% din timp</strong>, verdict „✓ port it".</div>
+
+      <div class="lbl"><code>port</code></div>
+      <div class="yes">merge</div>
+      <div><strong>400 de apeluri reale înregistrate</strong>, cu 80 ținute deoparte. Scaffold de crate Rust cu <code>TASK.md</code>.</div>
+
+      <div class="lbl"><code>verify</code></div>
+      <div class="no">blocat de <code>cargo</code></div>
+      <div>Nu există <code>rustc</code> în sandbox. <strong>Asertat ca blocat</strong>, nu ascuns.</div>
+
+      <div class="lbl"><code>enable</code>, <code>bench</code></div>
+      <div class="no">depind de verify</div>
+      <div>Două uși, aceeași cheie lipsă.</div>
+    </div>
+
+    <p class="sub" style="margin:24px 0 0;font-size:14.5px;color:var(--dim)">
+      <code>python3 bench/verify_fast_anything.py</code> → 21 de verificări,
+      inclusiv aia care cere ca <code>verify</code> să <em>eșueze</em>. Un test
+      care ar pretinde că merge ar fi minciună.
+    </p>
+
+    <h2 style="margin-top:60px;font-size:clamp(21px,2.8vw,27px)">„Șansa să crape e mai mică în Rust decât în C"</h2>
+    <p class="sub" style="margin-bottom:22px">
+      Ai spus-o și ai dreptate. De obicei răspunsul e o propoziție. Al nostru e
+      un test care <strong>pică intenționat</strong>.
+    </p>
+
+    <div class="honest">
+      <div class="honest-head">
+        <span>🛡️</span>
+        <b>Aceeași logică, cu gărzi și fără, sub AddressSanitizer</b>
+      </div>
+      <div class="honest-body">
+        <div class="hrow">
+          <div class="t ok">Cu gărzi</div>
+          <div class="d"><code>guarded   slot-index : refused, rc=-1</code><br>
+          <code>guarded   overflow   : refused, rc=-3</code><br>
+          <code>guarded   accumulate : refused, rc=-4</code><br>
+          Fiecare input ostil primește un cod de eroare documentat, iar serverul cade pe Java.</div>
+        </div>
+        <div class="hrow">
+          <div class="t no">Fără gărzi</div>
+          <div class="d"><code>AddressSanitizer: stack-buffer-overflow</code><br>
+          <code>WRITE of size 4</code><br>
+          Moare la <strong>primul</strong> input ostil. Nu la al doilea, nu „în producție peste trei luni" — la primul.</div>
+        </div>
+        <div class="hrow">
+          <div class="t">De ce contează diferența</div>
+          <div class="d">Gărzile din C-ul nostru <strong>au fost copiate din Rust</strong>, unde nu sunt opționale. <code>checked_add</code> nu e stil defensiv — e aritmetica implicită cu <code>overflow-checks = true</code>. Un index în afara feliei e panic, nu citire dincolo de capăt. În C, aceleași greșeli sunt comportament nedefinit: pot crăpa, pot corupe memoria, sau pot întoarce tăcut un număr greșit luni de zile.</div>
+        </div>
+        <div class="hrow">
+          <div class="t no">Limita, spusă clar</div>
+          <div class="d">Un sanitizer vede doar inputurile pe care un test le execută. <strong>Rust impune regula pentru orice input</strong>, inclusiv cele la care nimeni nu s-a gândit. Diferența e de natură, nu de grad — și e motivul pentru care C-ul din repo e un instrument de test, nu produsul.</div>
+        </div>
+      </div>
+    </div>
+
+    <p class="sub" style="margin:24px 0 0;font-size:15px;color:var(--fg2)">
+      Ce am schimbat efectiv după fast-anything — nu „ne-am inspirat":
+      <strong>gărzile au fost testate pentru prima dată</strong> (24 de cazuri
+      ostile), <strong>contrastul C-vs-gărzi e o aserțiune</strong>, și
+      <strong>ștergerea unei gărzi reale trebuie să pice</strong> — prima versiune
+      a testului trecea fără să pice, pentru că niciun caz nu umplea bufferul.
+      Detalii: <code>docs/FAST-ANYTHING.md</code>.
+    </p>
+  </div>
+</section>
+
 <section id="modul-tau">
   <div class="wrap">
     <p class="eyebrow">Cererea ta directă</p>
