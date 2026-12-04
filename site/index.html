@@ -142,6 +142,24 @@
   .cmp .ours{background:rgba(94,179,255,.055)}
   .cmp > .note{border-bottom:0}
 
+  /* pull-quote, used in the Rust section */
+  .quote{
+    border-left:2px solid var(--accent);padding:4px 0 4px 22px;margin:34px 0 0;
+    max-width:660px;
+  }
+  .quote p{margin:0 0 10px;font-size:18.5px;line-height:1.55;color:var(--fg);
+           font-weight:520;letter-spacing:-.01em}
+  .quote span{font-size:13.5px;color:var(--dim);line-height:1.5;display:block}
+
+  /* kill-switch / marketing section */
+  .kill{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:8px}
+  .kill > div{border:1px solid var(--line);border-radius:12px;padding:18px 20px;background:var(--panel)}
+  .kill b{display:block;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);margin-bottom:7px;font-weight:640}
+  .kill span{font-size:14.5px;color:var(--fg2);line-height:1.55;display:block}
+  .bigq{font-size:clamp(21px,3vw,29px);line-height:1.35;letter-spacing:-.02em;font-weight:700;
+        max-width:760px;margin:0 0 30px}
+  .bigq em{color:var(--accent);font-style:normal}
+
   /* honesty block */
   .honest{
     border:1px solid var(--line2);border-radius:var(--r);overflow:hidden;
@@ -503,10 +521,10 @@
       <div class="no">nu există</div>
 
       <div class="lbl">Mist</div>
-      <div>—</div>
-      <div>—</div>
-      <div>—</div>
-      <div class="no">nu există</div>
+      <div>12</div>
+      <div>GPL-3.0</div>
+      <div class="no">2021-09-04</div>
+      <div class="no">arhivat</div>
 
       <div class="lbl">LoliServer</div>
       <div>—</div>
@@ -515,11 +533,129 @@
       <div class="no" style="border-bottom:0">nu există</div>
     </div>
 
+    <div class="honest" style="margin-top:30px">
+      <div class="honest-head">
+        <span>🔍</span>
+        <b>Ce am găsit citind codul Mohist, nu articolele despre el</b>
+      </div>
+      <div class="honest-body">
+        <div class="hrow">
+          <div class="t no">Materiale inventate</div>
+          <div class="d"><code>ForgeInjectBukkit</code> adaugă câte o constantă nouă în <code>enum</code>-ul <code>Material</code> pentru fiecare item și bloc din fiecare mod, la runtime, prin <code>Unsafe</code>. Deci lista de materiale depinde de ce moduri ai instalat — iar un plugin care și-a salvat lista la pornire vede altceva decât serverul. <strong>Încă prezent în Tenet 1.16.5.</strong></div>
+        </div>
+        <div class="hrow">
+          <div class="t no">Player recreat</div>
+          <div class="d">La fiecare moarte se construiește un <code>ServerPlayerEntity</code> nou, iar obiectul Bukkit <code>Player</code> e mutat pe el. Tot ce ținea o referință la jucătorul vechi rămâne agățat de un obiect mort. E motivul pentru care EssentialsX s-a stricat pe Mohist. <strong>Încă prezent.</strong></div>
+        </div>
+        <div class="hrow">
+          <div class="t ok">Ce s-a reparat</div>
+          <div class="d">Dialogul care îți cerea să ștergi jar-urile oficiale de pluginuri și să pui versiuni modificate <strong>a fost scos</strong>. Am căutat în tot arborele: zero rezultate. Deci acuzația aceea nu se mai aplică azi.</div>
+        </div>
+        <div class="hrow">
+          <div class="t">De ce contează</div>
+          <div class="d">Un operator care a rulat Mohist doi ani a scris pe Reddit lista lui de buguri: albinele se duplicau la intrarea în stup, jucătorii pierdeau toate permisiunile după o moarte, două entități nu puteau sta pe același bloc. Toate trei se leagă de cele două mecanisme de mai sus.</div>
+        </div>
+      </div>
+    </div>
+
+    <p class="sub" style="margin:34px 0 20px;font-size:15px;color:var(--fg2)">
+      De ce nu e suficient să repari cele două: <strong>Bukkit nu a fost gândit
+      pentru moduri</strong>. Modelul lui pornește de la ideea că lista de blocuri,
+      iteme și biomi e fixă și o știe compilatorul. Pe un server cu moduri nu e.
+      De aceea pasul următor nu e un patch peste Mohist, ci un strat propriu.
+    </p>
+
     <p class="sub" style="margin:26px 0 0;font-size:15px;color:var(--dim)">
-      Trei dintre proiectele care apar în listele vechi de pe internet
-      <strong>nu există pe GitHub</strong> — fiecare întoarce 404. Arclight e cel mai
-      mare, dar pe 1.16 nu mai are commit din mai 2024. Rămân două, și am ales pe cel
-      al cărui ultim fix e exact pe threading, nu pe cel cu mai multe stele.
+      Magma și LoliServer <strong>nu există pe GitHub</strong> — întorc 404. Mist
+      există, dar e arhivat din 2021. Arclight e cel mai mare, dar pe 1.16 nu mai
+      are commit din mai 2024, iar în mai 2025 cineva raporta oficial că pluginurile
+      nu se încarcă deloc pe versiunea asta. Rămân două, și am ales pe cel al cărui
+      ultim fix e exact pe threading, nu pe cel cu mai multe stele.
+    </p>
+  </div>
+</section>
+
+<section id="marketing" style="background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <p class="eyebrow">De ce sună așa</p>
+    <h2>Am citit cum își vând proiectele Rust, și am furat structura</h2>
+    <p class="sub">
+      Nu textele — structura. Fiecare server scris în Rust care reușește
+      (Pumpkin, ferrumc, valence) face același lucru: promite un lucru mare,
+      arată un tabel, apoi își declară limitele <strong>înainte</strong> să le
+      descoperi tu. Am copiat exact ordinea asta, pentru că e cinstită și pentru
+      că funcționează.
+    </p>
+
+    <div class="quote">
+      <p>„One native executable. Nothing to install, no flags to tune, no start
+      script. Drop it in a folder and run it.”</p>
+      <span>Pumpkin, pumpkinmc.org — cel mai avansat server Minecraft scris în Rust</span>
+    </div>
+
+    <p class="sub" style="margin:30px 0 0">
+      Noi nu putem spune asta, și nu o spunem. Un server care încarcă moduri Forge
+      <strong>are</strong> nevoie de JVM — asta e tot rostul. Ce putem spune e
+      aproape la fel de simplu:
+    </p>
+
+    <p class="bigq" style="margin-top:24px">
+      Un folder. Pornești. Intri cu clientul pe care îl ai deja.<br>
+      <em>Nimic de instalat pe calculatorul tău.</em>
+    </p>
+
+    <div class="kill">
+      <div>
+        <b>Fără client modificat</b>
+        <span>Forge 1.16.5 normal, modurile tale normale, jar-urile originale. Forge le verifică la login — dacă le-am atinge, te-ar deconecta.</span>
+      </div>
+      <div>
+        <b>Fără moduri de instalat</b>
+        <span>Zero fișiere la tine pe disc. Serverul e server; tu ești client.</span>
+      </div>
+      <div>
+        <b>Fără migrare</b>
+        <span>Aceleași ID-uri de registru, același protocol, același format de salvare. Poți pune un world existent.</span>
+      </div>
+      <div>
+        <b>Fără capcană</b>
+        <span>Un comutator scoate partea nativă. Serverul continuă pe Java pur. Nu e o migrație inversă, e un flag.</span>
+      </div>
+    </div>
+
+    <h2 style="margin-top:64px;font-size:clamp(21px,2.8vw,27px)">Ce n-am pus pe site, deși ar fi vândut bine</h2>
+    <p class="sub" style="margin-bottom:26px">
+      Pumpkin își publică numerele: 5 ms la pornire, ~100 MB la idle, 1.8 GB
+      vanilla. Noi nu avem numerele noastre, pentru că n-am pornit încă un server
+      cu ele. Deci:
+    </p>
+
+    <div class="honest">
+      <div class="honest-head">
+        <span>⚠️</span>
+        <b>Trei cifre pe care le vei vedea la alții și nu la noi</b>
+      </div>
+      <div class="honest-body">
+        <div class="hrow">
+          <div class="t no">MSPT-ul nostru</div>
+          <div class="d">Nu există. N-am pornit serverul. Orice cifră de-aici ar fi inventată, și un număr inventat se vede la prima rulare.</div>
+        </div>
+        <div class="hrow">
+          <div class="t no">„De câte ori mai rapid”</div>
+          <div class="d">Nu există. Nici măcar nu știm dacă kernel-urile noastre sunt mai rapide decât Java-ul pe care îl înlocuiesc. Le măsurăm sau le scoatem.</div>
+        </div>
+        <div class="hrow">
+          <div class="t ok">Ce avem în schimb</div>
+          <div class="d">47 de verificări care trec, trei patch-uri care aplică pe sursa upstream reală, și două kernel-uri cu vectori de aur scriși din Java, nu din ele însele.</div>
+        </div>
+      </div>
+    </div>
+
+    <p class="sub" style="margin:34px 0 0;font-size:15px;color:var(--dim)">
+      Pumpkin scrie, negru pe alb: <em>„Pumpkin is not finished. Not every vanilla
+      mechanic is in yet, worlds can break between versions.”</em> Ăsta e
+      standardul. Un proiect în dezvoltare care îți spune ce nu merge e mai de
+      încredere decât unul care nu are limite.
     </p>
   </div>
 </section>
@@ -607,6 +743,10 @@
     <p style="font-size:13px;color:var(--dim);margin:-24px 0 34px;font-family:ui-monospace,monospace">ultima actualizare: 2026-12-04</p>
 
     <div class="road">
+      <div class="step done">
+        <b>Un mod și un plugin, mutate în Rust <span class="pill done">verificat</span></b>
+        <p>Farmer&rsquo;s Delight (bucla cuptorului) și EssentialsX (decizia de AFK) au acum câte un kernel Rust. Java-ul original e încă acolo, cu un <code>if</code> în față: dacă librăria lipsește, codul rulează exact ca înainte. Patch-urile aplică pe sursa upstream reală, iar rezultatul parsează ca Java. 47 de verificări trec. Nu există încă un server pornit, deci nu există cifre.</p>
+      </div>
       <div class="step done">
         <b>Primul mod real <span class="pill done">cod gata</span></b>
         <p>oxihybrid-core: un mod Forge 1.16.5 care nu adaugă conținut, ci decide dacă partea nativă poate fi folosită. Fără client-side, fără rețea proprie. Testat pe reguli și structură fără compilator.</p>

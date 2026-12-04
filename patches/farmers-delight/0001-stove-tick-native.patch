@@ -1,0 +1,82 @@
+--- a/src/main/java/vectorwing/farmersdelight/tile/StoveTileEntity.java
++++ b/src/main/java/vectorwing/farmersdelight/tile/StoveTileEntity.java
+@@ -20,6 +20,7 @@
+ import net.minecraft.util.math.vector.Vector2f;
+ import net.minecraftforge.items.ItemStackHandler;
+ import vectorwing.farmersdelight.blocks.StoveBlock;
++import vectorwing.farmersdelight.compat.oxi.OxiStoveBridge;
+ import vectorwing.farmersdelight.mixin.accessors.RecipeManagerAccessor;
+ import vectorwing.farmersdelight.registry.ModTileEntityTypes;
+ import vectorwing.farmersdelight.utils.ItemUtils;
+@@ -36,6 +37,14 @@
+ 	private final int[] cookingTimesTotal;
+ 	private ResourceLocation[] lastRecipeIDs;
+ 
++	// OxiHybrid: scratch buffers for the optional native path. Allocated once
++	// in the field initialiser, never inside tick(), because an allocation per
++	// tick would cost more than the kernel saves. `oxiOccupied` is a byte per
++	// slot instead of a boolean[] so the array layout matches what the native
++	// side reads; `oxiReady` is written by the kernel on every call.
++	private final byte[] oxiOccupied = new byte[INVENTORY_SLOT_COUNT];
++	private final byte[] oxiReady = new byte[INVENTORY_SLOT_COUNT];
++
+ 	public StoveTileEntity() {
+ 		super(ModTileEntityTypes.STOVE_TILE.get());
+ 		inventory = createHandler();
+@@ -95,9 +104,15 @@
+ 			} else if (isStoveLit) {
+ 				cookAndOutputItems();
+ 			} else {
+-				for (int i = 0; i < inventory.getSlots(); ++i) {
+-					if (cookingTimes[i] > 0) {
+-						cookingTimes[i] = MathHelper.clamp(cookingTimes[i] - 2, 0, cookingTimesTotal[i]);
++				// OxiHybrid: try the native cooling pass first. It is only
++				// taken when the kernel reported a compatible ABI and has not
++				// failed before; otherwise `coolStep` returns false without
++				// touching the arrays and the original loop below runs.
++				if (!OxiStoveBridge.coolStep(cookingTimes, cookingTimesTotal, INVENTORY_SLOT_COUNT)) {
++					for (int i = 0; i < inventory.getSlots(); ++i) {
++						if (cookingTimes[i] > 0) {
++							cookingTimes[i] = MathHelper.clamp(cookingTimes[i] - 2, 0, cookingTimesTotal[i]);
++						}
+ 					}
+ 				}
+ 			}
+@@ -108,11 +123,35 @@
+ 		if (level == null) return;
+ 
+ 		boolean didInventoryChange = false;
++
++		// OxiHybrid: the counter increment and the `>= total` test are pure
++		// integer arithmetic, so they can be done for all six slots in one
++		// native call. Everything that needs the world -- the recipe lookup,
++		// the item entity spawn, the inventory write -- stays right here in
++		// Java, driven by the `oxiReady` flags the kernel produced.
++		//
++		// `oxiNative` is false when the bridge is off for any reason, in
++		// which case the loop below runs exactly as upstream wrote it.
++		boolean oxiNative = false;
++		for (int i = 0; i < INVENTORY_SLOT_COUNT; ++i) {
++			oxiOccupied[i] = inventory.getStackInSlot(i).isEmpty() ? (byte) 0 : (byte) 1;
++		}
++		oxiNative = OxiStoveBridge.cookStep(cookingTimes, cookingTimesTotal, oxiOccupied, oxiReady, INVENTORY_SLOT_COUNT);
++
+ 		for (int i = 0; i < inventory.getSlots(); ++i) {
+ 			ItemStack stoveStack = inventory.getStackInSlot(i);
+ 			if (!stoveStack.isEmpty()) {
+-				++cookingTimes[i];
+-				if (cookingTimes[i] >= cookingTimesTotal[i]) {
++				// Native path: the counter was already incremented and the
++				// finished test already evaluated. Java path: do both here,
++				// byte for byte as upstream.
++				boolean oxiFinished;
++				if (oxiNative) {
++					oxiFinished = oxiReady[i] == 1;
++				} else {
++					++cookingTimes[i];
++					oxiFinished = cookingTimes[i] >= cookingTimesTotal[i];
++				}
++				if (oxiFinished) {
+ 					IInventory inventoryWrapper = new Inventory(stoveStack);
+ 					Optional<CampfireCookingRecipe> recipe = getMatchingRecipe(inventoryWrapper, i);
+ 					if (recipe.isPresent()) {

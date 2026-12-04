@@ -1,0 +1,12 @@
+[package]
+name = "oxihybrid-afk-idle"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "EssentialsX per-player idle/auto-afk/auto-kick decision, batched. Integers in, bytes out."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+name = "oxihybrid_afk_idle"
+
+[dependencies]

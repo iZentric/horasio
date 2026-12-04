@@ -1,0 +1,212 @@
+{
+  "source": "EssentialsX/Essentials @ 2.x User.java#checkActivity()",
+  "semantics": "Java, transcribed by hand in gen_afk_vectors.py",
+  "single": [
+    {
+      "name": "everything_disabled",
+      "last_activity": 1764825100000,
+      "not_afk": 1,
+      "auto_afk_secs": 0,
+      "auto_kick_secs": 0,
+      "can_auto_afk": 1,
+      "kick_exempt": 0,
+      "now": 1764825600000,
+      "expected": 0
+    },
+    {
+      "name": "just_moved",
+      "last_activity": 1764825597000,
+      "not_afk": 1,
+      "auto_afk_secs": 300,
+      "auto_kick_secs": 1800,
+      "can_auto_afk": 1,
+      "kick_exempt": 0,
+      "now": 1764825600000,
+      "expected": 0
+    },
+    {
+      "name": "grace_boundary_exact",
+      "last_activity": 1764825590000,
+      "not_afk": 1,
+      "auto_afk_secs": 300,
+      "auto_kick_secs": 1800,
+      "can_auto_afk": 1,
+      "kick_exempt": 0,
+      "now": 1764825600000,
+      "expected": 0
+    },
+    {
+      "name": "grace_plus_one",
+      "last_activity": 1764825589999,
+      "not_afk": 1,
+      "auto_afk_secs": 300,
+      "auto_kick_secs": 1800,
+      "can_auto_afk": 1,
+      "kick_exempt": 0,
+      "now": 1764825600000,
+      "expected": 0
+    },
+    {
+      "name": "becomes_afk",
+      "last_activity": 1764825200000,
+      "not_afk": 1,
+      "auto_afk_secs": 300,
+      "auto_kick_secs": 1800,
+      "can_auto_afk": 1,
+      "kick_exempt": 0,
+      "now": 1764825600000,
+      "expected": 1
+    },
+    {
+      "name": "kick_wins_over_afk",
+      "last_activity": 1764823600000,
+      "not_afk": 1,
+      "auto_afk_secs": 300,
+      "auto_kick_secs": 1800,
+      "can_auto_afk": 1,
+      "kick_exempt": 0,
+      "now": 1764825600000,
+      "expected": 2
+    },
+    {
+      "name": "kick_exempt_falls_through",
+      "last_activity": 1764823600000,
+      "not_afk": 1,
+      "auto_afk_secs": 300,
+      "auto_kick_secs": 1800,
+      "can_auto_afk": 1,
+      "kick_exempt": 1,
+      "now": 1764825600000,
+      "expected": 1
+    },
+    {
+      "name": "kick_boundary_exact",
+      "last_activity": 1764823800000,
+      "not_afk": 1,
+      "auto_afk_secs": 300,
+      "auto_kick_secs": 1800,
+      "can_auto_afk": 0,
+      "kick_exempt": 0,
+      "now": 1764825600000,
+      "expected": 0
+    },
+    {
+      "name": "kick_boundary_plus_one",
+      "last_activity": 1764823799999,
+      "not_afk": 1,
+      "auto_afk_secs": 300,
+      "auto_kick_secs": 1800,
+      "can_auto_afk": 0,
+      "kick_exempt": 0,
+      "now": 1764825600000,
+      "expected": 2
+    },
+    {
+      "name": "last_activity_zero",
+      "last_activity": 0,
+      "not_afk": 1,
+      "auto_afk_secs": 300,
+      "auto_kick_secs": 1800,
+      "can_auto_afk": 1,
+      "kick_exempt": 0,
+      "now": 1764825600000,
+      "expected": 1
+    },
+    {
+      "name": "already_afk_stays",
+      "last_activity": 1764824700000,
+      "not_afk": 0,
+      "auto_afk_secs": 300,
+      "auto_kick_secs": 1800,
+      "can_auto_afk": 1,
+      "kick_exempt": 0,
+      "now": 1764825600000,
+      "expected": 0
+    },
+    {
+      "name": "already_afk_but_kicked",
+      "last_activity": 1764823600000,
+      "not_afk": 0,
+      "auto_afk_secs": 300,
+      "auto_kick_secs": 1800,
+      "can_auto_afk": 1,
+      "kick_exempt": 0,
+      "now": 1764825600000,
+      "expected": 2
+    },
+    {
+      "name": "no_auto_afk_perm",
+      "last_activity": 1764824700000,
+      "not_afk": 1,
+      "auto_afk_secs": 300,
+      "auto_kick_secs": 1800,
+      "can_auto_afk": 0,
+      "kick_exempt": 0,
+      "now": 1764825600000,
+      "expected": 0
+    },
+    {
+      "name": "negative_auto_afk",
+      "last_activity": 1764824700000,
+      "not_afk": 1,
+      "auto_afk_secs": -5,
+      "auto_kick_secs": 1800,
+      "can_auto_afk": 1,
+      "kick_exempt": 0,
+      "now": 1764825600000,
+      "expected": 0
+    }
+  ],
+  "batch": {
+    "name": "batch_mixed_6",
+    "now": 1764825600000,
+    "auto_afk_secs": 300,
+    "auto_kick_secs": 1800,
+    "players": [
+      {
+        "last_activity": 1764825599000,
+        "not_afk": 1,
+        "can_auto_afk": 1,
+        "kick_exempt": 0
+      },
+      {
+        "last_activity": 1764825200000,
+        "not_afk": 1,
+        "can_auto_afk": 1,
+        "kick_exempt": 0
+      },
+      {
+        "last_activity": 1764823600000,
+        "not_afk": 1,
+        "can_auto_afk": 1,
+        "kick_exempt": 0
+      },
+      {
+        "last_activity": 0,
+        "not_afk": 1,
+        "can_auto_afk": 1,
+        "kick_exempt": 0
+      },
+      {
+        "last_activity": 1764823600000,
+        "not_afk": 1,
+        "can_auto_afk": 1,
+        "kick_exempt": 1
+      },
+      {
+        "last_activity": 1764824700000,
+        "not_afk": 0,
+        "can_auto_afk": 1,
+        "kick_exempt": 0
+      }
+    ],
+    "expected": [
+      0,
+      1,
+      2,
+      1,
+      1,
+      0
+    ]
+  }
+}

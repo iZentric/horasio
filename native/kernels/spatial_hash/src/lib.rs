@@ -66,6 +66,11 @@ pub mod code {
     pub const ERR_BAD_CELL: i32 = -6;
 }
 
+/// The JNI surface. Declared here so the `#[no_mangle]` exports are actually
+/// compiled into the `cdylib`; without this line the file is dead text and the
+/// `.so` exports nothing the JVM can bind to.
+pub mod jni;
+
 /// A box, for the pure-Rust side of the crate and its tests.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Aabb {
