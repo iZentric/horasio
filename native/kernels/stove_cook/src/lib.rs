@@ -39,7 +39,7 @@
 //! the next insertion. If the port reset it, a stove that had cooked 200 items
 //! would restart each new item from zero — a *fix*, and therefore a behaviour
 //! change, and therefore not a port. The counter is left alone here too, and
-//! `tests/oracle.rs` has a case with a counter far past its total that fails if
+//! `tests/golden.rs` has a case with a counter far past its total that fails if
 //! anyone "improves" it.
 //!
 //! # The `clamp` that is not a clamp

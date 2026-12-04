@@ -42,10 +42,12 @@ acel mod rămâne în Java. Nu se negociază pentru viteză.
 | Patch mod + patch plugin | **aplică pe upstream real + parsează** | `patches/`, `bench/verify_ports.py` |
 | Site public | live | https://oxihybrid-status.vercel.app |
 
-`bash scripts/verify-all.sh` → **exit 0**, 12 verificări executabile.
+`bash scripts/verify-all.sh` → **exit 0**, 14 verificări executabile.
 `python3 bench/verify_ports.py` → **47 verificări, exit 0** (singur).
 `python3 bench/verify_native_bench.py` → **25 verificări, exit 0** (singur).
 `python3 bench/verify_java_wasm.py` → **12 verificări, exit 0** (singur).
+`python3 bench/verify_kernels_c.py` → **103 verificări, exit 0** (singur).
+`python3 mods/oxihybrid-core/tooling/check_mod.py --self-test` → **5 cazuri**.
 
 ### Ce NU există — și nu se pretinde că există
 
@@ -58,6 +60,58 @@ acel mod rămâne în Java. Nu se negociază pentru viteză.
 | Benchmark `fast-anything` | cere Java 22+, noi avem 11 | nu se rezolvă; se adoptă doar metoda |
 
 **Nu există niciun număr de TPS sau MSPT nicăieri în proiect.** Nu pentru că e ascuns, ci pentru că nu a fost măsurat: nu s-a bootat niciodată un server.
+
+### Ce s-a schimbat în runda 12, partea a doua: kernel-urile au rulat
+
+Nu ca Rust. Ca **transliterare în C**, pentru că `gcc` există și `rustc` nu.
+Fiecare kernel e scris de două ori în același fișier — o dată ca transliterare
+a `lib.rs`, o dată ca transliterare a Java-ului pe care îl înlocuiește — și
+ambele sunt hrănite cu vectorii de aur transcriși de mână din sursa Java.
+
+| Fișier | Ce acoperă | Rezultat |
+|---|---|---|
+| `bench/stovesim.c` | `stove_cook`: 9 vectori lit + 4 cool | **13/13** |
+| `bench/afksim.c` | `afk_idle`: 14 vectori | **14/14** |
+| `bench/spatialsim.c` | `spatial_hash`: 17 cazuri | **17/17** |
+
+`bench/verify_kernels_c.py` → **103 verificări**, inclusiv:
+
+- **mutații**: strică fiecare kernel intenționat (`>=`→`>`, overflow guard
+  scos, `last > 0` scos, bucla interioară inversată) și cere ca suita să pice;
+- **oracol independent**: numără perechile din `parity_reference.py` și le
+  compară cu C-ul, pentru că ambele jumătăți ale fișierului C împart același
+  predicat AABB — o comparație C-vs-C ar trece cu predicatul stricat;
+- **oglindă**: `compat/kernels/*.c` trebuie identic octet cu octet.
+
+**Ce NU înseamnă:** că Rust-ul compilează. Un typo pe care C îl tolerează și
+Rust nu e invizibil aici. `cargo build`/`cargo test` rămân BLOCKED, dar acum
+sunt singurul lucru lipsă, nu unul din două.
+
+### Primul număr Java-vs-ceva din proiect
+
+`bench/bench_java_vs_c.py` → rulează același cod în Java (prin javac-in-Wasm)
+și în C `-O2`, pe aceeași mașină, cu același input, și acceptă cronometrarea
+doar dacă numărul de perechi coincide.
+
+| | median, 5 rulări |
+|---|---|
+| C `-O2` | **6,69 ms** |
+| Java (TeaVM/Wasm) | **13,45 ms** |
+| raport | **2,01×** |
+
+Perechi: **241 în ambele**, la fiecare rulare.
+
+**Ce NU spune:** nu e Java vs Rust (nu există `rustc`), nu e HotSpot vs nativ
+(runtime-ul e TeaVM/Wasm, un JIT real ar putea închide diferența), nu e MSPT
+(e o buclă izolată). Fișierul are `"runtime": "teavm-wasm"` scris în el.
+
+### Adăugarea unui mod: fluxul care există acum
+
+`python3 mods/oxihybrid-core/tooling/check_mod.py mod.jar` citește
+`META-INF/mods.toml`, semnătura și configul de mixin-uri, fără Java și fără
+Forge. Întoarce `CANDIDATE` sau `BLOCKED` cu motivul. Are self-test cu 5
+jar-uri sintetice. Documentul care explică tot fluxul, cu ce se rupe și unde:
+**`docs/CUM-ADAUGI-UN-MOD.md`**.
 
 ### Ce s-a schimbat în runda 12: există ns
 

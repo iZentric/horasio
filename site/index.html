@@ -257,7 +257,7 @@
 
     <div class="cta">
       <a class="btn btn-primary" href="#masurat">Cifrele măsurate →</a>
-      <a class="btn btn-ghost" href="#stare">Vezi starea reală</a>
+      <a class="btn btn-ghost" href="#modul-tau">Modul tău</a>
     </div>
 
     <div class="strip">
@@ -586,6 +586,59 @@
       <code>python3 bench/verify_java_wasm.py</code> (12 verificări).
     </p>
 
+    <h3 style="font-size:19px;margin:52px 0 6px;letter-spacing:-.015em">3. Java vs C, pe același cod. Și de ce NU e Java vs Rust.</h3>
+    <p class="sub" style="font-size:15px;margin-bottom:18px">
+      Același program în două limbi: bucla de coliziune din
+      <code>AxisAlignedBB#intersects</code>, 2.000 de cutii, 200 de repetări,
+      același input. Ambele tipăresc numărul de perechi găsite, iar cronometrarea
+      e acceptată <strong>numai dacă numerele coincid</strong>.
+    </p>
+
+    <div class="cmp" style="grid-template-columns:1.1fr 1fr 1fr 1.2fr">
+      <div class="h">Rulare</div>
+      <div class="h">C <code>-O2</code></div>
+      <div class="h">Java (Wasm)</div>
+      <div class="h">Perechi</div>
+
+      <div class="lbl">1</div><div>6,69 ms</div><div>13,48 ms</div><div>241 = 241</div>
+      <div class="lbl">2</div><div>6,69 ms</div><div>13,47 ms</div><div>241 = 241</div>
+      <div class="lbl">3</div><div>7,00 ms</div><div>13,32 ms</div><div>241 = 241</div>
+      <div class="lbl">4</div><div>6,63 ms</div><div>13,45 ms</div><div>241 = 241</div>
+      <div class="lbl">5</div><div>6,68 ms</div><div>13,39 ms</div><div>241 = 241</div>
+      <div class="lbl" style="border-top:1px solid var(--line2);padding-top:10px">median</div>
+      <div style="border-top:1px solid var(--line2);padding-top:10px"><b>6,69 ms</b></div>
+      <div style="border-top:1px solid var(--line2);padding-top:10px"><b>13,45 ms</b></div>
+      <div style="border-top:1px solid var(--line2);padding-top:10px"><b>2,01×</b></div>
+    </div>
+
+    <div class="honest" style="margin-top:26px">
+      <div class="honest-head" style="border-left-color:var(--warn)">
+        <span>⚠️</span>
+        <b>Ce NU spune cifra asta. Trei lucruri, toate importante.</b>
+      </div>
+      <div class="honest-body">
+        <div class="hrow">
+          <div class="t no">Nu e Java vs Rust</div>
+          <div class="d">Rust-ul încă nu e compilat — nu există <code>rustc</code>. Partea din dreapta e o transliterare în C a algoritmului, cel mai apropiat lucru disponibil. O cifră Rust reală ar putea fi mai bună sau mai slabă.</div>
+        </div>
+        <div class="hrow">
+          <div class="t no">Nu e HotSpot vs nativ</div>
+          <div class="d">Java-ul rulează pe runtime-ul <strong>TeaVM/WebAssembly</strong>, nu pe JVM-ul HotSpot. Un JIT real ar optimiza o buclă atât de simplă și ar putea închide aproape toată diferența, sau chiar bate C-ul după vectorizare. Fișierul de rezultate are <code>"runtime": "teavm-wasm"</code> scris în el, ca să nu poată fi confundat mai târziu.</div>
+        </div>
+        <div class="hrow">
+          <div class="t no">Nu e MSPT</div>
+          <div class="d">E o buclă singură, izolată, pe 2.000 de cutii. Într-un tick sunt sute de alte lucruri. A extrapola de aici la „serverul va fi de 2× mai rapid" ar fi aritmetică pe presupuneri.</div>
+        </div>
+      </div>
+    </div>
+
+    <p class="sub" style="margin:20px 0 0;font-size:14.5px;color:var(--dim)">
+      Ce <em>spune</em>, exact: un JVM compilat în Wasm a rulat Java-ul ăsta în
+      13,45 ms și C-ul <code>-O2</code> a rulat echivalentul în 6,69 ms, pe
+      aceeași mașină, pe același input, cu același răspuns. Atât. Reproducere:
+      <code>python3 bench/bench_java_vs_c.py</code>.
+    </p>
+
     <h3 style="font-size:19px;margin:52px 0 6px;letter-spacing:-.015em">3. Ce încă nu are cifră</h3>
     <p class="sub" style="font-size:15px;margin-bottom:18px">
       Tabelul de mai jos e lista completă a ce lipsește. Nu e o scuză — e o listă
@@ -601,8 +654,8 @@
       <div>Un JDK + jar de server + 20 boți</div>
 
       <div class="lbl">Java vs Rust, același cod</div>
-      <div>Nu există JVM unde rulează C-ul</div>
-      <div>aceeași mașină, ambele măsurate</div>
+      <div>Nu există <code>rustc</code>. Există Java vs <strong>C</strong> (secțiunea 3)</div>
+      <div>un toolchain Rust</div>
 
       <div class="lbl">Cât consumă un plugin</div>
       <div>Cere profil pe server viu (spark)</div>
@@ -621,6 +674,79 @@
       Regula care nu se schimbă: <strong>fiecare cifră de pe site are o comandă în
       spate.</strong> Cele patru de mai sus au. Restul nu există, și nu inventez
       niciuna ca să arate bine tabelul.
+    </p>
+  </div>
+</section>
+
+<section id="modul-tau">
+  <div class="wrap">
+    <p class="eyebrow">Cererea ta directă</p>
+    <h2>„Îți dau modul, îl faci pentru serverul în Rust"</h2>
+    <p class="sub">
+      Se poate. Are o condiție care decide totul și e mai bine s-o știi de acum:
+      <strong>modul trebuie să fie deja un mod de server.</strong> Un mod care
+      desenează ceva pe ecran nu are ce căuta în Rust, pentru că Rust-ul nu
+      atinge niciodată clientul. Iată fluxul exact, cu ce se rupe și unde.
+    </p>
+
+    <div class="road" style="margin-top:34px">
+      <div class="step done">
+        <b>1. Arunci jar-ul într-un folder <span class="pill done">funcționează</span></b>
+        <p>Un instrument citește <code>META-INF/mods.toml</code>, semnătura jar-ului
+        și configul de mixin-uri. Fără Java, fără Forge, fără server — două secunde.
+        Îți spune dacă modul e <strong>candidat</strong> sau <strong>blocat</strong>,
+        și de ce. Instrumentul are propriul self-test cu cinci jar-uri false
+        construite în memorie: un verificator care n-a rulat niciodată e o părere.</p>
+      </div>
+      <div class="step done">
+        <b>2. Jar-ul tău rămâne la tine, neatins <span class="pill done">obligatoriu</span></b>
+        <p>Forge verifică la login ce moduri ai, cu ce ID-uri și ce versiuni. Dacă
+        serverul trimite altceva, te deconectează. Deci <strong>clientul primește
+        jar-ul original</strong>, iar serverul rulează o versiune petichetă. Nu e o
+        alegere de arhitectură, e singura variantă care nu te scoate din joc.</p>
+      </div>
+      <div class="step now">
+        <b>3. Pornești, profilezi, abia apoi alegi <span class="pill now">aici e blocajul</span></b>
+        <p>Cu <code>spark</code>: 60 de secunde de joc normal, apoi te uiți ce
+        procent din tick consumă fiecare metodă. <strong>Pragul e 2%.</strong> Sub
+        2% nu mutăm nimic: costul trecerii prin JNI e comparabil cu câștigul, și
+        adaugi un mod de eșec nou pentru zero beneficiu. Pasul ăsta cere un server
+        pornit, iar aici încă nu există unul.</p>
+      </div>
+      <div class="step">
+        <b>4. Pentru fiecare metodă mutată, patru lucruri, nu unul</b>
+        <p>Kernel Rust pe primitive, zero obiecte Java la graniță · patch care
+        aplică pe sursa upstream reală · un <code>if</code> în fața Java-ului
+        original, ca orice eroare să cadă pe Java · vectori de aur transcriși de
+        mână din Java, nu generați din kernel.</p>
+      </div>
+    </div>
+
+    <div class="honest" style="margin-top:36px">
+      <div class="honest-head">
+        <span>🧪</span>
+        <b>Ce am dovedit deja, fără compilator Rust</b>
+      </div>
+      <div class="honest-body">
+        <div class="hrow">
+          <div class="t">Cele trei kernel-uri au rulat</div>
+          <div class="d">Nu ca Rust — ca transliterare în C, pentru că <code>gcc</code> există și <code>rustc</code> nu. <strong>13/13</strong> vectori pentru cuptor, <strong>14/14</strong> pentru AFK, <strong>17/17</strong> pentru coliziuni, inclusiv o cutie de 40 de blocuri care traversează multe celule. Înseamnă că logica e corectă. <strong>Nu</strong> înseamnă că Rust-ul compilează.</div>
+        </div>
+        <div class="hrow">
+          <div class="t no">Două bug-uri reale, găsite de rulare</div>
+          <div class="d">Un vector de aur cerea <code>OK</code> de la un kernel care refuză corect intrarea aia — testul Rust ar fi picat la prima rulare reală, după ce nimeni nu l-a rulat douăsprezece runde. Și prima mea transliterare folosea un clamp intuitiv; kernel-ul real compară cu <code>&ge;</code> și scrie necondiționat. Ambele prinse pentru că am rulat, nu pentru că am citit.</div>
+        </div>
+        <div class="hrow">
+          <div class="t">Un test care nu poate pica e decor</div>
+          <div class="d">Verificatorul strică intenționat fiecare kernel — un <code>&ge;</code> în <code>&gt;</code>, garda de overflow scoasă, garda <code>last &gt; 0</code> scoasă, bucla interioară inversată — și cere ca suita să pice. Bucla inversată e exact bug-ul din runda precedentă: perechile erau aceleași, ordinea nu. Șapte cazuri îl prind acum.</div>
+        </div>
+      </div>
+    </div>
+
+    <p class="sub" style="margin:30px 0 0;font-size:15px">
+      Fluxul complet, cu ce îți cer înapoi și cu ce nu promit:
+      <code>docs/CUM-ADAUGI-UN-MOD.md</code>. Verificarea jar-ului:
+      <code>python3 mods/oxihybrid-core/tooling/check_mod.py mod.jar</code>.
     </p>
   </div>
 </section>

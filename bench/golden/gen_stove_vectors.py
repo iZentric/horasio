@@ -7,7 +7,7 @@ MathHelper.clamp(int,int,int). It is deliberately written in Java's shape --
 mutable int arrays, the same branch order, the same `>=` -- so that a reader
 can diff it against the .java file by eye.
 
-These vectors are the ground truth that tests/oracle.rs asserts against.
+These vectors are the ground truth that tests/golden.rs asserts against.
 """
 import json
 
@@ -62,9 +62,21 @@ add("counter_past_total", [5000,0,0,0,0,0], [200,200,200,200,200,200], [1,0,0,0,
 # 5. Total of zero: Java's `>=` fires on the very first tick.
 add("total_zero", [0,0,0,0,0,0], [0,0,0,0,0,0], [1,1,1,1,1,1])
 
-# 6. Negative total (datapack nonsense): also fires immediately, and the
-#    unlit clamp would then pull the counter DOWN to a negative number.
-add("negative_total", [0,-7,0,0,0,0], [-1,200,200,200,200,200], [1,1,1,1,1,1])
+# 6. Negative total (datapack nonsense): Java fires immediately because `>=`
+#    against a negative total is true on the first tick.
+#
+#    NOTE the input. The first version of this vector put -7 in *times*, which
+#    is a value Java cannot produce and which the kernel correctly refuses with
+#    ERR_NEGATIVE. The vector then demanded `rc == OK` and the Rust test would
+#    have failed on its first real run — a test that had never been executed,
+#    asserting something the code deliberately does not do. Found by
+#    bench/stovesim.c, which transliterates both sides and runs them.
+add("negative_total", [0,0,0,0,0,0], [-1,200,200,200,200,200], [1,1,1,1,1,1])
+
+# 6b. A negative *current* time, which Java cannot produce. The kernel refuses
+#     so the JVM falls back to Java; the Java side would happily increment it.
+#     Asserted as a divergence, the same way overflow_guard is.
+add("negative_time_guard", [0,-7,0,0,0,0], [200,200,200,200,200,200], [1,1,1,1,1,1])
 
 # 7. Full stove, all six slots, mixed progress.
 add("full_mixed", [10,199,0,400,1,0], [200,200,200,200,200,200], [1,1,1,1,1,1])
@@ -88,13 +100,20 @@ add_cool("cool_zero_skipped", [0,0,0,0,0,0], [200,200,200,200,200,200])
 def main():
     out = {"source": "vectorwing/FarmersDelight @ 1.16.5 tile/StoveTileEntity.java",
            "semantics": "Java, transcribed by hand in gen_stove_vectors.py",
-           "lit": [c for c in cases if c["name"] != "overflow_guard"],
+           "lit": [c for c in cases
+                   if c["name"] not in ("overflow_guard", "negative_time_guard")],
            "cool": cool,
            "divergence": {
                "overflow_guard": next(c for c in cases if c["name"] == "overflow_guard"),
                "why": ("Java's ++int wraps to -2147483648 and the slot then never "
                        "finishes. The kernel refuses with ERR_OVERFLOW so the JVM uses "
                        "the Java path. Recorded, not hidden."),
+               "negative_time_guard": next(c for c in cases
+                                           if c["name"] == "negative_time_guard"),
+               "why_negative": ("A negative cookingTimes[i] is impossible in Java; it "
+                                "means a poisoned snapshot. The kernel refuses with "
+                                "ERR_NEGATIVE so the JVM falls back rather than "
+                                "computing on garbage. Recorded, not hidden."),
            }}
     print(json.dumps(out, indent=2))
 
