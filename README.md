@@ -87,3 +87,23 @@ Dacă iese `farmersdelight-1.16.5-0.6.0.jar`, avem modul de test. Dacă nu, avem
 4. Abia apoi: primul kernel Rust, cu oracol de paritate.
 
 Nimic nu trece la Rust înainte să existe un profil care arată că merită.
+
+---
+
+## Stare live
+
+Pagina publică de status: **https://oxihybrid-status.vercel.app**
+
+Arată lanțul de 7 pași cu starea reală, kernel-urile candidate cu paritatea lor
+(acum 0/0) și ce nu promite proiectul. Nu conține nume de moduri inventate și
+niciun TPS pe care nu l-am măsurat.
+
+Unde stau datele, pe scurt — detalii în `docs/CONNECTORS.md`:
+
+| Ce | Unde |
+|---|---|
+| muncă, criterii de acceptare | Linear, echipa `EvoKode`, proiect `OxiHybrid` |
+| numere per soak, paritate per kernel | Supabase `evo-relay` (`oxihybrid_runs`, `oxihybrid_kernels`) |
+| matricea de compatibilitate | Google Sheets |
+| documentația narativă | Notion |
+| anunțuri pentru jucători | WordPress `zentric4.wordpress.com` |
