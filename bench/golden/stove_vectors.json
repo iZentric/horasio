@@ -221,7 +221,7 @@
       "name": "negative_total",
       "times_in": [
         0,
-        -7,
+        0,
         0,
         0,
         0,
@@ -245,7 +245,7 @@
       ],
       "times_after_lit": [
         1,
-        -6,
+        1,
         1,
         1,
         1,
@@ -458,6 +458,50 @@
         0
       ]
     },
-    "why": "Java's ++int wraps to -2147483648 and the slot then never finishes. The kernel refuses with ERR_OVERFLOW so the JVM uses the Java path. Recorded, not hidden."
+    "why": "Java's ++int wraps to -2147483648 and the slot then never finishes. The kernel refuses with ERR_OVERFLOW so the JVM uses the Java path. Recorded, not hidden.",
+    "negative_time_guard": {
+      "name": "negative_time_guard",
+      "times_in": [
+        0,
+        -7,
+        0,
+        0,
+        0,
+        0
+      ],
+      "totals": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "occupied": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "times_after_lit": [
+        1,
+        -6,
+        1,
+        1,
+        1,
+        1
+      ],
+      "ready": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "why_negative": "A negative cookingTimes[i] is impossible in Java; it means a poisoned snapshot. The kernel refuses with ERR_NEGATIVE so the JVM falls back rather than computing on garbage. Recorded, not hidden."
   }
 }

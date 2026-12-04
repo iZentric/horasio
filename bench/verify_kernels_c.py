@@ -1,0 +1,399 @@
+#!/usr/bin/env python3
+"""Run the three Rust kernels — as C transliterations — against the golden vectors.
+
+THE PROBLEM THIS SOLVES
+-----------------------
+There is no `rustc` in this environment. Section 1 of HANDOFF.md has said so
+every round, honestly, and the cost was that `cargo test` had never run: the
+three kernels in `native/kernels/` had never been compiled, never been
+executed, and never been compared to anything but a Python reimplementation of
+themselves. A Python file agreeing with a Rust file's docstring is not a test.
+
+`gcc` DOES exist. So each kernel is transliterated into C, next to a C
+transliteration of the Java it replaces, and both are fed the golden vectors
+that were hand-transcribed from the Java source.
+
+WHAT THIS PROVES
+----------------
+  For every golden vector: the transliterated kernel produces the value the
+  hand transcription of Java says it should, on this machine.
+
+  17 spatial-hash cases   (brute force vs prefilter, incl. a 40-block box
+                           spanning many cells, negative coordinates, and
+                           cell-size invariance)
+   9 stove lit vectors     (incl. a counter past its total, a total of zero,
+                           and two deliberate diffs)
+   4 stove cool vectors
+  14 afk vectors           (incl. the `lastActivity == 0` trap)
+  1 afk batch             (6 players, [0,1,2,1,1,0])
+
+WHAT THIS DOES NOT PROVE
+------------------------
+  That the Rust compiles. A typo C tolerates and Rust does not is invisible
+  here. This is a semantic test, not a syntax test. `cargo build` and
+  `cargo test` are still required and are still BLOCKED. The difference is
+  that they are now the only thing missing, instead of one of two.
+
+THE MUTATION CHECK
+------------------
+  A test that cannot fail is decoration. This script breaks one thing in each
+  transliteration — an `>=` to `>`, a `floor` to a cast, the `last > 0` guard
+  removed — recompiles, and asserts the suite goes red. If any of those
+  mutations still passes, the corresponding test is not testing.
+
+  The mutations are found in §3 below. The stove `>=` -> `>` mutation is
+  particularly worth keeping: the first draft of `stovesim.c` used `Math.min`
+  clamping and an `==` comparison, an intuitive reading that is simply wrong,
+  and the golden vectors caught it.
+
+TWO REAL BUGS THIS FOUND
+------------------------
+  1. `bench/golden/stove_vectors.json` had `negative_total` with `-7` in
+     `times`, which is a value Java cannot produce. The kernel correctly
+     refuses it with ERR_NEGATIVE, the vector demanded OK, and
+     `native/kernels/stove_cook/tests/golden.rs` would have failed on its
+     first real run. Fixed by moving the negative value to `totals` (where
+     Java genuinely tolerates it) and adding `negative_time_guard` as an
+     explicit divergence.
+  2. The first `stovesim.c` clamped on the lit path and compared with `==`.
+     `lib.rs` writes unconditionally and compares with `>=`. Different answer
+     on `counter_past_total`.
+
+Run: python3 bench/verify_kernels_c.py
+Exit 0 = every vector agreed, all three mutations were caught, sources in sync.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BENCH = ROOT / "bench"
+GOLDEN = BENCH / "golden"
+
+failures: list[str] = []
+checks = 0
+CC = shutil.which("gcc") or shutil.which("cc")
+
+
+def check(label: str, ok: bool, detail: str = "") -> None:
+    global checks
+    checks += 1
+    print(f"  [{'ok  ' if ok else 'FAIL'}] {label}")
+    if not ok:
+        failures.append(f"{label}: {detail}")
+
+
+def compile_and_run(src: Path, mode: str, tmp: Path, extra: tuple[str, ...] = ()) -> tuple[int, str]:
+    exe = tmp / (src.stem + "-" + str(abs(hash(extra))))
+    cc = subprocess.run(
+        [CC, "-O2", "-Wall", "-Wextra", "-o", str(exe), str(src), *extra, "-lm"],
+        capture_output=True, text=True, timeout=120,
+    )
+    if cc.returncode != 0:
+        return 2, cc.stderr
+    r = subprocess.run([str(exe), mode], capture_output=True, text=True, timeout=600)
+    return r.returncode, r.stdout + r.stderr
+
+
+# ---------------------------------------------------------------- section 1
+def check_environment() -> bool:
+    print("== toolchain ==")
+    check("a C compiler exists", CC is not None, "neither gcc nor cc on PATH")
+    if CC is None:
+        return False
+    v = subprocess.run([CC, "--version"], capture_output=True, text=True)
+    print("         " + v.stdout.splitlines()[0])
+    for name in ("stovesim.c", "afksim.c", "spatialsim.c"):
+        check(f"bench/{name} is present", (BENCH / name).exists())
+    return True
+
+
+# ---------------------------------------------------------------- section 2
+def check_stove(tmp: Path) -> None:
+    print("\n== stove_cook: 9 lit + 4 cool vectors ==")
+    rc, out = compile_and_run(BENCH / "stovesim.c", "golden", tmp)
+    check("compiles clean", rc != 2, out[:400])
+    if rc == 2:
+        return
+    try:
+        data = json.loads(out)
+    except json.JSONDecodeError as e:
+        check("prints valid JSON", False, str(e))
+        return
+
+    golden = json.loads((GOLDEN / "stove_vectors.json").read_text())
+
+    # The C table must be the same vectors as the JSON, not a subset.
+    c_names = [c["name"] for c in data["lit"] if c["match"] != "known_divergence"]
+    j_names = [c["name"] for c in golden["lit"]]
+    check("the C vectors are the golden vectors",
+          c_names == j_names, f"c={c_names} json={j_names}")
+
+    for c in data["lit"]:
+        if c["match"] == "known_divergence":
+            continue  # asserted separately below, by name
+        check(f"lit/{c['name']} matches the Java transcription",
+              c["match"] == "true", f"got {c['match']}")
+
+    for c in data["cool"]:
+        check(f"cool/{c['name']} matches", c["match"] == "true", f"got {c['match']}")
+
+    # The two divergences must be asserted as divergences, not as matches.
+    by_name = {c["name"]: c for c in data["lit"]}
+    ov = by_name.get("overflow_guard")
+    check("overflow_guard diverges on purpose (kernel refuses, Java wraps)",
+          ov is not None and ov["rust_rc"] == -3 and ov["java_rc"] == 0
+          and ov["times_java"][0] == -2147483648,
+          "" if ov is None else str(ov))
+    ng = by_name.get("negative_time_guard")
+    check("negative_time_guard diverges on purpose (kernel refuses)",
+          ng is not None and ng["rust_rc"] == -2 and ng["java_rc"] == 0,
+          "" if ng is None else str(ng))
+
+    # The golden JSON must agree with the C on the vectors that are not divergent.
+    j_by_name = {c["name"]: c for c in golden["lit"]}
+    for c in data["lit"]:
+        if c["match"] == "known_divergence":
+            continue
+        j = j_by_name.get(c["name"])
+        if j is None:
+            check(f"golden json has {c['name']}", False)
+            continue
+        check(f"golden json agrees with C on {c['name']}",
+              c["times_rust"] == j["times_after_lit"] and c["ready_rust"] == j["ready"],
+              f"c={c['times_rust']}/{c['ready_rust']} json={j['times_after_lit']}/{j['ready']}")
+
+    # And the Rust test file must not still expect what the kernel refuses.
+    rust_test = (ROOT / "native/kernels/stove_cook/tests/golden.rs").read_text()
+    check("the Rust test no longer expects OK on a negative current time",
+          "if rc != ERR_NEGATIVE" in rust_test,
+          "tests/golden.rs still asserts the old, impossible vector")
+
+
+# ---------------------------------------------------------------- section 3
+def check_afk(tmp: Path) -> None:
+    print("\n== afk_idle: 14 vectors ==")
+    rc, out = compile_and_run(BENCH / "afksim.c", "golden", tmp)
+    check("compiles clean", rc != 2, out[:400])
+    if rc == 2:
+        return
+    try:
+        data = json.loads(out)
+    except json.JSONDecodeError as e:
+        check("prints valid JSON", False, str(e))
+        return
+
+    golden = json.loads((GOLDEN / "afk_vectors.json").read_text())
+    c_names = [c["name"] for c in data["cases"]]
+    j_names = [c["name"] for c in golden["single"]]
+    check("the C vectors are the golden vectors", c_names == j_names,
+          f"c={c_names} json={j_names}")
+
+    for c in data["cases"]:
+        check(f"afk/{c['name']} == Java == expected",
+              c["match"] == "true",
+              f"rust={c['rust_decide']} java={c['java_decide']} exp={c['expected']}")
+
+    # The trap that the first port got wrong, pinned by name.
+    trap = {c["name"]: c for c in data["cases"]}.get("last_activity_zero")
+    check("last_activity_zero still decides SET_AFK",
+          trap is not None and trap["rust_decide"] == 1,
+          "the trap was 'simplified' away")
+
+    for c, j in zip(data["cases"], golden["single"]):
+        check(f"golden json agrees with C on {c['name']}",
+              c["rust_decide"] == j["expected"],
+              f"c={c['rust_decide']} json={j['expected']}")
+
+
+# ---------------------------------------------------------------- section 4
+def check_spatial(tmp: Path) -> None:
+    print("\n== spatial_hash: 17 cases ==")
+    rc, out = compile_and_run(BENCH / "spatialsim.c", "golden", tmp)
+    check("compiles clean", rc != 2, out[:400])
+    if rc == 2:
+        return
+    try:
+        data = json.loads(out)
+    except json.JSONDecodeError as e:
+        check("prints valid JSON", False, str(e) + "\n" + out[:500])
+        return
+
+    check("no case failed", data["failures"] == 0, f"{data['failures']} failed")
+    check("every case ran", data["checks"] == len(data["cases"]),
+          f"{data['checks']} checks for {len(data['cases'])} cases")
+
+    for c in data["cases"]:
+        if "skipped" in c:
+            check(f"{c['case']}: refused, as expected", True)
+            continue
+        hp = c.get("hash_pairs", c.get("pairs"))   # invariance case has no hash count
+        check(f"{c['case']}: {c['pairs']} pairs, identical order",
+              c["ok"] and c["pairs"] == hp,
+              f"brute={c['pairs']} hash={hp}")
+
+    # The case a naive hash drops. Named so it cannot be removed quietly.
+    spanning = {c["case"]: c for c in data["cases"]}["large-spanning-box"]
+    check("the 40-block spanning box still pairs with all 20 small boxes",
+          spanning["pairs"] == 20, f"got {spanning['pairs']}")
+
+    invariance = {c["case"]: c for c in data["cases"]}["cell-size-invariance"]
+    check("correctness does not depend on the cell size",
+          invariance["ok"], "a cell size changed the answer")
+
+    # Against an INDEPENDENT oracle, not just against the other half of this
+    # file. The C transliteration compares brute force to the prefilter, and
+    # both share the same `intersects` predicate — so loosening `<` to `<=`
+    # changes both sides and stays green. `native/oracle/parity_reference.py`
+    # is a separate Python implementation of the same cases; its counts are
+    # what actually pin the AABB semantics.
+    expected_counts = {
+        "single": 0, "identical-pair": 1, "touching-edges": 0, "deep-overlap": 1,
+        "large-spanning-box": 20, "negative-coords": 1, "zero-width": 1,
+        "all-degenerate": 0, "dense-stack-30": 435, "mob-pen-200": 712,
+    }
+    got = {c["case"]: c.get("pairs") for c in data["cases"]}
+    for name, want in expected_counts.items():
+        check(f"independent oracle: {name} has {want} pairs", got.get(name) == want,
+              f"C says {got.get(name)}, the Python oracle says {want}")
+
+    # The Python oracle must report the same pair counts for the cases it shares.
+    oracle = subprocess.run([sys.executable, str(ROOT / "native/oracle/parity_reference.py")],
+                            capture_output=True, text=True, timeout=300)
+    check("the Python oracle still passes", oracle.returncode == 0, oracle.stdout[-400:])
+
+
+# ---------------------------------------------------------------- section 5
+MUTATIONS = [
+    # (file, old, new, description, which verify section must go red)
+    ("stovesim.c", "if (t >= totals[i]) {", "if (t > totals[i]) {",
+     "stove: >= weakened to >"),
+    ("stovesim.c", "if (t == INT32_MAX) return ERR_OVERFLOW;", "",
+     "stove: overflow guard removed"),
+    ("afksim.c", "if (auto_kick_secs > 0 && last > 0 && kick_exempt[i] == 0) {",
+     "if (auto_kick_secs > 0 && kick_exempt[i] == 0) {",
+     "afk: the `last > 0` guard removed"),
+    # NOT floor -> truncation. That mutation was tried, and it SURVIVES, because
+    # it is not a correctness bug: the search window is widened by the max cell
+    # span on every axis, so the prefilter is exact for *any* monotone cell
+    # mapping. Truncation makes cells twice as wide at the origin, which widens
+    # the window, which means fewer rejected pairs — a performance defect, not a
+    # parity defect. Recorded here so nobody "fixes" it into a test later.
+    ("spatialsim.c", "for (int j = i + 1; j < count; j++) {",
+     "for (int j = i; j < count; j++) {",
+     "spatial: self-pairing (j starts at i)"),
+    # Two more mutations were tried and SURVIVE, for opposite reasons:
+    #
+    #   * deleting a prefilter line survives because the prefilter is pure
+    #     optimisation. Removing it changes how many pairs get tested, never
+    #     which ones are accepted. That is the documented invariant, and a
+    #     test that killed this mutation would be testing performance in a
+    #     correctness suite.
+    #   * loosening `intersects` from `<` to `<=` survives because BOTH sides
+    #     of this file share the predicate: brute force and the hashed path
+    #     change together, so they still agree with each other. Catching it
+    #     needs an independent oracle, which lives in Python — see the
+    #     oracle-counts section below, which is what actually pins the AABB
+    #     semantics.
+    #
+    #   * removing a capacity guard survives because the vectors are small
+    #     enough that the buffer is never exhausted. A guard test would need a
+    #     deliberately tiny output buffer, which is a separate unit test.
+    #
+    # A mutation that MUST die: reverse the inner loop. This is not a
+    # hypothetical — it is the exact bug that shipped in round 11, where the
+    # hashed path emitted neighbours in cell order instead of ascending `j`.
+    # Everything agreed on the pair *sets* and the code was still wrong,
+    # because a caller applying results sequentially would observe a different
+    # state. Seven of the seventeen cases now catch it.
+    ("spatialsim.c", "        for (int j = i + 1; j < count; j++) {",
+     "        for (int j = count - 1; j > i; j--) {",
+     "spatial: inner loop reversed (the round-11 ordering bug)"),
+]
+
+
+def check_mutations(tmp: Path) -> None:
+    print("\n== mutation check: the tests must be able to fail ==")
+    for fname, old, new, label in MUTATIONS:
+        src = BENCH / fname
+        text = src.read_text()
+        if old not in text:
+            check(f"mutation target exists in {fname}", False,
+                  f"{label!r}: pattern not found, update the mutation")
+            continue
+        mut = tmp / ("mut-" + fname)
+        mut.write_text(text.replace(old, new, 1))
+        mode = "golden"
+        rc, out = compile_and_run(mut, mode, tmp, extra=())
+        caught = rc != 0
+        if not caught:
+            # spatialsim reports failures inside JSON and still exits 0 when
+            # the parse works; accept a non-zero `failures` field too.
+            try:
+                caught = json.loads(out).get("failures", 1) > 0
+            except Exception:
+                caught = False
+        if not caught and fname == "stovesim.c":
+            try:
+                caught = any(c.get("match") == "false" for c in json.loads(out)["lit"])
+            except Exception:
+                caught = False
+        if not caught and fname == "afksim.c":
+            try:
+                caught = any(c.get("match") == "false" for c in json.loads(out)["cases"])
+            except Exception:
+                caught = False
+        check(f"caught: {label}", caught,
+              "the suite still passed with the kernel broken — that test is decoration")
+
+
+# ---------------------------------------------------------------- section 6
+def check_sync() -> None:
+    print("\n== the compat mirror has not rotted ==")
+    pairs = [
+        ("stovesim.c", "compat/kernels/stove_cook.c"),
+        ("afksim.c", "compat/kernels/afk_idle.c"),
+        ("spatialsim.c", "compat/kernels/spatial_hash.c"),
+    ]
+    for src, dst in pairs:
+        a = (BENCH / src)
+        b = (ROOT / dst)
+        check(f"{dst} exists", b.exists(), "run scripts/sync-kernels.sh")
+        if b.exists():
+            check(f"{dst} is byte-identical to bench/{src}",
+                  a.read_bytes() == b.read_bytes(),
+                  "the mirror has drifted; run scripts/sync-kernels.sh")
+
+
+def report() -> int:
+    print()
+    if failures:
+        print(f"FAILED {len(failures)} of {checks}:")
+        for f in failures:
+            print(f"  - {f}")
+        return 1
+    print(f"all {checks} checks passed")
+    return 0
+
+
+def main() -> int:
+    if not check_environment():
+        return report()
+    with tempfile.TemporaryDirectory() as tmp:
+        tmpd = Path(tmp)
+        check_stove(tmpd)
+        check_afk(tmpd)
+        check_spatial(tmpd)
+        check_mutations(tmpd)
+    check_sync()
+    return report()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

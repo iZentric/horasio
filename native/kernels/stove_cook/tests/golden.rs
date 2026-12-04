@@ -74,14 +74,39 @@ fn lit_tick_matches_java() {
 
     // negative_total
     {
-        let mut times = [0i32, -7i32, 0i32, 0i32, 0i32, 0i32, ];
+        let mut times = [0i32, 0i32, 0i32, 0i32, 0i32, 0i32, ];
         let totals = [-1i32, 200i32, 200i32, 200i32, 200i32, 200i32, ];
         let occupied = [1u8, 1u8, 1u8, 1u8, 1u8, 1u8, ];
         let mut ready = [0u8; 6];
         let rc = cook_step_in_place(&mut times, &totals, &occupied, &mut ready, 6);
         assert_eq!(rc, OK, "{}", rc as i32);
-        if times != [1i32, -6i32, 1i32, 1i32, 1i32, 1i32, ] { failures.push(format!("negative_total times: {:?}", times)); }
+        if times != [1i32, 1i32, 1i32, 1i32, 1i32, 1i32, ] { failures.push(format!("negative_total times: {:?}", times)); }
         if ready != [1u8, 0u8, 0u8, 0u8, 0u8, 0u8, ] { failures.push(format!("negative_total ready: {:?}", ready)); }
+    }
+
+    // The two deliberate divergences. Asserted as divergences, not as matches:
+    // calling them mismatches would be red forever or push us to weaken the
+    // kernel to reproduce a Java overflow; ignoring them would hide a real
+    // difference between the two implementations.
+    {
+        let mut times = [0i32, -7i32, 0i32, 0i32, 0i32, 0i32, ];
+        let totals = [200i32, 200i32, 200i32, 200i32, 200i32, 200i32, ];
+        let occupied = [1u8, 1u8, 1u8, 1u8, 1u8, 1u8, ];
+        let mut ready = [0u8; 6];
+        let rc = cook_step_in_place(&mut times, &totals, &occupied, &mut ready, 6);
+        if rc != ERR_NEGATIVE {
+            failures.push(format!("negative_time_guard: expected ERR_NEGATIVE, got {}", rc));
+        }
+    }
+    {
+        let mut times = [i32::MAX, 0i32, 0i32, 0i32, 0i32, 0i32, ];
+        let totals = [200i32, 200i32, 200i32, 200i32, 200i32, 200i32, ];
+        let occupied = [1u8, 1u8, 1u8, 1u8, 1u8, 1u8, ];
+        let mut ready = [0u8; 6];
+        let rc = cook_step_in_place(&mut times, &totals, &occupied, &mut ready, 6);
+        if rc != ERR_OVERFLOW {
+            failures.push(format!("overflow_guard: expected ERR_OVERFLOW, got {}", rc));
+        }
     }
 
     // full_mixed
