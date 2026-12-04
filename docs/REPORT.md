@@ -69,8 +69,15 @@ pagină de prezentare, nu ca un panou de stare. Ordinea argumentelor:
    la 20 de jucători". Fiecare e o problemă pe care o recunoști fără să știi ce e un tick.
 2. **Promisiunea într-o propoziție.** Modurile tale + pluginurile tale + un singur server.
    Zero lucruri de instalat pe client.
-3. **Comparația directă.** Un tabel „ce vrei / server normal / OxiHybrid" — trei coloane, verde
-   și roșu, fără ambiguitate.
+3. **Comparația cu hibridele existente, nu cu un server imaginar.** Un tabel cu patru coloane:
+   Forge pur / hibrid obișnuit (CatServer, Tenet) / OxiHybrid. Varianta anterioară punea
+   „server normal" fără Bukkit, ceea ce era fals — CatServer are Bukkit. Un tabel care câștigă
+   prin comparație cu ceva inexistent se întoarce împotriva noastră la primul cititor informat.
+   Sub tabel scrie explicit că nu vindem o listă de funcții pe care CatServer nu o are.
+3b. **Răspunsul la întrebarea reală.** „Și de ce nu folosesc direct CatServer?" — cu răspunsul
+   onest în primele două propoziții: dacă vrei doar moduri plus pluginuri, folosește CatServer.
+   OxiHybrid are sens doar dacă te interesează timpul de tick.
+
 4. **Regula care nu se încalcă.** Intri și joci. Asta vinde mai mult decât orice cifră de TPS.
 5. **Ce NU promitem.** Cea mai importantă secțiune comercială din pagină: RAM mai puțin, câștig
    pe orice, client modificat — toate respinse explicit. Într-o nișă plină de servere care promit
