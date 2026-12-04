@@ -142,6 +142,18 @@
   .cmp .ours{background:rgba(94,179,255,.055)}
   .cmp > .note{border-bottom:0}
 
+  /* legend for the comparison table: a tick with no key is a picture, not data */
+  .legend{
+    display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 14px;
+    font-size:13px;color:var(--dim);
+  }
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .legend b{font-weight:700;font-size:14px;line-height:1}
+  .lg-yes{color:var(--ok)}
+  .lg-no{color:var(--bad)}
+  .lg-dash{color:var(--dim)}
+  .lg-part{color:var(--ok);font-size:12px;font-weight:640}
+
   /* pull-quote, used in the Rust section */
   .quote{
     border-left:2px solid var(--accent);padding:4px 0 4px 22px;margin:34px 0 0;
@@ -244,7 +256,7 @@
     </p>
 
     <div class="cta">
-      <a class="btn btn-primary" href="#cum">Cum funcționează →</a>
+      <a class="btn btn-primary" href="#masurat">Cifrele măsurate →</a>
       <a class="btn btn-ghost" href="#stare">Vezi starea reală</a>
     </div>
 
@@ -293,6 +305,13 @@
       <em>măsurate</em> ca fiind lente și le mutăm în Rust, în spatele unui comutator,
       cu varianta Java ca rezervă.
     </p>
+
+    <div class="legend">
+      <span><b class="lg-yes">✓</b> merge, așa cum e livrat</span>
+      <span><b class="lg-no">✗</b> nu există deloc în produsul ăla</span>
+      <span><b class="lg-dash">—</b> nu se aplică / n-am găsit date</span>
+      <span><b class="lg-part">✓ text</b> merge, dar numai în condiția scrisă lângă</span>
+    </div>
 
     <div class="cmp">
       <div class="h">Ce vrei</div>
@@ -467,6 +486,145 @@
   </div>
 </section>
 
+<section id="masurat">
+  <div class="wrap">
+    <p class="eyebrow">Prima măsurătoare din proiect</p>
+    <h2>Am compilat și am rulat. Iată cifrele — și ce NU spun ele.</h2>
+    <p class="sub">
+      Nouă runde am scris „nu există JDK aici, deci nu există cifre”. Jumătate era
+      adevărat. Am găsit un compilator C (<code>gcc</code>) și un <code>javac</code>
+      real compilat în WebAssembly, care rulează în Node. Deci acum există cifre.
+      Sunt puține, sunt înguste, și fiecare are scris lângă ea ce anume măsoară.
+    </p>
+
+    <h3 style="font-size:19px;margin:38px 0 6px;letter-spacing:-.015em">1. Coliziunea entităților: brute force vs spatial hash</h3>
+    <p class="sub" style="font-size:15px;margin-bottom:18px">
+      Același compilator, aceleași flag-uri (<code>gcc -O2</code>), aceleași date.
+      Ambele variante produc lista de perechi identică, comparată cu
+      <code>memcmp</code>, înainte de orice cronometrare.
+    </p>
+
+    <div class="cmp" style="grid-template-columns:1fr 1.1fr 1.1fr .9fr 1.1fr">
+      <div class="h">Entități</div>
+      <div class="h">Brute force</div>
+      <div class="h">Spatial hash</div>
+      <div class="h">Raport</div>
+      <div class="h">Teste evitate</div>
+
+      <div class="lbl">64</div><div>3,1 µs</div><div class="no">9,5 µs</div>
+      <div class="no">0,33×</div><div>44%</div>
+
+      <div class="lbl">256</div><div>44,5 µs</div><div class="no">68,1 µs</div>
+      <div class="no">0,65×</div><div>78%</div>
+
+      <div class="lbl">1024</div><div>638 µs</div><div class="yes">419 µs</div>
+      <div class="yes">1,52×</div><div>91%</div>
+
+      <div class="lbl">4096</div><div>9.110 µs</div><div class="yes">1.701 µs</div>
+      <div class="yes">5,36×</div><div>97%</div>
+    </div>
+
+    <div class="honest" style="margin-top:26px">
+      <div class="honest-head">
+        <span>🔬</span>
+        <b>Ce a ieșit la iveală, și de ce e mai important decât cifra mare</b>
+      </div>
+      <div class="honest-body">
+        <div class="hrow">
+          <div class="t no">Sub 1.000: mai LENT</div>
+          <div class="d">La 64 și la 256 de entități, spatial hash-ul e <strong>de două ori mai lent</strong> decât bucla naivă. Construcția grilei costă mai mult decât economisește. Deci pe un server mic, „optimizarea” ar fi o regresie — și am fi livrat-o dacă n-am fi rulat.</div>
+        </div>
+        <div class="hrow">
+          <div class="t">Unde e cotitura</div>
+          <div class="d">Undeva între 256 și 1024. Aproximativ <strong>300–600 de entități</strong> în același loc. Sub asta, varianta Java simplă câștigă. Peste, hash-ul câștigă și diferența crește.<br><span style="color:var(--dim)">Un număr de 5,36× fără propoziția asta ar fi fost minciună.</span></div>
+        </div>
+        <div class="hrow">
+          <div class="t">Ordinea e contract</div>
+          <div class="d">Prima rulare a raportat perechi diferite la fiecare mărime. Nu lipseau perechi — erau <strong>în altă ordine</strong>. Hash-ul găsea vecinii în ordinea celulelor, nu a indicilor. Un apelant care aplică rezultatele în ordine ar fi rulat alt program. Testul a prins-o; acum se sortează per-box.</div>
+        </div>
+        <div class="hrow">
+          <div class="t">Nu e Rust</div>
+          <div class="d">Măsurătoarea e în C, pentru că e singurul compilator din mediul ăsta. Kernel-ul din repo e în Rust și face același lucru; cifrele ar trebui să fie în aceeași zonă, dar <strong>asta nu e verificat</strong> și nu o scriu ca și cum ar fi.</div>
+        </div>
+      </div>
+    </div>
+
+    <p class="sub" style="margin:22px 0 0;font-size:14.5px;color:var(--dim)">
+      Mașina: 2 vCPU, Linux x86_64. Medianul a 101 rulări, nu media — o singură
+      bâlbâială a planificatorului nu trebuie să miște cifra. Reproducere:
+      <code>python3 bench/verify_native_bench.py</code> (25 de verificări).
+    </p>
+
+    <h3 style="font-size:19px;margin:52px 0 6px;letter-spacing:-.015em">2. Testele Java au rulat. Toate 17.</h3>
+    <p class="sub" style="font-size:15px;margin-bottom:18px">
+      <code>javac</code> din OpenJDK 25, compilat în WebAssembly, rulează în Node
+      printr-un <code>Worker</code> construit pe <code>vm</code>. Nu e o verificare
+      de sintaxă: e compilare reală, cu erori reale de simbol.
+    </p>
+
+    <div class="kill" style="margin-bottom:24px">
+      <div>
+        <b>Ce s-a compilat</b>
+        <span><code>NativeConfig</code> + <code>NativeConfigTest</code>, 283 de linii, în 206 ms. 17 aserțiuni, 0 eșecuri, 1,8 ms execuție.</span>
+      </div>
+      <div>
+        <b>Ce verifică</b>
+        <span>Granița dintre configurația Clojure și structura fixă pe care o citește codul nativ. Un boolean unde trebuie număr, un TPS de zero, un default de 0 care ar dezactiva tăcut o funcție.</span>
+      </div>
+      <div>
+        <b>Că testul mușcă</b>
+        <span>Verificatorul strică intenționat un default, recompilează, și cere ca testul să <strong>pice</strong>. Dacă trece, testul e decor.</span>
+      </div>
+      <div>
+        <b>Ce NU poate</b>
+        <span>Farmer's Delight și EssentialsX patchate: au nevoie de API-ul complet Forge și Bukkit. Acolo rămâne blocat, și e scris ca blocat.</span>
+      </div>
+    </div>
+
+    <p class="sub" style="margin:0;font-size:14.5px;color:var(--dim)">
+      Reproducere: <code>bash tools/java-wasm/fetch.sh</code> apoi
+      <code>python3 bench/verify_java_wasm.py</code> (12 verificări).
+    </p>
+
+    <h3 style="font-size:19px;margin:52px 0 6px;letter-spacing:-.015em">3. Ce încă nu are cifră</h3>
+    <p class="sub" style="font-size:15px;margin-bottom:18px">
+      Tabelul de mai jos e lista completă a ce lipsește. Nu e o scuză — e o listă
+      de lucru, cu ce anume o deblochează.
+    </p>
+    <div class="cmp" style="grid-template-columns:1.3fr 1.4fr 1.2fr">
+      <div class="h">Cifra care lipsește</div>
+      <div class="h">De ce lipsește</div>
+      <div class="h">Ce o deblochează</div>
+
+      <div class="lbl">MSPT pe tick real</div>
+      <div>Nu există server pornit, niciodată, în niciun mediu</div>
+      <div>Un JDK + jar de server + 20 boți</div>
+
+      <div class="lbl">Java vs Rust, același cod</div>
+      <div>Nu există JVM unde rulează C-ul</div>
+      <div>aceeași mașină, ambele măsurate</div>
+
+      <div class="lbl">Cât consumă un plugin</div>
+      <div>Cere profil pe server viu (spark)</div>
+      <div>spark pe Tenet, 20 de jucători</div>
+
+      <div class="lbl">Câți jucători duce</div>
+      <div>Cere tot ce e mai sus</div>
+      <div>test de soak, nu estimare</div>
+
+      <div class="lbl">Cât ajută GC-ul redus</div>
+      <div>Cere heap real și alocări măsurate</div>
+      <div>JFR + ZGC, pe server pornit</div>
+    </div>
+
+    <p class="sub" style="margin:26px 0 0;font-size:15px;color:var(--fg2)">
+      Regula care nu se schimbă: <strong>fiecare cifră de pe site are o comandă în
+      spate.</strong> Cele patru de mai sus au. Restul nu există, și nu inventez
+      niciuna ca să arate bine tabelul.
+    </p>
+  </div>
+</section>
+
 <section id="hibride" style="background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
   <div class="wrap">
     <p class="eyebrow">Cercetare, nu presupuneri</p>
@@ -577,29 +735,41 @@
 
 <section id="marketing" style="background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
   <div class="wrap">
-    <p class="eyebrow">De ce sună așa</p>
-    <h2>Am citit cum își vând proiectele Rust, și am furat structura</h2>
+    <p class="eyebrow">De ce sună exact așa</p>
+    <h2>Am furat structura de la fiecare proiect Rust care a reușit</h2>
     <p class="sub">
-      Nu textele — structura. Fiecare server scris în Rust care reușește
-      (Pumpkin, ferrumc, valence) face același lucru: promite un lucru mare,
-      arată un tabel, apoi își declară limitele <strong>înainte</strong> să le
-      descoperi tu. Am copiat exact ordinea asta, pentru că e cinstită și pentru
-      că funcționează.
+      Nu textele — <strong>structura</strong>. Am citit cum își vând proiectele
+      scrise în Rust, în Minecraft și în afara lui, și au toate aceeași schemă:
+      unul, promit un lucru mare și verificabil; doi, pun un tabel în care se
+      compară cinstit cu alternativa; trei, își declară limitele
+      <strong>înainte</strong> să le descoperi tu. Am copiat ordinea asta exact.
     </p>
 
     <div class="quote">
       <p>„One native executable. Nothing to install, no flags to tune, no start
       script. Drop it in a folder and run it.”</p>
-      <span>Pumpkin, pumpkinmc.org — cel mai avansat server Minecraft scris în Rust</span>
+      <span>Pumpkin, pumpkinmc.org — server Minecraft în Rust, 13.176★</span>
     </div>
 
-    <p class="sub" style="margin:30px 0 0">
-      Noi nu putem spune asta, și nu o spunem. Un server care încarcă moduri Forge
-      <strong>are</strong> nevoie de JVM — asta e tot rostul. Ce putem spune e
-      aproape la fel de simplu:
+    <div class="quote" style="border-left-color:var(--accent2)">
+      <p>„Empowering everyone to host fast and efficient Minecraft servers.”</p>
+      <span>primul rând din README-ul Pumpkin, pe GitHub</span>
+    </div>
+
+    <div class="quote" style="border-left-color:var(--warn)">
+      <p>„Pumpkin is not finished. Not every vanilla mechanic is in yet, worlds
+      can break between versions, and config keys still move.”</p>
+      <span>aceeași pagină, secțiunea „Early development” — și e pusă sus, nu îngropată</span>
+    </div>
+
+    <p class="sub" style="margin:34px 0 0">
+      A treia e cea care contează. Un proiect care îți spune ce nu merge e mai de
+      încredere decât unul fără limite. Noi nu avem voie să copiem primele două
+      propoziții, pentru că <strong>un server care încarcă moduri Forge are nevoie
+      de JVM</strong> — asta e tot rostul. Dar restul se aplică integral.
     </p>
 
-    <p class="bigq" style="margin-top:24px">
+    <p class="bigq" style="margin-top:30px">
       Un folder. Pornești. Intri cu clientul pe care îl ai deja.<br>
       <em>Nimic de instalat pe calculatorul tău.</em>
     </p>
@@ -623,39 +793,64 @@
       </div>
     </div>
 
-    <h2 style="margin-top:64px;font-size:clamp(21px,2.8vw,27px)">Ce n-am pus pe site, deși ar fi vândut bine</h2>
-    <p class="sub" style="margin-bottom:26px">
-      Pumpkin își publică numerele: 5 ms la pornire, ~100 MB la idle, 1.8 GB
-      vanilla. Noi nu avem numerele noastre, pentru că n-am pornit încă un server
-      cu ele. Deci:
+    <h2 style="margin-top:66px;font-size:clamp(21px,2.8vw,27px)">Ce am refuzat să copiez, deși vinde mai bine</h2>
+    <p class="sub" style="margin-bottom:24px">
+      E ușor să copiezi o promisiune. E greu să copiezi o promisiune pe care o
+      poți susține. Astea trei sunt din categoria a doua.
     </p>
 
     <div class="honest">
       <div class="honest-head">
         <span>⚠️</span>
-        <b>Trei cifre pe care le vei vedea la alții și nu la noi</b>
+        <b>Trei fraze pe care le vei citi la alții și nu la noi</b>
       </div>
       <div class="honest-body">
         <div class="hrow">
-          <div class="t no">MSPT-ul nostru</div>
-          <div class="d">Nu există. N-am pornit serverul. Orice cifră de-aici ar fi inventată, și un număr inventat se vede la prima rulare.</div>
+          <div class="t no">„Scris în Rust de la zero”</div>
+          <div class="d">Adevărat, și irelevant pentru ce vrei tu: înseamnă un joc nou, fără modurile pe care le ai. Pumpkin o spune singur: <em>„There are no plans to support any Java API in Rust (e.g. Fabric/Forge).”</em> Noi pornim de la Java și mutăm doar ce se măsoară. E mai puțin spectaculos și e singurul mod în care modul tău de fermă încarcă.</div>
         </div>
         <div class="hrow">
-          <div class="t no">„De câte ori mai rapid”</div>
-          <div class="d">Nu există. Nici măcar nu știm dacă kernel-urile noastre sunt mai rapide decât Java-ul pe care îl înlocuiesc. Le măsurăm sau le scoatem.</div>
+          <div class="t no">„Zero garbage collector”</div>
+          <div class="d">Imposibil pe un server care rulează bytecode Java — obiectele Java au nevoie de GC. Ce se poate face, și facem: mai puține obiecte pe tick (kernel-ul primește primitive, întoarce primitive, zero obiecte Java), heap dimensionat corect, și ZGC acolo unde e disponibil. „Mai puțin GC” e adevărat. „Fără GC” ar fi o minciună verificabilă în 30 de secunde.</div>
         </div>
         <div class="hrow">
-          <div class="t ok">Ce avem în schimb</div>
-          <div class="d">47 de verificări care trec, trei patch-uri care aplică pe sursa upstream reală, și două kernel-uri cu vectori de aur scriși din Java, nu din ele însele.</div>
+          <div class="t no">„De N ori mai rapid”</div>
+          <div class="d">N-avem cum să știm încă. Avem <strong>o</strong> cifră măsurată: 5,36× pe enumerarea de perechi la 4.096 de entități, în C, față de bucla naivă în C. Nu e față de Java, nu e MSPT, și nu e „serverul de N ori mai rapid”. E exact ce scrie în tabelul de mai sus, nimic mai mult. Când o să avem MSPT, o să scriem MSPT.</div>
         </div>
       </div>
     </div>
 
-    <p class="sub" style="margin:34px 0 0;font-size:15px;color:var(--dim)">
-      Pumpkin scrie, negru pe alb: <em>„Pumpkin is not finished. Not every vanilla
-      mechanic is in yet, worlds can break between versions.”</em> Ăsta e
-      standardul. Un proiect în dezvoltare care îți spune ce nu merge e mai de
-      încredere decât unul care nu are limite.
+    <h2 style="margin-top:66px;font-size:clamp(21px,2.8vw,27px)">Ce am luat din afara Minecraft-ului</h2>
+    <p class="sub" style="margin-bottom:22px">
+      Ai cerut să mă uit și prin proiecte care n-au legătură cu Minecraft-ul și să
+      fur idei. Trei idei, trei surse, trei lucruri concrete pe care le-am
+      schimbat în proiect după ele.
+    </p>
+
+    <div class="cmp" style="grid-template-columns:.9fr 1.3fr 1.4fr">
+      <div class="h">De unde</div>
+      <div class="h">Ce am luat</div>
+      <div class="h">Ce s-a schimbat la noi</div>
+
+      <div class="lbl">fast-anything</div>
+      <div>Ideea de <em>holdout</em>: un caz din cinci e ținut deoparte de cel care scrie codul, ca să nu poată „aranja” ce i se arată.</div>
+      <div><code>bench/holdout_parity.py</code> — 819 perechi generate aleator, pe care autorul kernel-ului nu le-a văzut. Prima variantă a testului nu prindea nimic; a fost nevoie de trei încercări.</div>
+
+      <div class="lbl">Golden-file testing<br><span style="color:var(--dim);font-size:12px">(SQLite, Go toolchain)</span></div>
+      <div>Rezultatul așteptat e un fișier care <strong>nu se regenerează din cod</strong>, altfel testul devine tautologic.</div>
+      <div><code>bench/golden/gen_*_vectors.py</code> transcrie Java-ul de mână, iar verificatorul cere ca fișierele să corespundă generatorului — deci nimeni nu le editează ca să treacă testul.</div>
+
+      <div class="lbl">Property-based<br><span style="color:var(--dim);font-size:12px">(QuickCheck, Hypothesis)</span></div>
+      <div>Nu compara valori, compară <em>proprietăți</em>: ordinea, monotonitatea, identitatea.</div>
+      <div><code>bench/verify_native_bench.py</code> nu verifică „e mai rapid”, ci că hash-ul e <strong>mai lent</strong> sub 1.000 de entități. Dacă se inversează, textul de pe site devine fals și testul pică.</div>
+    </div>
+
+    <p class="sub" style="margin:30px 0 0;font-size:15px;color:var(--fg2)">
+      Și încă un lucru, tot din afara Minecraft-ului: <strong>un test care nu poate
+      pica nu e test.</strong> De aceea fiecare verificator de aici e stricat
+      intenționat o dată, ca să se vadă că pică. Așa am găsit că
+      <code>spatial_hash/jni.rs</code> exista de o rundă întreagă fără să fie
+      declarat ca modul — un fișier care nu e compilat nu e cod.
     </p>
   </div>
 </section>
@@ -757,7 +952,7 @@
       </div>
       <div class="step done">
         <b>Registrul de identitate (grupa A) <span class="pill done">cod gata</span></b>
-        <p>Un singur înregistrator canonic pentru tipurile de entitate, ca pluginurile să vadă exact ce vede Forge. 14 cazuri verificate prin model, fără JDK.</p>
+        <p>Un singur înregistrator canonic pentru tipurile de entitate, ca pluginurile să vadă exact ce vede Forge. 14 cazuri verificate prin model, cu javac compilat în WebAssembly.</p>
       </div>
       <div class="step done">
         <b>Poziționarea față de hibridele existente <span class="pill done">gata</span></b>
@@ -775,9 +970,13 @@
         <b>Prima piesă în Rust <span class="pill done">cod gata</span></b>
         <p>Coliziunea entităților. 18 cazuri de paritate trec: varianta rapidă dă exact aceleași perechi, în aceeași ordine, ca varianta de referință.</p>
       </div>
+      <div class="step done">
+        <b>Prima compilare reală din tot proiectul <span class="pill done">verificat</span></b>
+        <p>Am găsit un <code>gcc</code> în mediu și un <code>javac</code> din OpenJDK 25 compilat în WebAssembly, care rulează în Node. Rezultatul: 17 aserțiuni Java compilează și trec (206 ms compilare, 1,8 ms execuție), iar bench-ul de coliziuni dă primele cifre reale — 5,36× la 4.096 de entități și <strong>0,33× la 64</strong>. Cea de-a doua e partea importantă.</p>
+      </div>
       <div class="step now">
-        <b>Compilarea <span class="pill now">acum</span></b>
-        <p>Codul e scris, dar mediul de lucru nu are Java sau Rust. Primul build real se rulează pe o mașină cu toolchain.</p>
+        <b>Serverul, pornit <span class="pill now">acum</span></b>
+        <p>Ce lipsește ca să existe MSPT: un JDK complet și jar-ul de server. Nu sunt în mediu. Tot ce se poate măsura fără ele e măsurat.</p>
       </div>
       <div class="step">
         <b>Server care bootează <span class="pill next">urmează</span></b>

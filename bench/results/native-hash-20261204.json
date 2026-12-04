@@ -1,0 +1,12 @@
+{
+  "kernel": "entity-pairs: brute force vs per-axis spatial hash",
+  "note": "native vs native, same compiler, same flags. NOT a Java comparison.",
+  "spacing": 0.50,
+  "reps": 101,
+  "runs": [
+    {"n": 64, "pairs": 768, "identical": true, "brute_tests": 2016, "hash_tests": 1120, "test_reduction_pct": 44.44, "brute_median_ns": 3140, "hash_median_ns": 9462, "speedup": 0.33},
+    {"n": 256, "pairs": 4262, "identical": true, "brute_tests": 32640, "hash_tests": 7055, "test_reduction_pct": 78.39, "brute_median_ns": 44542, "hash_median_ns": 68065, "speedup": 0.65},
+    {"n": 1024, "pairs": 22154, "identical": true, "brute_tests": 523776, "hash_tests": 46141, "test_reduction_pct": 91.19, "brute_median_ns": 638333, "hash_median_ns": 419439, "speedup": 1.52},
+    {"n": 4096, "pairs": 103752, "identical": true, "brute_tests": 8386560, "hash_tests": 226880, "test_reduction_pct": 97.29, "brute_median_ns": 9109476, "hash_median_ns": 1700849, "speedup": 5.36}
+  ]
+}
