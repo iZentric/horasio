@@ -30,6 +30,12 @@ run "identity registry expectations match the model (14 cases)" \
     python3 bench/verify_identity_expectations.py
 run "holdout: unseen generated cases agree with an independent oracle" \
     python3 bench/holdout_parity.py
+run "mod: backend rules correct (no JDK needed)" \
+    python3 bench/verify_mod_backend.py
+run "mod: sources structurally sound (no compiler needed)" \
+    python3 bench/verify_mod_structure.py
+run "mod: ABI version matches between Rust and Java" \
+    python3 bench/verify_abi_contract.py
 echo
 
 echo "== benchmarks (regenerates bench/results/) =="
@@ -67,6 +73,7 @@ echo "== cannot be verified here =="
 for item in \
     "cargo build + cargo test (no Rust toolchain in this environment)" \
     "gradle test on the Java sources (no JDK, no Gradle)" \
+    "gradle build on oxihybrid-core + jar purity check (no JDK)" \
     "server boot, spark profile, bot soak (no JDK, no server jar)" \
     "MSPT and TPS numbers (need a booted server and a quiet machine)"
 do
