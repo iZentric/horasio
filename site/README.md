@@ -1,20 +1,34 @@
 # site/
 
-Pagina publică de status.
+Pagina publică: **https://oxihybrid-status.vercel.app**
 
 - `index.html` — sursa de adevăr, servită de Vercel.
-- Live: https://oxihybrid-status.vercel.app
 - Proiect Vercel: `oxihybrid-status` / `prj_q3KdcPI19ttMBT1V86rlNYVvzpjI`
-- Deploy: `dpl_DiYuT59MX46HCVjhSik5pRiqsKyK` (READY, promoted to production)
+- Setări: `framework: eleventy`, `outputDirectory: "."`, `buildCommand: "echo static"`
+  — Vercel îl tratează ca sit static, fără pas de build.
+
+## Cum se actualizează (la fiecare rundă)
+
+1. Editează `site/index.html`.
+2. Actualizează linia `ultima actualizare: AAAA-LL-ZZ` din secțiunea „Jurnal de dezvoltare”.
+3. Mută pașii din jurnal: ce era `pill now` devine `done`, ce urmează devine `now`.
+4. Deploy: conținutul `index.html` se trimite ca `files: [{file:"index.html", data:"..."}]`
+   la `create_deployment`, cu `project_settings` trimis ca **string JSON**
+   (`'{"framework":"eleventy","buildCommand":"echo static","installCommand":"echo none","outputDirectory":"."}'`).
+   Conectorul declară câmpul ca `string`, nu ca obiect — dacă îl trimiți ca obiect, Vercel răspunde
+   400 „projectSettings is required”.
+5. Verifică: `fetch_page` pe `https://oxihybrid-status.vercel.app/?v=<număr nou>`.
+   Alias-ul are cache; fără parametru nou poți vedea versiunea veche și să crezi că deploy-ul a eșuat.
+
+## Reguli de conținut
+
+- **Niciun număr inventat.** Fiecare cifră de pe pagină trebuie să aibă un fișier în `bench/results/`
+  sau un log în repo. Unde lipsește măsurătoarea, se scrie explicit că lipsește.
+- **Secțiunea „Ce nu promitem” nu se șterge.** E singura parte care face restul credibil.
+- **Nu se declară „gata” ce nu e compilat.** Pill-ul `cod gata` e pentru cod scris și verificat
+  prin teste executabile; `gata` doar pentru ce a rulat pe o mașină reală.
 
 ## De ce nu e generată dinamic
 
-Nu are ce să genereze: nu există încă numere. O pagină care ar lua date din
-Supabase ar afișa un tabel gol, ceea ce arată ca o eroare, nu ca o stare.
-Se trece la citire din `oxihybrid_runs` când există prima rulare reală.
-
-## Cum se actualizează
-
-Se editează `index.html`, apoi se face un deploy nou. Setările proiectului:
-`framework: eleventy`, `outputDirectory: "."`, `buildCommand: "echo static"` —
-Vercel tratează asta ca sit static, fără pas de build.
+N-are ce genera: nu există încă numere de tick. O pagină care ar lua date din Supabase
+ar afișa un tabel gol, care arată ca o eroare, nu ca o stare onestă.

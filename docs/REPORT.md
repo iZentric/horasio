@@ -60,6 +60,28 @@ gradle -p hybrid test
 
 Trimite: liniile `[oxihybrid]` din `latest.log`, `oxihybrid.toml`, versiunea Minecraft, lista de moduri și pluginuri, și ce s-a întâmplat. Fără primele două, un raport de crash e o ghicitoare.
 
+## Marketing — ce spune site-ul și de ce
+
+Pagina publică (`site/index.html`, live la `oxihybrid-status.vercel.app`) e construită ca o
+pagină de prezentare, nu ca un panou de stare. Ordinea argumentelor:
+
+1. **Durerea, în cuvintele jucătorului.** „Mod sau plugin?", „Nu-mi merge jocul", „serverul moare
+   la 20 de jucători". Fiecare e o problemă pe care o recunoști fără să știi ce e un tick.
+2. **Promisiunea într-o propoziție.** Modurile tale + pluginurile tale + un singur server.
+   Zero lucruri de instalat pe client.
+3. **Comparația directă.** Un tabel „ce vrei / server normal / OxiHybrid" — trei coloane, verde
+   și roșu, fără ambiguitate.
+4. **Regula care nu se încalcă.** Intri și joci. Asta vinde mai mult decât orice cifră de TPS.
+5. **Ce NU promitem.** Cea mai importantă secțiune comercială din pagină: RAM mai puțin, câștig
+   pe orice, client modificat — toate respinse explicit. Într-o nișă plină de servere care promit
+   1000 TPS cu 50 de pluginuri, singurul mod de a fi crezut e să refuzi să exagerezi.
+6. **Jurnalul, cu date reale.** Ce e gata, ce e acum, ce urmează — inclusiv faptul că nu avem
+   încă server care bootează.
+
+Regula de aur: **niciun număr de performanță pe site nu e estimat.** Nu există „până la 3x mai
+rapid" pentru că n-am măsurat 3x. Când vom avea MSPT real, va apărea — și atunci va fi credibil
+exact pentru că acum lipsește.
+
 ## Următorii pași, în ordinea câștigului
 
 1. **Build CatServer 1.16.5 din sursă și boot.** Cost: 1-2 ore pe i7-14700F. Deblochează absolut tot restul.
