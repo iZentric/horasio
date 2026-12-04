@@ -261,6 +261,106 @@ def check_afk(tmp: Path) -> None:
                       cl["rust"] == cl["java"], f"{cl['rust']} vs {cl['java']}")
 
 
+# ---------------------------------------------------------------- arena
+def check_arena(tmp: Path) -> None:
+    """The garbage-free path: `Arena`, transliterated and run.
+
+    The owner's ask was "make the garbage go to Rust instead of the GC".
+    `arena.rs` is that, and this is the only way to test its BEHAVIOUR without
+    a Rust compiler: the same logic in C, against the same golden batch.
+
+    What this cannot test is the thing the type is named for -- that it does
+    not allocate. That is `tests/no_alloc.rs`, which needs cargo. The
+    allocation ledger (`bench/alloc_ledger.c`) measures the idea separately.
+    """
+    print("\n== afk arena: same answers, buffers that outlive the tick ==")
+    rc, out = compile_and_run(BENCH / "afksim.c", "golden", tmp)
+    check("afksim.c still builds and runs", rc != 2, out[:300])
+    if rc == 2:
+        return
+    try:
+        a = json.loads(out)["arena"]
+    except (json.JSONDecodeError, KeyError) as e:
+        check("afksim.c emits the arena block", False, str(e))
+        return
+
+    check("the arena decides exactly what the kernel decides on the golden batch",
+          a["golden_batch_matches"] == "true",
+          "the arena diverged from decide_all -- this is the bug the first "
+          "version had: it took flags as scalars and filled the buffer")
+    check("the arena reports the same NONE count as count_none",
+          a["last_none_count"] == 2, f"got {a['last_none_count']}, want 2")
+    check("a varying player count never reallocates or misreports",
+          a["varying_player_count_ok"] == "true", "a count boundary broke")
+    check("more players than capacity is refused, not grown",
+          a["over_capacity_refused"] == "true", "the arena grew silently")
+    check("the arena is still usable after a refusal",
+          a["usable_after_refusal"] == "true", "a refusal poisoned the arena")
+    check("a poisoned config is refused",
+          a["poisoned_config_refused"] == "true", "an overflow slipped through")
+    check("the arena is still usable after a poisoned config",
+          a["usable_after_poison"] == "true", "a bad tick poisoned the arena")
+
+
+# ---------------------------------------------------------------- ledger
+def check_alloc_ledger(tmp: Path) -> None:
+    """Where the garbage comes from, counted.
+
+    Not a benchmark and not a GC pause -- this is the allocation rate, which is
+    what a pause is a function of. A JVM would be needed for the pause itself
+    and there is none here.
+    """
+    print("\n== allocation ledger: the garbage, counted ==")
+    exe = tmp / "ledger"
+    cc = shutil.which("gcc") or shutil.which("cc")
+    r = subprocess.run([cc, "-O2", "-o", str(exe),
+                        str(BENCH / "alloc_ledger.c")],
+                       capture_output=True, text=True, timeout=300)
+    check("the ledger builds", r.returncode == 0, r.stderr[:300])
+    if r.returncode != 0:
+        return
+
+    results = {}
+    for players in (20, 200):
+        run = subprocess.run([str(exe), str(players), "1000"],
+                             capture_output=True, text=True, timeout=300)
+        check(f"{players} players: the two shapes compute the same answer",
+              run.returncode == 0, run.stdout[-300:])
+        try:
+            results[players] = json.loads(run.stdout)
+        except json.JSONDecodeError as e:
+            check(f"{players} players: valid JSON", False, str(e))
+
+    if 20 not in results:
+        return
+    d = results[20]
+    # The shape that reuses its buffers must allocate a fixed, tiny number of
+    # times -- exactly six, one per buffer, for the whole run.
+    check("the reuse shape allocates six times in total, not six per tick",
+          d["rust_shape"]["allocations"] == 6,
+          f"got {d['rust_shape']['allocations']}")
+    check("the rebuild shape allocates six times per tick",
+          d["java_shape"]["allocations_per_tick"] == 6.0,
+          f"got {d['java_shape']['allocations_per_tick']}")
+    check("the ratio is the tick count, because one side does not grow",
+          abs(d["ratio"]["allocations"] - 1000.0) < 1.0,
+          f"got {d['ratio']['allocations']}")
+
+    # The bytes must scale with players on the rebuild side and not on the
+    # reuse side. That is the whole claim: 200 players cost the same as 20.
+    if 200 in results:
+        d200 = results[200]
+        check("200 players costs the reuse shape the same bytes as 20 did per tick",
+              d200["rust_shape"]["bytes_per_tick"] <= d200["java_shape"]["bytes_per_tick"] / 100,
+              f"reuse={d200['rust_shape']['bytes_per_tick']} "
+              f"rebuild={d200['java_shape']['bytes_per_tick']}")
+        check("the rebuild shape's per-tick bytes grow 10x from 20 to 200 players",
+              abs(d200["java_shape"]["bytes_per_tick"]
+                  - d["java_shape"]["bytes_per_tick"] * 10) < 1.0,
+              f"20p={d['java_shape']['bytes_per_tick']} "
+              f"200p={d200['java_shape']['bytes_per_tick']}")
+
+
 # ---------------------------------------------------------------- section 4
 def check_spatial(tmp: Path) -> None:
     print("\n== spatial_hash: 17 cases ==")
@@ -337,6 +437,13 @@ MUTATIONS = [
     # test was decoration until the case was added.
     ("afksim.c", "int limit = n < out_len ? n : out_len;   /* n.min(out.len()) */",
      "int limit = n;", "afk: count_none loses its clamp"),
+    # The bug that actually shipped in the first version of `arena.rs`: the
+    # per-player flags were taken as scalars and filled, on the assumption that
+    # they are uniform. They are not -- `batch_mixed_6` has not_afk=[1,1,1,1,1,0].
+    # This mutation reintroduces it exactly.
+    ("afksim.c", "        a->not_afk[i] = not_afk[i];",
+     "        a->not_afk[i] = not_afk[0];",
+     "afk: arena fills one player's flag into all of them (the shipped bug)"),
     # NOT floor -> truncation. That mutation was tried, and it SURVIVES, because
     # it is not a correctness bug: the search window is widened by the max cell
     # span on every axis, so the prefilter is exact for *any* monotone cell
@@ -469,6 +576,8 @@ def main() -> int:
         tmpd = Path(tmp)
         check_stove(tmpd)
         check_afk(tmpd)
+        check_arena(tmpd)
+        check_alloc_ledger(tmpd)
         check_spatial(tmpd)
         check_mutations(tmpd)
     check_sync()

@@ -116,6 +116,91 @@ int rust_count_none(const uint8_t *out, int n, int out_len) {
     return c;
 }
 
+/* ==================================================================== */
+/* arena_*: transliteration of native/kernels/afk_idle/src/arena.rs      */
+/* ==================================================================== */
+
+/*
+ * Why this exists in C at all.
+ *
+ * `arena.rs` is the answer to "make the garbage go to Rust instead of the GC".
+ * It is Rust, and there is no rustc here, so it has never run. This is the
+ * same logic in C, run against the same golden batch, so that the *behaviour*
+ * of the arena -- what it decides, how it clamps, what it refuses -- is tested
+ * today rather than promised.
+ *
+ * WHAT IS AND IS NOT PROVEN BY THIS:
+ *
+ *   proven here     the decisions the arena produces match
+ *                   `rust_decide_all` element for element, on the golden
+ *                   batch and on a varying player count; capacity is
+ *                   enforced and never grown; a shorter input clamps; a
+ *                   poisoned config leaves the arena usable.
+ *
+ *   NOT proven here that the Rust `Arena` allocates nothing. That is a fact
+ *                   about an allocator, and the test for it is
+ *                   `tests/no_alloc.rs`, which needs cargo. The allocation
+ *                   *ledger* (`bench/alloc_ledger.c`) measures the same idea
+ *                   in C and runs here, but it measures a model, not the
+ *                   Rust type.
+ *
+ * The distinction is the same one this project keeps having to make: running a
+ * transliteration is not running the Rust.
+ */
+
+#define ARENA_CAPACITY 64
+#define ARENA_OK 0
+#define ARENA_ERR_TOO_MANY -1
+
+typedef struct {
+    int capacity;
+    int64_t last_activity[ARENA_CAPACITY];
+    uint8_t not_afk[ARENA_CAPACITY];
+    uint8_t can_auto_afk[ARENA_CAPACITY];
+    uint8_t kick_exempt[ARENA_CAPACITY];
+    uint8_t out[ARENA_CAPACITY];
+    uint8_t scratch;
+    int ticks;
+} Arena;
+
+/* `Arena::new(capacity)`: everything is reserved once, here. */
+static void arena_new(Arena *a, int capacity) {
+    memset(a, 0, sizeof *a);
+    a->capacity = capacity;
+}
+
+/*
+ * `Arena::tick(...)`. Returns 0 and leaves the answer in `a->out[..n]`, or
+ * ARENA_ERR_TOO_MANY. Note what is NOT here: no malloc, no free, no
+ * reallocation at any point. That is the entire type.
+ */
+static int arena_tick(Arena *a, const int64_t *last_activity,
+                      const uint8_t *not_afk, const uint8_t *can_auto_afk,
+                      const uint8_t *kick_exempt, int n,
+                      int64_t now, int64_t afk_secs, int64_t kick_secs,
+                      int *out_n) {
+    if (n > a->capacity) return ARENA_ERR_TOO_MANY;
+
+    for (int i = 0; i < n; i++) a->last_activity[i] = last_activity[i];
+    for (int i = 0; i < n; i++) {
+        a->not_afk[i] = not_afk[i];
+        a->can_auto_afk[i] = can_auto_afk[i];
+        a->kick_exempt[i] = kick_exempt[i];
+    }
+
+    /* The same call as the arena makes into the kernel. */
+    int rc = rust_decide_all(a->last_activity, a->not_afk, a->can_auto_afk,
+                             a->kick_exempt, n, now, afk_secs, kick_secs,
+                             a->out);
+    if (rc != 0) return rc;   /* poisoned config: arena stays usable */
+
+    /* count_none, cached for the caller. */
+    a->scratch = (uint8_t)rust_count_none(a->out, n, n);
+    a->ticks++;
+    if (out_n) *out_n = n;
+    return ARENA_OK;
+}
+
 /* Java's loop, written the way the call site would write it. */
 int java_count_none(const uint8_t *out, int n, int out_len) {
     int c = 0;
@@ -316,6 +401,72 @@ int main(int argc, char **argv) {
                    "\"expected\":1,\"match\":\"%s\"}}}",
                    BATCH_MIXED_6_N, shortc, shortj,
                    (shortc == 1 && shortj == 1) ? "true" : "false");
+        }
+
+
+        /* --- the arena: same answers, no per-tick buffers ---------------- */
+        printf(",\"arena\":{");
+        {
+            Arena a;
+            arena_new(&a, ARENA_CAPACITY);
+
+            /* 1. The golden batch through the arena must match decide_all. */
+            int64_t blast[BATCH_MIXED_6_N];
+            for (int i = 0; i < BATCH_MIXED_6_N; i++)
+                blast[i] = BATCH_MIXED_6[i].last_activity;
+            int an = 0;
+            uint8_t bna[BATCH_MIXED_6_N], bca[BATCH_MIXED_6_N], bke[BATCH_MIXED_6_N];
+            for (int i = 0; i < BATCH_MIXED_6_N; i++) {
+                bna[i] = BATCH_MIXED_6[i].not_afk;
+                bca[i] = BATCH_MIXED_6[i].can_auto_afk;
+                bke[i] = BATCH_MIXED_6[i].kick_exempt;
+            }
+            int arc = arena_tick(&a, blast, bna, bca, bke, BATCH_MIXED_6_N,
+                                 BATCH_NOW, 300, 1800, &an);
+            int same_as_kernel = (arc == ARENA_OK && an == BATCH_MIXED_6_N);
+            for (int i = 0; i < BATCH_MIXED_6_N && same_as_kernel; i++) {
+                if (a.out[i] != BATCH_EXPECTED[i]) same_as_kernel = 0;
+            }
+            printf("\"golden_batch_matches\":\"%s\",",
+                   same_as_kernel ? "true" : "false");
+            printf("\"last_none_count\":%d,", a.scratch);
+
+            /* 2. A varying player count: the arena never grows, so no
+                  per-tick buffer can appear at the boundary. */
+            int varying_ok = 1;
+            for (int k = 0; k <= BATCH_MIXED_6_N; k++) {
+                int vn = 0;
+                int rc = arena_tick(&a, blast, bna, bca, bke, k, BATCH_NOW,
+                                    300, 1800, &vn);
+                if (rc != ARENA_OK || vn != k) varying_ok = 0;
+            }
+            printf("\"varying_player_count_ok\":\"%s\",",
+                   varying_ok ? "true" : "false");
+
+            /* 3. Asking for more than capacity is refused, and the arena
+                  still works afterwards -- a poisoned arena would be worse
+                  than a skipped tick. */
+            int over = arena_tick(&a, blast, bna, bca, bke, ARENA_CAPACITY + 1,
+                                  BATCH_NOW, 300, 1800, NULL);
+            int after_n = 0;
+            int after = arena_tick(&a, blast, bna, bca, bke, 2, BATCH_NOW,
+                                   300, 1800, &after_n);
+            printf("\"over_capacity_refused\":\"%s\",",
+                   over == ARENA_ERR_TOO_MANY ? "true" : "false");
+            printf("\"usable_after_refusal\":\"%s\",",
+                   after == ARENA_OK ? "true" : "false");
+
+            /* 4. A poisoned config must not corrupt the arena either. */
+            int bad = arena_tick(&a, blast, bna, bca, bke, 2, BATCH_NOW,
+                                 INT64_MAX, 1800, NULL);
+            int good_n = 0;
+            int good = arena_tick(&a, blast, bna, bca, bke, 2, BATCH_NOW,
+                                  300, 1800, &good_n);
+            printf("\"poisoned_config_refused\":\"%s\",",
+                   bad != ARENA_OK ? "true" : "false");
+            printf("\"usable_after_poison\":\"%s\",",
+                   good == ARENA_OK ? "true" : "false");
+            printf("\"ticks\":%d}", a.ticks);
         }
 
         printf("}\n");

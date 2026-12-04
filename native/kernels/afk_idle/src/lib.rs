@@ -207,4 +207,5 @@ pub fn count_none(out: &[u8], n: usize) -> i32 {
 /// the `cdylib`; without this line the file is dead text and the `.so` exports
 /// nothing the JVM can bind to. That exact mistake was made once in
 /// `spatial_hash`, where `jni.rs` sat undeclared for a whole round.
+pub mod arena;
 pub mod jni;
