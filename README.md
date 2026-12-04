@@ -1,5 +1,9 @@
 # OxiHybrid — server hibrid Minecraft 1.16.5 (Forge + Bukkit), cu nuclee Rust
 
+> **Începe aici: [`HANDOFF.md`](HANDOFF.md)** — ce face agentul, în ordine, cu date verificate prin API.
+> Restul documentelor din `docs/` explică *de ce*; acela spune *ce* și *în ce ordine*.
+
+
 **Ce e:** un server Minecraft 1.16.5 al nostru care rulează **simultan moduri Forge și pluginuri Bukkit**. Java rămâne gazda. Doar părțile lente, dovedite prin profilare, trec în Rust prin JNI, fiecare cu comutator și fallback în Java.
 
 **Regula care nu se încalcă:** un jucător cu client Forge 1.16.5 normal și moduri normale intră fără să instaleze nimic. Rust nu schimbă protocolul, registrele, ID-urile de bloc/item, handshake-ul. Doar calculul de pe server.
