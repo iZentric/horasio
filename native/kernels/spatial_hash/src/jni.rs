@@ -130,3 +130,30 @@ pub extern "C" fn ohi_worst_case_pairs(count: i32) -> i64 {
     let n = count as i64;
     n * (n - 1) / 2
 }
+
+// ---------------------------------------------------------------------------
+// Contractul de versiune cu jar-ul Java.
+// ---------------------------------------------------------------------------
+//
+// Fără el, jar-ul nou și .so-ul vechi se întâlnesc fără să știe unul de altul
+// și citesc memorie cu layout greșit. Rezultatul e un segfault la al treilea
+// tick — adică exact în producție, nu la dezvoltare.
+//
+// Cu el, biblioteca refuză să fie folosită și serverul merge pe Java pur.
+// O eroare de instalare care se vede în log e infinit mai bună decât un
+// segfault care se vede ca „serverul a murit singur".
+
+/// Versiunea ABI a acestei biblioteci.
+///
+/// Se incrementează OBLIGATORIU ori de câte ori semnătura unei funcții
+/// `#[no_mangle]` se schimbă în mod incompatibil: parametri, tipuri, sensul
+/// valorilor de retur. Adăugarea unei funcții noi NU cere incrementare —
+/// jar-ul vechi pur și simplu nu o va apela.
+///
+/// Valoarea trebuie să fie egală cu `BackendSelector.EXPECTED_ABI` din Java.
+pub const ABI_VERSION: i32 = 1;
+
+#[no_mangle]
+pub extern "C" fn ohi_abi_version() -> i32 {
+    ABI_VERSION
+}

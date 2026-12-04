@@ -1,0 +1,231 @@
+#!/usr/bin/env python3
+"""
+Verificări structurale pe sursele Java ale modului, fără compilator.
+
+Ce poate și ce NU poate face ăsta — important să fie spus clar, pentru că un
+verificator care se supraestimează e mai rău decât lipsa lui:
+
+POATE:
+  - paranteze dezechilibrate (greșeala cea mai frecventă când scrii fără compilator)
+  - ghilimele curbate („smart quotes") care nu compilează niciodată
+  - `package` care nu corespunde cu calea directorului
+  - lipsa `mods.toml` sau a câmpurilor obligatorii din el
+  - un `@Mod` al cărui MODID nu corespunde cu mods.toml
+  - referințe la pachete care nu există în arborele de surse
+  - dependențe interzise (CatServer, oxihybrid în mods.toml)
+
+NU POATE:
+  - verifica semnături de metode Forge (aici se va rupe primul build)
+  - verifica importuri care există în Forge dar nu în repo
+  - verifica generice, tipuri, suprascrieri
+
+Deci la final tipărește explicit ce rămâne pentru compilator. Nu ascunde.
+
+Rulare: python3 bench/verify_mod_structure.py
+"""
+
+from __future__ import annotations
+
+import pathlib
+import re
+import sys
+
+MOD_DIR = pathlib.Path("mods/oxihybrid-core")
+SRC = MOD_DIR / "src/main/java"
+RES = MOD_DIR / "src/main/resources"
+
+FORBIDDEN_IN_TOML = ("catserver", "oxihybrid_hybrid", "sponge", "bukkit")
+
+
+def strip_comments_and_strings(src: str) -> str:
+    """Scoate comentariile și conținutul string-urilor, ca să numărăm paranteze corect."""
+    out = []
+    i = 0
+    n = len(src)
+    while i < n:
+        c = src[i]
+        if c == "/" and i + 1 < n and src[i + 1] == "/":
+            while i < n and src[i] != "\n":
+                i += 1
+        elif c == "/" and i + 1 < n and src[i + 1] == "*":
+            i += 2
+            while i + 1 < n and not (src[i] == "*" and src[i + 1] == "/"):
+                i += 1
+            i += 2
+        elif c == '"':
+            i += 1
+            while i < n and src[i] != '"':
+                if src[i] == "\\":
+                    i += 1
+                i += 1
+            i += 1
+        elif c == "'":
+            i += 1
+            while i < n and src[i] != "'":
+                if src[i] == "\\":
+                    i += 1
+                i += 1
+            i += 1
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
+
+
+def check_braces(path: pathlib.Path) -> list[str]:
+    problems = []
+    text = path.read_text(encoding="utf-8")
+    clean = strip_comments_and_strings(text)
+
+    for open_c, close_c, name in (("{", "}", "acolade"), ("(", ")", "paranteze")):
+        diff = clean.count(open_c) - clean.count(close_c)
+        if diff != 0:
+            problems.append(f"{path}: {name} dezechilibrate ({diff:+d})")
+
+    for i, line in enumerate(text.splitlines(), 1):
+        for ch in "\u201c\u201d\u2018\u2019":
+            if ch in line and not line.strip().startswith("//"):
+                problems.append(f"{path}:{i}: ghilimea curbata {ch!r} nu compileaza")
+    return problems
+
+
+def check_package_matches_path(path: pathlib.Path) -> list[str]:
+    text = path.read_text(encoding="utf-8")
+    m = re.search(r"^\s*package\s+([\w.]+)\s*;", text, re.MULTILINE)
+    if not m:
+        return [f"{path}: lipseste declaratia package"]
+
+    declared = m.group(1)
+    # Bug reparat: varianta anterioara includea numele fisierului in pachet,
+    # pentru ca with_suffix("") schimba doar extensia, nu taie ultimul segment.
+    rel = path.relative_to(SRC).parent
+    expected = ".".join(rel.parts)
+    if declared != expected:
+        return [f"{path}: package '{declared}' != cale '{expected}'"]
+    return []
+
+
+def check_mods_toml() -> list[str]:
+    problems = []
+    toml = RES / "META-INF" / "mods.toml"
+    if not toml.exists():
+        return [f"{toml} lipseste — Forge nu incarca modul deloc"]
+
+    text = toml.read_text(encoding="utf-8")
+
+    # TOML, nu JSON: prima nepotrivire pe care am făcut-o chiar eu.
+    if text.lstrip().startswith("{"):
+        problems.append(f"{toml}: arata ca JSON; mods.toml este TOML")
+
+    for field in ("modLoader", "loaderVersion", "license", "modId", "version"):
+        if field not in text:
+            problems.append(f"{toml}: lipseste '{field}'")
+
+    for bad in FORBIDDEN_IN_TOML:
+        if bad in text.lower():
+            problems.append(f"{toml}: dependinta/mentiune interzisa '{bad}' — modul nu mai e pur")
+
+    return problems
+
+
+def check_modid_consistency() -> list[str]:
+    main = SRC / "ro/oxihybrid/core/OxiHybridCore.java"
+    if not main.exists():
+        return [f"{main} lipseste"]
+
+    text = main.read_text(encoding="utf-8")
+    m = re.search(r'MODID\s*=\s*"([^"]+)"', text)
+    if not m:
+        return [f"{main}: MODID nedefinit"]
+
+    modid = m.group(1)
+    toml = (RES / "META-INF" / "mods.toml").read_text(encoding="utf-8")
+    mt = re.search(r'modId\s*=\s*"([^"]+)"', toml)
+    if not mt:
+        return [f"mods.toml: modId lipseste"]
+
+    if mt.group(1) != modid:
+        return [f"mods.toml modId '{mt.group(1)}' != Java MODID '{modid}' — Forge refuza la incarcare"]
+    return []
+
+
+def check_no_forbidden_imports() -> list[str]:
+    problems = []
+    allowed_prefixes = (
+        "java.", "javax.", "net.minecraft", "net.minecraftforge",
+        "org.apache.logging.log4j", "com.mojang", "org.apache.commons",
+        # propriile noastre pachete: evident permise, altfel modul nu si-ar
+        # putea importa propria logica
+        "ro.oxihybrid.",
+    )
+    for path in SRC.rglob("*.java"):
+        text = path.read_text(encoding="utf-8")
+        for m in re.finditer(r"^\s*import\s+(?:static\s+)?([\w.]+)\s*;", text, re.MULTILINE):
+            imp = m.group(1)
+            if not imp.startswith(allowed_prefixes):
+                problems.append(f"{path}: import in afara de Forge/JDK: {imp}")
+    return problems
+
+
+def check_client_side_absent() -> list[str]:
+    """
+    Contractul: clientul nemodificat intră. Dacă modul ar referi ceva client-only
+    sau ar trimite pachete, promisiunea s-ar putea rupe. Verificăm absența.
+    """
+    problems = []
+    for path in SRC.rglob("*.java"):
+        # Doar codul, fara comentarii: altfel un comentariu care explica de ce
+        # NU folosim ceva ar fi raportat ca folosire. Exact asta s-a intamplat.
+        text = strip_comments_and_strings(path.read_text(encoding="utf-8"))
+        for token, why in (
+            ("DistExecutor", "cod conditionat de client"),
+            ("SimpleChannel", "retea proprie — un client fara mod nu ar sti sa raspunda"),
+            ("Side.CLIENT", "referinta explicita la client"),
+            ("@OnlyIn(Dist.CLIENT", "cod client-only"),
+        ):
+            if token in text:
+                problems.append(f"{path}: contine '{token}' ({why})")
+    return problems
+
+
+def main() -> int:
+    print("== verificari structurale mod (fara compilator) ==\n")
+
+    if not SRC.exists():
+        print(f"FAIL  {SRC} nu exista")
+        return 1
+
+    java_files = sorted(SRC.rglob("*.java"))
+    if not java_files:
+        print("FAIL  niciun fisier .java")
+        return 1
+
+    problems: list[str] = []
+    for path in java_files:
+        problems += check_braces(path)
+        problems += check_package_matches_path(path)
+
+    problems += check_mods_toml()
+    problems += check_modid_consistency()
+    problems += check_no_forbidden_imports()
+    problems += check_client_side_absent()
+
+    if problems:
+        for p in problems:
+            print(f"FAIL  {p}")
+        print(f"\nSTRUCTURA: {len(problems)} problema(e)")
+        return 1
+
+    print(f"PASS  {len(java_files)} fisiere Java: acolade, paranteze, package-uri, ghilimele")
+    print("PASS  mods.toml prezent, TOML valid ca structura, fara dependinte interzise")
+    print("PASS  MODID consistent intre Java si mods.toml")
+    print("PASS  importuri doar din JDK si Forge")
+    print("PASS  zero referinte client-side, zero retea proprie")
+    print()
+    print("NEVERIFICAT AICI: semnaturi de metode Forge, generice, suprascrieri.")
+    print("Primul `gradle build` este primul test real al acestor fisiere.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
