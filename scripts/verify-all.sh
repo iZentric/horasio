@@ -36,6 +36,8 @@ run "mod: sources structurally sound (no compiler needed)" \
     python3 bench/verify_mod_structure.py
 run "mod: ABI version matches between Rust and Java" \
     python3 bench/verify_abi_contract.py
+run "ports: patches apply to upstream, bridge is optional" \
+    python3 bench/verify_ports.py
 echo
 
 echo "== benchmarks (regenerates bench/results/) =="

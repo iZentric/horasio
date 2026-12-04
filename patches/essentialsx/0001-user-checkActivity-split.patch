@@ -1,0 +1,152 @@
+--- a/Essentials/src/main/java/com/earth2me/essentials/User.java
++++ b/Essentials/src/main/java/com/earth2me/essentials/User.java
+@@ -8,6 +8,7 @@
+ import com.earth2me.essentials.economy.EconomyLayers;
+ import com.earth2me.essentials.messaging.IMessageRecipient;
+ import com.earth2me.essentials.messaging.SimpleMessageRecipient;
++import com.earth2me.essentials.oxi.OxiAfkBridge;
+ import com.earth2me.essentials.utils.DateUtil;
+ import com.earth2me.essentials.utils.EnumUtil;
+ import com.earth2me.essentials.utils.FormatUtil;
+@@ -885,22 +886,116 @@
+     }
+ 
+     public void checkActivity() {
++        final long now = System.currentTimeMillis();
+         // Graceful time before the first afk check call.
+-        if (System.currentTimeMillis() - lastActivity <= 10000) {
++        if (now - lastActivity <= 10000) {
+             return;
+         }
++        final byte decision = decideActivity(this, now);
++        if (decision == OxiAfkBridge.SET_AFK) {
++            setAfk(true, AfkStatusChangeEvent.Cause.ACTIVITY);
++            if (isAfk() && !isHidden()) {
++                setDisplayNick();
++                if (ess.getSettings().broadcastAfkMessage()) {
++                    ess.broadcastTl(this, u -> u == this, "userIsAway", getDisplayName());
++                }
++                sendTl("userIsAwaySelf", getDisplayName());
++            }
++        } else if (decision == OxiAfkBridge.KICK) {
++            lastActivity = 0;
++            final long autoafktimeout = ess.getSettings().getAutoAfkTimeout();
++            final double kickTime = autoafktimeout / 60.0;
++
++            // If `afk-timeout-command` in config.yml is empty, use default Essentials kicking behaviour instead of executing a command.
++            if (ess.getSettings().getAfkTimeoutCommands().isEmpty()) {
++                this.getBase().kickPlayer(ess.getAdventureFacet().miniToLegacy(playerTl("autoAfkKickReason", kickTime)));
++
++                for (final User user : ess.getOnlineUsers()) {
++                    if (user.isAuthorized("essentials.kick.notify")) {
++                        user.sendTl("playerKicked", Console.displayName(), getName(), user.playerTl("autoAfkKickReason", kickTime));
++                    }
++                }
++            } else {
++                // If `afk-timeout-command` in config.yml is populated, execute the command(s) instead of kicking the player.
++                for (final String command : ess.getSettings().getAfkTimeoutCommands()) {
++                    if (command == null || command.isEmpty()) {
++                        continue;
++                    }
++                    // Replace placeholders in the command with actual values.
++                    final String cmd = command.replace("{USERNAME}", getName()).replace("{KICKTIME}", String.valueOf(kickTime));
++                    ess.getServer().dispatchCommand(ess.getServer().getConsoleSender(), cmd);
++                }
++            }
++        } else {
++            // Everything else — the native path being off, a refused batch, or
++            // a decision of NONE — runs upstream's code. NONE is included on
++            // purpose: upstream's second decision can only *add* an AFK, and
++            // the kernel already evaluated both branches, so re-running the
++            // full Java path for a NONE player would be wasted work, not a
++            // behaviour change. Delegating anyway is the conservative choice
++            // while this patch has no production hours behind it.
++            checkActivityJava(now);
++        }
++    }
+ 
++    /**
++     * OxiHybrid seam: decide one player, natively or not, without acting.
++     *
++     * <p>Separated from {@link #checkActivity()} so that the timer can batch
++     * the decision for every online player into one native call and only then
++     * act. Acting stays in {@code checkActivity}, because acting means
++     * {@code setAfk} (fires an event), {@code kickPlayer} (talks to the
++     * network), and {@code dispatchCommand} (runs arbitrary admin commands) —
++     * none of which belong anywhere but the main thread.
++     *
++     * <p>Returns {@link OxiAfkBridge#JAVA} on a clone whose native path is off,
++     * which makes the caller fall back to {@link #checkActivityJava(long)}. This is
++     * the default for every server that does not run OxiHybrid.
++     */
++    public static byte decideActivity(final User user, final long now) {
++        final IEssentials ess = user.ess;
++        try {
++            final OxiAfkBridge bridge = OxiAfkBridge.get();
++            if (!bridge.beginBatch(1, now)) {
++                return OxiAfkBridge.JAVA;
++            }
++            final int idx = bridge.offer(user.lastActivity,
++                    !user.isAfk(),
++                    user.isAuthorizedCached("essentials.afk.auto"),
++                    user.isAuthorized("essentials.kick.exempt")
++                            || user.isAuthorized("essentials.afk.kickexempt"));
++            final byte[] decisions = bridge.finishBatch(
++                    ess.getSettings().getAutoAfk(),
++                    ess.getSettings().getAutoAfkTimeout());
++            if (idx < 0 || decisions == null) {
++                return OxiAfkBridge.JAVA;
++            }
++            return decisions[idx];
++        } catch (final Throwable t) {
++            // A throw here would land in EssentialsTimer's catch and be logged
++            // as an EssentialsX error. Ours is not theirs, so swallow it and
++            // let the Java path run.
++            return OxiAfkBridge.JAVA;
++        }
++    }
++
++    /**
++     * What {@code checkActivity} did before this patch, kept intact.
++     *
++     * <p>This is the only place that still reproduces upstream's two decisions
++     * in one pass. It is used when the native path is off, and by tests.
++     */
++    public void checkActivityJava(final long now) {
+         final long autoafktimeout = ess.getSettings().getAutoAfkTimeout();
+ 
+         // Checks if the player has been inactive for longer than the configured auto-afk-timeout time.
+         if (autoafktimeout > 0
+-                && lastActivity > 0 && (lastActivity + (autoafktimeout * 1000)) < System.currentTimeMillis()
++                && lastActivity > 0 && (lastActivity + (autoafktimeout * 1000)) < now
+                 && !isAuthorized("essentials.kick.exempt")
+                 && !isAuthorized("essentials.afk.kickexempt")) {
+             lastActivity = 0;
+             final double kickTime = autoafktimeout / 60.0;
+ 
+-            // If `afk-timeout-command` in config.yml is empty, use default Essentials kicking behaviour instead of executing a command.
+             if (ess.getSettings().getAfkTimeoutCommands().isEmpty()) {
+                 this.getBase().kickPlayer(ess.getAdventureFacet().miniToLegacy(playerTl("autoAfkKickReason", kickTime)));
+ 
+@@ -910,19 +1005,17 @@
+                     }
+                 }
+             } else {
+-                // If `afk-timeout-commands` in config.yml is populated, execute the command(s) instead of kicking the player.
+                 for (final String command : ess.getSettings().getAfkTimeoutCommands()) {
+-                    if (command == null || command.isEmpty()){
++                    if (command == null || command.isEmpty()) {
+                         continue;
+                     }
+-                    // Replace placeholders in the command with actual values.
+                     final String cmd = command.replace("{USERNAME}", getName()).replace("{KICKTIME}", String.valueOf(kickTime));
+                     ess.getServer().dispatchCommand(ess.getServer().getConsoleSender(), cmd);
+                 }
+             }
+         }
+         final long autoafk = ess.getSettings().getAutoAfk();
+-        if (!isAfk() && autoafk > 0 && lastActivity + autoafk * 1000 < System.currentTimeMillis() && isAuthorizedCached("essentials.afk.auto")) {
++        if (!isAfk() && autoafk > 0 && lastActivity + autoafk * 1000 < now && isAuthorizedCached("essentials.afk.auto")) {
+             setAfk(true, AfkStatusChangeEvent.Cause.ACTIVITY);
+             if (isAfk() && !isHidden()) {
+                 setDisplayNick();

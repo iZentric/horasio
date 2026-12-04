@@ -37,9 +37,13 @@ acel mod rămâne în Java. Nu se negociază pentru viteză.
 | Mod `oxihybrid-core` | cod scris, structură verificată | `mods/oxihybrid-core/` |
 | Contract de compatibilitate | scris | `docs/COMPAT-CONTRACT.md` |
 | Evaluare tooling extern | scris | `docs/TOOLING-EXTERN.md` |
+| Kernel cuptor (Farmer's Delight) | cod + vectori de aur | `native/kernels/stove_cook/` |
+| Kernel AFK (EssentialsX) | cod + vectori de aur | `native/kernels/afk_idle/` |
+| Patch mod + patch plugin | **aplică pe upstream real + parsează** | `patches/`, `bench/verify_ports.py` |
 | Site public | live | https://oxihybrid-status.vercel.app |
 
-`bash scripts/verify-all.sh` → **exit 0**, 9 verificări executabile.
+`bash scripts/verify-all.sh` → **exit 0**, 10 verificări executabile.
+`python3 bench/verify_ports.py` → **47 verificări, exit 0** (singur).
 
 ### Ce NU există — și nu se pretinde că există
 
@@ -83,7 +87,15 @@ Ultimul commit rezolvă exact clasa de bug-uri care ne interesează: evenimente 
 
 ### De ce Magma, Mist și LoliServer sunt respinse
 
-Nu există pe GitHub sub acele nume. Verificate individual pe 2026-12-04, fiecare întoarce 404. Nu sunt „greu de găsit" — nu sunt. Verificarea asta trebuie refăcută dacă apar sub alt nume, dar pe datele de azi nu se poate construi ce nu există.
+**Magma** și **LoliServer** nu există pe GitHub sub acele nume: verificate individual pe 2026-12-04, fiecare întoarce 404.
+
+**Mist** există — `MinecraftMist/Mist`, 12★, GPL-3.0, branch `1.16.5` — dar e **arhivat din 2021-09-04** și se descrie singur „rogue fork of Mohist". Corectare față de runda 9, unde am căutat `MistMC/Mist` și am raportat că nu există: numele era greșit, nu proiectul. Nu e o bază, dar nu e nici 404.
+
+### Forkurile: 278, zero contribuții
+
+`TiangongCraft/Tenet` are 278 de forkuri. Cele cu stele: `MinecraftMist/Mist` (12, arhivat), `MohistPlusMC/MohistPlus` (2, „DO NOT ASK FOR SUPPORT"), `terrainwax/Mohist-1` (2, copie), `DragonFixes/MohistPerformanceFork` (1, push 2026-11-18, dar `compare` a întors `{ahead:0, behind:0}` — oglind, nu îmbunătățire), plus ~20 de copii cu 0 stele.
+
+**Consecința pentru plan:** nu construim pe un fork. Contribuțiile urcă în Tenet ca patch-uri. Detalii: `docs/FORKURI-SI-REDDIT.md`.
 
 ### De ce Arclight e respins, deşi e cel mai mare
 
@@ -94,6 +106,16 @@ Nu există pe GitHub sub acele nume. Verificate individual pe 2026-12-04, fiecar
 1. **Audit de licență.** GPL-3.0 e virală. Dacă distribui un jar construit din Tenet, trebuie să distribui și sursa, sub GPL-3.0. Asta e permis — dar trebuie decis conștient, nu descoperit după.
 2. **Build din sursă**, nu descărcare de jar de la terți. Un jar de la o terță parte dintr-un proiect GPL nu are proveniență verificabilă.
 3. **Audit de securitate** pe patch-urile proprii ale Tenet, înainte de a-l pune pe un server cu jucători reali.
+
+### Ce am găsit deja în Tenet (verificat în cod, 2026-12-04)
+
+| Problemă | Unde | Stare |
+|---|---|---|
+| `Material` crește la runtime pentru fiecare item/bloc de mod, prin `Unsafe` | `com/mohistmc/forge/ForgeInjectBukkit.java` + `org/bukkit/Material.java` (`addMaterial`, 8727 linii) | **prezent** în 1.16.5 |
+| `Player` Bukkit recreat la fiecare moarte | `PlayerList.java.patch` respawn + `CraftPlayer.setHandle` linia 1211 | **prezent** |
+| Dialog care îți cere să ștergi jar-urile oficiale de pluginuri | `PluginChecker` | **scos** — zero rezultate în arbore |
+
+Primele două sunt exact motivele pentru care EssentialsX a publicat „PSA: Do not use Mohist". A treia nu se mai aplică. **Nu e suficient să ștergi dialogul** — mecanismul rămâne.
 
 ---
 
