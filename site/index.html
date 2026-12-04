@@ -754,6 +754,31 @@
       </div>
     </div>
 
+    <div class="honest" style="margin-top:34px">
+      <div class="honest-head">
+        <span>🪤</span>
+        <b>De trei ori, un test a trecut fără să poată pica. De fiecare dată l-am prins.</b>
+      </div>
+      <div class="honest-body">
+        <div class="hrow">
+          <div class="t no">1. Valoarea implicită</div>
+          <div class="d"><code>json.loads(out).get("failures", 1)</code> — cheia lipsea, deci Python returna <code>1</code>, deci „a eșuat", deci mutația era „prinsă". Toate cele trei mutații pe kernel-ul afk erau raportate ca ucise <strong>fără să fi fost ucise vreodată</strong>. Corectat: implicit <code>0</code>, plus o plimbare prin tot JSON-ul după orice <code>"false"</code>.</div>
+        </div>
+        <div class="hrow">
+          <div class="t no">2. Clamp-ul de neatins</div>
+          <div class="d">Testul pentru <code>count_none</code> folosea bufferul plin, unde <code>n == lungimea</code> — exact cazul în care clamp-ul <code>n.min(len)</code> nu face nimic. Mutația care șterge clamp-ul <strong>supraviețuia</strong>. Adăugat cazul cu <code>n = 6</code> peste o felie de 3, care e apelul real din Rust: <code>count_none(&amp;out[..3], 6)</code>.</div>
+        </div>
+        <div class="hrow">
+          <div class="t no">3. Bufferul niciodată plin</div>
+          <div class="d">Verificatorul de siguranță șterge o gardă de output și cere ca sanitizerul să pice. Prima versiune trecea fără să pice: niciun caz nu umplea bufferul. Adăugat unul dimensionat exact.</div>
+        </div>
+        <div class="hrow">
+          <div class="t ok">Regula</div>
+          <div class="d">O mutație care supraviețuiește nu înseamnă că testul e rău — înseamnă că <strong>nu știai ce testează</strong>. De aceea fiecare test din proiect vine cu o mutație care trebuie să-l ucidă.</div>
+        </div>
+      </div>
+    </div>
+
     <p class="sub" style="margin:24px 0 0;font-size:15px;color:var(--fg2)">
       Ce am schimbat efectiv după fast-anything — nu „ne-am inspirat":
       <strong>gărzile au fost testate pentru prima dată</strong> (24 de cazuri
