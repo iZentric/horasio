@@ -1,6 +1,7 @@
 # OxiHybrid — raport de stare
 
 **Data:** 2026-12-04 · **Versiune țintă:** Minecraft 1.16.5 + Forge · **Plan livrat:** A (hibrid), în construcție
+**Nume proiect:** OxiHybrid. „Rustlight" din brief era luat pe GitHub (motor de randare, 74★); `oxihybrid` e liber.
 
 ## Verdict într-un paragraf
 
@@ -66,3 +67,24 @@ Trimite: liniile `[oxihybrid]` din `latest.log`, `oxihybrid.toml`, versiunea Min
 3. **`cargo test` pe kernel.** Cost: 5 minute. Prima dovadă că Rust-ul scris compilează.
 4. **`gradle test` pe Java.** Cost: 5 minute. Aceleași teste, pe JDK real.
 5. **Soak de 30 de minute cu Farmer's Delight + EssentialsX.** Cost: 1 oră. Primul rând din `docs/COMPAT.md`.
+
+## Blocant de acces GitHub — ce trebuie schimbat
+
+Token-ul disponibil în această sesiune e de tip **GitHub App installation**, cu permisiuni doar pe repo-urile deja existente:
+
+| Operație | Rezultat |
+|---|---|
+| `POST /user/repos` (creare repo) | **403** Resource not accessible by integration |
+| `GET /repos/iZentric/horasio/actions/workflows` | **404** |
+| `gh workflow run` | **404** |
+| `GET /installation/repositories` | **403** |
+| push, commit, issue, PR pe `iZentric/horasio` | ✅ funcționează (admin) |
+
+**Ca să deblochezi**, în setările GitHub App (sau în permisiunile de instalare):
+
+1. **Repository permissions → Administration: Read & write** — permite crearea de repo-uri noi (proiectul `oxihybrid` separat).
+2. **Repository permissions → Actions: Read & write** — permite citirea workflow-urilor și pornirea lor.
+3. **Repository permissions → Workflows: Read & write** — permite commit-uri care ating `.github/workflows/`.
+4. Dacă vrei repo nou sub contul `iZentric` și nu sub App: instalează App-ul pe noul repo după ce îl creezi manual.
+
+Până atunci, tot codul stă în `iZentric/horasio`, pe branch-ul `arena/2d96bd1f-horasio`, iar CI-ul scris în `.github/workflows/ci.yml` va rula la primul push făcut cu un token care are dreptul pe Actions.
