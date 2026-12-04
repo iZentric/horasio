@@ -60,6 +60,24 @@ gradle -p hybrid test
 
 Trimite: liniile `[oxihybrid]` din `latest.log`, `oxihybrid.toml`, versiunea Minecraft, lista de moduri și pluginuri, și ce s-a întâmplat. Fără primele două, un raport de crash e o ghicitoare.
 
+## Arhitectura: de ce jumătate Rust (docs/ARHITECTURA.md)
+
+Întrebarea „de ce nu Rust complet?" are un răspuns verificabil, nu unul de principiu: un mod Forge
+e bytecode Java care caută clasele Minecraft la încărcare. Un server fără JVM nu le are, deci modul
+nu se încarcă. Autorul Pumpkin (13.176★, cel mai avansat server MC în Rust) a închis întrebarea în
+issue #129: *„There are no plans to support any Java API in Rust (e.g. Fabric/Forge)."* ferrumc,
+valence și Cuberite sunt în aceeași situație.
+
+Consecința e o separare de responsabilitate, nu un procent de cod:
+
+- **Jumătatea Java** rezolvă cele șase grupe de probleme ale hibridelor (A–F, în
+  `docs/PROBLEME-HIBRIDE.md`). Niciuna nu se rezolvă cu Rust — sunt classloadere, fire de execuție,
+  pachete, remapare, serializare.
+- **Jumătatea Rust** rezolvă timpul de tick. Nimic altceva.
+
+Loader-ul propriu, când va exista, e **server-side**: jucătorul nu instalează nimic, iar calea
+clasică Forge rămâne în produs pentru totdeauna. Detalii în `docs/ARHITECTURA.md`, secțiunea 3.
+
 ## Marketing — ce spune site-ul și de ce
 
 Pagina publică (`site/index.html`, live la `oxihybrid-status.vercel.app`) e construită ca o

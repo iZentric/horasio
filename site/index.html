@@ -367,6 +367,59 @@
   </div>
 </section>
 
+<section id="rust-complet">
+  <div class="wrap">
+    <p class="eyebrow">Întrebarea care pare evidentă</p>
+    <h2>„De ce nu rescrieți totul în Rust?”</h2>
+    <p class="sub">
+      Pentru că un mod Forge e un fișier <code>.jar</code> cu bytecode Java care caută
+      clasele Minecraft la încărcare. Un server fără JVM nu are acele clase — deci modul
+      nu se poate încărca. Nu parțial, nu cu efort: deloc.
+    </p>
+
+    <div class="quote">
+      <p>
+        „There are no plans to support any Java API in Rust (e.g. Fabric/Forge).”
+      </p>
+      <span>autorul Pumpkin — cel mai avansat server Minecraft în Rust, 13.176★ — issue #129, închis</span>
+    </div>
+
+    <p class="sub" style="margin-top:30px">
+      Nici ferrumc, nici valence, nici Cuberite nu încarcă moduri Forge sau pluginuri Bukkit.
+      „Rust complet” nu e un Minecraft mai rapid — e <strong>un alt joc</strong>, fără modurile
+      pe care le ai deja.
+    </p>
+
+    <div class="cards" style="margin-top:34px">
+      <div class="card">
+        <div class="ico">🧱</div>
+        <h3>Ce rămâne în Java</h3>
+        <p>
+          Tot ce ține de încărcarea modurilor, de registre, de protocol, de firele de execuție
+          și de salvarea lumii. Aici stau și aproape toate bug-urile hibridelor — și ele se
+          rezolvă în Java, nu în Rust.
+        </p>
+      </div>
+      <div class="card">
+        <div class="ico">⚙️</div>
+        <h3>Ce trece în Rust</h3>
+        <p>
+          Doar calcul pur, pe date primitive, apelat în batch, acolo unde s-a măsurat că
+          ocupă timp. Azi: coliziunea entităților. Restul rămâne, și spunem de ce.
+        </p>
+      </div>
+      <div class="card">
+        <div class="ico">🎛️</div>
+        <h3>Ce urmează</h3>
+        <p>
+          Un loader propriu, dar pe server — nu pe client. Jucătorul nu instalează nimic,
+          nici azi, nici atunci. Calea clasică Forge rămâne în produs pentru totdeauna.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section>
   <div class="wrap">
     <p class="eyebrow">Regula care nu se încalcă</p>
@@ -437,6 +490,10 @@
     <p style="font-size:13px;color:var(--dim);margin:-24px 0 34px;font-family:ui-monospace,monospace">ultima actualizare: 2026-12-04</p>
 
     <div class="road">
+      <div class="step done">
+        <b>Registrul de identitate (grupa A) <span class="pill done">cod gata</span></b>
+        <p>Un singur înregistrator canonic pentru tipurile de entitate, ca pluginurile să vadă exact ce vede Forge. 14 cazuri verificate prin model, fără JDK.</p>
+      </div>
       <div class="step done">
         <b>Poziționarea față de hibridele existente <span class="pill done">gata</span></b>
         <p>Nu concurăm pe funcții cu CatServer — pornim de la el. Concurăm pe timpul de tick, cu dovezi.</p>
