@@ -26,6 +26,8 @@ run "parity: brute force == hashed (18 cases)" \
     python3 native/oracle/parity_reference.py
 run "java test expectations match the model" \
     python3 bench/verify_java_expectations.py
+run "identity registry expectations match the model (14 cases)" \
+    python3 bench/verify_identity_expectations.py
 echo
 
 echo "== benchmarks (regenerates bench/results/) =="
