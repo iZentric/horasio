@@ -96,14 +96,11 @@ impl PacketSink {
     /// in one tick. A chunk-data packet dominates; everything else is small.
     pub fn new(capacity: usize) -> Self {
         Self {
-            // `with_capacity` + `resize` rather than `vec![0; n]` so the
-            // allocation is visibly one call and the intent (reserve, do not
-            // grow) is in the type rather than in a comment.
-            buf: {
-                let mut v = Vec::with_capacity(capacity);
-                v.resize(capacity, 0);
-                v
-            },
+            // `vec![0; capacity]` IS one allocation of exactly `capacity`
+            // zeroed bytes. The earlier `with_capacity` + `resize` pair said
+            // the same thing in two calls, and clippy is right that the
+            // shorter form cannot be misread as "reserve and maybe grow".
+            buf: vec![0; capacity],
             written: 0,
             packets_this_tick: 0,
             packets_total: 0,
