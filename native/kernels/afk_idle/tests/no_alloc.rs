@@ -156,8 +156,18 @@ fn the_java_shape_allocates_every_tick() {
             let mut out: Vec<u8> = vec![0; PLAYERS];
             let scratch: Vec<i32> = vec![0; PLAYERS];
 
+            // `decide_all` takes a `Batch` now. This is the negative control,
+            // so it has to keep building its six buffers per tick -- that is
+            // the shape being measured -- but the call itself must match the
+            // signature, or the test measures a compile error instead.
             oxihybrid_afk_idle::decide_all(
-                &last, &not_afk, &can, &exempt, PLAYERS, 1_000_000, 300, 1800,
+                &oxihybrid_afk_idle::Batch {
+                    last_activity: &last,
+                    not_afk: &not_afk,
+                    can_auto_afk: &can,
+                    kick_exempt: &exempt,
+                },
+                1_000_000, 300, 1800, PLAYERS,
                 &mut out,
             );
 

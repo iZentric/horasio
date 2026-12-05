@@ -114,7 +114,7 @@ jobs:
           python3 tools/ci/annotate.py --label junit -- java -jar hybrid/libs/junit-console.jar execute \
                --class-path "build/classes:build/test-classes" \
                --scan-class-path build/test-classes \
-               --disable-banner --details=verbose
+               --disable-banner --details=verbose --fail-if-no-tests
 
   # ------------------------------------------------------- the hybrid server
   hybrid-server:
