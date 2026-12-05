@@ -13,45 +13,86 @@
 //! tests pass without being able to fail in earlier rounds; the guard is here
 //! on purpose.
 //!
-//! Run: `cargo test --test no_alloc` (needs a Rust toolchain, which this
-//! sandbox does not have -- see HANDOFF.md. It will run the moment one exists.)
+//! THREADS, AND WHY THE COUNTER IS PER-THREAD
+//! -------------------------------------------
+//! `cargo test` runs the tests in a binary on several threads at once. The
+//! counter above is global, so without a lock one test's allocations are
+//! charged to another test's window: `the_java_shape_allocates_every_tick`
+//! would be running its six-vectors-per-tick loop while
+//! `a_warm_tick_allocates_nothing` had the counter on, and the "does it
+//! allocate" test would report a number about somebody else.
+//!
+//! That is exactly what happened in CI: 1 passed, 4 failed, all of them about
+//! allocation counts that were never their own. So the counter is a
+//! `thread_local!` pair of cells: a measurement can only see the thread that
+//! armed it, and a test that is not measuring cannot be charged for.
+//!
+//! Run: `cargo test --test no_alloc`
 
 use std::alloc::{GlobalAlloc, Layout, System};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::cell::Cell;
 
 // ---------------------------------------------------------------------------
 // A counting shim in front of the system allocator. It counts *allocations*,
 // not bytes: six small allocations and one large one are equally interesting
 // to a generational collector, because the cost is in the objects.
+//
+// THE COUNTER IS PER-THREAD, AND THAT IS THE WHOLE POINT
+// -----------------------------------------------------
+// The first version was a `static AtomicUsize`. It looked correct and it was
+// wrong in a way only CI showed: `cargo test` runs the tests in this binary on
+// several threads at once, so while `a_warm_tick_allocates_nothing` had the
+// counter armed, `the_java_shape_allocates_every_tick` was allocating six
+// vectors per tick on another thread -- and those were charged to the tick
+// test. The result was 1 passed and 4 failed, every one of them reporting a
+// number that belonged to a different test. A mutex would have serialised the
+// measuring windows and left the same hole: a test that is not measuring can
+// still allocate during somebody else's window.
+//
+// With thread-local counters a measurement can only ever see the thread that
+// armed it. `Cell<usize>` of a `Copy` type has no destructor, so the
+// `const`-initialised `thread_local!` below never allocates and never needs
+// lazy registration -- which matters, because this code runs *inside* the
+// allocator.
 // ---------------------------------------------------------------------------
 
-static ALLOCS: AtomicUsize = AtomicUsize::new(0);
-static FREES: AtomicUsize = AtomicUsize::new(0);
-/// Set while we are measuring, so the harness's own setup does not pollute the
-/// count. Every allocation anywhere in the test binary goes through here.
-static WATCHING: AtomicUsize = AtomicUsize::new(0);
+thread_local! {
+    /// Set while this thread is measuring. Every allocation on this thread,
+    /// and only on this thread, is counted.
+    static WATCHING: Cell<bool> = const { Cell::new(false) };
+    static ALLOCS: Cell<usize> = const { Cell::new(0) };
+    static FREES: Cell<usize> = const { Cell::new(0) };
+}
+
+/// Count one allocation on the current thread, if it is measuring.
+///
+/// `try_with`, not `with`: during thread teardown the thread-local is gone and
+/// `with` would panic -- inside the allocator, which is an abort, not a test
+/// failure. A missed count at teardown is not interesting; a dead process is.
+#[inline]
+fn count_one(cell: &'static std::thread::LocalKey<Cell<usize>>) {
+    let _ = WATCHING.try_with(|w| {
+        if w.get() {
+            let _ = cell.try_with(|c| c.set(c.get() + 1));
+        }
+    });
+}
 
 struct Counting;
 
 unsafe impl GlobalAlloc for Counting {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        if WATCHING.load(Ordering::Relaxed) != 0 {
-            ALLOCS.fetch_add(1, Ordering::Relaxed);
-        }
+        count_one(&ALLOCS);
         unsafe { System.alloc(layout) }
     }
 
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
-        if WATCHING.load(Ordering::Relaxed) != 0 {
-            FREES.fetch_add(1, Ordering::Relaxed);
-        }
+        count_one(&FREES);
         unsafe { System.dealloc(ptr, layout) }
     }
 
     unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
-        if WATCHING.load(Ordering::Relaxed) != 0 {
-            ALLOCS.fetch_add(1, Ordering::Relaxed);
-        }
+        count_one(&ALLOCS);
         unsafe { System.realloc(ptr, layout, new_size) }
     }
 }
@@ -61,12 +102,12 @@ static GLOBAL: Counting = Counting;
 
 /// Run `f` with the counter on, and return how many allocations it made.
 fn count_allocs<F: FnOnce()>(f: F) -> usize {
-    ALLOCS.store(0, Ordering::SeqCst);
-    FREES.store(0, Ordering::SeqCst);
-    WATCHING.store(1, Ordering::SeqCst);
+    ALLOCS.with(|a| a.set(0));
+    FREES.with(|f_| f_.set(0));
+    WATCHING.with(|w| w.set(true));
     f();
-    WATCHING.store(0, Ordering::SeqCst);
-    ALLOCS.load(Ordering::SeqCst)
+    WATCHING.with(|w| w.set(false));
+    ALLOCS.with(|a| a.get())
 }
 
 use oxihybrid_afk_idle::arena::{Arena, ArenaError};
