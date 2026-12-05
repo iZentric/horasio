@@ -96,3 +96,35 @@ dintre „pe tick" și „de la conectare", și e ușor de pierdut la refactor.
    fără JVM. E o măsurătoare, nu o integrare.
 3. `fastnbt` ca dependență reală, în momentul în care un kernel atinge NBT.
    Astăzi niciunul nu atinge — deci nu se adaugă.
+
+## Adăugare (runda 24): al doilea kernel care se poate vinde
+
+`compat/kernels/packet_codec.c` + `native/kernels/net_stage/src/codec.rs`.
+Codificarea VarInt și scrierea pachetului direct în sink. Măsurat: 10 000 de
+pachete → **10 000 de alocări înainte, 0 după**.
+
+Detalii și capcana shift-ului semnat: `docs/PACHETE-SI-VARINT.md`.
+
+## „Tot ca ei, în Rust pur" — ce ar însemna concret
+
+Owner-ul a cerut asta de trei ori. Răspunsul nu e o opinie, e o socoteală.
+
+Un server Rust pur (Pumpkin, ferrumc, SteelMC) implementează **protocolul**. Ce
+nu implementează, și nu poate implementa fără o JVM:
+
+| mod Forge 1.16.5 atinge | Rust are |
+|---|---|
+| `net.minecraft.world.level.Level` | o lume proprie, cu altă semantică |
+| `net.minecraft.world.entity.Entity` | alt model de entități |
+| `ForgeRegistries`, `DeferredRegister` | nimic — registrele nu există |
+| evenimente (`PlayerTickEvent`, …) | un API de pluginuri propriu, incompatibil |
+| `TileEntity` (cuptoare, stove) | poate, dar cu alt tip |
+
+Fiecare rând e o rescriere a modului, nu o portare. Farmer's Delight are 400+
+clase. Și fiecare mod adăugat după aceea cere aceeași muncă.
+
+**Deci:** „tot ca ei, în Rust pur" e posibil — ca **alt server**, cu **alte
+moduri**. Nu e o optimizare a serverului pe care îl ai.
+
+Pentru „cât mai mulți jucători pe un hibrid", calea rămâne cea din
+`docs/TICK-SI-JUCATORI.md`: kernel-uri, nu rescriere.

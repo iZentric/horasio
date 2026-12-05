@@ -55,6 +55,11 @@
 //! of times regardless of how many packets it stages, and it produces
 //! byte-identical output to the reference writer in `bench/netstagesim.c`.
 
+/// VarInt and packet encoding into the staged buffer. Separate module so the
+/// wire format can be read, tested and argued about without reading the sink.
+pub mod codec;
+pub use codec::{encode_packet, encode_varint, varint_len, EncodeError};
+
 /// One connection's outgoing buffer, reused forever.
 ///
 /// Created once per player at connect time. [`PacketSink::begin_tick`] resets
