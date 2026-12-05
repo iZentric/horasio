@@ -150,6 +150,23 @@ def main() -> int:
                   f"peak {st.get('VmHWM', 0) // 1024} MB, "
                   f"collector {row['collector'] or '?'}")
         else:
+            why = log.read_text(errors="replace")
+            unsupported = re.search(
+                r"Unrecognized VM option '(\w+)'|not supported|unknown flag", why)
+            if unsupported:
+                # Not a boot failure. This JDK does not ship that collector,
+                # and saying "the server did not boot" about a flag the JVM
+                # rejected before it started would be a wrong finding.
+                row["booted"] = "unsupported"
+                row["note"] = unsupported.group(0)[:80]
+                print(f"    NOT AVAILABLE on this JDK: {unsupported.group(0)[:80]}")
+                try:
+                    proc.terminate()
+                    proc.wait(timeout=60)
+                except Exception:
+                    proc.kill()
+                rows.append(row)
+                continue
             print(f"    FAILED to boot (exit {proc.poll()})")
             print(f"    command: {' '.join(cmd)}  (cwd {work})")
             text = log.read_text(errors="replace")
@@ -186,13 +203,18 @@ def main() -> int:
             w.writerow(r)
     print(f"\nwrote {out}")
 
-    failed = [r for r in rows if not r["booted"]]
+    failed = [r for r in rows if r["booted"] in (0, "0", False)]
+    na = [r for r in rows if r["booted"] == "unsupported"]
+    for r in na:
+        print(f"::notice::RAM {r['set']}: not available on the JDK on this runner "
+              f"({r['note']}). Not a boot failure, and not counted as one.")
     if failed:
         print(f"FAIL: {len(failed)} of {len(rows)} sets did not boot: "
               f"{', '.join(str(r['set']) for r in failed)}")
         return 1
-    print(f"{len(rows)} sets booted and were measured. "
-          f"Idle figures only: no players, no world traffic.")
+    measured = [r for r in rows if r["booted"] in (1, "1", True)]
+    print(f"{len(measured)} sets booted and were measured; {len(na)} not available "
+          f"here. Idle figures only: no players, no world traffic.")
     return 0
 
 
