@@ -176,15 +176,24 @@ impl Arena {
 
         // The kernel writes into `out[..n]`; everything past `n` is stale and
         // the return value is sliced to `n` so a caller cannot read it.
+        //
+        // `decide_all` was refactored to take a `Batch` so the JNI boundary
+        // could build one struct instead of eight positional arguments. This
+        // call site kept the old eight-argument shape and stopped compiling.
+        // That is the whole reason `cargo test` is worth having: nothing in
+        // Python could see it, `cargo build` can, and it took one CI run.
+        let batch = crate::Batch {
+            last_activity: &self.last_activity[..n],
+            not_afk: &self.not_afk[..n],
+            can_auto_afk: &self.can_auto_afk[..n],
+            kick_exempt: &self.kick_exempt[..n],
+        };
         let rc = crate::decide_all(
-            &self.last_activity[..n],
-            &self.not_afk[..n],
-            &self.can_auto_afk[..n],
-            &self.kick_exempt[..n],
-            n,
+            &batch,
             now,
             afk_secs,
             kick_secs,
+            n,
             &mut self.out[..n],
         );
         if rc != 0 {

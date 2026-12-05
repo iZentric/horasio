@@ -74,6 +74,47 @@ def tracked() -> list[str]:
     return [l for l in r.stdout.splitlines() if l]
 
 
+def check_no_reserved_package_names() -> None:
+    """No Java package segment may be a reserved word.
+
+    `ro.oxihybrid.native` shipped for two rounds. `native` is a keyword in
+    Java, so the package declaration never parsed and NOTHING in hybrid/ had
+    ever been compiled. It looked fine: the files had the right extension, the
+    verifiers read them as text, and `scripts/verify-all.sh` reported PASS.
+    One CI run with javac said `error: <identifier> expected` on four files.
+
+    This is a five-line check for a class of bug that costs a working day.
+    """
+    keywords = {
+        "abstract", "assert", "boolean", "break", "byte", "case", "catch", "char",
+        "class", "const", "continue", "default", "do", "double", "else", "enum",
+        "extends", "final", "finally", "float", "for", "goto", "if", "implements",
+        "import", "instanceof", "int", "interface", "long", "native", "new",
+        "package", "private", "protected", "public", "return", "short", "static",
+        "strictfp", "super", "switch", "synchronized", "this", "throw", "throws",
+        "transient", "try", "void", "volatile", "while", "true", "false", "null",
+    }
+    bad: list[str] = []
+    for f in (ROOT / "hybrid").rglob("*.java"):
+        src = f.read_text(encoding="utf-8", errors="replace")
+        m = re.search(r"^\s*package\s+([\w.]+)\s*;", src, re.M)
+        if not m:
+            bad.append(f"{f}: no package declaration")
+            continue
+        segs = m.group(1).split(".")
+        hit = [x for x in segs if x in keywords]
+        if hit:
+            bad.append(f"{f}: package '{m.group(1)}' uses keyword {hit}")
+        # and the directory must agree with the package, or javac's default
+        # source path resolution finds nothing when someone compiles by hand
+        root = "src/test/java" if "src/test/java" in str(f).replace("\\", "/") else "src/main/java"
+        expect = (ROOT / "hybrid" / root).joinpath(*segs)
+        if not str(f).startswith(str(expect)):
+            bad.append(f"{f}: package '{m.group(1)}' is not at {expect.relative_to(ROOT)}")
+    check("every Java package name is legal and matches its directory", not bad,
+          "; ".join(bad[:3]))
+
+
 def main() -> int:
     files = tracked()
     print("\n== what ships is Java and Rust, and nothing else ==")
@@ -135,6 +176,8 @@ def main() -> int:
     # 7. the one Python file that ships nowhere must be inside the mod's tooling
     ship_py = [f for f in files if f.endswith(".py")
                and (f.startswith("mods/") or f.startswith("hybrid/"))]
+    check_no_reserved_package_names()
+
     check("no Python inside the shipping jar tree", not ship_py, f"{ship_py[:3]}")
 
     return report()

@@ -1,4 +1,4 @@
-package ro.oxihybrid.native;
+package ro.oxihybrid.jni;
 
 /**
  * Thin declaration layer over the native symbols.
