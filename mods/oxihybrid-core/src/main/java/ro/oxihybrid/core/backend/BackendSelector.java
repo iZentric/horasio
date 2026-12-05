@@ -108,20 +108,34 @@ public final class BackendSelector {
      * fără să spună dacă serverul mai merge.
      */
     public String describe() {
-        Backend b = decide();
-        switch (b) {
-            case NATIVE:
-                return "nativ activ (ABI " + probe.reportedAbi + ")";
-            case JAVA_FALLBACK:
-                if (disabled) {
-                    return "nativ oprit manual (" + DISABLE_ENV + "); serverul ruleaza pe Java pur";
-                }
-                return "nativ indisponibil (" + probe.detail + "); serverul ruleaza pe Java pur";
-            case NATIVE_BROKEN:
-            default:
-                return "EROARE: nativ prezent dar inutilizabil (" + probe.detail
-                        + "); serverul ruleaza pe Java pur, verificati instalarea";
+        // Switch on the PROBE, not on the decided tag.
+        //
+        // The tag `JAVA_FALLBACK` covers two different situations -- the
+        // library is absent, and someone set the kill switch -- and the old
+        // version tested `disabled` first, so it was right. `NATIVE_BROKEN`
+        // covers two others -- the library will not load, and its ABI is
+        // wrong -- and the old version printed the SAME sentence for both,
+        // under the word EROARE. A wrong-ABI deployment is a mismatch of two
+        // files; a library that will not dlopen is a missing symbol or a
+        // wrong architecture. An operator fixes those differently, so the log
+        // has to say which one it is.
+        decide();
+        if (disabled) {
+            return "nativ oprit manual (" + DISABLE_ENV + "); serverul ruleaza pe Java pur";
         }
+        if (!probe.libraryPresent) {
+            return "nativ indisponibil (" + probe.detail + "); serverul ruleaza pe Java pur";
+        }
+        if (!probe.loadSucceeded) {
+            return "EROARE: biblioteca nativa nu se incarca (" + probe.detail
+                    + "); serverul ruleaza pe Java pur, verificati instalarea";
+        }
+        if (probe.reportedAbi != EXPECTED_ABI) {
+            return "EROARE: ABI " + probe.reportedAbi + " != " + EXPECTED_ABI + " asteptat ("
+                    + probe.detail + "); serverul ruleaza pe Java pur"
+                    + " -- jar si .so din versiuni diferite, reinstalati amandoua";
+        }
+        return "nativ activ (ABI " + probe.reportedAbi + ")";
     }
 
     /**
@@ -133,10 +147,17 @@ public final class BackendSelector {
         if (disabled) {
             return false;
         }
-        if (decided == null) {
-            return probe.libraryPresent && !probe.loadSucceeded;
-        }
-        return decided.shouldRetry();
+        // Only "nothing to load" is worth retrying: the artefact may be
+        // installed between two starts. A library that is PRESENT and failed
+        // (unloadable, or wrong ABI) will fail identically every time, and a
+        // retry every tick would turn a bad install into a 20 Hz exception
+        // source -- the exact thing the no-retry rule was written for.
+        //
+        // This used to fall through to `decided.shouldRetry()`, which is true
+        // for JAVA_FALLBACK -- and a present-but-broken library also lands on
+        // JAVA_FALLBACK once `decide()` has run. So the answer depended on
+        // whether anyone had asked `decide()` first. A test caught it.
+        return !probe.libraryPresent;
     }
 
     private static boolean isTruthy(String value) {

@@ -53,8 +53,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BIN_CANDIDATES = [
+    # fetch.sh now unpacks the GitHub release tarball, so the binary lands at
+    # the top of the destination directory. The old npm path is kept second so
+    # a machine that still has the 1.5.1 package from a previous run is
+    # found -- but the version check below refuses anything under 1.7.0, so
+    # "found but old" cannot pass as "found".
+    Path("/tmp/fa/fast-anything"),
     Path("/tmp/fa/node_modules/@el4cteo/fast-anything-linux-x64/bin/fast-anything"),
 ]
+
+# The release this repository's notes and numbers describe.
+MIN_VERSION = (1, 7, 0)
 
 # The demo app. Deliberately tiny: one hot function and a main that calls it,
 # so there is exactly one right answer for the profiler to find.
@@ -127,9 +136,13 @@ def main() -> int:
     rc, out, err = run(fa, ["--version"], ROOT)
     check("it reports a version", rc == 0 and re.search(r"\d+\.\d+\.\d+", out or err) is not None,
           (out + err)[:200])
-    version = re.search(r"(\d+\.\d+\.\d+)", out + err)
+    version = re.search(r"(\d+)\.(\d+)\.(\d+)", out + err)
     if version:
-        print(f"         fast-anything {version.group(1)}")
+        got = tuple(int(x) for x in version.groups())
+        print(f"         fast-anything {'.'.join(map(str, got))}")
+        check(f"the binary is at least {'.'.join(map(str, MIN_VERSION))}",
+              got >= MIN_VERSION,
+              f"got {'.'.join(map(str, got))}; run: FA_VERSION=... bash tools/fast-anything/fetch.sh")
 
     # ---------------------------------------------------------------- §2
     rc, out, err = run(fa, ["languages"], ROOT)
