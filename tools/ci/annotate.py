@@ -45,6 +45,15 @@ PATTERNS = [
     (re.compile(r"cannot find|not found|No such file", re.I), 7),
     (re.compile(r"\bwarning: unused"), 1),
 ]
+# JUnit's console summary is the loudest thing a failed test run prints, and
+# its status lines ("0 containers failed") read like success. These patterns
+# outrank everything: the number of FAILED tests, and the assertion messages.
+JUNIT = [
+    (re.compile(r"\[\s*\d+ tests failed\s*\]", re.I), 20),
+    (re.compile(r"\[\s*\d+ tests successful\s*\]", re.I), 11),
+    (re.compile(r"(expected:|AssertionFailedError|MultipleFailuresError)"
+                r"|java\.lang\.\w+Exception|MethodSource"), 19),
+]
 MAX_ANNOTATIONS = 12
 MAX_CHARS = 800
 

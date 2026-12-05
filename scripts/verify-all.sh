@@ -51,8 +51,16 @@ run "mod jar checker: its own five synthetic cases" \
     python3 tools/modcheck/check_mod.py --self-test
 run "safety: hostile inputs under ASan+UBSan, guarded vs unguarded (24 checks)" \
     python3 bench/verify_safety.py
-run "fast-anything: scan + port work, verify blocked by cargo (21 checks)" \
-    python3 bench/verify_fast_anything.py
+# Needs a binary fetched by tools/fast-anything/fetch.sh. Like cargo and the
+# JDK, that is "not here", not "broken": reporting it as a failure is why the
+# proofs job was red on a machine with no network access to that release.
+if command -v fast >/dev/null 2>&1 || [ -x tools/fast-anything/fast ]; then
+    run "fast-anything: scan + port work, verify blocked by cargo (21 checks)" \
+        python3 bench/verify_fast_anything.py
+else
+    printf '%-52s' "fast-anything: scan + port work (21 checks)"
+    echo "BLOCKED (binary not fetched: bash tools/fast-anything/fetch.sh)"
+fi
 run "languages: what ships is Java + Rust, nothing else (23 checks)" \
     python3 bench/verify_languages.py
 # BLOCKED-looking on purpose: this one is RED and stays red until the JNI
