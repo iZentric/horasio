@@ -239,6 +239,58 @@
     .hrow .t{flex:none}
     .band{padding:34px 22px}
   }
+
+  /* ---------- changelog, in the shape KernelOS uses ---------- */
+  /* Their page works because each release is the same four things: what
+     changed, what was measured, what was fixed, what was decided. The tags
+     come first, so a reader scans the verbs and skips the prose. */
+  .cl-filter{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px}
+  .cl-filter button{
+    font:inherit;font-size:13px;font-weight:620;letter-spacing:.02em;
+    padding:7px 14px;border-radius:999px;cursor:pointer;
+    border:1px solid var(--line2);background:var(--panel);color:var(--fg2);
+    transition:border-color .14s,color .14s,background .14s;
+  }
+  .cl-filter button:hover{border-color:var(--accent);color:var(--fg)}
+  .cl-filter button[aria-pressed="true"]{
+    background:rgba(94,179,255,.13);border-color:rgba(94,179,255,.45);color:var(--accent);
+  }
+  .rel{
+    border:1px solid var(--line);border-radius:var(--r);background:var(--bg2);
+    padding:22px 24px;margin:0 0 14px;transition:border-color .16s;
+  }
+  .rel:hover{border-color:var(--line2)}
+  .rel-head{display:flex;flex-wrap:wrap;align-items:center;gap:11px;margin-bottom:14px}
+  .rel-ver{
+    font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--accent);
+    background:rgba(94,179,255,.11);border:1px solid rgba(94,179,255,.28);
+    padding:3px 9px;border-radius:6px;
+  }
+  .rel-head h3{margin:0;font-size:17.5px;font-weight:700;letter-spacing:-.015em;flex:1 1 260px}
+  .rel-sha{font-size:12px;color:var(--dim);background:var(--panel2);
+           border:1px solid var(--line);padding:2px 7px;border-radius:5px}
+  .rel-head time{font-size:12.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .rel-list{margin:0;padding:0;list-style:none}
+  .rel-list li{
+    display:flex;gap:11px;align-items:flex-start;
+    font-size:14.5px;line-height:1.6;color:var(--fg2);
+    padding:7px 0;border-top:1px solid var(--line);
+  }
+  .rel-list li:first-child{border-top:0}
+  .rel-list code{font-size:13px;color:var(--fg);background:var(--panel2);
+                 padding:1px 5px;border-radius:4px}
+  .tag{
+    flex:0 0 74px;font-size:11px;font-weight:680;letter-spacing:.03em;
+    text-transform:uppercase;padding:2px 0;margin-top:2px;
+  }
+  .tag.add{color:var(--accent)} .tag.num{color:var(--warn)}
+  .tag.fix{color:var(--bad)}    .tag.ok{color:var(--ok)}
+  .tag.quote{color:var(--accent2)} .tag.dec{color:var(--dim)}
+  .cl-note{font-size:13.5px;color:var(--dim);margin:22px 0 0;line-height:1.6}
+  @media (max-width:640px){
+    .tag{flex:0 0 62px;font-size:10px}
+    .rel{padding:18px 16px}
+  }
 </style>
 </head>
 <body>
@@ -264,6 +316,7 @@
       <a class="btn btn-ghost" href="#retea">Rețea</a>
       <a class="btn btn-ghost" href="#rust-servers">Rust vs moduri</a>
       <a class="btn btn-ghost" href="#modul-tau">Modul tău</a>
+      <a class="btn btn-ghost" href="#changelog">Ce s-a schimbat</a>
     </div>
 
     <div class="strip">
@@ -1802,6 +1855,152 @@
     </div>
   </div>
 </section>
+
+<section id="changelog" style="border-top:1px solid var(--line)">
+  <div class="wrap">
+    <p class="eyebrow">Changelog</p>
+    <h2>Ce s-a schimbat, commit cu commit</h2>
+    <p class="sub">
+      Fiecare versiune de mai jos are <strong>hash-ul commit-ului</strong> lângă ea.
+      Nu e decor: <code>bench/verify_changelog.py</code> verifică la fiecare rulare
+      că fiecare hash există, că data e data commit-ului și că ultima versiune de
+      pe pagină este chiar ultimul commit. O pagină de noutăți mai veche decât
+      codul e o pagină care minte prin omisiune.
+    </p>
+
+    <div class="cl-filter" role="group" aria-label="Filtrează după tip">
+      <button type="button" data-filter="all" aria-pressed="true">toate</button>
+      <button type="button" data-filter="add" aria-pressed="false">adăugat</button>
+      <button type="button" data-filter="num" aria-pressed="false">măsurat</button>
+      <button type="button" data-filter="fix" aria-pressed="false">reparat</button>
+      <button type="button" data-filter="ok" aria-pressed="false">verificat</button>
+      <button type="button" data-filter="quote" aria-pressed="false">citat</button>
+      <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
+    </div>
+
+    <div class="rel" data-commit="bd5576d" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.7</span>
+        <h3>Pachetele, scrise o singură dată</h3>
+        <code class="rel-sha">bd5576d</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag add">adăugat</span><code>packet_codec</code> — VarInt + pachet scris direct în sink, fără <code>FriendlyByteBuf</code> intermediar</li>
+        <li><span class="tag num">măsurat</span>10 000 de pachete: <strong>10 000 de alocări → 0</strong>, cu octeți identici</li>
+        <li><span class="tag add">adăugat</span><code>native/kernels/net_stage/src/codec.rs</code> — portul Rust, 7 teste, cazul <code>-1</code> (5 octeți) separat</li>
+        <li><span class="tag fix">reparat</span>o mutație scrisă greșit de mine: <code>&amp; 0x7F</code> → <code>&amp; 0xFF</code> e no-op. Rescrisă pe condiția ciclului</li>
+        <li><span class="tag ok">verificat</span>213 verificări, 20 mutații, toate ucise</li>
+      </ul>
+    </div>
+    <div class="rel" data-commit="e478479" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.6</span>
+        <h3>Biblioteca care se poate vinde, nu doar harness-ul</h3>
+        <code class="rel-sha">e478479</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag add">adăugat</span><code>compat/kernels/net_stage.c</code> — 6 funcții, zero <code>malloc</code>, fără <code>stdio</code></li>
+        <li><span class="tag add">adăugat</span><code>bench/netstage_parity.c</code> — linkează fișierul vandabil și reverifică octeții pinuiți</li>
+        <li><span class="tag add">adăugat</span><code>native/kernels/net_stage/Cargo.toml</code> — membrul declarat în workspace nu avea manifest</li>
+        <li><span class="tag add">adăugat</span><code>bench/hybrids.py --reuse</code> — re-verifică licențele la fiecare rulare</li>
+      </ul>
+    </div>
+    <div class="rel" data-commit="a6862db" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.5</span>
+        <h3>Toate serverele Rust verificate</h3>
+        <code class="rel-sha">a6862db</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag ok">verificat</span>6 servere Rust: <strong>niciunul</strong> nu poate rula un mod Forge 1.16.5</li>
+        <li><span class="tag quote">citat</span>Pumpkin #129: „There are no plans to support any Java API in Rust" — autorul, 13 194★</li>
+        <li><span class="tag quote">citat</span>SteelMC README: „Forge extensions are <strong>not compatible</strong>"</li>
+      </ul>
+    </div>
+    <div class="rel" data-commit="db06aca" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.4</span>
+        <h3>Rețeaua: 72% din problemă, mutată</h3>
+        <code class="rel-sha">db06aca</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag add">adăugat</span><code>net_stage</code> — un buffer per conexiune, golit pe tick, niciodată realocat</li>
+        <li><span class="tag num">măsurat</span>20/100/300 jucători, 1200 tick-uri: 72 000 / 360 000 / 1 080 000 alocări → <strong>2</strong></li>
+        <li><span class="tag fix">reparat</span>walker-ul de mutații era orb la <code>{"cases":[…]}</code> și raporta mutații „prinse" care nu erau</li>
+      </ul>
+    </div>
+    <div class="rel" data-commit="1c491e3" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.3</span>
+        <h3>Unde se duce memoria, de fapt</h3>
+        <code class="rel-sha">1c491e3</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag num">măsurat</span>registrul pe tick întreg: rețeaua e <strong>72,3%</strong> din bytes la 300 de jucători</li>
+        <li><span class="tag dec">hotărât</span>concluzia: nu contează alocările pe tick, contează câte<strong>2</strong> rămân după</li>
+      </ul>
+    </div>
+    <div class="rel" data-commit="b9ca5fd" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.2</span>
+        <h3>Farmer&#x27;s Delight, luat linie cu linie</h3>
+        <code class="rel-sha">b9ca5fd</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag ok">verificat</span><code>StoveTileEntity</code> citit din sursa reală, nu din memorie</li>
+        <li><span class="tag dec">hotărât</span>portul care ar fi „mai corect" decât Java <strong>nu</strong> se repară — ar fi schimbare de gameplay</li>
+      </ul>
+    </div>
+    <div class="rel" data-commit="bc45006" data-date="2026-12-04">
+      <div class="rel-head">
+        <span class="rel-ver">v0.1</span>
+        <h3>Primul kernel care chiar rulează</h3>
+        <code class="rel-sha">bc45006</code>
+        <time>2026-12-04</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag add">adăugat</span><code>arena</code> — coliziuni pe entități, 18 cazuri de paritate</li>
+        <li><span class="tag num">măsurat</span><strong>5,36×</strong> la 4 096 de entități și <strong>0,33×</strong> la 64. Cea de-a doua e partea importantă</li>
+      </ul>
+    </div>
+
+    <p class="cl-note">
+      Etichetele nu sunt gusturi. <strong>măsurat</strong> înseamnă că există o
+      comandă în repo care produce cifra; <strong>verificat</strong> înseamnă că
+      un test executabil trece; <strong>hotărât</strong> înseamnă că am ales ceva
+      și am scris de ce. Ce nu apare deloc: cifre fără comandă.
+    </p>
+  </div>
+</section>
+
+<script>
+/* Filtering, no framework. A release stays visible if any of its items match;
+   the items themselves are not hidden, so the release still reads as a whole
+   -- which is the opposite of what a per-line filter does, and is what makes
+   this readable next to the KernelOS page it was copied from. */
+(function () {
+  var buttons = document.querySelectorAll('.cl-filter button');
+  var rels = document.querySelectorAll('.rel');
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      buttons.forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
+      b.setAttribute('aria-pressed', 'true');
+      var want = b.getAttribute('data-filter');
+      rels.forEach(function (rel) {
+        var show = want === 'all' ||
+          rel.querySelector('.tag.' + want) !== null;
+        rel.style.display = show ? '' : 'none';
+      });
+    });
+  });
+})();
+</script>
 
 <section id="jurnal">
   <div class="wrap">

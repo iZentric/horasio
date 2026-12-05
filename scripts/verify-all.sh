@@ -53,6 +53,10 @@ run "safety: hostile inputs under ASan+UBSan, guarded vs unguarded (24 checks)" 
     python3 bench/verify_safety.py
 run "fast-anything: scan + port work, verify blocked by cargo (21 checks)" \
     python3 bench/verify_fast_anything.py
+run "changelog: every hash, date and newest-is-HEAD (32 checks)" \
+    python3 bench/verify_changelog.py
+run "changelog checker: its own four mutations" \
+    python3 bench/verify_changelog.py --self-test
 echo
 
 echo "== benchmarks (regenerates bench/results/) =="
