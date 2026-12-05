@@ -111,10 +111,15 @@ jobs:
           python3 tools/ci/annotate.py -- javac -encoding UTF-8 \
                 -cp "build/classes:hybrid/libs/junit-console.jar" \
                 -d build/test-classes @build/tests.txt
-          python3 tools/ci/annotate.py --label junit -- java -jar hybrid/libs/junit-console.jar execute \
+          # --details=verbose prints every test, so the name of the one that
+          # failed is in the output -- and the console launcher picks a random
+          # seed, so a failure that is not named cannot be reproduced.
+          python3 tools/ci/annotate.py --label junit -- java -Djava.awt.headless=true \
+               -jar hybrid/libs/junit-console.jar execute \
                --class-path "build/classes:build/test-classes" \
                --scan-class-path build/test-classes \
-               --disable-banner --details=verbose --fail-if-no-tests
+               --disable-banner --details=verbose --details-theme=ascii \
+               --fail-if-no-tests --disable-ansi-colors
 
   # ------------------------------------------------------- the hybrid server
   hybrid-server:

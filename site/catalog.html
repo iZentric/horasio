@@ -371,6 +371,11 @@
 </div>
 <section class="tight"><div class="wrap">
 <div class="cl-grid">
+      <a class="cl-card" href="#rel-7607c12">
+        <span>v0.15</span>
+        <b>O felie de un element = „toți jucătorii”</b>
+        <code>7607c12</code>
+      </a>
       <a class="cl-card" href="#rel-942f32a">
         <span>v0.14</span>
         <b>Primul CI verde din istoria repo-ului</b>
@@ -453,6 +458,20 @@
       <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
     </div>
 
+    <div class="rel" id="rel-7607c12" data-commit="7607c12" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.15</span>
+        <h3>Arena taie <code>n</code> după prima felie. Nu trebuia.</h3>
+        <code class="rel-sha">7607c12</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag fix">reparat</span><code>Arena::tick</code> limita <code>n</code> la lungimea <b>fiecărei</b> felii. O felie de un element e felul de a spune „toți au aceeași valoare” — dar limita făcea ca tickul să decidă un singur jucător. Acum doar <code>last_activity</code> limitează; steagurile se împrăștie, fără alocare</li>
+        <li><span class="tag ok">verificat</span>patru teste proprii ale arenei au prins-o. Al cincilea, adăugat acum, fixează regula: cinci jucători, un steag, cinci decizii</li>
+        <li><span class="tag ok">verificat</span>adnotările spun acum și ce s-a întâmplat când a mers: liniile de versiune Forge/Bukkit, lista de moduri, lista de pluginuri</li>
+        <li><span class="tag fix">reparat</span>JUnit raporta „32 tests successful” din 33 fără să spună care a picat. Rulează cu <code>--details=verbose</code> și fără culori, ca numele testului să fie în text</li>
+      </ul>
+    </div>
     <div class="rel" id="rel-942f32a" data-commit="942f32a" data-date="2026-12-05">
       <div class="rel-head">
         <span class="rel-ver">v0.14</span>
