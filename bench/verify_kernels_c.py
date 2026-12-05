@@ -361,6 +361,95 @@ def check_alloc_ledger(tmp: Path) -> None:
               f"200p={d200['java_shape']['bytes_per_tick']}")
 
 
+# ---------------------------------------------------------------- net stage
+def check_net_stage(tmp: Path) -> None:
+    """Packet staging: the biggest category in the whole-tick ledger.
+
+    At 300 players the network is 72% of the per-tick memory a server discards.
+    This checks the two things a C file honestly can: that the framing is
+    correct byte for byte, and that the reuse shape stops allocating.
+    """
+    print("\n== net_stage: the packet buffers, and where they live ==")
+    cc = shutil.which("gcc") or shutil.which("cc")
+    exe = tmp / "netstage"
+    r = subprocess.run([cc, "-O2", "-o", str(exe),
+                        str(BENCH / "netstagesim.c")],
+                       capture_output=True, text=True, timeout=300)
+    check("netstagesim.c builds", r.returncode == 0, r.stderr[:300])
+    if r.returncode != 0:
+        return
+
+    run = subprocess.run([str(exe), "golden"], capture_output=True, text=True,
+                         timeout=300)
+    check("golden mode exits cleanly", run.returncode == 0, run.stderr[:300])
+    try:
+        doc = json.loads(run.stdout)
+    except json.JSONDecodeError as e:
+        check("golden output is valid JSON", False, str(e))
+        return
+
+    by_name = {c["name"]: c for c in doc["cases"]}
+    for name in ("one_packet", "three_packets", "empty_payload",
+                 "exact_fit", "one_over"):
+        check(f"net/{name} matches", by_name.get(name, {}).get("match") == "true",
+              str(by_name.get(name)))
+    check("the framing is length-prefix, payload, checksum, byte for byte",
+          by_name.get("one_packet_bytes", {}).get("match") == "true",
+          str(by_name.get("one_packet_bytes")))
+    check("a packet that does not fit is refused, not grown",
+          by_name.get("one_over", {}).get("refused") == "true",
+          "the sink grew instead of refusing")
+    check("a refusal stages nothing",
+          by_name.get("one_over", {}).get("bytes") == 0,
+          f"staged {by_name.get('one_over', {}).get('bytes')} bytes on refusal")
+
+    # The ledger: fixed allocations regardless of player count is the claim.
+    results = {}
+    for players in (20, 100, 300):
+        run = subprocess.run([str(exe), "ledger", str(players), "1200"],
+                             capture_output=True, text=True, timeout=600)
+        check(f"{players} players: ledger runs", run.returncode == 0, run.stderr[:200])
+        try:
+            results[players] = json.loads(run.stdout)
+        except json.JSONDecodeError as e:
+            check(f"{players} players: valid JSON", False, str(e))
+
+    if 300 not in results:
+        return
+    d = results[300]
+    check("the reuse shape allocates twice for the whole run, at 300 players",
+          d["after"]["allocs"] == 2, f"got {d['after']['allocs']}")
+    check("every packet is still staged in the reuse shape",
+          d["packets_staged"] == 300 * 1200 * 3,
+          f"staged {d['packets_staged']}")
+    # The correct claim is about ALLOCATIONS, not bytes per second. The bytes
+    # written per tick scale with players in both shapes -- more players means
+    # more packets, that is the job. What changes is that the memory those
+    # bytes land in was allocated once. My first version of this check asserted
+    # a flat byte rate, which is false for a packet sink and true only for the
+    # AFK arena (whose buffers are fixed-size). Caught by running it.
+    check("the reuse shape allocates the same twice at every player count",
+          results[20]["after"]["allocs"] == 2
+          and results[300]["after"]["allocs"] == 2,
+          f"20p={results[20]['after']['allocs']} "
+          f"300p={results[300]['after']['allocs']}")
+    # `today` and `after` count bytes ALLOCATED, not bytes written, so their
+    # per-second rates are supposed to differ by orders of magnitude -- that is
+    # the result, not a bug. What must match is the work: the same number of
+    # packets staged in both shapes.
+    check("only two allocations, at both 20 and 300 players",
+          results[20]["after"]["allocs"] == 2
+          and results[300]["after"]["allocs"] == 2,
+          f"20p={results[20]['after']['allocs']} 300p={results[300]['after']['allocs']}")
+    check("the rebuild shape allocates ~64 bytes per packet",
+          results[300]["today"]["bytes"] // results[300]["packets_staged"] == 64,
+          f"{results[300]['today']['bytes']} bytes / "
+          f"{results[300]['packets_staged']} packets")
+    check("the rebuild shape grows with players, as it must",
+          results[300]["today"]["allocs"] > results[20]["today"]["allocs"] * 10,
+          f"20p={results[20]['today']['allocs']} 300p={results[300]['today']['allocs']}")
+
+
 # ---------------------------------------------------------------- tick ledger
 def check_tick_ledger(tmp: Path) -> None:
     """A whole tick's allocation, by category.
@@ -506,6 +595,20 @@ MUTATIONS = [
     ("afksim.c", "        a->not_afk[i] = not_afk[i];",
      "        a->not_afk[i] = not_afk[0];",
      "afk: arena fills one player's flag into all of them (the shipped bug)"),
+    # The framing: drop the checksum byte. Every length stays right, so only a
+    # byte-exact check catches it -- which is why one_packet_bytes exists.
+    ("netstagesim.c", "    s->buf[at + 4 + payload_len] = sum;", "",
+     "net: the trailing checksum is dropped"),
+    # The length prefix, byte-swapped. A reader would misparse every packet.
+    ("netstagesim.c",
+     "    s->buf[at + 0] = (uint8_t)(len & 0xFF);",
+     "    s->buf[at + 0] = (uint8_t)((len >> 24) & 0xFF);",
+     "net: the length prefix byte order is wrong"),
+    # The capacity check, off by one: 4+15+1 = 20 in a 20-byte buffer would be
+    # refused although it fits exactly.
+    ("netstagesim.c", "    if (s->written + need > s->cap) return STAGE_ERR_TOO_BIG;",
+     "    if (s->written + need >= s->cap) return STAGE_ERR_TOO_BIG;",
+     "net: the capacity check is off by one (exact fit refused)"),
     # NOT floor -> truncation. That mutation was tried, and it SURVIVES, because
     # it is not a correctness bug: the search window is widened by the max cell
     # span on every axis, so the prefilter is exact for *any* monotone cell
@@ -578,6 +681,15 @@ def check_mutations(tmp: Path) -> None:
                 caught = any(c.get("match") == "false" for c in json.loads(out)["lit"])
             except Exception:
                 caught = False
+        if not caught and fname == "netstagesim.c":
+            # netstagesim reports an array of per-case `match` strings; the
+            # generic walker above looks for a `"false"` VALUE, and under
+            # `{"cases": [...]}` it finds none because the array is a list.
+            try:
+                caught = any(c.get("match") == "false"
+                             for c in json.loads(out)["cases"])
+            except Exception:
+                caught = False
         if not caught and fname == "afksim.c":
             # afksim reports per-case `match` strings and, nested under
             # `batch`, a batch `match`, a count_none `match` and a clamped
@@ -641,6 +753,7 @@ def main() -> int:
         check_arena(tmpd)
         check_alloc_ledger(tmpd)
         check_tick_ledger(tmpd)
+        check_net_stage(tmpd)
         check_spatial(tmpd)
         check_mutations(tmpd)
     check_sync()
