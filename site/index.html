@@ -1888,6 +1888,11 @@
     </p>
 
     <div class="cl-grid">
+      <a class="cl-card" href="#rel-3091d5f">
+        <span>v0.9</span>
+        <b>Catalog: regula ta, scrisă ca regulă</b>
+        <code>3091d5f</code>
+      </a>
       <a class="cl-card" href="#rel-2be0888">
         <span>v0.8</span>
         <b>Changelog pe site, verificat față de git</b>
@@ -1940,6 +1945,21 @@
       <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
     </div>
 
+    <div class="rel" id="rel-3091d5f" data-commit="3091d5f" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.9</span>
+        <h3>Catalog: regula ta, scrisă ca regulă de proiect</h3>
+        <code class="rel-sha">3091d5f</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag add">adăugat</span>butonul <strong>Catalog</strong> în hero și cutii mici, una per versiune, ca la <code>kernelos.org/changelogs</code></li>
+        <li><span class="tag dec">hotărât</span>regula, în trei propoziții: modul rămâne al lui; doar funcția pură se mută în Rust; restul rămâne în Java cu un <code>if</code> în față</li>
+        <li><span class="tag add">adăugat</span><code>docs/CATALOG.md</code> — contractul, candidații buni și cei proști, fără exemple inventate</li>
+        <li><span class="tag ok">verificat</span>40 de verificări: fiecare cutie are versiune, cutiile sunt în ordinea versiunilor, ultima e <code>HEAD</code></li>
+        <li><span class="tag dec">hotărât</span>ce lipsește e lista ta de moduri și pluginuri; fără ea, catalogul are patru intrări, nu un server</li>
+      </ul>
+    </div>
     <div class="rel" id="rel-2be0888" data-commit="2be0888" data-date="2026-12-05">
       <div class="rel-head">
         <span class="rel-ver">v0.8</span>
@@ -1948,7 +1968,7 @@
         <time>2026-12-05</time>
       </div>
       <ul class="rel-list">
-        <li><span class="tag add">adăugat</span>secțiunea <code>#changelog</code>: 8 versiuni, fiecare cu hash de commit, dată și linii etichetate</li>
+        <li><span class="tag add">adăugat</span>secțiunea de noutăți, fiecare versiune cu hash de commit, dată și linii etichetate</li>
         <li><span class="tag add">adăugat</span><code>bench/verify_changelog.py</code> — <strong>32 de verificări</strong> față de git, plus self-test cu 4 mutații</li>
         <li><span class="tag ok">verificat</span>fiecare hash există, data e a commit-ului, iar ultima versiune de pe pagină este chiar <code>HEAD</code></li>
         <li><span class="tag fix">reparat</span>două mutații scrise greșit de mine: <code>"#changelog" in html</code> era falsă cât timp secțiunea exista; <code>&lt;li&gt;</code> → <code>&lt;p&gt;</code> cu <code>count=4</code> a atins altă secțiune</li>
