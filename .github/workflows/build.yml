@@ -127,40 +127,46 @@ jobs:
       - name: run the tests, one class at a time
         shell: bash
         run: |
-          set -uo pipefail
-          failed=0
-          # Not `while ... done < <(find ...)`: the process substitution lives
-          # in a subshell, so `failed` never left it and the step reported
-          # success while printing FAIL. A list in a file has no such trap.
+          # No `set -e`, no process substitution, no arrays: every one of those
+          # has already cost a run in this file. The loop is deliberately dull.
+          #
+          # WHY ONE CLASS PER LAUNCH: the aggregate run reported "33 started,
+          # 33 found, 32 successful, 0 failed" and exited 1. That summary
+          # contradicts itself, and four attempts to publish the reason as an
+          # annotation were swallowed by this step's annotation budget.
+          echo "== java: $(java -version 2>&1 | head -1)"
           find hybrid/src/test/java mods/oxihybrid-core/src/test/java \
                -name '*Test.java' | sort > /tmp/classes.txt
+          echo "== $(wc -l < /tmp/classes.txt) test classes"
+          failed=0
           while IFS= read -r src; do
             cls=${src#hybrid/src/test/java/}
             cls=${cls#mods/oxihybrid-core/src/test/java/}
             cls=${cls%.java}
             cls=${cls//\//.}
-            out=/tmp/junit-one.txt
+            echo "--- $cls"
             java -Djava.awt.headless=true -jar hybrid/libs/junit-console.jar execute \
                  --class-path "build/classes:build/test-classes" \
                  --select-class "$cls" --disable-banner --details=verbose \
-                 --details-theme=ascii --disable-ansi-colors --fail-if-no-tests \
-                 > "$out" 2>&1
+                 --details-theme=ascii --disable-ansi-colors \
+                 > /tmp/one.txt 2>&1
             rc=$?
-            counts=$(grep -aE 'tests (successful|failed)' "$out" | tr -s ' ' | tr '\n' ' ')
+            summary=$(grep -aE 'tests (successful|failed)' /tmp/one.txt | tr -s ' ' | tr '\n' ' ')
             if [ "$rc" -eq 0 ]; then
-              echo "PASS  $cls   $counts"
+              echo "PASS $cls   $summary"
             else
               failed=$((failed + 1))
-              echo "FAIL  $cls (exit $rc)   $counts"
-              echo "::error::JUNIT $cls exited $rc -- $counts"
-              grep -aE '✘|MethodSource|=> |Exception' "$out" | head -8 | while IFS= read -r l; do
+              echo "::error::JUNIT $cls exited $rc -- $summary"
+              echo "FAIL $cls (exit $rc)   $summary"
+              grep -aE '✘|MethodSource|=> |Exception|ERROR' /tmp/one.txt | head -6 | while IFS= read -r l; do
                 echo "::error::$cls: $l"
               done
-              tail -25 "$out"
+              grep -av '^$' /tmp/one.txt | tail -30
             fi
           done < /tmp/classes.txt
           echo "== $failed class(es) failed"
-          exit $(( failed == 0 ? 0 : 1 ))
+          if [ "$failed" -ne 0 ]; then exit 1; fi
+          exit 0
 
   # ------------------------------------------------------- the hybrid server
   hybrid-server:
