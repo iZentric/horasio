@@ -86,11 +86,11 @@ pub enum ArenaError {
 /// in that case is a self-copy through two aliasing pointers -- UB, and it made
 /// the no-allocation test fail for a reason that was not an allocation.
 #[inline]
-fn expand_into(src: &[u8], dst: &mut Vec<u8>, n: usize) {
+fn expand_into(src: &[u8], dst: &mut [u8]) {
     if std::ptr::eq(dst.as_ptr(), src.as_ptr()) {
         return;
     }
-    expand(src, &mut dst[..n]);
+    expand(src, dst);
 }
 
 /// Fill `dst` from `src`: element-wise when `src` is long enough, and by
@@ -220,9 +220,9 @@ impl Arena {
         // A caller that really does have uniform flags passes the same slice
         // for every player, or we expand it once at the JNI boundary. Copying
         // a short slice n times is still not an allocation.
-        expand_into(not_afk, &mut self.not_afk, n);
-        expand_into(can_auto_afk, &mut self.can_auto_afk, n);
-        expand_into(kick_exempt, &mut self.kick_exempt, n);
+        expand_into(not_afk, &mut self.not_afk[..n]);
+        expand_into(can_auto_afk, &mut self.can_auto_afk[..n]);
+        expand_into(kick_exempt, &mut self.kick_exempt[..n]);
 
         // The kernel writes into `out[..n]`; everything past `n` is stale and
         // the return value is sliced to `n` so a caller cannot read it.
