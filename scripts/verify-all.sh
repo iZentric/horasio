@@ -86,6 +86,11 @@ run "languages: what ships is Java + Rust, nothing else (23 checks)" \
 # is not read. It is green, so it goes back in the gate where it belongs.
 run "jni: native declarations <-> exported symbols" \
     python3 bench/verify_jni_names.py
+# A workflow that does not parse produces a red run with ZERO jobs, no step
+# and no log. It happened once, on 2026-12-05, and cost an hour. One second
+# of YAML checking prevents that whole class.
+run "ci: every workflow parses and has the shape it claims" \
+    python3 bench/verify_workflows.py
 run "site: pages, nav, anchors, no duplicated sections" \
     python3 bench/verify_site.py
 run "catalog: every hash, date, card and newest-is-HEAD" \
