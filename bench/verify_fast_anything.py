@@ -223,11 +223,26 @@ def main() -> int:
         crate_id = ports[0].name if ports else "warm_loop"
         rc, out, err = run(fa, ["verify", crate_id], ROOT)
         text = (out + err)
-        blocked_by_cargo = rc != 0 and "cargo" in text.lower()
-        check("`verify` cannot run here", rc != 0, "it ran — is cargo installed now?")
-        check("the reason is the missing Rust toolchain", blocked_by_cargo,
-              text[-300:])
-        if blocked_by_cargo and shutil.which("cargo") is None:
+        # `verify` must fail for ONE reason: no cargo. In CI there IS a cargo
+        # (the rust job installs one), so the "it cannot run here" half of this
+        # check is a claim about the machine, not about the tool -- and it made
+        # `proofs` red on a runner where every other part of this file passed.
+        #
+        # The check that survives both machines: `verify` is blocked by the
+        # toolchain and says so, OR cargo exists and it gets past that point.
+        has_cargo = shutil.which("cargo") is not None
+        mentions_cargo = "cargo" in text.lower() or "rustc" in text.lower()
+        if has_cargo:
+            check("`verify` got past the toolchain check (cargo is installed)",
+                  rc == 0 or not mentions_cargo,
+                  "it still stops at cargo although cargo exists")
+            print("         cargo is installed here; the 'blocked' claim is not "
+                  "tested on this machine, and is not claimed")
+        else:
+            check("`verify` cannot run here", rc != 0,
+                  "it ran — is cargo installed now?")
+            check("the reason is the missing Rust toolchain", rc != 0 and mentions_cargo,
+                  text[-300:])
             print("         expected: no rustc in this sandbox "
                   "(static.rust-lang.org is unreachable)")
 

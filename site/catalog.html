@@ -371,6 +371,11 @@
 </div>
 <section class="tight"><div class="wrap">
 <div class="cl-grid">
+      <a class="cl-card" href="#rel-62ae8cc">
+        <span>v0.19</span>
+        <b>JVM-ul poate ajunge la kerneluri</b>
+        <code>62ae8cc</code>
+      </a>
       <a class="cl-card" href="#rel-fca0859">
         <span>v0.18</span>
         <b>Reîncercarea depindea de ordinea apelurilor</b>
@@ -473,6 +478,21 @@
       <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
     </div>
 
+    <div class="rel" id="rel-62ae8cc" data-commit="62ae8cc" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.19</span>
+        <h3>JVM-ul poate ajunge la kerneluri. Cinci din cinci.</h3>
+        <code class="rel-sha">62ae8cc</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag fix">reparat</span>kernelurile exportau <code>ohi_*</code>; un JVM leagă un <code>native</code> după <code>Java_&lt;clasă&gt;_&lt;metodă&gt;</code>. Fiecare export are acum numele JVM prin <code>#[export_name]</code>, iar numele Rust rămâne citibil</li>
+        <li><span class="tag ok">verificat</span><code>bench/verify_jni_names.py</code> compară cele două liste și e din nou în poartă, nu doar raportat</li>
+        <li><span class="tag ok">verificat</span>jobul Rust verifică simbolurile cu <code>nm -D</code> după build: un <code>.so</code> care se construiește dar nu exportă e prins acolo, nu la primul tick pe server</li>
+        <li><span class="tag ok">verificat</span>fast-anything 1.7.0: cele 22 de verificări rulează pe binarul real, iar verificarea refuză orice versiune sub 1.7.0</li>
+        <li><span class="tag ok">verificat</span>JUnit: verde. Șapte teste în <code>BackendSelectorTest</code>, după ce regula de reîncercare a fost legată de sondă, nu de ordinea apelurilor</li>
+      </ul>
+    </div>
     <div class="rel" id="rel-fca0859" data-commit="fca0859" data-date="2026-12-05">
       <div class="rel-head">
         <span class="rel-ver">v0.18</span>

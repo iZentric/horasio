@@ -48,12 +48,30 @@ jobs:
         run: python3 tools/ci/annotate.py -- cargo clippy --manifest-path native/Cargo.toml --lib -- -D warnings
       - name: cargo build --release
         run: python3 tools/ci/annotate.py -- cargo build --release --manifest-path native/Cargo.toml
+      # Building is not the same as exporting. `nm -D` is the only thing that
+      # sees what a JVM would see when it dlopens this file.
       - name: the exported symbols, as nm sees them
         run: |
+          set -euo pipefail
           for so in native/target/release/liboxihybrid_*.so; do
             echo "== $so"
             nm -D --defined-only "$so" | grep -E ' T (ohi_|Java_)' || echo "  (none)"
           done
+          missing=0
+          for sym in Java_ro_oxihybrid_jni_NativeBindings_bruteForcePairs \
+                     Java_ro_oxihybrid_jni_NativeBindings_hashedPairs \
+                     Java_ro_oxihybrid_jni_NativeBindings_suggestCellSize \
+                     Java_ro_oxihybrid_jni_NativeBindings_worstCasePairs \
+                     Java_ro_oxihybrid_core_NativeProbe_nativeAbiVersion; do
+            if nm -D --defined-only native/target/release/liboxihybrid_spatial_hash.so \
+                 | grep -q " T $sym$"; then
+              echo "OK   $sym"
+            else
+              echo "::error::MISSING from the .so: $sym -- the JVM will throw UnsatisfiedLinkError"
+              missing=$((missing + 1))
+            fi
+          done
+          [ "$missing" -eq 0 ] || exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: native-linux-x86_64

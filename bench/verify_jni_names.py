@@ -99,14 +99,25 @@ def _classes(src: str) -> List[Tuple[str, str]]:
 
 
 def rust_exports() -> Dict[str, str]:
-    """-> {symbol name: file} for every `#[no_mangle] pub ... fn NAME`."""
+    """-> {symbol name: file} for every exported Rust symbol.
+
+    Two forms, both real:
+      * `#[no_mangle] pub ... fn NAME` exports NAME;
+      * `#[no_mangle] #[export_name = "SYM"] pub ... fn NAME` exports SYM.
+    The second form is how the kernels get their JVM names without renaming
+    the Rust functions, so it must be parsed or this checker would report
+    "missing" for every symbol it had just been given.
+    """
     out: Dict[str, str] = {}
     for f in (ROOT / "native").rglob("*.rs"):
         src = f.read_text(encoding="utf-8", errors="replace")
         for m in re.finditer(
-            r'#\[no_mangle\]\s*pub\s+(?:unsafe\s+)?extern\s+"[Cc]"\s+fn\s+(\w+)', src
+            r'#\[no_mangle\]\s*(?:#\[export_name\s*=\s*"(?P<sym>[^"]+)"\]\s*)?'
+            r'pub\s+(?:unsafe\s+)?extern\s+"[Cc]"\s+fn\s+(?P<name>\w+)',
+            src,
         ):
-            out[m.group(1)] = str(f.relative_to(ROOT))
+            symbol = m.group("sym") or m.group("name")
+            out[symbol] = str(f.relative_to(ROOT))
     return out
 
 
