@@ -95,10 +95,18 @@ def main() -> int:
                                                    ".dylib", ".pyc", ".zip", ".o"}]
     check("no compiled artifact is tracked", not bins, f"{bins[:5]}")
 
-    # 4. C only in the measuring drawers
+    # 4. C only in the measuring drawers, plus the one probe that has to be C
+    #
+    # tools/ci/stove_so_probe.c exists because the .so cannot be called from
+    # the JVM yet: the kernels export ohi_*, a JVM wants Java_<class>_<method>
+    # (bench/verify_jni_names.py). C is the only language in this repository
+    # that can dlopen the artefact and call it, which is what makes "the kernel
+    # is correct" separable from "the binding is missing". It is compiled into
+    # build/ and never shipped.
+    allowed_c = ("bench/", "compat/", "tools/ci/")
     c_files = [f for f in files if f.endswith(".c") or f.endswith(".h")]
-    stray = [f for f in c_files if not (f.startswith("bench/") or f.startswith("compat/"))]
-    check("every C file is in bench/ or compat/", not stray, f"{stray[:5]}")
+    stray = [f for f in c_files if not f.startswith(allowed_c)]
+    check(f"every C file is in {' or '.join(allowed_c)}", not stray, f"{stray[:5]}")
     check("and there is at least one, so the parity tests have an oracle",
           len(c_files) > 0, "no C at all")
 
