@@ -86,6 +86,11 @@ run "languages: what ships is Java + Rust, nothing else (23 checks)" \
 # is not read. It is green, so it goes back in the gate where it belongs.
 run "jni: native declarations <-> exported symbols" \
     python3 bench/verify_jni_names.py
+# A tool that is behind is a tool that will break on its own schedule. This
+# asks the registries; offline it only checks that the pins exist.
+run "tools: every pinned external tool is the newest one" \
+    python3 bench/verify_tool_versions.py --offline
+
 # A workflow that does not parse produces a red run with ZERO jobs, no step
 # and no log. It happened once, on 2026-12-05, and cost an hour. One second
 # of YAML checking prevents that whole class.

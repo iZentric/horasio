@@ -14,8 +14,15 @@ DEST=/tmp/lcj
 mkdir -p "$DEST"
 cd "$DEST"
 
-echo "Fetching @live-codes/java-wasm..."
-npm pack @live-codes/java-wasm --silent >/dev/null
+# PINNED. `npm pack @live-codes/java-wasm` with no version takes whatever is
+# newest at the moment the command runs, which means the compiler under a
+# passing test can change without a commit. It happened to be 0.1.0 and it is
+# still 0.1.0; the point is that the next publish would have changed it
+# silently. bench/verify_tool_versions.py fails on an unpinned tool.
+JW_VERSION=${JW_VERSION:-0.1.0}
+
+echo "Fetching @live-codes/java-wasm@$JW_VERSION..."
+npm pack "@live-codes/java-wasm@$JW_VERSION" --silent >/dev/null
 TARBALL=$(ls -t live-codes-java-wasm-*.tgz 2>/dev/null | head -1)
 if [ -z "$TARBALL" ]; then
     echo "FAILED: npm pack produced no tarball" >&2
