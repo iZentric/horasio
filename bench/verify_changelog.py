@@ -191,6 +191,8 @@ def main() -> int:
     cited = [h for h in order if any(known[h][0] == r["commit"][:7] for r in rels)]
     newest = cited[0] if cited else None
     recent = [h for h in order[:3]]
+    check_overview(html)
+
     check("the newest release on the page is at most two commits behind HEAD",
           newest is not None and newest in recent,
           f"page's newest is {known[newest][0] if newest else '?'}, HEAD is {head_short} — "
@@ -203,6 +205,33 @@ def main() -> int:
               int(m.group(1)) == len(rels), f"page says {m.group(1)}, found {len(rels)}")
 
     return report()
+
+
+def check_overview(html: str) -> None:
+    """The kernelos shape: a latest-release box, a contents list, and per-
+    component headings. Those three things are what make their page readable
+    as a release rather than as a git log. A page that has the boxes and not
+    the overview has the look and not the structure, so the structure is
+    checked rather than only styled."""
+    overview = re.search(r'<section class="cl-overview">(.*?)</section>', html, re.S)
+    check("there is an overview box for the newest release", overview is not None)
+    if overview is not None:
+        body = overview.group(1)
+        check("the overview has a heading", "<h2>" in body)
+        check("the overview links to the newest release",
+              re.search(r'href="#rel-([0-9a-f]{7,40})"', body) is not None)
+        toc = re.findall(r'<li[^>]*><a href="#rel-([0-9a-f]{7,40})"', body)
+        check("the contents list has at least three releases", len(toc) >= 3,
+              f"{len(toc)} entries")
+        ids = set(re.findall(r'id="(rel-[0-9a-f]{7,40})"', html))
+        missing = [c for c in toc if f"rel-{c}" not in ids]
+        check("every contents link points at a release on the page", not missing,
+              f"dangling: {missing}")
+        check("the overview links to the all-versions section",
+              'href="#toate"' in body and 'id="toate"' in html)
+    check("at least one release is broken into component groups",
+          html.count('class="rel-group"') >= 2,
+          "kernelos breaks a release into ## sections; a flat list is a git log")
 
 
 def report(strict: bool = True) -> int:
