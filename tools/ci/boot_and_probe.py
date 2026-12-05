@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""Boot a real Minecraft server, drive its console, and check what it became.
+
+WHY THIS IS A SCRIPT AND NOT A FEW SHELL LINES
+----------------------------------------------
+Three things a boot test has to get right, and shell gets wrong:
+
+  1. Waiting for readiness. `sleep 120` is either too short (the server is
+     still downloading Forge libraries) or a lie (a server that crashed 100
+     seconds ago looks identical). We watch the log for the real marker.
+
+  2. Talking back. A server that boots and answers `version` is a different
+     claim from a server that printed "Done". We send console commands and
+     read their replies.
+
+  3. Cleaning up. A JVM holding a 40-minute timeout in a CI job is how a red
+     build becomes a 6-hour one. Every exit path stops the process.
+
+WHAT "HYBRID" MEANS HERE
+------------------------
+Arclight is Forge + Bukkit on one server. Both halves print a banner and both
+answer a console command: Bukkit answers `version`, Forge prints its mod list
+on startup. Seeing one without the other means the server booted as a plain
+Forge server or a plain Bukkit server, which would make every conclusion
+about "hybrid" false. So both are required, not either.
+
+Usage:
+  python3 tools/ci/boot_and_probe.py --jar server/arclight.jar --dir server \
+      --expect-version 1.16.5 --timeout 2400
+Exit 0 only if the server booted, answered, and showed both halves.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+DONE = re.compile(r'Done \([\d.]+s\)!')
+FORGE_MARK = re.compile(r'Forge Mod Loader version|Forge mod loading complete|FML', re.I)
+BUKKIT_MARK = re.compile(r'(?:This server is running|Bukkit version|CraftBukkit|Spigot|Paper)')
+HYBRID_MARK = re.compile(r'Arclight|Mohist|CatServer', re.I)
+
+
+class Server:
+    def __init__(self, jar: Path, cwd: Path, heap: str, log: Path) -> None:
+        self.jar = jar
+        self.cwd = cwd
+        self.log_path = log
+        self.lines: list[str] = []
+        self.proc: subprocess.Popen[bytes] | None = None
+        self._done = threading.Event()
+        self.heap = heap
+
+    def start(self) -> None:
+        self.log_path.parent.mkdir(parents=True, exist_ok=True)
+        self._log = self.log_path.open("w", encoding="utf-8")
+        self.proc = subprocess.Popen(
+            ["java", f"-Xmx{self.heap}", "-jar", str(self.jar.name), "nogui"],
+            cwd=str(self.cwd),
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            bufsize=0,
+        )
+        threading.Thread(target=self._pump, daemon=True).start()
+
+    def _pump(self) -> None:
+        assert self.proc and self.proc.stdout
+        for raw in iter(self.proc.stdout.readline, b""):
+            line = raw.decode("utf-8", "replace").rstrip()
+            self.lines.append(line)
+            self._log.write(line + "\n")
+            self._log.flush()
+            if DONE.search(line):
+                self._done.set()
+            if "[Server thread/INFO]" in line or "Thread RCON" in line:
+                print("  | " + line[:200])
+        self._log.close()
+
+    def wait_ready(self, timeout: float) -> bool:
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            if self._done.is_set():
+                return True
+            if self.proc and self.proc.poll() is not None:
+                return False
+            time.sleep(2)
+        return False
+
+    def send(self, command: str) -> None:
+        assert self.proc and self.proc.stdin
+        self.proc.stdin.write((command + "\n").encode())
+        self.proc.stdin.flush()
+
+    def ask(self, command: str, wait: float = 4.0) -> str:
+        """Send a command, return the log lines that appeared because of it."""
+        mark = len(self.lines)
+        self.send(command)
+        time.sleep(wait)
+        return "\n".join(self.lines[mark:])
+
+    def stop(self) -> None:
+        if not self.proc:
+            return
+        try:
+            if self.proc.poll() is None:
+                self.send("stop")
+                try:
+                    self.proc.wait(timeout=120)
+                except subprocess.TimeoutExpired:
+                    self.proc.kill()
+                    self.proc.wait(timeout=30)
+        except OSError:
+            self.proc.kill()
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--jar", required=True)
+    ap.add_argument("--dir", required=True)
+    ap.add_argument("--heap", default="1500M")
+    ap.add_argument("--timeout", type=int, default=2400)
+    ap.add_argument("--expect-version", default="1.16.5")
+    ap.add_argument("--require-hybrid", action="store_true",
+                    help="fail unless both Forge and Bukkit halves are present")
+    args = ap.parse_args()
+
+    jar = Path(args.jar).resolve()
+    cwd = Path(args.dir).resolve()
+    log = cwd / "boot.log"
+    srv = Server(jar, cwd, args.heap, log)
+    print(f"booting {jar.name} with -Xmx{args.heap} in {cwd}")
+    t0 = time.time()
+    srv.start()
+
+    try:
+        if not srv.wait_ready(args.timeout):
+            print(f"FAIL: never reached 'Done' in {args.timeout}s "
+                  f"({time.time() - t0:.0f}s elapsed, {len(srv.lines)} log lines)")
+            print("\n".join(srv.lines[-40:]))
+            return 1
+        print(f"OK: server reached 'Done' in {time.time() - t0:.0f}s")
+
+        version_reply = srv.ask("version")
+        print(f"--- reply to `version` ---\n{version_reply}")
+
+        joined = "\n".join(srv.lines)
+
+        if args.expect_version not in joined:
+            print(f"FAIL: log never mentions {args.expect_version}")
+            return 1
+        print(f"OK: log says {args.expect_version}")
+
+        if args.require_hybrid:
+            forge = bool(FORGE_MARK.search(joined))
+            bukkit = bool(BUKKIT_MARK.search(joined))
+            hybrid = bool(HYBRID_MARK.search(joined))
+            print(f"{'OK' if forge else 'FAIL'}: Forge half present")
+            print(f"{'OK' if bukkit else 'FAIL'}: Bukkit half present")
+            print(f"{'OK' if hybrid else 'note'}: hybrid wrapper identified by name")
+            if not (forge and bukkit):
+                print("This is not a hybrid server; every 'hybrid' conclusion "
+                      "drawn from this run would be wrong.")
+                return 1
+        return 0
+    finally:
+        srv.stop()
+        print(f"(stopped; {len(srv.lines)} log lines in {log})")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

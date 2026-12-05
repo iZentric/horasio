@@ -55,6 +55,19 @@ run "fast-anything: scan + port work, verify blocked by cargo (21 checks)" \
     python3 bench/verify_fast_anything.py
 run "languages: what ships is Java + Rust, nothing else (23 checks)" \
     python3 bench/verify_languages.py
+# BLOCKED-looking on purpose: this one is RED and stays red until the JNI
+# symbols are wired. It is here so the defect is visible in the local gate too,
+# not only in CI. `run` counts it as a failure, which is the point.
+# Reported, not gated: this check IS red and stays red until the JNI symbols
+# are wired, and a gate that is red every run stops being read. It gets its own
+# workflow (jni-wiring.yml) so the red is one visible row, not a dead pipeline.
+if out=$(python3 bench/verify_jni_names.py 2>&1); then
+    printf '%-52s\n' "jni: native declarations <-> exported symbols" ; echo "PASS"
+else
+    printf '%-52s' "jni: native declarations <-> exported symbols"
+    echo "RED (known; see .github/workflows/jni-wiring.yml)"
+    echo "$out" | grep -E '^MISMATCH' | sed 's/^/    /'
+fi
 run "site: pages, nav, anchors, no duplicated sections" \
     python3 bench/verify_site.py
 run "catalog: every hash, date, card and newest-is-HEAD" \

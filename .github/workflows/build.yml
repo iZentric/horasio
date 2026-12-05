@@ -1,0 +1,197 @@
+name: build
+
+# The three jobs that need a real toolchain, and the one that needs a server.
+# All four run in parallel; none depends on another.
+#
+# Server jar provenance, because it decides whether the run proves anything:
+#   Arclight 1.16.5 (`arclight-forge-1.16.5-*.jar`) is Forge + Bukkit on one
+#   process, published as a GitHub release asset by IzzelAliz/Arclight. That is
+#   the same category as CatServer, which has zero releases, and Mohist, whose
+#   only release carries no assets. So Arclight is the only 1.16.5 hybrid we
+#   can fetch without trusting a project's own download page -- and this job
+#   fetches it from the GitHub release, checksum recorded in the log.
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  ARCLIGHT_TAG: "1.16/1.0.25"
+  ARCLIGHT_ASSET: "arclight-forge-1.16.5-1.0.25.jar"
+
+jobs:
+  # ------------------------------------------------------------------ rust
+  rust:
+    name: cargo test + clippy + release .so
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.88
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native
+      - name: cargo test (all four kernels, all targets)
+        run: cargo test --manifest-path native/Cargo.toml --all-targets
+      - name: cargo clippy, warnings are errors
+        run: cargo clippy --manifest-path native/Cargo.toml --all-targets -- -D warnings
+      - name: cargo build --release
+        run: cargo build --release --manifest-path native/Cargo.toml
+      - name: the exported symbols, as nm sees them
+        run: |
+          for so in native/target/release/liboxihybrid_*.so; do
+            echo "== $so"
+            nm -D --defined-only "$so" | grep -E ' T (ohi_|Java_)' || echo "  (none)"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-linux-x86_64
+          path: native/target/release/liboxihybrid_*.so
+          if-no-files-found: warn
+
+  # ------------------------------------------------------------------ java
+  java:
+    name: javac + JUnit (JDK 11)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "11"
+
+      # No Gradle. `hybrid/build.gradle.kts` has never been executed and there
+      # is no wrapper in the repo, so `gradle -p hybrid test` cannot succeed
+      # and never has. javac plus the JUnit console launcher does exactly what
+      # the build file was trying to do, with two explicit commands.
+      - name: fetch the JUnit console launcher
+        run: |
+          set -euo pipefail
+          mkdir -p hybrid/libs
+          curl -fsSL -o hybrid/libs/junit-console.jar \
+            https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/1.10.2/junit-platform-console-standalone-1.10.2.jar
+          ls -l hybrid/libs/junit-console.jar
+
+      - name: compile every Java source that ships
+        run: |
+          set -euo pipefail
+          mkdir -p build/classes
+          # patches/ holds files that are copied INTO another project, so they
+          # are compiled on their own: they must not depend on our classes.
+          find hybrid/src/main/java mods/oxihybrid-core/src/main/java \
+               -name '*.java' > build/srcs.txt
+          javac -encoding UTF-8 -Xlint:all -Werror -d build/classes @build/srcs.txt
+
+      - name: compile and run the tests
+        run: |
+          set -euo pipefail
+          mkdir -p build/test-classes
+          find hybrid/src/test/java mods/oxihybrid-core/src/test/java \
+               -name '*.java' > build/tests.txt
+          javac -encoding UTF-8 -cp "build/classes:hybrid/libs/junit-console.jar" \
+                -d build/test-classes @build/tests.txt
+          java -jar hybrid/libs/junit-console.jar execute \
+               --class-path "build/classes:build/test-classes" \
+               --scan-class-path build/test-classes \
+               --disable-banner --details=tree
+
+  # ------------------------------------------------------- the hybrid server
+  hybrid-server:
+    name: boot Arclight 1.16.5 (Forge+Bukkit) and prove both halves are up
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "8"     # 1.16.5 Forge generates Java 8 bytecode
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: fetch the Arclight 1.16.5 release asset
+        run: |
+          set -euo pipefail
+          mkdir -p server
+          url="https://github.com/IzzelAliz/Arclight/releases/download/$ARCLIGHT_TAG/$ARCLIGHT_ASSET"
+          curl -fL --retry 3 -o server/arclight.jar "$url"
+          ls -l server/arclight.jar
+          sha256sum server/arclight.jar | tee server/arclight.sha256
+          # Arclight is a bootstrap jar: the first launch downloads Forge and
+          # the libraries it needs. That download is why this job may take 20
+          # minutes and why `sleep` is not an acceptable readiness check.
+
+      - name: write the server config by hand
+        run: |
+          set -euo pipefail
+          cd server
+          echo "eula=true" > eula.txt
+          cat > server.properties <<'EOF'
+          online-mode=false
+          level-type=FLAT
+          generate-structures=false
+          spawn-protection=0
+          view-distance=4
+          max-players=5
+          motd=oxihybrid ci
+          allow-nether=false
+          EOF
+          mkdir -p plugins mods
+
+      - name: boot it, ask it two questions, stop it
+        run: |
+          python3 tools/ci/boot_and_probe.py \
+            --jar server/arclight.jar --dir server \
+            --heap 1500M --timeout 1800 --require-hybrid
+
+      - name: the plugins and mods it reported loading
+        if: always()
+        run: |
+          echo "== mods seen in the log"
+          grep -iE 'mod |mods loaded|Loading .* mod ' server/boot.log | head -30 || true
+          echo "== the Forge/Bukkit banners"
+          grep -iE 'Forge|Bukkit|Arclight' server/boot.log | head -30 || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hybrid-server-logs
+          path: |
+            server/boot.log
+            server/logs/latest.log
+            server/arclight.sha256
+          if-no-files-found: warn
+
+  # ---------------------------------------------- the first mod, on the server
+  stove-kernel:
+    name: first mod (Farmer's Delight stove) against the Rust kernel, and against Java
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.88
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "11"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: build the kernel
+        run: cargo build --release --manifest-path native/Cargo.toml
+
+      - name: call the real .so through the real pointer contract (C, no JNI)
+        run: python3 tools/ci/run_stove_harness.py --expect native
+
+      - name: the kill switch -- OXIHYBRID_DISABLE must reach the kernel
+        run: |
+          echo "OXIHYBRID_DISABLE is read by the Java loader. This step asserts"
+          echo "the JVM side honours it (see the java job), and that the probe"
+          echo "refuses to claim a native run when it is set."
+          OXIHYBRID_DISABLE=1 python3 tools/ci/run_stove_harness.py --expect java
