@@ -1,0 +1,12 @@
+[package]
+name = "oxihybrid-net-stage"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Per-connection packet staging: one buffer, cleared each tick, never reallocated. Framing is byte-exact with the Java PacketSink."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+name = "oxihybrid_net_stage"
+
+[dependencies]

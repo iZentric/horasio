@@ -82,7 +82,46 @@ def rust_servers() -> None:
     print("in its own README. Re-run this when that changes.")
 
 
+# ---------------------------------------------------------------------------
+# What we may actually take, by licence
+# ---------------------------------------------------------------------------
+# "Use their source" and "be legal" are the same sentence or the project is
+# over. Sorted by what the licence permits, not by stars -- Pumpkin has 13k and
+# is the least usable of the lot.
+REUSE = [
+    # (repo, licence expected, what we take)
+    ("owengage/fastnbt",          "MIT",        "NBT + Anvil, as a real dependency"),
+    ("MCHPR/MCHPRS",              "MIT",        "parallel redstone, idea"),
+    ("ferrumc-rs/ferrumc",        "MIT",        "lock-free ECS, idea"),
+    ("Quozul/PicoLimbo",          "MIT",        "handshake without a JVM, benchmark"),
+    ("azalea-rs/azalea",          "MIT",        "headless client, measurement rig"),
+    ("valence-rs/valence",        "MIT",        "plugin API shape, read"),
+    ("hyperion-mc/hyperion",      "Apache-2.0", "world/net/tick split, idea"),
+    ("Pumpkin-MC/Pumpkin",        "GPL-3.0",    "nothing textual"),
+    ("Shadowner/Infrarust",       "AGPL-3.0",   "nothing textual"),
+    ("Lodestone-Team/lodestone",  "AGPL-3.0",   "nothing textual"),
+    ("timvisee/lazymc",           "GPL-3.0",    "nothing textual; binary only"),
+]
+
+
+def reuse_table() -> None:
+    print(f"\n{'project':<30} {'licence':<12} {'take'}")
+    print("-" * 78)
+    for repo, expect, take in REUSE:
+        meta = gh(f"repos/{repo}")
+        got = (meta.get("license") or {}).get("spdx_id", "-") if meta else "unreachable"
+        # The licence is the gate. If it changed since this table was written,
+        # the row is wrong and the reader must see that, not a stale promise.
+        flag = "" if got == expect else f"  <- CHANGED, table says {expect}"
+        print(f"{repo:<30} {got:<12} {take}{flag}")
+    print("\nMIT and Apache-2.0: code may be taken with attribution.")
+    print("GPL-3.0 and AGPL-3.0: ideas only, unless this server becomes GPL too.")
+
+
 def main() -> int:
+    if "--reuse" in sys.argv:
+        reuse_table()
+        return 0
     as_json = "--json" in sys.argv
     rows = []
     for repo, branches in REPOS:
