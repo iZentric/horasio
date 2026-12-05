@@ -54,9 +54,13 @@ FLAG_SETS = [
      "the default on Java 11: G1, no tuning. The baseline everything is "
      "compared against."),
     ("g1-aikar", "2G",
-     ["-XX:+UseG1GC", "-XX:MaxGCPauseMillis=50", "-XX:G1NewSizePercent=30",
-      "-XX:G1MaxNewSizePercent=40", "-XX:G1HeapRegionSize=8M",
-      "-XX:G1ReservePercent=20", "-XX:InitiatingHeapOccupancyPercent=15"],
+     # `-XX:+UnlockExperimentalVMOptions` must come FIRST: on JDK 17 the two
+     # young-generation percentages are experimental, and the JVM refuses to
+     # start if the unlock follows them. Found by the matrix, not by reading.
+     ["-XX:+UseG1GC", "-XX:+UnlockExperimentalVMOptions",
+      "-XX:G1NewSizePercent=30", "-XX:G1MaxNewSizePercent=40",
+      "-XX:G1HeapRegionSize=8M", "-XX:G1ReservePercent=20",
+      "-XX:MaxGCPauseMillis=50", "-XX:InitiatingHeapOccupancyPercent=15"],
      "the flag set Aikar published for 1.16-era Paper servers. Wider young "
      "generation, earlier concurrent start."),
     ("zgc-2g", "2G", ["-XX:+UseZGC"],

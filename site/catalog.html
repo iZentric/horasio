@@ -373,7 +373,7 @@
 <div class="cl-grid">
       <a class="cl-card" href="#rel-dd1d540">
         <span>v0.21</span>
-        <b>RAM măsurat, nu recomandat. Și un CI care nu poate fi rupt în tăcere</b>
+        <b>RAM: 1741 MB cu G1, 6469 MB cu ZGC</b>
         <code>dd1d540</code>
       </a>
       <a class="cl-card" href="#rel-22a6dca">
@@ -501,6 +501,7 @@
         <li><span class="tag fix">reparat</span>un heredoc la coloana 0 a terminat blocul YAML: GitHub a creat o rulare cu <b>zero joburi</b>, roșie, fără log. Asta e mai rău decât orice test picat</li>
         <li><span class="tag ok">verificat</span><code>bench/verify_workflows.py</code>: fiecare workflow se parseează, are nume, joburi, pași, acțiuni fixate pe versiune, heredoc-uri închise, zero tab-uri. Testat prin ruperea intenționată a fișierului</li>
         <li><span class="tag fix">reparat</span>fixarea uneltei Rust era în două locuri; acum într-o singură acțiune compusă — și asta era cauza pentru care o rulare se numea după cale, nu după <code>name:</code></li>
+        <li><span class="tag ok">măsurat</span>primul număr real de RAM, pe un server pornit: același jar, 45 s de repaus. <b>G1: 1741 MB</b>. <b>ZGC: 6469 MB</b> — de 3,7× mai mult, pentru pauze mai scurte. Pentru RAM, răspunsul e G1</li>
       </ul>
     </div>
     <div class="rel" id="rel-22a6dca" data-commit="22a6dca" data-date="2026-12-05">
