@@ -371,6 +371,11 @@
 </div>
 <section class="tight"><div class="wrap">
 <div class="cl-grid">
+      <a class="cl-card" href="#rel-301145e">
+        <span>v0.23</span>
+        <b>Patru joburi verzi, și un test care se măsura pe alt thread</b>
+        <code>301145e</code>
+      </a>
       <a class="cl-card" href="#rel-586ba6d">
         <span>v0.22</span>
         <b>Prima cifră de RAM de pe un server real</b>
@@ -493,6 +498,22 @@
       <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
     </div>
 
+    <div class="rel" id="rel-301145e" data-commit="301145e" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.23</span>
+        <h3>Testul care număra alocările altui test.</h3>
+        <code class="rel-sha">301145e</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag ok">verificat</span><code>cargo test</code>, <code>clippy -D warnings</code>, <code>javac</code> + JUnit pe JDK 11, pornirea Arclight 1.16.5 și modul Farmer's Delight — toate verzi în aceeași rulare</li>
+        <li><span class="tag fix">reparat</span><code>cargo test</code> rulează testele din același binar pe mai multe threaduri. Contorul de alocări era global, așa că măsura alocările altui test: 1 trecut, 4 picate, niciunul despre ce spunea</li>
+        <li><span class="tag dec">hotărât</span>un mutex ar fi ascuns problema, nu ar fi reparat-o: un test care nu măsoară poate aloca în fereastra altuia. Contorul e acum <code>thread_local</code></li>
+        <li><span class="tag ok">verificat</span><code>try_with</code>, nu <code>with</code>: <code>with</code> panică la închiderea threadului, iar o panică în allocator e abort, nu un test picat</li>
+        <li><span class="tag ok">măsurat</span>G1 implicit 1803 MB, setul Aikar 1605 MB la repaus / 1935 MB vârf, ZGC 6494 MB — toate pe același jar, 45 s de repaus</li>
+        <li><span class="tag fix">reparat</span><code>expand_into</code> ia <code>&amp;mut [u8]</code>, nu <code>&amp;mut Vec</code> — clippy, cu <code>-D warnings</code>, exact cum trebuie</li>
+      </ul>
+    </div>
     <div class="rel" id="rel-586ba6d" data-commit="586ba6d" data-date="2026-12-05">
       <div class="rel-head">
         <span class="rel-ver">v0.22</span>
