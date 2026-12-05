@@ -22,7 +22,7 @@ from __future__ import annotations
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "native", "oracle"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "oracle"))
 
 from parity_reference import FLOATS_PER_BOX, brute_force_pairs, choose_cell_size, read_box  # noqa: E402
 

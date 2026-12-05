@@ -15,7 +15,7 @@ Mai jos e exact ce fac, în ordine, și unde se rupe lanțul dacă se rupe.
 ## Pasul 0 — aruncă jar-ul într-un folder
 
 ```bash
-python3 mods/oxihybrid-core/tooling/check_mod.py /cale/catre/mod.jar
+python3 tools/modcheck/check_mod.py /cale/catre/mod.jar
 ```
 
 Îți spune, în două secunde, dacă modul e candidat. Citește `META-INF/mods.toml`,

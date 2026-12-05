@@ -26,7 +26,7 @@ run() {
 
 echo "== executable proofs =="
 run "parity: brute force == hashed (18 cases)" \
-    python3 native/oracle/parity_reference.py
+    python3 bench/oracle/parity_reference.py
 run "java test expectations match the model" \
     python3 bench/verify_java_expectations.py
 run "identity registry expectations match the model (14 cases)" \
@@ -48,12 +48,14 @@ run "java: compiled and executed by javac-in-wasm (12 checks)" \
 run "kernels: the C transliterations vs the golden vectors" \
     python3 bench/verify_kernels_c.py
 run "mod jar checker: its own five synthetic cases" \
-    python3 mods/oxihybrid-core/tooling/check_mod.py --self-test
+    python3 tools/modcheck/check_mod.py --self-test
 run "safety: hostile inputs under ASan+UBSan, guarded vs unguarded (24 checks)" \
     python3 bench/verify_safety.py
 run "fast-anything: scan + port work, verify blocked by cargo (21 checks)" \
     python3 bench/verify_fast_anything.py
-run "site: pages, nav, anchors, no duplicated sections (64 checks)" \
+run "languages: what ships is Java + Rust, nothing else (23 checks)" \
+    python3 bench/verify_languages.py
+run "site: pages, nav, anchors, no duplicated sections" \
     python3 bench/verify_site.py
 run "catalog: every hash, date, card and newest-is-HEAD" \
     python3 bench/verify_changelog.py

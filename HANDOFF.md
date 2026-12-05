@@ -31,7 +31,7 @@ acel mod rămâne în Java. Nu se negociază pentru viteză.
 | Componentă | Stare | Dovada |
 |---|---|---|
 | Kernel coliziune în Rust | cod scris | `native/kernels/spatial_hash/` |
-| Paritate kernel vs Java | **18/18 trec** | `native/oracle/parity_reference.py` |
+| Paritate kernel vs Java | **18/18 trec** | `bench/oracle/parity_reference.py` |
 | Holdout (cazuri nevăzute) | **819 perechi, trec** | `bench/holdout_parity.py` |
 | Registru de identitate | **14/14 trec** | `bench/verify_identity_expectations.py` |
 | Mod `oxihybrid-core` | cod scris, structură verificată | `mods/oxihybrid-core/` |
@@ -47,7 +47,7 @@ acel mod rămâne în Java. Nu se negociază pentru viteză.
 `python3 bench/verify_native_bench.py` → **25 verificări, exit 0** (singur).
 `python3 bench/verify_java_wasm.py` → **12 verificări, exit 0** (singur).
 `python3 bench/verify_kernels_c.py` → **103 verificări, exit 0** (singur).
-`python3 mods/oxihybrid-core/tooling/check_mod.py --self-test` → **5 cazuri**.
+`python3 tools/modcheck/check_mod.py --self-test` → **5 cazuri**.
 
 ### Ce NU există — și nu se pretinde că există
 
@@ -415,7 +415,7 @@ Perechi: **241 în ambele**, la fiecare rulare.
 
 ### Adăugarea unui mod: fluxul care există acum
 
-`python3 mods/oxihybrid-core/tooling/check_mod.py mod.jar` citește
+`python3 tools/modcheck/check_mod.py mod.jar` citește
 `META-INF/mods.toml`, semnătura și configul de mixin-uri, fără Java și fără
 Forge. Întoarce `CANDIDATE` sau `BLOCKED` cu motivul. Are self-test cu 5
 jar-uri sintetice. Documentul care explică tot fluxul, cu ce se rupe și unde:

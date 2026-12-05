@@ -16,7 +16,7 @@ and that output ordering matches brute force exactly.
 What it does not prove: that the Rust compiles, or that it is faster. Those
 need a toolchain, which is a documented sandbox limitation.
 
-Run: python3 native/oracle/parity_reference.py
+Run: python3 bench/oracle/parity_reference.py
 Exit code 0 and "PARITY OK" means every case agreed.
 """
 

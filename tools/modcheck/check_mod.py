@@ -41,8 +41,8 @@ So the output is not "this mod works". It is "this mod is a candidate, and
 here is the one thing to try first".
 
 Usage:
-    python3 mods/oxihybrid-core/tooling/check_mod.py path/to/mod.jar
-    python3 mods/oxihybrid-core/tooling/check_mod.py --self-test
+    python3 tools/modcheck/check_mod.py path/to/mod.jar
+    python3 tools/modcheck/check_mod.py --self-test
 
 Exit codes: 0 candidate, 1 blocked (with reason), 2 usage/parse error.
 """
