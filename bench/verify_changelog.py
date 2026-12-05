@@ -288,8 +288,15 @@ def self_test() -> int:
         ("a date that the commit does not have",
          html.replace(f'data-date="{first["date"]}"', 'data-date="2001-01-01"', 1),
          "date matches"),
+        # The anchor has to be UNIQUE, or the "mutation" edits the wrong
+        # release and proves nothing. This used to replace the second
+        # release's commit string -- and with the newer blocks that string
+        # also appears in a TOC link, so the edit could land in the contents
+        # list and leave both releases intact. The data-commit attribute is
+        # the one place a release's hash is authoritative.
         ("the same commit cited twice",
-         html.replace(rels[1]["commit"], first["commit"], 1),
+         html.replace(f'data-commit="{rels[1]["commit"]}"',
+                      f'data-commit="{first["commit"]}"', 1),
          "cited once"),
         # NOT `<ul>` -> `<ul><!--`: the parser still finds the <li> tags inside
         # the comment, so nothing is actually removed and the "mutation"
