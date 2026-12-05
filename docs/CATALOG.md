@@ -1,5 +1,9 @@
 # Catalog: ce intră în server, și ce parte din el se mută în Rust
 
+> **Pe scurt:** `server.jar` e CatServer **normal, nerecompilat`. Modurile și
+> pluginurile sunt **ale tale, normale**. Singurul lucru scris de noi e un `.so`
+> în Rust, plus un `if` de trei linii în codul lor. Vezi `docs/CE-SE-LIVREAZA.md`.
+
 Owner-ul a spus regula într-o propoziție: **„îmi dai un mod sau un plugin și îl
 faci special pentru serverul nostru, dar fără să refaci mecanicile — doar
 părțile care pot sta în Rust."**
