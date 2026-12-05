@@ -85,6 +85,33 @@ testul e rău — înseamnă că nu știai ce testează.**
 
 `bench/verify_kernels_c.py` → **115 verificări**, 6 mutații, toate ucise.
 
+### Runda 13h: Catalog — regula owner-ului, scrisă ca contract
+
+Owner-ul a formulat regula care lipsea din tot proiectul, în cuvintele lui:
+**„îmi dai un mod sau un plugin și îl faci special pentru serverul nostru, dar
+fără să refaci mecanicile — doar părțile care pot sta în Rust."**
+
+Scrisă în `docs/CATALOG.md`, în trei propoziții:
+
+1. modul/pluginul rămâne **al lui** — versiunea oficială pentru 1.16.5, instalată;
+2. doar funcția **pură** (intră numere, ies numere) se mută în Rust;
+3. restul rămâne în Java, cu un `if` în față. Fără librărie → rulează ca înainte.
+
+Punctul 3 e cel care garantează „fără să strici modul": nu există cod al nostru
+în calea normală, doar o ramură opțională.
+
+**Pe site:** butonul din hero se numește acum **Catalog** și duce la `#catalog`.
+Secțiunea începe cu **cutii mici, una per versiune** (ca `kernelos.org/changelogs`),
+fiecare cu număr, titlu, hash și link la versiunea întreagă. Apoi lista completă
+cu etichete și filtre.
+
+**Verificarea a crescut la 40:** fiecare cutie trebuie să aibă o versiune
+corespondentă, cutiile trebuie să fie în aceeași ordine ca versiunile, și nici o
+cutie nu poate duce în gol.
+
+**Rămâne blocat pe owner:** lista de moduri și pluginuri (nume + versiune + dacă
+au parte de client). Fără ea, catalogul are patru intrări, nu un server.
+
 ### Runda 13g: changelog pe site, verificat față de git
 
 Owner-ul a cerut structura de la `kernelos.org/changelogs`: să se vadă pe scurt
