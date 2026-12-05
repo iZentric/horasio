@@ -398,9 +398,37 @@
   <a class="back" href="/">← Acasă</a>
   <h1>Catalog</h1>
   <p class="lede">Fiecare cutie are hash-ul commit-ului, verificat față de git la fiecare rulare.</p>
+
+  <section class="cl-overview">
+    <p class="cl-kicker">Ultima versiune</p>
+    <h2>v0.24 — unelte verificate de registru, nu de memorie</h2>
+    <p>
+      <code>java-wasm</code> era luat fără versiune, deci fiecare rulare lua ce
+      era mai nou: un compilator care se schimbă sub un test verde, fără niciun
+      commit. Acum e fixat pe <code>0.1.0</code>, iar un verificator întreabă
+      registrele și tipărește un singur tabel.
+    </p>
+    <p>
+      Înainte de asta: patru joburi de CI verzi în aceeași rulare, și primele
+      cifre de RAM măsurate pe un server pornit.
+    </p>
+    <p class="cl-kicker">Cuprins</p>
+    <ul class="cl-toc">
+      <li><a href="#rel-a6dbce1">v0.24 — unelte verificate de registru</a></li>
+      <li><a href="#rel-301145e">v0.23 — testele se măsurau pe ele însele</a></li>
+      <li><a href="#rel-586ba6d">v0.22 — prima cifră de RAM de pe un server real</a></li>
+      <li><a href="#rel-dd1d540">v0.21 — RAM măsurat, nu recomandat</a></li>
+      <li class="cl-more"><a href="#toate">toate cele 24 de versiuni</a></li>
+    </ul>
+  </section>
 </div>
 <section class="tight"><div class="wrap">
 <div class="cl-grid">
+      <a class="cl-card" href="#rel-a6dbce1">
+        <span>v0.24</span>
+        <b>java-wasm era nefixat, și nimic nu ar fi spus asta</b>
+        <code>a6dbce1</code>
+      </a>
       <a class="cl-card" href="#rel-301145e">
         <span>v0.23</span>
         <b>Patru joburi verzi, și un test care se măsura pe alt thread</b>
@@ -530,6 +558,25 @@
       <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
     </div>
 
+    <div class="rel" id="rel-a6dbce1" data-commit="a6dbce1" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.24</span>
+        <h3>Unelte verificate de registru, nu de memorie.</h3>
+        <code class="rel-sha">a6dbce1</code>
+        <time>2026-12-05</time>
+      </div>
+      <h4 class="rel-group">Unelte externe</h4>
+      <ul class="rel-list">
+        <li><span class="tag fix">reparat</span><code>npm pack @live-codes/java-wasm</code> fără versiune ia ce e mai nou în momentul rulării: compilatorul de sub un test verde se putea schimba fără niciun commit. Fixat pe <code>0.1.0</code></li>
+        <li><span class="tag add">adăugat</span><code>bench/verify_tool_versions.py</code> întreabă fiecare registru și tipărește un singur tabel. Offline verifică doar că fixările există — și offline nu e niciodată „trecut" pentru o verificare de versiune</li>
+        <li><span class="tag ok">verificat</span>fast-anything <code>1.7.0</code> = cel mai nou; java-wasm <code>0.1.0</code> = cel mai nou; Arclight <code>1.0.25</code> apare o singură dată în workflow</li>
+        <li><span class="tag num">măsurat</span>java-wasm repachetuit la <code>0.1.0</code> și verificat din nou: 12/12</li>
+      </ul>
+      <h4 class="rel-group">Catalog</h4>
+      <ul class="rel-list">
+        <li><span class="tag add">adăugat</span>forma din <code>kernelos.org/changelogs</code>: o casetă pentru ultima versiune, cuprins, apoi o secțiune pe componentă, nu o listă plată de commituri</li>
+      </ul>
+    </div>
     <div class="rel" id="rel-301145e" data-commit="301145e" data-date="2026-12-05">
       <div class="rel-head">
         <span class="rel-ver">v0.23</span>
