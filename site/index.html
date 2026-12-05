@@ -1878,6 +1878,21 @@
       <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
     </div>
 
+    <div class="rel" data-commit="5d876ea" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.8</span>
+        <h3>Changelog pe site, verificat față de git</h3>
+        <code class="rel-sha">5d876ea</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag add">adăugat</span>secțiunea <code>#changelog</code>: 8 versiuni, fiecare cu hash de commit, dată și linii etichetate</li>
+        <li><span class="tag add">adăugat</span><code>bench/verify_changelog.py</code> — <strong>32 de verificări</strong> față de git, plus self-test cu 4 mutații</li>
+        <li><span class="tag ok">verificat</span>fiecare hash există, data e a commit-ului, iar ultima versiune de pe pagină este chiar <code>HEAD</code></li>
+        <li><span class="tag fix">reparat</span>două mutații scrise greșit de mine: <code>"#changelog" in html</code> era falsă cât timp secțiunea exista; <code>&lt;li&gt;</code> → <code>&lt;p&gt;</code> cu <code>count=4</code> a atins altă secțiune</li>
+        <li><span class="tag dec">hotărât</span>structura de la KernelOS (verb concret + cifre + „trebuie să actualizezi?"), dar fiecare linie verificabilă — a lor nu e</li>
+      </ul>
+    </div>
     <div class="rel" data-commit="bd5576d" data-date="2026-12-05">
       <div class="rel-head">
         <span class="rel-ver">v0.7</span>
