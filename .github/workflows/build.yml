@@ -277,6 +277,39 @@ jobs:
           echo "== also kept in the artifact"
           head -c 2000 /tmp/facts.txt
 
+      # The boot above stops the server on its way out, so the world folder
+      # here is a closed one. The matrix reopens it once per flag set -- that
+      # is deliberate: a first boot generates the world and would put that
+      # cost in whichever set ran first.
+      #
+      # The memory matrix. Five flag sets, same jar, same world, same idle
+      # window: RSS and peak RSS from /proc, collector and pauses from the
+      # server's own log. "Use ZGC and 4 GB" is advice; this is a table.
+      - name: measure RSS under five JVM flag sets
+        timeout-minutes: 25
+        run: |
+          set +e
+          mkdir -p bench/results
+          python3 tools/ci/ram_matrix.py \
+            --jar server/arclight.jar --dir server \
+            --idle-seconds 45 --timeout 900 \
+            --only g1-default,g1-aikar,zgc-2g
+          rc=$?
+          if [ -f bench/results/ram_matrix.csv ]; then
+            echo "== ram_matrix.csv"
+            python3 - <<'EOF'
+import csv
+for r in csv.DictReader(open("bench/results/ram_matrix.csv")):
+    rss = r.get("VmRSS", "")
+    peak = r.get("VmHWM", "")
+    rss = f"{int(rss)//1024} MB" if rss else "-"
+    peak = f"{int(peak)//1024} MB" if peak else "-"
+    print(f"::notice::RAM {r['set']} ({r['heap']}): idle {rss}, peak {peak}, "
+          f"gc={r.get('collector','?')}, max pause {r.get('pause_max_ms','?')} ms")
+EOF
+          fi
+          exit $rc
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -285,6 +318,8 @@ jobs:
             server/boot.log
             server/logs/latest.log
             server/arclight.sha256
+            server/ram-*.log
+            bench/results/ram_matrix.csv
           if-no-files-found: warn
 
   # ---------------------------------------------- the first mod, on the server
