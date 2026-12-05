@@ -2,10 +2,15 @@
 
 Pagina publică: **https://oxihybrid-status.vercel.app**
 
-- `index.html` — sursa de adevăr, servită de Vercel.
+- `index.html` — pagina mare: problemă, soluție, ce facem, tick, rețea, jurnal.
+- `masurat.html` — doar cifrele măsurate și ce NU spun ele.
+- `rust.html` — toate serverele Rust verificate.
+- `catalog.html` — cutiile de update, una per versiune, cu hash de commit.
 - Proiect Vercel: `oxihybrid-status` / `prj_q3KdcPI19ttMBT1V86rlNYVvzpjI`
-- Setări: `framework: eleventy`, `outputDirectory: "."`, `buildCommand: "echo static"`
-  — Vercel îl tratează ca sit static, fără pas de build.
+- Setări: `framework: eleventy`, `rootDirectory: "site"`, `outputDirectory: "."`,
+  `buildCommand: "echo static"` — Vercel îl tratează ca sit static, fără pas de build.
+  `rootDirectory` e obligatoriu pentru ca `/masurat.html` să existe: altfel se
+  servește doar `site/index.html` și restul dă 404.
 
 ## Cum se actualizează (la fiecare rundă)
 
@@ -17,7 +22,10 @@ Pagina publică: **https://oxihybrid-status.vercel.app**
    verificată e: cea mai nouă versiune citată e **cel mult două commit-uri în
    urma lui HEAD**. Mai vechi de atât = o versiune a fost sărită, și verificarea
    pică intenționat.
-4. Deploy: conținutul `index.html` se trimite ca `files: [{file:"index.html", data:"..."}]`
+4. Deploy: **din git, cu `target: "production"`**. Deploy-urile de preview NU
+   mută aliasul `oxihybrid-status.vercel.app` — de trei ori pagina veche a fost
+   servită din cauza asta. Vezi „Lecția" mai jos.
+   Varianta veche, cu fișier unic: conținutul `index.html` se trimite ca `files: [{file:"index.html", data:"..."}]`
    la `create_deployment`, cu `project_settings` trimis ca **string JSON**
    (`'{"framework":"eleventy","buildCommand":"echo static","installCommand":"echo none","outputDirectory":"."}'`).
    Conectorul declară câmpul ca `string`, nu ca obiect — dacă îl trimiți ca obiect, Vercel răspunde
@@ -37,3 +45,22 @@ Pagina publică: **https://oxihybrid-status.vercel.app**
 
 N-are ce genera: nu există încă numere de tick. O pagină care ar lua date din Supabase
 ar afișa un tabel gol, care arată ca o eroare, nu ca o stare onestă.
+
+## Lecția de la runda 13i
+
+Trei deploy-uri la rând au intrat ca **preview** și aliasul public arăta o
+pagină de cinci commit-uri în urmă. Simptomul a fost „nu văd ce ai făcut".
+Cauza nu a fost codul, ci `target`: `null` înseamnă preview.
+
+Regulă: orice deploy care trebuie văzut se face cu `target: "production"`.
+Se verifică apoi cu `get_deployment` că `alias` conține
+`oxihybrid-status.vercel.app`.
+
+## De ce e împărțit
+
+Un fișier de 110 KB nu are „unde ești". Are 19 secțiuni și niciun mod de a sări
+la a 14-a. Acum: un nav lipicios sus, cinci linkuri, pagina curentă marcată, iar
+cele trei părți care se citesc separat (cifre, Rust, catalog) sunt pagini
+proprii. `bench/verify_site.py` (64 de verificări) ține legăturile în picioare:
+fiecare link duce undeva, fiecare ancora există pe pagina ei, niciun id de
+secțiune nu apare pe două pagini.

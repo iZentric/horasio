@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OxiHybrid — serverul tău de moduri, fără compromis</title>
-<meta name="description" content="Server Minecraft 1.16.5 care rulează moduri Forge și pluginuri Bukkit în același loc. Intri cu clientul normal. Fără moduri de instalat, fără client modificat.">
+<meta name="description" content="Server Minecraft 1.16.5 cu moduri Forge și pluginuri Bukkit. Intri cu clientul normal, fără să instalezi nimic.">
 <meta property="og:title" content="OxiHybrid — serverul tău de moduri, fără compromis">
-<meta property="og:description" content="Moduri Forge + pluginuri Bukkit pe un singur server, 1.16.5. Intri cu clientul normal, fără să instalezi nimic în plus.">
+<meta property="og:description" content="Moduri Forge + pluginuri Bukkit pe un singur server, 1.16.5. Intri cu clientul normal.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#0b0e13">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛏</text></svg>">
@@ -310,9 +310,72 @@
                 color:var(--accent);margin-bottom:6px}
   .cl-card b{display:block;font-size:14px;line-height:1.35;font-weight:640;margin-bottom:7px}
   .cl-card code{font-size:11.5px;color:var(--dim)}
+
+  /* ---------- index of the long page ---------- */
+  /* The page is a read, not a menu; but 19 sections is too many to scroll
+     blind. Ten links, the exact ten sections that survived the split. */
+  .toc{display:flex;flex-wrap:wrap;gap:7px}
+  .toc a{
+    font-size:13px;font-weight:620;color:var(--fg2);
+    padding:6px 12px;border-radius:8px;border:1px solid var(--line);
+    background:var(--bg2);transition:border-color .14s,color .14s;
+  }
+  .toc a:hover{color:var(--accent);border-color:rgba(94,179,255,.4);text-decoration:none}
 </style>
+  /* ---------- one nav, on every page ---------- */
+  /* A single-file page of 110 KB has no "where am I". The nav is the answer:
+     five links, current one marked, and the word OxiHybrid always returns
+     home. Deliberately sticky -- the changelog is long enough that scrolling
+     back up to find out which page you are on is a real cost. */
+  .nav{
+    position:sticky;top:0;z-index:50;
+    background:rgba(11,14,19,.82);backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-in{display:flex;align-items:center;gap:20px;height:56px}
+  .brand{
+    display:inline-flex;align-items:center;gap:7px;
+    font-weight:750;font-size:15.5px;letter-spacing:-.02em;color:var(--fg);
+  }
+  .brand:hover{text-decoration:none;color:var(--accent)}
+  .nav-links{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+  .nav-links a{
+    font-size:13.5px;font-weight:600;color:var(--dim);
+    padding:7px 12px;border-radius:8px;transition:color .14s,background .14s;
+  }
+  .nav-links a:hover{color:var(--fg);background:var(--panel);text-decoration:none}
+  .nav-links a[aria-current="page"]{color:var(--accent);background:rgba(94,179,255,.10)}
+  @media (max-width:640px){
+    .nav-in{height:auto;padding:9px 0;flex-wrap:wrap;gap:8px}
+    .nav-links{width:100%;margin:0;gap:2px}
+    .nav-links a{padding:5px 8px;font-size:12.5px}
+  }
+
+  /* ---------- sub-pages: same shell, narrower column ---------- */
+  .page-head{padding:56px 0 20px}
+  .page-head h1{font-size:clamp(28px,4.4vw,44px);margin-bottom:14px}
+  .page-head .lede{font-size:17.5px;max-width:640px}
+  .back{
+    display:inline-flex;align-items:center;gap:7px;font-size:13.5px;
+    color:var(--dim);margin-bottom:22px;font-weight:600;
+  }
+  .back:hover{color:var(--accent);text-decoration:none}
+
 </head>
 <body>
+
+<nav class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="/">⛏ <span>OxiHybrid</span></a>
+    <div class="nav-links">
+      <a href="/#cum">Cum merge</a>
+      <a href="/masurat.html">Măsurat</a>
+      <a href="/rust.html">Rust vs moduri</a>
+      <a href="/catalog.html">Catalog</a>
+      <a href="/#jurnal">Jurnal</a>
+    </div>
+  </div>
+</nav>
 
 <header>
   <div class="wrap hero">
@@ -327,15 +390,10 @@
     </p>
 
     <div class="cta">
-      <a class="btn btn-primary" href="#masurat">Cifrele măsurate →</a>
+      <a class="btn btn-primary" href="/masurat.html">Cifrele măsurate →</a>
       <a class="btn btn-ghost" href="#ce-face">Ce facem, exact</a>
-      <a class="btn btn-ghost" href="#gc">Fără GC</a>
-      <a class="btn btn-ghost" href="#primul-mod">Primul mod</a>
-      <a class="btn btn-ghost" href="#tick">Jucători</a>
-      <a class="btn btn-ghost" href="#retea">Rețea</a>
-      <a class="btn btn-ghost" href="#rust-servers">Rust vs moduri</a>
-      <a class="btn btn-ghost" href="#modul-tau">Modul tău</a>
-      <a class="btn btn-ghost" href="#catalog">Catalog</a>
+      <a class="btn btn-ghost" href="#jurnal">Jurnal</a>
+      <a class="btn btn-ghost" href="/catalog.html">Catalog</a>
     </div>
 
     <div class="strip">
@@ -347,6 +405,47 @@
   </div>
 </header>
 
+<section class="tight" style="padding-top:0">
+  <div class="wrap">
+    <div class="cl-grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+      <a class="cl-card" href="/masurat.html">
+        <span>CIFRE</span>
+        <b>Ce s-a măsurat, și ce nu</b>
+        <code>fiecare număr are o comandă</code>
+      </a>
+      <a class="cl-card" href="/rust.html">
+        <span>RUST</span>
+        <b>Rust vs moduri</b>
+        <code>6 servere verificate, niciunul nu încarcă Forge</code>
+      </a>
+      <a class="cl-card" href="/catalog.html">
+        <span>CATALOG</span>
+        <b>Ce s-a schimbat</b>
+        <code>o cutie per update, cu hash de commit</code>
+      </a>
+    </div>
+  </div>
+</section>
+
+<main>
+
+<section class="tight" style="padding-top:0;padding-bottom:0">
+  <div class="wrap">
+    <p class="eyebrow" style="margin-bottom:10px">Pe scurt, pe pagina asta</p>
+    <div class="toc">
+      <a href="#de-ce">Problema</a>
+      <a href="#cum">Soluția</a>
+      <a href="#rust-complet">De ce nu tot Rust</a>
+      <a href="#ce-face">Ce facem</a>
+      <a href="#gc">Gunoiul</a>
+      <a href="#primul-mod">Primul mod</a>
+      <a href="#tick">Tick-ul</a>
+      <a href="#retea">Rețeaua</a>
+      <a href="#hibride">Hibride</a>
+      <a href="#jurnal">Jurnal</a>
+    </div>
+  </div>
+</section>
 <section id="de-ce">
   <div class="wrap">
     <p class="eyebrow">Problema</p>
@@ -564,197 +663,7 @@
   </div>
 </section>
 
-<section id="masurat">
-  <div class="wrap">
-    <p class="eyebrow">Prima măsurătoare din proiect</p>
-    <h2>Am compilat și am rulat. Iată cifrele — și ce NU spun ele.</h2>
-    <p class="sub">
-      Nouă runde am scris „nu există JDK aici, deci nu există cifre”. Jumătate era
-      adevărat. Am găsit un compilator C (<code>gcc</code>) și un <code>javac</code>
-      real compilat în WebAssembly, care rulează în Node. Deci acum există cifre.
-      Sunt puține, sunt înguste, și fiecare are scris lângă ea ce anume măsoară.
-    </p>
 
-    <h3 style="font-size:19px;margin:38px 0 6px;letter-spacing:-.015em">1. Coliziunea entităților: brute force vs spatial hash</h3>
-    <p class="sub" style="font-size:15px;margin-bottom:18px">
-      Același compilator, aceleași flag-uri (<code>gcc -O2</code>), aceleași date.
-      Ambele variante produc lista de perechi identică, comparată cu
-      <code>memcmp</code>, înainte de orice cronometrare.
-    </p>
-
-    <div class="cmp" style="grid-template-columns:1fr 1.1fr 1.1fr .9fr 1.1fr">
-      <div class="h">Entități</div>
-      <div class="h">Brute force</div>
-      <div class="h">Spatial hash</div>
-      <div class="h">Raport</div>
-      <div class="h">Teste evitate</div>
-
-      <div class="lbl">64</div><div>3,1 µs</div><div class="no">9,5 µs</div>
-      <div class="no">0,33×</div><div>44%</div>
-
-      <div class="lbl">256</div><div>44,5 µs</div><div class="no">68,1 µs</div>
-      <div class="no">0,65×</div><div>78%</div>
-
-      <div class="lbl">1024</div><div>638 µs</div><div class="yes">419 µs</div>
-      <div class="yes">1,52×</div><div>91%</div>
-
-      <div class="lbl">4096</div><div>9.110 µs</div><div class="yes">1.701 µs</div>
-      <div class="yes">5,36×</div><div>97%</div>
-    </div>
-
-    <div class="honest" style="margin-top:26px">
-      <div class="honest-head">
-        <span>🔬</span>
-        <b>Ce a ieșit la iveală, și de ce e mai important decât cifra mare</b>
-      </div>
-      <div class="honest-body">
-        <div class="hrow">
-          <div class="t no">Sub 1.000: mai LENT</div>
-          <div class="d">La 64 și la 256 de entități, spatial hash-ul e <strong>de două ori mai lent</strong> decât bucla naivă. Construcția grilei costă mai mult decât economisește. Deci pe un server mic, „optimizarea” ar fi o regresie — și am fi livrat-o dacă n-am fi rulat.</div>
-        </div>
-        <div class="hrow">
-          <div class="t">Unde e cotitura</div>
-          <div class="d">Undeva între 256 și 1024. Aproximativ <strong>300–600 de entități</strong> în același loc. Sub asta, varianta Java simplă câștigă. Peste, hash-ul câștigă și diferența crește.<br><span style="color:var(--dim)">Un număr de 5,36× fără propoziția asta ar fi fost minciună.</span></div>
-        </div>
-        <div class="hrow">
-          <div class="t">Ordinea e contract</div>
-          <div class="d">Prima rulare a raportat perechi diferite la fiecare mărime. Nu lipseau perechi — erau <strong>în altă ordine</strong>. Hash-ul găsea vecinii în ordinea celulelor, nu a indicilor. Un apelant care aplică rezultatele în ordine ar fi rulat alt program. Testul a prins-o; acum se sortează per-box.</div>
-        </div>
-        <div class="hrow">
-          <div class="t">Nu e Rust</div>
-          <div class="d">Măsurătoarea e în C, pentru că e singurul compilator din mediul ăsta. Kernel-ul din repo e în Rust și face același lucru; cifrele ar trebui să fie în aceeași zonă, dar <strong>asta nu e verificat</strong> și nu o scriu ca și cum ar fi.</div>
-        </div>
-      </div>
-    </div>
-
-    <p class="sub" style="margin:22px 0 0;font-size:14.5px;color:var(--dim)">
-      Mașina: 2 vCPU, Linux x86_64. Medianul a 101 rulări, nu media — o singură
-      bâlbâială a planificatorului nu trebuie să miște cifra. Reproducere:
-      <code>python3 bench/verify_native_bench.py</code> (25 de verificări).
-    </p>
-
-    <h3 style="font-size:19px;margin:52px 0 6px;letter-spacing:-.015em">2. Testele Java au rulat. Toate 17.</h3>
-    <p class="sub" style="font-size:15px;margin-bottom:18px">
-      <code>javac</code> din OpenJDK 25, compilat în WebAssembly, rulează în Node
-      printr-un <code>Worker</code> construit pe <code>vm</code>. Nu e o verificare
-      de sintaxă: e compilare reală, cu erori reale de simbol.
-    </p>
-
-    <div class="kill" style="margin-bottom:24px">
-      <div>
-        <b>Ce s-a compilat</b>
-        <span><code>NativeConfig</code> + <code>NativeConfigTest</code>, 283 de linii, în 206 ms. 17 aserțiuni, 0 eșecuri, 1,8 ms execuție.</span>
-      </div>
-      <div>
-        <b>Ce verifică</b>
-        <span>Granița dintre configurația Clojure și structura fixă pe care o citește codul nativ. Un boolean unde trebuie număr, un TPS de zero, un default de 0 care ar dezactiva tăcut o funcție.</span>
-      </div>
-      <div>
-        <b>Că testul mușcă</b>
-        <span>Verificatorul strică intenționat un default, recompilează, și cere ca testul să <strong>pice</strong>. Dacă trece, testul e decor.</span>
-      </div>
-      <div>
-        <b>Ce NU poate</b>
-        <span>Farmer's Delight și EssentialsX patchate: au nevoie de API-ul complet Forge și Bukkit. Acolo rămâne blocat, și e scris ca blocat.</span>
-      </div>
-    </div>
-
-    <p class="sub" style="margin:0;font-size:14.5px;color:var(--dim)">
-      Reproducere: <code>bash tools/java-wasm/fetch.sh</code> apoi
-      <code>python3 bench/verify_java_wasm.py</code> (12 verificări).
-    </p>
-
-    <h3 style="font-size:19px;margin:52px 0 6px;letter-spacing:-.015em">3. Java vs C, pe același cod. Și de ce NU e Java vs Rust.</h3>
-    <p class="sub" style="font-size:15px;margin-bottom:18px">
-      Același program în două limbi: bucla de coliziune din
-      <code>AxisAlignedBB#intersects</code>, 2.000 de cutii, 200 de repetări,
-      același input. Ambele tipăresc numărul de perechi găsite, iar cronometrarea
-      e acceptată <strong>numai dacă numerele coincid</strong>.
-    </p>
-
-    <div class="cmp" style="grid-template-columns:1.1fr 1fr 1fr 1.2fr">
-      <div class="h">Rulare</div>
-      <div class="h">C <code>-O2</code></div>
-      <div class="h">Java (Wasm)</div>
-      <div class="h">Perechi</div>
-
-      <div class="lbl">1</div><div>6,69 ms</div><div>13,48 ms</div><div>241 = 241</div>
-      <div class="lbl">2</div><div>6,69 ms</div><div>13,47 ms</div><div>241 = 241</div>
-      <div class="lbl">3</div><div>7,00 ms</div><div>13,32 ms</div><div>241 = 241</div>
-      <div class="lbl">4</div><div>6,63 ms</div><div>13,45 ms</div><div>241 = 241</div>
-      <div class="lbl">5</div><div>6,68 ms</div><div>13,39 ms</div><div>241 = 241</div>
-      <div class="lbl" style="border-top:1px solid var(--line2);padding-top:10px">median</div>
-      <div style="border-top:1px solid var(--line2);padding-top:10px"><b>6,69 ms</b></div>
-      <div style="border-top:1px solid var(--line2);padding-top:10px"><b>13,45 ms</b></div>
-      <div style="border-top:1px solid var(--line2);padding-top:10px"><b>2,01×</b></div>
-    </div>
-
-    <div class="honest" style="margin-top:26px">
-      <div class="honest-head" style="border-left-color:var(--warn)">
-        <span>⚠️</span>
-        <b>Ce NU spune cifra asta. Trei lucruri, toate importante.</b>
-      </div>
-      <div class="honest-body">
-        <div class="hrow">
-          <div class="t no">Nu e Java vs Rust</div>
-          <div class="d">Rust-ul încă nu e compilat — nu există <code>rustc</code>. Partea din dreapta e o transliterare în C a algoritmului, cel mai apropiat lucru disponibil. O cifră Rust reală ar putea fi mai bună sau mai slabă.</div>
-        </div>
-        <div class="hrow">
-          <div class="t no">Nu e HotSpot vs nativ</div>
-          <div class="d">Java-ul rulează pe runtime-ul <strong>TeaVM/WebAssembly</strong>, nu pe JVM-ul HotSpot. Un JIT real ar optimiza o buclă atât de simplă și ar putea închide aproape toată diferența, sau chiar bate C-ul după vectorizare. Fișierul de rezultate are <code>"runtime": "teavm-wasm"</code> scris în el, ca să nu poată fi confundat mai târziu.</div>
-        </div>
-        <div class="hrow">
-          <div class="t no">Nu e MSPT</div>
-          <div class="d">E o buclă singură, izolată, pe 2.000 de cutii. Într-un tick sunt sute de alte lucruri. A extrapola de aici la „serverul va fi de 2× mai rapid" ar fi aritmetică pe presupuneri.</div>
-        </div>
-      </div>
-    </div>
-
-    <p class="sub" style="margin:20px 0 0;font-size:14.5px;color:var(--dim)">
-      Ce <em>spune</em>, exact: un JVM compilat în Wasm a rulat Java-ul ăsta în
-      13,45 ms și C-ul <code>-O2</code> a rulat echivalentul în 6,69 ms, pe
-      aceeași mașină, pe același input, cu același răspuns. Atât. Reproducere:
-      <code>python3 bench/bench_java_vs_c.py</code>.
-    </p>
-
-    <h3 style="font-size:19px;margin:52px 0 6px;letter-spacing:-.015em">3. Ce încă nu are cifră</h3>
-    <p class="sub" style="font-size:15px;margin-bottom:18px">
-      Tabelul de mai jos e lista completă a ce lipsește. Nu e o scuză — e o listă
-      de lucru, cu ce anume o deblochează.
-    </p>
-    <div class="cmp" style="grid-template-columns:1.3fr 1.4fr 1.2fr">
-      <div class="h">Cifra care lipsește</div>
-      <div class="h">De ce lipsește</div>
-      <div class="h">Ce o deblochează</div>
-
-      <div class="lbl">MSPT pe tick real</div>
-      <div>Nu există server pornit, niciodată, în niciun mediu</div>
-      <div>Un JDK + jar de server + 20 boți</div>
-
-      <div class="lbl">Java vs Rust, același cod</div>
-      <div>Nu există <code>rustc</code>. Există Java vs <strong>C</strong> (secțiunea 3)</div>
-      <div>un toolchain Rust</div>
-
-      <div class="lbl">Cât consumă un plugin</div>
-      <div>Cere profil pe server viu (spark)</div>
-      <div>spark pe Tenet, 20 de jucători</div>
-
-      <div class="lbl">Câți jucători duce</div>
-      <div>Cere tot ce e mai sus</div>
-      <div>test de soak, nu estimare</div>
-
-      <div class="lbl">Cât ajută GC-ul redus</div>
-      <div>Cere heap real și alocări măsurate</div>
-      <div>JFR + ZGC, pe server pornit</div>
-    </div>
-
-    <p class="sub" style="margin:26px 0 0;font-size:15px;color:var(--fg2)">
-      Regula care nu se schimbă: <strong>fiecare cifră de pe site are o comandă în
-      spate.</strong> Cele patru de mai sus au. Restul nu există, și nu inventez
-      niciuna ca să arate bine tabelul.
-    </p>
-  </div>
-</section>
 
 <section id="fast-anything" style="background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
   <div class="wrap">
@@ -1364,211 +1273,7 @@
   </div>
 </section>
 
-<section id="rust-servers" style="border-top:1px solid var(--line)">
-  <div class="wrap">
-    <p class="eyebrow">Toate serverele de Minecraft în Rust</p>
-    <h2>Le-am verificat pe toate.<br>Niciunul nu poate rula modurile tale.</h2>
-    <p class="sub">
-      Ai cerut să trec tot în Rust și să fur metodele din toate proiectele. Am
-      făcut-o — și am găsit răspunsul care limitează tot restul. Cifrele sunt din
-      API-ul GitHub, 5 decembrie 2026.
-    </p>
 
-    <div class="cmp" style="grid-template-columns:1.5fr .5fr .6fr 1.1fr">
-      <div class="h">Proiect</div>
-      <div class="h">★</div>
-      <div class="h">Întreținut</div>
-      <div class="h">Moduri Java?</div>
-
-      <div class="lbl"><code>Pumpkin-MC/Pumpkin</code></div>
-      <div>13 194</div><div class="yes">acum</div><div class="no"><strong>NU</strong></div>
-
-      <div class="lbl"><code>valence-rs/valence</code></div>
-      <div>3 291</div><div class="yes">2026-06</div><div class="no">NU</div>
-
-      <div class="lbl"><code>feather-rs/feather</code></div>
-      <div>2 696</div><div class="no">2024-04</div><div class="no">NU</div>
-
-      <div class="lbl"><code>ferrumc-rs/ferrumc</code></div>
-      <div>2 483</div><div class="yes">2026-11</div><div class="no">NU</div>
-
-      <div class="lbl"><code>MCHPR/MCHPRS</code></div>
-      <div>2 351</div><div class="yes">2026-12</div><div class="no">NU (redstone)</div>
-
-      <div class="lbl"><code>Steel-Foundation/SteelMC</code></div>
-      <div>1 030</div><div class="yes">acum</div><div class="no"><strong>NU, explicit</strong></div>
-
-      <div class="lbl" style="border-top:2px solid var(--line);padding-top:12px"><code>MohistMC/Mohist</code></div>
-      <div style="border-top:2px solid var(--line);padding-top:12px">1 505</div>
-      <div style="border-top:2px solid var(--line);padding-top:12px">Java</div>
-      <div class="yes" style="border-top:2px solid var(--line);padding-top:12px"><strong>DA</strong></div>
-    </div>
-
-    <div class="honest" style="margin-top:34px">
-      <div class="honest-head">
-        <span>⛔</span>
-        <b>Nu e o presupunere. E scris de autorul celui mai mare proiect.</b>
-      </div>
-      <div class="honest-body">
-        <div class="hrow">
-          <div class="t no">Pumpkin #129</div>
-          <div class="d">„There are no plans to support any Java API in Rust (e.g. Fabric/Forge)." — <strong>Snowiiii</strong>, autorul Pumpkin (13 194★).</div>
-        </div>
-        <div class="hrow">
-          <div class="t no">SteelMC README</div>
-          <div class="d">„Paper, Bukkit, Fabric, Forge, and NeoForge extensions are <strong>not compatible</strong>." / „Plugins are not available yet."</div>
-        </div>
-        <div class="hrow">
-          <div class="t ok">De ce, tehnic</div>
-          <div class="d">Un mod Forge e <strong>bytecode Java</strong> care se încarcă într-o JVM și apelează <code>net.minecraft.*</code>. Un server Rust nu execută bytecode Java. Orice „punte" ar fi o JVM ascunsă înăuntru — adică un server Java cu un strat de Rust peste, care încetinește.</div>
-        </div>
-        <div class="hrow">
-          <div class="t no">Concluzia</div>
-          <div class="d">„Totul în Rust" și „modurile tale merg" <strong>nu pot fi adevărate simultan</strong>. Nu e o alegere de efort. E o contradicție — iar tu ai cerut amândouă, deci una trebuie să cedeze. Cedează „totul în Rust".</div>
-        </div>
-      </div>
-    </div>
-
-    <h3 style="margin:40px 0 10px;font-size:19px">Ce am furat din ele, totuși</h3>
-    <div class="cmp" style="grid-template-columns:.9fr 1.6fr 1.3fr">
-      <div class="h">De la</div>
-      <div class="h">Ideea</div>
-      <div class="h">Unde se aplică</div>
-
-      <div class="lbl"><code>ferrumc</code></div>
-      <div>„utilizes all available CPU cores, instead of a single main thread"</div>
-      <div class="yes">workeri lângă tick, nu în locul lui</div>
-
-      <div class="lbl"><code>ferrumc</code></div>
-      <div>Pluginuri Rust prin FFI</div>
-      <div class="yes">confirmă direcția JNI</div>
-
-      <div class="lbl"><code>Folia</code></div>
-      <div>Regiuni cu tick-uri independente</div>
-      <div>singura cale reală spre 2×… și e Java, fără moduri</div>
-
-      <div class="lbl"><code>MCHPRS</code></div>
-      <div>Redstone paralelizat</div>
-      <div>candidat următor, dar nu pe 1.16.5</div>
-
-      <div class="lbl"><code>lazymc</code></div>
-      <div>Serverul doarme când e gol</div>
-      <div class="yes">imediat, zero risc</div>
-    </div>
-
-    <h3 style="margin:40px 0 10px;font-size:19px">Dar ce se poate lua legal</h3>
-    <p class="sub" style="margin:0 0 18px;font-size:15px">
-      „Folosește codul" și „proiectul rămâne al tău" sunt aceeași propoziție, sau
-      nu există proiect. Deci ordinea nu e după stele, e după licență.
-    </p>
-    <div class="cmp" style="grid-template-columns:1.1fr .6fr 1.5fr">
-      <div class="h">Proiect</div>
-      <div class="h">Licență</div>
-      <div class="h">Ce se ia</div>
-
-      <div class="lbl"><code>owengage/fastnbt</code></div><div class="yes">MIT</div>
-      <div>NBT + Anvil, ca dependență reală, nu copie</div>
-
-      <div class="lbl"><code>MCHPR/MCHPRS</code></div><div class="yes">MIT</div>
-      <div>redstone pe fire independente — idee</div>
-
-      <div class="lbl"><code>ferrumc</code></div><div class="yes">MIT</div>
-      <div>ECS fără lock — idee</div>
-
-      <div class="lbl"><code>PicoLimbo</code></div><div class="yes">MIT</div>
-      <div>handshake fără JVM — prag de măsurat</div>
-
-      <div class="lbl"><code>Pumpkin</code> 13 194★</div><div class="no">GPL-3.0</div>
-      <div>nimic textual. Citit ca documentație</div>
-
-      <div class="lbl"><code>lazymc</code></div><div class="no">GPL-3.0</div>
-      <div>binar în față, niciodată linkat</div>
-    </div>
-    <p class="sub" style="margin:14px 0 0;font-size:14px;color:var(--fg2)">
-      Cel mai mare proiect Rust de Minecraft e și cel mai scump de atins.
-    </p>
-
-    <div class="honest" style="margin-top:30px">
-      <div class="honest-head">
-        <span>🧩</span>
-        <b>Runda 23: am scris biblioteca, nu doar harness-ul</b>
-      </div>
-      <div class="honest-body">
-        <div class="hrow">
-          <div class="t ok">compat/kernels/net_stage.c</div>
-          <div class="d">Până acum kernel-ul de rețea exista doar ca <code>bench/netstagesim.c</code> — un harness cu <code>main()</code> și contabilitate de malloc. Nimeni nu încorporează un harness. Acum există fișierul care se vinde: șase funcții, zero alocări după init.</div>
-        </div>
-        <div class="hrow">
-          <div class="t ok">netstage_parity.c</div>
-          <div class="d">Sunt două copii ale aceluiași contract de octeți. Copiile diverg în tăcere. Testul linkează fișierul vandabil și reverifică octeții pinuiți — <code>02000000aabb65</code> pentru payload <code>AA BB</code>.</div>
-        </div>
-        <div class="hrow">
-          <div class="t ok">4 mutații noi</div>
-          <div class="d">Țintite direct în fișierul vandabil, nu în harness: checksum șters, octet de lungime inversat, exact-fit refuzat, gardă de capacitate scoasă. <strong>Toate patru ucise.</strong> Total: 175 de verificări, 14 mutații.</div>
-        </div>
-        <div class="hrow">
-          <div class="t no">Ce încă nu s-a rulat</div>
-          <div class="d">Nicio linie de Rust. <code>cargo</code> nu există pe mașina asta. Am scris <code>Cargo.toml</code>-ul care lipsea, dar „compilează" rămâne o promisiune până rulează pe un laptop cu Rust.</div>
-        </div>
-      </div>
-    </div>
-
-    <h3 style="margin:40px 0 10px;font-size:19px">Runda 24: pachetele, scrise o singură dată</h3>
-    <p class="sub" style="margin:0 0 18px;font-size:15px">
-      Runda 21 a mutat <em>unde</em> stau octeții. Asta mută <em>cum</em> se scriu:
-      fără buffer intermediar, fără copiere, fără alocare.
-    </p>
-    <div class="cmp" style="grid-template-columns:1.2fr .7fr .7fr .9fr">
-      <div class="h">10 000 de pachete</div>
-      <div class="h">Alocări</div>
-      <div class="h">Octeți alocați</div>
-      <div class="h">Pachete scrise</div>
-
-      <div class="lbl">azi — <code>FriendlyByteBuf</code> per pachet</div>
-      <div class="no">10 000</div><div>30 000</div><div>10 000</div>
-
-      <div class="lbl">după — direct în sink</div>
-      <div class="yes"><strong>0</strong></div><div class="yes">0</div><div>10 000</div>
-    </div>
-    <p class="sub" style="margin:14px 0 0;font-size:14px;color:var(--fg2)">
-      <code>gcc -O2 -o /tmp/pk bench/packetsim.c &amp;&amp; /tmp/pk ledger 10000</code>
-      — plus <code>encoded_bytes_equal: true</code>, ca o versiune care „economisește"
-      alocări nerul scriind nimic să nu poată trece.
-    </p>
-
-    <div class="honest" style="margin-top:30px">
-      <div class="honest-head">
-        <span>⚠️</span>
-        <b>Capcana care oprește un server: VarInt-ul negativ</b>
-      </div>
-      <div class="honest-body">
-        <div class="hrow">
-          <div class="t no">Greșit</div>
-          <div class="d"><code>while (v) { out[k++] = (v &amp; 0x7F) | 0x80; v &gt;&gt;= 7; }</code> — pentru <code>v &lt; 0</code> ciclul <strong>nu se termină niciodată</strong>. Shift-ul semnat readuce bitul de semn.</div>
-        </div>
-        <div class="hrow">
-          <div class="t ok">Corect</div>
-          <div class="d"><code>uint32_t u = (uint32_t)v;</code> apoi shift nesemnat. <code>-1</code> → <code>ff ff ff ff 0f</code> — <strong>cinci</strong> octeți, ca în Java.</div>
-        </div>
-        <div class="hrow">
-          <div class="t ok">Refuzul</div>
-          <div class="d">Dacă nu încape, cursorul <strong>nu se mișcă</strong>. Un pachet pe jumătate scris cu prefix de lungime valid nu e „parțial" — e o conexiune desincronizată, cu eroarea în alt loc în log.</div>
-        </div>
-        <div class="hrow">
-          <div class="t no">Neluat în seamă</div>
-          <div class="d">O mutație pe care am scris-o întâi — <code>&amp; 0x7F</code> → <code>&amp; 0xFF</code> — <strong>supraviețuiește</strong>, fiindcă bitul 7 e oricum forțat de <code>| 0x80</code>. Am rescris-o pe condiția ciclului. O mutație care trece nu înseamnă test slab; înseamnă mutație care nu schimbă nimic.</div>
-        </div>
-      </div>
-    </div>
-
-    <p class="sub" style="margin:26px 0 0;font-size:15px;color:var(--fg2)">
-      <strong>Despre „1 la 1 cu vanilla":</strong> tot ce mutăm trebuie să dea exact
-      același rezultat, bit cu bit. Când un port ar fi „mai corect" decât Java — cum
-      ar fi resetarea contorului de gătit — <strong>nu îl reparăm</strong>. Ar fi o
-      schimbare de gameplay. Detalii: <code>docs/TOATE-PROIECTELE-RUST.md</code>, <code>docs/COD-RUST-FOLOSIT.md</code>.
-    </p>
-  </div>
-</section>
 
 <section id="hibride" style="background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
   <div class="wrap">
@@ -1875,206 +1580,7 @@
   </div>
 </section>
 
-<section id="catalog" style="border-top:1px solid var(--line)">
-  <div class="wrap">
-    <p class="eyebrow">Catalog</p>
-    <h2>Ce s-a schimbat, commit cu commit</h2>
-    <p class="sub">
-      Fiecare versiune de mai jos are <strong>hash-ul commit-ului</strong> lângă ea.
-      Nu e decor: <code>bench/verify_changelog.py</code> verifică la fiecare rulare
-      că fiecare hash există, că data e data commit-ului și că ultima versiune de
-      pe pagină este chiar ultimul commit. O pagină de noutăți mai veche decât
-      codul e o pagină care minte prin omisiune.
-    </p>
 
-    <div class="cl-grid">
-      <a class="cl-card" href="#rel-f77a122">
-        <span>v0.9</span>
-        <b>Catalog: regula ta, scrisă ca regulă</b>
-        <code>f77a122</code>
-      </a>
-      <a class="cl-card" href="#rel-2be0888">
-        <span>v0.8</span>
-        <b>Changelog pe site, verificat față de git</b>
-        <code>2be0888</code>
-      </a>
-      <a class="cl-card" href="#rel-bd5576d">
-        <span>v0.7</span>
-        <b>Pachetele, scrise o singură dată</b>
-        <code>bd5576d</code>
-      </a>
-      <a class="cl-card" href="#rel-e478479">
-        <span>v0.6</span>
-        <b>Biblioteca care se poate vinde, nu doar harness-ul</b>
-        <code>e478479</code>
-      </a>
-      <a class="cl-card" href="#rel-a6862db">
-        <span>v0.5</span>
-        <b>Toate serverele Rust verificate</b>
-        <code>a6862db</code>
-      </a>
-      <a class="cl-card" href="#rel-db06aca">
-        <span>v0.4</span>
-        <b>Rețeaua: 72% din problemă, mutată</b>
-        <code>db06aca</code>
-      </a>
-      <a class="cl-card" href="#rel-1c491e3">
-        <span>v0.3</span>
-        <b>Unde se duce memoria, de fapt</b>
-        <code>1c491e3</code>
-      </a>
-      <a class="cl-card" href="#rel-b9ca5fd">
-        <span>v0.2</span>
-        <b>Farmer&#x27;s Delight, luat linie cu linie</b>
-        <code>b9ca5fd</code>
-      </a>
-      <a class="cl-card" href="#rel-bc45006">
-        <span>v0.1</span>
-        <b>Primul kernel care chiar rulează</b>
-        <code>bc45006</code>
-      </a>
-    </div>
-
-    <div class="cl-filter" role="group" aria-label="Filtrează după tip">
-      <button type="button" data-filter="all" aria-pressed="true">toate</button>
-      <button type="button" data-filter="add" aria-pressed="false">adăugat</button>
-      <button type="button" data-filter="num" aria-pressed="false">măsurat</button>
-      <button type="button" data-filter="fix" aria-pressed="false">reparat</button>
-      <button type="button" data-filter="ok" aria-pressed="false">verificat</button>
-      <button type="button" data-filter="quote" aria-pressed="false">citat</button>
-      <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
-    </div>
-
-    <div class="rel" id="rel-f77a122" data-commit="f77a122" data-date="2026-12-05">
-      <div class="rel-head">
-        <span class="rel-ver">v0.9</span>
-        <h3>Catalog: regula ta, scrisă ca regulă de proiect</h3>
-        <code class="rel-sha">f77a122</code>
-        <time>2026-12-05</time>
-      </div>
-      <ul class="rel-list">
-        <li><span class="tag add">adăugat</span>butonul <strong>Catalog</strong> în hero și cutii mici, una per versiune, ca la <code>kernelos.org/changelogs</code></li>
-        <li><span class="tag dec">hotărât</span>regula, în trei propoziții: modul rămâne al lui; doar funcția pură se mută în Rust; restul rămâne în Java cu un <code>if</code> în față</li>
-        <li><span class="tag add">adăugat</span><code>docs/CATALOG.md</code> — contractul, candidații buni și cei proști, fără exemple inventate</li>
-        <li><span class="tag ok">verificat</span>40 de verificări: fiecare cutie are versiune, cutiile sunt în ordinea versiunilor, ultima e <code>HEAD</code></li>
-        <li><span class="tag dec">hotărât</span>ce lipsește e lista ta de moduri și pluginuri; fără ea, catalogul are patru intrări, nu un server</li>
-      </ul>
-    </div>
-    <div class="rel" id="rel-2be0888" data-commit="2be0888" data-date="2026-12-05">
-      <div class="rel-head">
-        <span class="rel-ver">v0.8</span>
-        <h3>Changelog pe site, verificat față de git</h3>
-        <code class="rel-sha">2be0888</code>
-        <time>2026-12-05</time>
-      </div>
-      <ul class="rel-list">
-        <li><span class="tag add">adăugat</span>secțiunea de noutăți, fiecare versiune cu hash de commit, dată și linii etichetate</li>
-        <li><span class="tag add">adăugat</span><code>bench/verify_changelog.py</code> — <strong>32 de verificări</strong> față de git, plus self-test cu 4 mutații</li>
-        <li><span class="tag ok">verificat</span>fiecare hash există, data e a commit-ului, iar ultima versiune de pe pagină este chiar <code>HEAD</code></li>
-        <li><span class="tag fix">reparat</span>două mutații scrise greșit de mine: <code>"#changelog" in html</code> era falsă cât timp secțiunea exista; <code>&lt;li&gt;</code> → <code>&lt;p&gt;</code> cu <code>count=4</code> a atins altă secțiune</li>
-        <li><span class="tag dec">hotărât</span>structura de la KernelOS (verb concret + cifre + „trebuie să actualizezi?"), dar fiecare linie verificabilă — a lor nu e</li>
-      </ul>
-    </div>
-    <div class="rel" id="rel-bd5576d" data-commit="bd5576d" data-date="2026-12-05">
-      <div class="rel-head">
-        <span class="rel-ver">v0.7</span>
-        <h3>Pachetele, scrise o singură dată</h3>
-        <code class="rel-sha">bd5576d</code>
-        <time>2026-12-05</time>
-      </div>
-      <ul class="rel-list">
-        <li><span class="tag add">adăugat</span><code>packet_codec</code> — VarInt + pachet scris direct în sink, fără <code>FriendlyByteBuf</code> intermediar</li>
-        <li><span class="tag num">măsurat</span>10 000 de pachete: <strong>10 000 de alocări → 0</strong>, cu octeți identici</li>
-        <li><span class="tag add">adăugat</span><code>native/kernels/net_stage/src/codec.rs</code> — portul Rust, 7 teste, cazul <code>-1</code> (5 octeți) separat</li>
-        <li><span class="tag fix">reparat</span>o mutație scrisă greșit de mine: <code>&amp; 0x7F</code> → <code>&amp; 0xFF</code> e no-op. Rescrisă pe condiția ciclului</li>
-        <li><span class="tag ok">verificat</span>213 verificări, 20 mutații, toate ucise</li>
-      </ul>
-    </div>
-    <div class="rel" id="rel-e478479" data-commit="e478479" data-date="2026-12-05">
-      <div class="rel-head">
-        <span class="rel-ver">v0.6</span>
-        <h3>Biblioteca care se poate vinde, nu doar harness-ul</h3>
-        <code class="rel-sha">e478479</code>
-        <time>2026-12-05</time>
-      </div>
-      <ul class="rel-list">
-        <li><span class="tag add">adăugat</span><code>compat/kernels/net_stage.c</code> — 6 funcții, zero <code>malloc</code>, fără <code>stdio</code></li>
-        <li><span class="tag add">adăugat</span><code>bench/netstage_parity.c</code> — linkează fișierul vandabil și reverifică octeții pinuiți</li>
-        <li><span class="tag add">adăugat</span><code>native/kernels/net_stage/Cargo.toml</code> — membrul declarat în workspace nu avea manifest</li>
-        <li><span class="tag add">adăugat</span><code>bench/hybrids.py --reuse</code> — re-verifică licențele la fiecare rulare</li>
-      </ul>
-    </div>
-    <div class="rel" id="rel-a6862db" data-commit="a6862db" data-date="2026-12-05">
-      <div class="rel-head">
-        <span class="rel-ver">v0.5</span>
-        <h3>Toate serverele Rust verificate</h3>
-        <code class="rel-sha">a6862db</code>
-        <time>2026-12-05</time>
-      </div>
-      <ul class="rel-list">
-        <li><span class="tag ok">verificat</span>6 servere Rust: <strong>niciunul</strong> nu poate rula un mod Forge 1.16.5</li>
-        <li><span class="tag quote">citat</span>Pumpkin #129: „There are no plans to support any Java API in Rust" — autorul, 13 194★</li>
-        <li><span class="tag quote">citat</span>SteelMC README: „Forge extensions are <strong>not compatible</strong>"</li>
-      </ul>
-    </div>
-    <div class="rel" id="rel-db06aca" data-commit="db06aca" data-date="2026-12-05">
-      <div class="rel-head">
-        <span class="rel-ver">v0.4</span>
-        <h3>Rețeaua: 72% din problemă, mutată</h3>
-        <code class="rel-sha">db06aca</code>
-        <time>2026-12-05</time>
-      </div>
-      <ul class="rel-list">
-        <li><span class="tag add">adăugat</span><code>net_stage</code> — un buffer per conexiune, golit pe tick, niciodată realocat</li>
-        <li><span class="tag num">măsurat</span>20/100/300 jucători, 1200 tick-uri: 72 000 / 360 000 / 1 080 000 alocări → <strong>2</strong></li>
-        <li><span class="tag fix">reparat</span>walker-ul de mutații era orb la <code>{"cases":[…]}</code> și raporta mutații „prinse" care nu erau</li>
-      </ul>
-    </div>
-    <div class="rel" id="rel-1c491e3" data-commit="1c491e3" data-date="2026-12-05">
-      <div class="rel-head">
-        <span class="rel-ver">v0.3</span>
-        <h3>Unde se duce memoria, de fapt</h3>
-        <code class="rel-sha">1c491e3</code>
-        <time>2026-12-05</time>
-      </div>
-      <ul class="rel-list">
-        <li><span class="tag num">măsurat</span>registrul pe tick întreg: rețeaua e <strong>72,3%</strong> din bytes la 300 de jucători</li>
-        <li><span class="tag dec">hotărât</span>concluzia: nu contează alocările pe tick, contează câte<strong>2</strong> rămân după</li>
-      </ul>
-    </div>
-    <div class="rel" id="rel-b9ca5fd" data-commit="b9ca5fd" data-date="2026-12-05">
-      <div class="rel-head">
-        <span class="rel-ver">v0.2</span>
-        <h3>Farmer&#x27;s Delight, luat linie cu linie</h3>
-        <code class="rel-sha">b9ca5fd</code>
-        <time>2026-12-05</time>
-      </div>
-      <ul class="rel-list">
-        <li><span class="tag ok">verificat</span><code>StoveTileEntity</code> citit din sursa reală, nu din memorie</li>
-        <li><span class="tag dec">hotărât</span>portul care ar fi „mai corect" decât Java <strong>nu</strong> se repară — ar fi schimbare de gameplay</li>
-      </ul>
-    </div>
-    <div class="rel" id="rel-bc45006" data-commit="bc45006" data-date="2026-12-04">
-      <div class="rel-head">
-        <span class="rel-ver">v0.1</span>
-        <h3>Primul kernel care chiar rulează</h3>
-        <code class="rel-sha">bc45006</code>
-        <time>2026-12-04</time>
-      </div>
-      <ul class="rel-list">
-        <li><span class="tag add">adăugat</span><code>arena</code> — coliziuni pe entități, 18 cazuri de paritate</li>
-        <li><span class="tag num">măsurat</span><strong>5,36×</strong> la 4 096 de entități și <strong>0,33×</strong> la 64. Cea de-a doua e partea importantă</li>
-      </ul>
-    </div>
-
-    <p class="cl-note">
-      Etichetele nu sunt gusturi. <strong>măsurat</strong> înseamnă că există o
-      comandă în repo care produce cifra; <strong>verificat</strong> înseamnă că
-      un test executabil trece; <strong>hotărât</strong> înseamnă că am ales ceva
-      și am scris de ce. Ce nu apare deloc: cifre fără comandă.
-    </p>
-  </div>
-</section>
 
 <script>
 /* Filtering, no framework. A release stays visible if any of its items match;
@@ -2175,6 +1681,8 @@
   </div>
 </section>
 
+
+</main>
 <footer>
   <div class="wrap">
     <div class="foot">
@@ -2194,5 +1702,7 @@
   </div>
 </footer>
 
+
 </body>
 </html>
+
