@@ -33,10 +33,12 @@ jobs:
           python-version: "3.11"
 
       - name: every verifier that runs without a toolchain
-        run: ./scripts/verify-all.sh
+        # verify-all prints which checks failed; these annotations make the
+        # same lines readable without the job log.
+        run: python3 tools/ci/annotate.py --label verify-all -- ./scripts/verify-all.sh
 
       - name: the Rust tests, read without cargo
-        run: python3 bench/verify_rust_tests.py
+        run: python3 tools/ci/annotate.py --label rust-tests -- python3 bench/verify_rust_tests.py
 
       - name: the boot/probe harness parses
         run: |

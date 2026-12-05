@@ -34,12 +34,15 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: native
+      # Every fallible step goes through tools/ci/annotate.py. The reason is
+      # in that file: this integration cannot download job logs, so an
+      # unannotated failure is a red build with no message.
       - name: cargo test (all four kernels, all targets)
-        run: cargo test --manifest-path native/Cargo.toml --all-targets
+        run: python3 tools/ci/annotate.py -- cargo test --manifest-path native/Cargo.toml --all-targets
       - name: cargo clippy, warnings are errors
-        run: cargo clippy --manifest-path native/Cargo.toml --all-targets -- -D warnings
+        run: python3 tools/ci/annotate.py -- cargo clippy --manifest-path native/Cargo.toml --all-targets -- -D warnings
       - name: cargo build --release
-        run: cargo build --release --manifest-path native/Cargo.toml
+        run: python3 tools/ci/annotate.py -- cargo build --release --manifest-path native/Cargo.toml
       - name: the exported symbols, as nm sees them
         run: |
           for so in native/target/release/liboxihybrid_*.so; do
@@ -84,7 +87,8 @@ jobs:
           # are compiled on their own: they must not depend on our classes.
           find hybrid/src/main/java mods/oxihybrid-core/src/main/java \
                -name '*.java' > build/srcs.txt
-          javac -encoding UTF-8 -Xlint:all -Werror -d build/classes @build/srcs.txt
+          python3 tools/ci/annotate.py -- javac -encoding UTF-8 -Xlint:all -Werror \
+                -d build/classes @build/srcs.txt
 
       - name: compile and run the tests
         run: |
@@ -92,9 +96,10 @@ jobs:
           mkdir -p build/test-classes
           find hybrid/src/test/java mods/oxihybrid-core/src/test/java \
                -name '*.java' > build/tests.txt
-          javac -encoding UTF-8 -cp "build/classes:hybrid/libs/junit-console.jar" \
+          python3 tools/ci/annotate.py -- javac -encoding UTF-8 \
+                -cp "build/classes:hybrid/libs/junit-console.jar" \
                 -d build/test-classes @build/tests.txt
-          java -jar hybrid/libs/junit-console.jar execute \
+          python3 tools/ci/annotate.py --label junit -- java -jar hybrid/libs/junit-console.jar execute \
                --class-path "build/classes:build/test-classes" \
                --scan-class-path build/test-classes \
                --disable-banner --details=tree
@@ -184,10 +189,10 @@ jobs:
           python-version: "3.11"
 
       - name: build the kernel
-        run: cargo build --release --manifest-path native/Cargo.toml
+        run: python3 tools/ci/annotate.py -- cargo build --release --manifest-path native/Cargo.toml
 
       - name: call the real .so through the real pointer contract (C, no JNI)
-        run: python3 tools/ci/run_stove_harness.py --expect native
+        run: python3 tools/ci/annotate.py -- python3 tools/ci/run_stove_harness.py --expect native
 
       - name: the kill switch -- OXIHYBRID_DISABLE must reach the kernel
         run: |
