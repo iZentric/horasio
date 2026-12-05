@@ -166,13 +166,27 @@ jobs:
             --jar server/arclight.jar --dir server \
             --heap 1500M --timeout 1800 --require-hybrid
 
-      - name: the plugins and mods it reported loading
+      # Annotations, not just log lines: the log is unreadable from the API
+      # for this integration, so the evidence of what booted has to be
+      # published where it can be read. These are the facts a reader needs to
+      # trust the word "hybrid": a Forge version, a Bukkit version, and the
+      # Arclight wrapper that put them in one process.
+      - name: say what actually booted
         if: always()
         run: |
-          echo "== mods seen in the log"
-          grep -iE 'mod |mods loaded|Loading .* mod ' server/boot.log | head -30 || true
-          echo "== the Forge/Bukkit banners"
-          grep -iE 'Forge|Bukkit|Arclight' server/boot.log | head -30 || true
+          set +e
+          {
+            echo "== the version lines"
+            grep -aiE 'Forge Mod Loader version|Bukkit version|Arclight[^ ]* (version|1)' server/boot.log | head -8
+            echo "== the mod list"
+            grep -aiE 'Loaded [0-9]+ mods?|mods loaded|Mod List|FMLModContainer' server/boot.log | head -5
+            echo "== plugins"
+            grep -aiE 'Loading server plugin|Plugins \\(|Enabling ' server/boot.log | head -10
+          } | tee /tmp/facts.txt | while IFS= read -r line; do
+            echo "::notice::${line//\n/ }"
+          done
+          echo "== also kept in the artifact"
+          head -c 2000 /tmp/facts.txt
 
       - uses: actions/upload-artifact@v4
         if: always()
