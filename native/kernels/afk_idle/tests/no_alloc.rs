@@ -94,12 +94,26 @@ fn a_warm_tick_allocates_nothing() {
     // Everything that needs to allocate happens outside the measurement:
     // the arena itself, and the caller's input buffer, which in a real server
     // is a `long[]` the plugin keeps and writes into.
+    // `Arena::new` uses a CUSTOM global allocator's counter, and its buffers
+    // are its own. A test that wants to touch them goes through `tick`; the
+    // allocation counter below measures ticks, and a `vec!` inside the closure
+    // measures nothing but the test.
     let mut arena = Arena::new(PLAYERS);
     let mut last = vec![0i64; PLAYERS];
 
     // One warm-up tick, so the first call is not counted: it is the one that
     // would legitimately touch lazy internals, and we care about steady state.
-    let _ = arena.tick(&last, &ONE, &ONE, &ZERO, PLAYERS, 1_000_000, 300, 1800).unwrap();
+    //
+    // The first version of this test passed `&ONE` -- a one-byte slice -- and
+    // relied on the broadcast to fill 40 players. Two things were wrong with
+    // that: the broadcast itself is work the steady state never repeats, and
+    // a one-byte source compared against a 40-byte destination is exactly the
+    // shape that made the arena treat "everyone has this flag" as "there is
+    // one player". Here the slice is the real length, so the loop below
+    // measures a tick and not a broadcast.
+    let _ = arena
+        .tick(&last, &[1u8; 40], &[1u8; 40], &[0u8; 40], PLAYERS, 1_000_000, 300, 1800)
+        .unwrap();
 
     let allocs = count_allocs(|| {
         for t in 0..TICKS {

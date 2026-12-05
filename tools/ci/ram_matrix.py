@@ -50,21 +50,21 @@ ROOT = HERE.parents[1]
 
 # Each set is a real choice someone makes, with the reason in a comment.
 FLAG_SETS = [
-    ("g1-default", "-Xmx2G", [],
+    ("g1-default", "2G", [],
      "the default on Java 11: G1, no tuning. The baseline everything is "
      "compared against."),
-    ("g1-aikar", "-Xmx2G",
+    ("g1-aikar", "2G",
      ["-XX:+UseG1GC", "-XX:MaxGCPauseMillis=50", "-XX:G1NewSizePercent=30",
       "-XX:G1MaxNewSizePercent=40", "-XX:G1HeapRegionSize=8M",
       "-XX:G1ReservePercent=20", "-XX:InitiatingHeapOccupancyPercent=15"],
      "the flag set Aikar published for 1.16-era Paper servers. Wider young "
      "generation, earlier concurrent start."),
-    ("zgc-2g", "-Xmx2G", ["-XX:+UseZGC"],
+    ("zgc-2g", "2G", ["-XX:+UseZGC"],
      "ZGC on a small heap: sub-10 ms pauses, at the cost of more resident "
      "memory and a throughput hit. Exists on 11+."),
-    ("zgc-4g", "-Xmx4G", ["-XX:+UseZGC"],
+    ("zgc-4g", "4G", ["-XX:+UseZGC"],
      "ZGC with the headroom it is actually designed for."),
-    ("shenandoah-2g", "-Xmx2G", ["-XX:+UseShenandoahGC"],
+    ("shenandoah-2g", "2G", ["-XX:+UseShenandoahGC"],
      "the other low-pause collector. Not in every JDK build."),
 ]
 
@@ -106,6 +106,10 @@ def main() -> int:
               if not args.only or s[0] in args.only.split(",")]
     rows: list[dict[str, object]] = []
 
+    # `heap` is the SIZE ("2G"); the -Xmx is added here and nowhere else. The
+    # first version of this table wrote "-Xmx2G" and the code prepended
+    # "-Xmx" again, so every JVM exited with "Invalid maximum heap size:
+    # -Xmx-Xmx2G" and the matrix reported three rows of booted=0.
     for name, heap, flags, why in chosen:
         print(f"\n=== {name}: {heap} {' '.join(flags)}")
         print(f"    why: {why}")
@@ -127,7 +131,7 @@ def main() -> int:
             time.sleep(3)
 
         row: dict[str, object] = {
-            "set": name, "heap": heap, "flags": " ".join(flags),
+            "set": name, "heap": f"-Xmx{heap}", "flags": " ".join(flags),
             "booted": int(booted),
         }
         if booted:
