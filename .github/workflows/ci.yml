@@ -35,6 +35,9 @@ jobs:
       - name: PyYAML, for the workflow checker
         run: python3 -m pip install --quiet pyyaml
 
+      - name: are the pinned tools still the newest ones
+        run: python3 bench/verify_tool_versions.py
+
       - name: every verifier that runs without a toolchain
         # verify-all prints which checks failed; these annotations make the
         # same lines readable without the job log.
