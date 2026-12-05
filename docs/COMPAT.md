@@ -10,7 +10,7 @@ Generat manual acum; se generează prin script când există server.
 
 | Nume | Tip | Versiune | Licență | Încarcă | Joacă în soak | Status | Treaptă | Ce am schimbat | Dovadă |
 |---|---|---|---|---|---|---|---|---|---|
-| Farmer's Delight | mod | 1.16.5-0.6.0 | MIT | ❓ | ❓ | în test | — | — | — |
+| Farmer's Delight | mod | 1.16.5-0.6.0 | MIT | ❓ | ❓ | **port verificat pe sursă** | 1 din 3 metode | `StoveTileEntity` cook+cool loop → Rust | `bench/verify_kernels_c.py`, `docs/MOD-FARMERS-DELIGHT.md` |
 | EssentialsX | plugin | 2.22.0 | GPL-3.0 | ❓ | ❓ | în test | — | — | — |
 
 Legendă status: `merge` · `merge-cu-shim` · `merge-cu-patch` · `in test` · `broken`

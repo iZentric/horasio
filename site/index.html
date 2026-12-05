@@ -259,6 +259,7 @@
       <a class="btn btn-primary" href="#masurat">Cifrele măsurate →</a>
       <a class="btn btn-ghost" href="#ce-face">Ce facem, exact</a>
       <a class="btn btn-ghost" href="#gc">Fără GC</a>
+      <a class="btn btn-ghost" href="#primul-mod">Primul mod</a>
       <a class="btn btn-ghost" href="#modul-tau">Modul tău</a>
     </div>
 
@@ -1051,6 +1052,81 @@
       contrariul, ca să nu fie decor. Cere <code>cargo</code>, deci nu a rulat
       încă. Detalii: <code>docs/GC-SI-RUST.md</code>.
     </p>
+  </div>
+</section>
+
+<section id="primul-mod" style="border-top:1px solid var(--line)">
+  <div class="wrap">
+    <p class="eyebrow">Primul mod, luat pe rând</p>
+    <h2>Farmer's Delight <span style="color:var(--dim);font-weight:400">1.16.5-0.6.0</span></h2>
+    <p class="sub">
+      MIT, 493★, branch <code>1.16.5</code> încă întreținut. Fermă și gătit — exact
+      ce se mută bine în Rust: contoare, timpi, aritmetică pe slot.
+    </p>
+
+    <div class="honest">
+      <div class="honest-head">
+        <span>🔑</span>
+        <b>De ce clientul tău intră: ce compară Forge, și ce schimbăm noi</b>
+      </div>
+      <div class="honest-body">
+        <div class="hrow">
+          <div class="t ok">Nu se atinge</div>
+          <div class="d"><code>modId = farmersdelight</code> · <code>version = 1.16.5-0.6.0</code> · registrul de blocuri și itemuri · protocolul · <code>CookingTimes</code>/<code>CookingTotalTimes</code> rămân <code>int[]</code> în același NBT. <strong>Astea vede clientul.</strong></div>
+        </div>
+        <div class="hrow">
+          <div class="t">Se schimbă</div>
+          <div class="d">Codul metodei. Doar atât. Serverul se prezintă cu <strong>același șir de versiune</strong>, din același <code>mods.toml</code>.</div>
+        </div>
+        <div class="hrow">
+          <div class="t ok">Rezultatul</div>
+          <div class="d">Cine are <strong>aceeași versiune</strong> — jar-ul original, neatins — intră pe server. Nu instalează nimic de la noi.</div>
+        </div>
+      </div>
+    </div>
+
+    <h3 style="margin:40px 0 10px;font-size:19px">Ce s-a mutat, verificat linie cu linie</h3>
+    <p class="sub" style="font-size:14.5px;margin-bottom:16px">
+      Comparat cu <code>vectorwing/FarmersDelight</code> branch <code>1.16.5</code>,
+      fișierul <code>tile/StoveTileEntity.java</code>, citit prin API-ul GitHub.
+    </p>
+    <div class="cmp" style="grid-template-columns:.9fr 1.6fr 1.1fr">
+      <div class="h">Unde</div>
+      <div class="h">Java, din sursă</div>
+      <div class="h">În Rust</div>
+
+      <div class="lbl"><code>cookAndOutputItems</code><br><span style="color:var(--dim);font-size:13px">linia 114</span></div>
+      <div><code>++cookingTimes[i];</code><br><code>if (cookingTimes[i] &gt;= cookingTimesTotal[i])</code></div>
+      <div class="yes">mutat</div>
+
+      <div class="lbl"><code>tick</code>, ramura stinsă<br><span style="color:var(--dim);font-size:13px">linia 100</span></div>
+      <div><code>cookingTimes[i] = MathHelper.clamp(</code><br><code>cookingTimes[i] - 2, 0, total)</code></div>
+      <div class="yes">mutat</div>
+
+      <div class="lbl">căutarea rețetei</div>
+      <div>atinge lumea</div>
+      <div class="no">rămâne Java</div>
+
+      <div class="lbl"><code>ItemStack</code>, particule</div>
+      <div>atinge lumea</div>
+      <div class="no">rămâne Java</div>
+    </div>
+
+    <p class="sub" style="margin:22px 0 0;font-size:14.5px">
+      <strong>Un comportament pe care nu l-am „reparat":</strong> Java nu resetează
+      <code>cookingTimes[i]</code> când un item termină — golește slotul și lasă
+      contorul peste limită. Dacă portul l-ar reseta, un cuptor care a gătit 200 de
+      itemi ar reîncepe fiecare de la zero. Ar fi o îmbunătățire. Deci o schimbare
+      de comportament. Nu o facem.
+    </p>
+
+    <div class="honest" style="margin-top:30px">
+      <div class="honest-head"><span>📋</span><b>Stadiul, fără machiaj</b></div>
+      <div class="honest-body">
+        <div class="hrow"><div class="t ok">Da</div><div class="d">Versiune și licență citite din sursă · kernelul scris și <strong>rulat</strong> prin transliterare C, 13/13 vectori de aur · portul corespunde liniei cu linie</div></div>
+        <div class="hrow"><div class="t no">Nu</div><div class="d">Jar-ul nu a fost descărcat · modul nu a fost încărcat pe niciun server · niciun client nu a intrat cu el. <strong>Toate trei cer un JDK.</strong></div></div>
+      </div>
+    </div>
   </div>
 </section>
 
