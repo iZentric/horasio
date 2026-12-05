@@ -166,8 +166,16 @@ def main() -> int:
     # 6. no panic may cross the JNI boundary
     for jni in sorted((ROOT / "native").rglob("jni.rs")):
         src = jni.read_text()
-        fns = re.findall(r'#\[no_mangle\][\s\S]{0,240}?pub (?:unsafe )?extern "C" fn (\w+)',
-                         src)
+        # Both export forms count: `#[no_mangle]` alone, and
+        # `#[export_name = "..."]` which implies it (and cannot be combined
+        # with it). The old pattern only knew the first, so after the JVM
+        # binding was added this reported "0 JNI entry points" about a file
+        # with five.
+        fns = re.findall(
+            r'(?:#\[export_name\s*=\s*"[^"]+"\]|#\[no_mangle\])'
+            r'[\s\S]{0,240}?pub (?:unsafe )?extern "C" fn (\w+)',
+            src,
+        )
         guarded = len(re.findall(r"catch_unwind", src))
         check(f"{jni.relative_to(ROOT)}: {len(fns)} JNI entry points, {guarded} catch_unwind",
               len(fns) > 0 and guarded >= len(fns),
