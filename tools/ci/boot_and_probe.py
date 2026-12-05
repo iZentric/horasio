@@ -48,7 +48,8 @@ HYBRID_MARK = re.compile(r'Arclight|Mohist|CatServer', re.I)
 
 
 class Server:
-    def __init__(self, jar: Path, cwd: Path, heap: str, log: Path) -> None:
+    def __init__(self, jar: Path, cwd: Path, heap: str, log: Path,
+                 jvm_args: list[str] | None = None) -> None:
         self.jar = jar
         self.cwd = cwd
         self.log_path = log
@@ -56,12 +57,14 @@ class Server:
         self.proc: subprocess.Popen[bytes] | None = None
         self._done = threading.Event()
         self.heap = heap
+        self.jvm_args = jvm_args or []
 
     def start(self) -> None:
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
         self._log = self.log_path.open("w", encoding="utf-8")
         self.proc = subprocess.Popen(
-            ["java", f"-Xmx{self.heap}", "-jar", str(self.jar.name), "nogui"],
+            ["java", f"-Xmx{self.heap}", *self.jvm_args,
+             "-jar", str(self.jar.name), "nogui"],
             cwd=str(self.cwd),
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
@@ -127,6 +130,8 @@ def main() -> int:
     ap.add_argument("--heap", default="1500M")
     ap.add_argument("--timeout", type=int, default=2400)
     ap.add_argument("--expect-version", default="1.16.5")
+    ap.add_argument("--jvm-args", default="",
+                    help="extra JVM flags, space separated (e.g. -XX:+UseZGC)")
     ap.add_argument("--require-hybrid", action="store_true",
                     help="fail unless both Forge and Bukkit halves are present")
     args = ap.parse_args()
@@ -134,8 +139,8 @@ def main() -> int:
     jar = Path(args.jar).resolve()
     cwd = Path(args.dir).resolve()
     log = cwd / "boot.log"
-    srv = Server(jar, cwd, args.heap, log)
-    print(f"booting {jar.name} with -Xmx{args.heap} in {cwd}")
+    srv = Server(jar, cwd, args.heap, log, args.jvm_args.split() if args.jvm_args else [])
+    print(f"booting {jar.name} with -Xmx{args.heap} {' '.join(srv.jvm_args)} in {cwd}")
     t0 = time.time()
     srv.start()
 

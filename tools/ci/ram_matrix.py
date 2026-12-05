@@ -1,0 +1,185 @@
+#!/usr/bin/env python3
+"""Measure what the JVM flags actually do to memory, on a real server.
+
+WHY MEASURED AND NOT RECOMMENDED
+--------------------------------
+"Use ZGC and 4 GB" is free advice. It is also, on a 1.16.5 server, a claim
+about three things at once: that the collector exists on the JDK installed,
+that it holds the pauses, and that it costs what the author says it costs.
+Those are measurable in about four minutes each, so they are measured.
+
+WHAT THIS DOES
+--------------
+Starts the same server jar, world and settings N times, once per JVM flag
+set, waits for 'Done', lets it idle for a fixed window, then reads from the
+server's own `/proc`:
+
+    VmRSS     resident memory -- what the host actually gives away
+    VmHWM     peak resident    -- what it needed at its worst, boot included
+
+and from the server's log, the collector the JVM reports and the pause times
+it printed. Nothing here is sampled by guesswork: each number is a `grep` of
+/proc/<pid>/status or a line the JVM wrote.
+
+WHAT IT CANNOT SAY
+------------------
+  * TPS or tick time under load: no players, no world traffic, no bots. This
+    is idle memory and idle pauses. A field server is a different machine.
+  * That a flag is "better": memory and pause are two axes and they trade.
+  * Anything about Windows.
+
+Usage:
+  python3 tools/ci/ram_matrix.py --jar server/arclight.jar --dir server/world-data
+Exit 0 if every set booted and the numbers were read, 1 otherwise (with the
+reason). The numbers go to bench/results/ram_matrix.csv.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+
+# Each set is a real choice someone makes, with the reason in a comment.
+FLAG_SETS = [
+    ("g1-default", "-Xmx2G", [],
+     "the default on Java 11: G1, no tuning. The baseline everything is "
+     "compared against."),
+    ("g1-aikar", "-Xmx2G",
+     ["-XX:+UseG1GC", "-XX:MaxGCPauseMillis=50", "-XX:G1NewSizePercent=30",
+      "-XX:G1MaxNewSizePercent=40", "-XX:G1HeapRegionSize=8M",
+      "-XX:G1ReservePercent=20", "-XX:InitiatingHeapOccupancyPercent=15"],
+     "the flag set Aikar published for 1.16-era Paper servers. Wider young "
+     "generation, earlier concurrent start."),
+    ("zgc-2g", "-Xmx2G", ["-XX:+UseZGC"],
+     "ZGC on a small heap: sub-10 ms pauses, at the cost of more resident "
+     "memory and a throughput hit. Exists on 11+."),
+    ("zgc-4g", "-Xmx4G", ["-XX:+UseZGC"],
+     "ZGC with the headroom it is actually designed for."),
+    ("shenandoah-2g", "-Xmx2G", ["-XX:+UseShenandoahGC"],
+     "the other low-pause collector. Not in every JDK build."),
+]
+
+
+def read_status(pid: int) -> dict[str, int]:
+    out: dict[str, int] = {}
+    try:
+        text = Path(f"/proc/{pid}/status").read_text()
+    except OSError:
+        return out
+    for key in ("VmRSS", "VmHWM", "VmSize", "VmPeak"):
+        m = re.search(rf"^{key}:\s+(\d+) kB", text, re.M)
+        if m:
+            out[key] = int(m.group(1))
+    return out
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--jar", required=True)
+    ap.add_argument("--dir", required=True, help="a prepared server directory")
+    ap.add_argument("--idle-seconds", type=int, default=45,
+                    help="how long the server sits at 'Done' before the reading")
+    ap.add_argument("--timeout", type=int, default=1800)
+    ap.add_argument("--out", default=str(ROOT / "bench/results/ram_matrix.csv"))
+    ap.add_argument("--only", default="", help="comma-separated set names")
+    args = ap.parse_args()
+
+    jar = Path(args.jar).resolve()
+    work = Path(args.dir).resolve()
+    if not jar.is_file():
+        print(f"FAIL: no jar at {jar}")
+        return 1
+    if not (work / "eula.txt").is_file():
+        print(f"FAIL: {work} is not a prepared server directory (no eula.txt)")
+        return 1
+
+    chosen = [s for s in FLAG_SETS
+              if not args.only or s[0] in args.only.split(",")]
+    rows: list[dict[str, object]] = []
+
+    for name, heap, flags, why in chosen:
+        print(f"\n=== {name}: {heap} {' '.join(flags)}")
+        print(f"    why: {why}")
+        log = work / f"ram-{name}.log"
+        cmd = ["java", f"-Xmx{heap}", *flags, "-jar", jar.name, "nogui"]
+        with log.open("w") as fh:
+            proc = subprocess.Popen(cmd, cwd=str(work), stdin=subprocess.DEVNULL,
+                                    stdout=fh, stderr=subprocess.STDOUT)
+        booted = False
+        t0 = time.time()
+        while time.time() - t0 < args.timeout:
+            if proc.poll() is not None:
+                break
+            text = log.read_text(errors="replace")
+            if re.search(r"Done \([\d.]+s\)!", text):
+                booted = True
+                break
+            time.sleep(3)
+
+        row: dict[str, object] = {
+            "set": name, "heap": heap, "flags": " ".join(flags),
+            "booted": int(booted),
+        }
+        if booted:
+            time.sleep(args.idle_seconds)
+            st = read_status(proc.pid)
+            row.update(st)
+            text = log.read_text(errors="replace")
+            gc = re.search(r"Using (?:the )?(\w[\w ]*GC)\b", text)
+            row["collector"] = gc.group(1).strip() if gc else ""
+            # Pause lines: G1 prints "Pause Young (Normal) ... 12.345ms".
+            pauses = [float(m) for m in re.findall(r"(\d+\.\d+)ms", text)]
+            row["pause_lines"] = len(pauses)
+            row["pause_max_ms"] = round(max(pauses), 1) if pauses else ""
+            print(f"    booted in {time.time() - t0:.0f}s; "
+                  f"RSS {st.get('VmRSS', 0) // 1024} MB, "
+                  f"peak {st.get('VmHWM', 0) // 1024} MB, "
+                  f"collector {row['collector'] or '?'}")
+        else:
+            print(f"    FAILED to boot (exit {proc.poll()})")
+            tail = [l for l in log.read_text(errors="replace").splitlines() if l.strip()][-6:]
+            for line in tail:
+                print("      " + line[:160])
+
+        try:
+            proc.terminate()
+            proc.wait(timeout=60)
+        except Exception:
+            proc.kill()
+        rows.append(row)
+
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fields: list[str] = []
+    for r in rows:
+        for k in r:
+            if k not in fields:
+                fields.append(k)
+    with out.open("w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=fields)
+        w.writeheader()
+        for r in rows:
+            w.writerow(r)
+    print(f"\nwrote {out}")
+
+    failed = [r for r in rows if not r["booted"]]
+    if failed:
+        print(f"FAIL: {len(failed)} of {len(rows)} sets did not boot: "
+              f"{', '.join(str(r['set']) for r in failed)}")
+        return 1
+    print(f"{len(rows)} sets booted and were measured. "
+          f"Idle figures only: no players, no world traffic.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
