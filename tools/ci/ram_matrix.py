@@ -111,6 +111,7 @@ def main() -> int:
         print(f"    why: {why}")
         log = work / f"ram-{name}.log"
         cmd = ["java", f"-Xmx{heap}", *flags, "-jar", jar.name, "nogui"]
+        print(f"    $ {' '.join(cmd)}   (cwd {work})")
         with log.open("w") as fh:
             proc = subprocess.Popen(cmd, cwd=str(work), stdin=subprocess.DEVNULL,
                                     stdout=fh, stderr=subprocess.STDOUT)
@@ -146,8 +147,18 @@ def main() -> int:
                   f"collector {row['collector'] or '?'}")
         else:
             print(f"    FAILED to boot (exit {proc.poll()})")
-            tail = [l for l in log.read_text(errors="replace").splitlines() if l.strip()][-6:]
+            print(f"    command: {' '.join(cmd)}  (cwd {work})")
+            text = log.read_text(errors="replace")
+            head = [l for l in text.splitlines() if l.strip()][:12]
+            tail = [l for l in text.splitlines() if l.strip()][-12:]
+            # Annotations, because the job log cannot be downloaded here and a
+            # matrix row that says "booted=0" with no reason is what cost the
+            # first run of this file.
+            for line in head:
+                print(f"::error::RAM {name} head: {line[:220]}")
             for line in tail:
+                print(f"::error::RAM {name} tail: {line[:220]}")
+            for line in (head + tail):
                 print("      " + line[:160])
 
         try:
