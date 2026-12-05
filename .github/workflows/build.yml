@@ -290,19 +290,7 @@ jobs:
             --idle-seconds 45 --timeout 900 \
             --only g1-default,g1-aikar,zgc-2g
           rc=$?
-          if [ -f bench/results/ram_matrix.csv ]; then
-            echo "== ram_matrix.csv"
-            python3 - <<'EOF'
-import csv
-for r in csv.DictReader(open("bench/results/ram_matrix.csv")):
-    rss = r.get("VmRSS", "")
-    peak = r.get("VmHWM", "")
-    rss = f"{int(rss)//1024} MB" if rss else "-"
-    peak = f"{int(peak)//1024} MB" if peak else "-"
-    print(f"::notice::RAM {r['set']} ({r['heap']}): idle {rss}, peak {peak}, "
-          f"gc={r.get('collector','?')}, max pause {r.get('pause_max_ms','?')} ms")
-EOF
-          fi
+          python3 tools/ci/summarise_ram.py || true
           exit $rc
 
       - uses: actions/upload-artifact@v4

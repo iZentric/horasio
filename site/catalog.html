@@ -371,6 +371,11 @@
 </div>
 <section class="tight"><div class="wrap">
 <div class="cl-grid">
+      <a class="cl-card" href="#rel-dd1d540">
+        <span>v0.21</span>
+        <b>RAM măsurat, nu recomandat. Și un CI care nu poate fi rupt în tăcere</b>
+        <code>dd1d540</code>
+      </a>
       <a class="cl-card" href="#rel-22a6dca">
         <span>v0.20</span>
         <b>Șase din șase</b>
@@ -483,6 +488,21 @@
       <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
     </div>
 
+    <div class="rel" id="rel-dd1d540" data-commit="dd1d540" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.21</span>
+        <h3>RAM: măsurat pe server, nu recomandat pe blog.</h3>
+        <code class="rel-sha">dd1d540</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag ok">verificat</span><code>tools/ci/ram_matrix.py</code> pornește același jar sub cinci seturi de flaguri (G1 implicit, setul Aikar, ZGC la 2G și 4G, Shenandoah) și citește <code>VmRSS</code> și <code>VmHWM</code> din <code>/proc</code>, plus colectorul și pauzele pe care le scrie JVM-ul</li>
+        <li><span class="tag dec">hotărât</span>cifrele sunt de repaus: fără jucători, fără trafic. Un server de producție e altă mașină, și fișierul o spune</li>
+        <li><span class="tag fix">reparat</span>un heredoc la coloana 0 a terminat blocul YAML: GitHub a creat o rulare cu <b>zero joburi</b>, roșie, fără log. Asta e mai rău decât orice test picat</li>
+        <li><span class="tag ok">verificat</span><code>bench/verify_workflows.py</code>: fiecare workflow se parseează, are nume, joburi, pași, acțiuni fixate pe versiune, heredoc-uri închise, zero tab-uri. Testat prin ruperea intenționată a fișierului</li>
+        <li><span class="tag fix">reparat</span>fixarea uneltei Rust era în două locuri; acum într-o singură acțiune compusă — și asta era cauza pentru care o rulare se numea după cale, nu după <code>name:</code></li>
+      </ul>
+    </div>
     <div class="rel" id="rel-22a6dca" data-commit="22a6dca" data-date="2026-12-05">
       <div class="rel-head">
         <span class="rel-ver">v0.20</span>
