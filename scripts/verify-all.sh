@@ -54,12 +54,27 @@ run "safety: hostile inputs under ASan+UBSan, guarded vs unguarded (24 checks)" 
 # Needs a binary fetched by tools/fast-anything/fetch.sh. Like cargo and the
 # JDK, that is "not here", not "broken": reporting it as a failure is why the
 # proofs job was red on a machine with no network access to that release.
-if command -v fast >/dev/null 2>&1 || [ -x tools/fast-anything/fast ]; then
-    run "fast-anything: scan + port work, verify blocked by cargo (21 checks)" \
+# The binary is fetched, not vendored. Fetch it when a fetcher exists and the
+# network is there; if not, say BLOCKED and name the one command that fixes it.
+FA_BIN=""
+for c in /tmp/fa/fast-anything \
+         /tmp/fa/node_modules/@el4cteo/fast-anything-linux-x64/bin/fast-anything; do
+    [ -x "$c" ] && FA_BIN="$c" && break
+done
+if [ -z "$FA_BIN" ] && command -v npm >/dev/null 2>&1; then
+    if bash tools/fast-anything/fetch.sh >/dev/null 2>&1; then
+        for c in /tmp/fa/fast-anything \
+                 /tmp/fa/node_modules/@el4cteo/fast-anything-linux-x64/bin/fast-anything; do
+            [ -x "$c" ] && FA_BIN="$c" && break
+        done
+    fi
+fi
+if [ -n "$FA_BIN" ]; then
+    run "fast-anything 1.7.0: scan + port work, verify blocked by cargo (22 checks)" \
         python3 bench/verify_fast_anything.py
 else
-    printf '%-52s' "fast-anything: scan + port work (21 checks)"
-    echo "BLOCKED (binary not fetched: bash tools/fast-anything/fetch.sh)"
+    printf '%-52s' "fast-anything 1.7.0: scan + port work (22 checks)"
+    echo "BLOCKED (bash tools/fast-anything/fetch.sh -- no npm, no network)"
 fi
 run "languages: what ships is Java + Rust, nothing else (23 checks)" \
     python3 bench/verify_languages.py

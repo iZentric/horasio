@@ -371,6 +371,11 @@
 </div>
 <section class="tight"><div class="wrap">
 <div class="cl-grid">
+      <a class="cl-card" href="#rel-fca0859">
+        <span>v0.18</span>
+        <b>Reîncercarea depindea de ordinea apelurilor</b>
+        <code>fca0859</code>
+      </a>
       <a class="cl-card" href="#rel-d959e60">
         <span>v0.17</span>
         <b>cargo test + clippy: verde</b>
@@ -468,6 +473,21 @@
       <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
     </div>
 
+    <div class="rel" id="rel-fca0859" data-commit="fca0859" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.18</span>
+        <h3>Un test a picat: regula de reîncercare depindea de ordinea apelurilor.</h3>
+        <code class="rel-sha">fca0859</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag fix">reparat</span><code>mayRetryLoad()</code> întorcea <b>adevărat</b> pentru o bibliotecă prezentă dar stricată, dacă nimeni nu întrebase încă backend-ul. Acum depinde doar de sondă: se reîncearcă numai când biblioteca <b>lipsește</b></li>
+        <li><span class="tag fix">reparat</span><code>describe()</code> spunea aceeași propoziție pentru două defecte diferite: „nu se încarcă” și „ABI greșit”. Un operator le repară diferit, deci logul trebuie să le deosebească</li>
+        <li><span class="tag fix">reparat</span><code>Backend.shouldRetry()</code> era mort și greșit — șters, cu motivul scris în loc</li>
+        <li><span class="tag fix">reparat</span><code>fast-anything</code> era fixat la <b>1.5.1</b> într-o lume cu <b>1.7.0</b>: verificarea măsura un binar vechi cu două versiuni. Acum e fixat la 1.7.0, cu sha256, prin npm (release-assets.githubusercontent.com e blocat aici)</li>
+        <li><span class="tag ok">verificat</span>22 de verificări pe fast-anything 1.7.0, nu pe cel vechi</li>
+      </ul>
+    </div>
     <div class="rel" id="rel-d959e60" data-commit="d959e60" data-date="2026-12-05">
       <div class="rel-head">
         <span class="rel-ver">v0.17</span>

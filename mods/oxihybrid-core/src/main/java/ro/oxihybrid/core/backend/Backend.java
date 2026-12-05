@@ -42,14 +42,17 @@ public enum Backend {
         return this == NATIVE;
     }
 
-    /**
-     * Merită să încercăm din nou la următorul apel?
-     *
-     * <p>Nativ indisponibil: da — poate cineva instalează biblioteca între timp.
-     * Nativ stricat: nu — dacă a refuzat versiunea o dată, o refuză mereu, iar
-     * reîncercarea la fiecare tick ar transforma un defect într-un blocaj.
-     */
-    public boolean shouldRetry() {
-        return this == JAVA_FALLBACK;
-    }
+    // There used to be a `shouldRetry()` here that returned true for
+    // JAVA_FALLBACK. It was wrong and it was deleted rather than fixed:
+    //
+    //   * JAVA_FALLBACK is returned both for "no library" (worth retrying --
+    //     someone may copy the .so in) and for "kill switch on" (worth
+    //     retrying never), so the tag alone cannot answer the question;
+    //   * JAVA_FALLBACK is ALSO where a present-but-broken library goes once
+    //     `decide()` has run, so the answer changed depending on call order;
+    //   * nothing called it. The rule lives in `BackendSelector.mayRetryLoad()`
+    //     because the rule is about the Probe, not about the tag.
+    //
+    // Kept as a note because a dead-but-plausible-looking method is exactly
+    // what someone would reintroduce.
 }

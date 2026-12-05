@@ -96,15 +96,24 @@ class BackendSelectorTest {
     @Test
     @DisplayName("reincercarea e permisa doar cand biblioteca lipseste, nu cand e stricata")
     void reincercare() {
+        // The first version of this test asserted the opposite of the rule in
+        // its own javadoc: `mayRetryLoad()` returned true for a missing
+        // library AND false for a broken one only if `decide()` had been
+        // called first. Here the broken case asks first, which is the order a
+        // startup sequence uses -- and the old code answered "retry".
         BackendSelector lipsa = BackendSelector.withExplicitDisable(
                 false, BackendSelector.Probe.absent("nimic"));
         // Poate cineva instalează biblioteca între timp.
-        assertTrue(lipsa.mayRetryLoad());
+        assertTrue(lipsa.mayRetryLoad(), "absenta se reincearca: poate fi instalata");
 
         BackendSelector stricata = BackendSelector.withExplicitDisable(
                 false, BackendSelector.Probe.failed("simbol lipsa"));
-        // Dacă a refuzat o dată, refuză mereu. Reîncercarea la fiecare tick ar
-        // transforma un defect de instalare într-un blocaj.
-        assertFalse(stricata.mayRetryLoad());
+        assertFalse(stricata.mayRetryLoad(),
+                "prezenta si stricata NU se reincearca, indiferent de ordinea apelurilor");
+
+        // And the same answer after a decision, because two call sites must
+        // never disagree about whether the .so will be retried.
+        stricata.decide();
+        assertFalse(stricata.mayRetryLoad(), "decizia nu schimba raspunsul");
     }
 }
