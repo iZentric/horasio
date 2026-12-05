@@ -85,6 +85,42 @@ testul e rău — înseamnă că nu știai ce testează.**
 
 `bench/verify_kernels_c.py` → **115 verificări**, 6 mutații, toate ucise.
 
+### Runda 13g: changelog pe site, verificat față de git
+
+Owner-ul a cerut structura de la `kernelos.org/changelogs`: să se vadă pe scurt
+ce s-a schimbat, cu ce s-a adăugat și ce s-a reparat, „ca la proști".
+
+**Secțiune nouă pe site**, `#changelog`, cu 8 versiuni (v0.1 → v0.7). Fiecare
+are hash de commit, dată și linii etichetate: `adăugat`, `măsurat`, `reparat`,
+`verificat`, `citat`, `hotărât`. Filtre pe etichete, ~15 linii de JS, fără
+framework.
+
+**Partea care nu e la ei:** fiecare hash e verificat.
+`bench/verify_changelog.py` → **32 de verificări**:
+
+- hash-ul există în git;
+- data de pe pagină = data commit-ului;
+- niciun hash de două ori;
+- ultima versiune de pe pagină **este** `HEAD` (o pagină mai veche decât codul
+  minte prin omisiune);
+- fiecare versiune are cel puțin un punct;
+- numărul de blocuri `<div class="rel">` din HTML = numărul parsate.
+
+Plus `--self-test`, care strică pagina în 4 feluri și trebuie să prindă toate 4.
+
+**Două mutații rescrise, scrise greșit de mine:**
+
+1. `"#changelog" in html` — falsă cât timp secțiunea exista (atributul e
+   `id="changelog"`). Prima rulare a raportat eșec pentru ceva corect.
+2. `<li>` → `<p>` cu `count=4` global — a atins `<li>`-uri din altă secțiune.
+   Mutația greșită, nu testul slab. Rescrisă să citească doar blocul versiunii.
+
+A patra oară în proiect când o mutație supraviețuitoare era mutația greșită.
+
+**Docs:** `docs/CHANGELOG-SI-MARKETING.md` — ce face bun pagina KernelOS (șase
+puncte, inclusiv „Do I Need to Update?", care e cea care vinde) și ce am
+verificat noi în plus.
+
 ### Runda 13f: pachetele — varint-ul, scris direct în sink
 
 Runda 21 a mutat *unde* stau octeții. Runda asta mută *cum* se scriu: fără
