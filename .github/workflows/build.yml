@@ -28,12 +28,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@1.88
-        with:
-          components: clippy
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: native
+      - uses: ./.github/actions/rust-toolchain
       # Every fallible step goes through tools/ci/annotate.py. The reason is
       # in that file: this integration cannot download job logs, so an
       # unannotated failure is a red build with no message.
@@ -218,7 +213,7 @@ jobs:
           java-version: "8"     # 1.16.5 Forge generates Java 8 bytecode
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.11"   # see .github/actions/ for the rust pin
 
       - name: fetch the Arclight 1.16.5 release asset
         run: |
@@ -329,14 +324,14 @@ EOF
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@1.88
+      - uses: ./.github/actions/rust-toolchain
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "11"
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.11"   # see .github/actions/ for the rust pin
 
       - name: build the kernel
         run: python3 tools/ci/annotate.py -- cargo build --release --manifest-path native/Cargo.toml
