@@ -85,6 +85,33 @@ testul e rău — înseamnă că nu știai ce testează.**
 
 `bench/verify_kernels_c.py` → **115 verificări**, 6 mutații, toate ucise.
 
+### Runda 13c: rețeaua — 72% din problemă, mutată în Rust
+
+Ledger-ul de tick a arătat unde se duce memoria. La 300 de jucători, **rețeaua
+e 72,3%**. Deci acolo s-a dus efortul, nu într-un kernel de 2%.
+
+**`native/kernels/net_stage/`** — un `PacketSink` per conexiune, alocat o dată
+la conectare, rescris la fiecare tick. Măsurat (`bench/netstagesim.c`):
+
+| Jucători | alocări azi | alocări după |
+|---|---|---|
+| 20 | 72 000 | **2** |
+| 100 | 360 000 | **2** |
+| 300 | 1 080 000 | **2** |
+
+Cadrul pachetului fixat byte cu byte: `lungime(4 LE) | payload | sumă(1)`.
+
+**Trei greșeli ale mele, găsite rulând:**
+1. Am asertat că rata de octeți rămâne constantă cu jucătorii. Fals — mai mulți
+   jucători = mai multe pachete. Constant rămâne numărul de ALOCĂRI.
+2. Vectorii de aur foloseau un tablou pe stivă **neinițializat**, deci mutația
+   care șterge suma de control trecea din noroc.
+3. Căutătorul de mutații nu se uita în `cases` — trei mutații reale raportate
+   ca prinse fără să fie.
+
+`bench/verify_kernels_c.py` → **164 verificări**, 10 mutații, toate ucise.
+`docs/RETEA-SI-JUCATORI.md`.
+
 ### Runda 13b: „gunoiul să se ducă în Rust" — construit și măsurat
 
 Owner-ul: *„fă să nu mai aibă GC — sau în loc să se ducă în GC, să se ducă în

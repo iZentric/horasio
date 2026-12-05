@@ -261,6 +261,7 @@
       <a class="btn btn-ghost" href="#gc">Fără GC</a>
       <a class="btn btn-ghost" href="#primul-mod">Primul mod</a>
       <a class="btn btn-ghost" href="#tick">Jucători</a>
+      <a class="btn btn-ghost" href="#retea">Rețea</a>
       <a class="btn btn-ghost" href="#modul-tau">Modul tău</a>
     </div>
 
@@ -1214,6 +1215,78 @@
     <p class="sub" style="font-size:14.5px">
       Detalii, inclusiv artefactul de model prins la timp („perechi = 99%" era o
       greșeală a mea, nu a serverului): <code>docs/TICK-SI-JUCATORI.md</code>.
+    </p>
+  </div>
+</section>
+
+<section id="retea" style="background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <p class="eyebrow">Cel mai mare câștig, construit în Rust</p>
+    <h2>72% din problemă era rețeaua.<br>Acum are buffere care nu mai mor.</h2>
+    <p class="sub">
+      Tabelul de mai sus a arătat unde se duce memoria. La 300 de jucători,
+      rețeaua e <strong>72,3%</strong>. Deci acolo am mutat efortul, nu într-un
+      kernel drăguț care contează 2%.
+    </p>
+
+    <div class="cmp" style="grid-template-columns:1.2fr 1fr 1fr .9fr">
+      <div class="h">Jucători</div>
+      <div class="h">alocări azi</div>
+      <div class="h">alocări după</div>
+      <div class="h">rezultat</div>
+
+      <div class="lbl">20</div>
+      <div>72 000</div>
+      <div class="yes"><strong>2</strong></div>
+      <div class="yes">×2400</div>
+
+      <div class="lbl">100</div>
+      <div>360 000</div>
+      <div class="yes"><strong>2</strong></div>
+      <div class="yes">×2400</div>
+
+      <div class="lbl">300</div>
+      <div>1 080 000</div>
+      <div class="yes"><strong>2</strong></div>
+      <div class="yes">×2400</div>
+    </div>
+
+    <p class="sub" style="margin:20px 0 0;font-size:14.5px;color:var(--dim)">
+      Două alocări, indiferent câți jucători. Un buffer per conexiune, alocat o
+      dată la conectare, rescris la fiecare tick. Nu „GC dezactivat" — GC-ul care
+      nu are ce colecta pe calea asta.
+    </p>
+
+    <div class="honest" style="margin-top:34px">
+      <div class="honest-head">
+        <span>🐛</span>
+        <b>Trei greșeli ale mele, găsite rulând — nu citind</b>
+      </div>
+      <div class="honest-body">
+        <div class="hrow">
+          <div class="t no">Verificare greșită</div>
+          <div class="d">Am asertat că rata de octeți rămâne constantă când crește numărul de jucători. <strong>Fals</strong> — mai mulți jucători înseamnă mai multe pachete. Ce rămâne constant e numărul de <em>alocări</em>.</div>
+        </div>
+        <div class="hrow">
+          <div class="t no">Buffer nememorat</div>
+          <div class="d">Vectorii de aur foloseau un tablou pe stivă neinițializat, deci o mutație care șterge suma de control trecea <strong>din noroc</strong>. Un test al cărui rezultat depinde de memorie neinițializată nu e test.</div>
+        </div>
+        <div class="hrow">
+          <div class="t no">Căutător de mutații orb</div>
+          <div class="d">Trei mutații reale erau raportate ca prinse fără să fie, pentru că plimbarea prin JSON nu se uita în <code>cases</code>.</div>
+        </div>
+        <div class="hrow">
+          <div class="t ok">Starea acum</div>
+          <div class="d"><strong>164 de verificări, 10 mutații, toate ucise.</strong> Cadrul pachetului fixat byte cu byte: <code>02000000aabb65</code>.</div>
+        </div>
+      </div>
+    </div>
+
+    <p class="sub" style="margin:26px 0 0;font-size:15px;color:var(--fg2)">
+      <strong>Ce nu pretind:</strong> niciun număr de milisecunde, niciun
+      jucător-per-nucleu. Alea cer un server bootat cu <code>spark</code>.
+      Detalii: <code>docs/RETEA-SI-JUCATORI.md</code>, cod:
+      <code>native/kernels/net_stage/</code>.
     </p>
   </div>
 </section>
