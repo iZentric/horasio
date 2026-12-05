@@ -542,6 +542,87 @@ def check_tick_ledger(tmp: Path) -> None:
 
 
 # ---------------------------------------------------------------- section 4
+def check_packet_codec(tmp: Path) -> None:
+    """VarInt encoding: the format every packet in the protocol is built on.
+
+    `net_stage` fixed where bytes live. This fixes how they are written: no
+    intermediate FriendlyByteBuf, and a refusal that cannot corrupt the stream.
+    """
+    print("\n== packet_codec: the varints, and the buffer they are written into ==")
+    cc = shutil.which("gcc") or shutil.which("cc")
+    exe = tmp / "packetsim"
+    r = subprocess.run([cc, "-O2", "-o", str(exe), str(BENCH / "packetsim.c")],
+                       capture_output=True, text=True, timeout=300)
+    check("packetsim.c builds", r.returncode == 0, r.stderr[:300])
+    if r.returncode != 0:
+        return
+
+    run = subprocess.run([str(exe), "golden"], capture_output=True, text=True, timeout=300)
+    try:
+        doc = json.loads(run.stdout)
+    except json.JSONDecodeError as e:
+        check("packetsim golden output is valid JSON", False, str(e))
+        return
+
+    by = {c["name"]: c for c in doc["cases"]}
+    for name in ("varint_0", "varint_1", "varint_127", "varint_128", "varint_255",
+                 "varint_16383", "varint_16384", "varint_2097151",
+                 "varint_max", "varint_negative", "packet_id1_ab",
+                 "packet_id300_empty", "two_packets"):
+        check(f"pkt/{name} matches", by.get(name, {}).get("match") == "true",
+              str(by.get(name)))
+    check("a packet that does not fit is refused", 
+          by.get("refused_packet", {}).get("refused") == "true",
+          str(by.get("refused_packet")))
+    check("a refusal writes nothing at all",
+          by.get("refused_packet", {}).get("bytes") == 0,
+          str(by.get("refused_packet")))
+
+    # The ledger. The claim is exact: one allocation per packet before, zero
+    # after. `encoded_bytes_equal` is there so a version that "saves"
+    # allocations by writing nothing cannot pass.
+    led = subprocess.run([str(exe), "ledger", "10000"], capture_output=True,
+                         text=True, timeout=300)
+    try:
+        d = json.loads(led.stdout)
+    except json.JSONDecodeError as e:
+        check("packetsim ledger output is valid JSON", False, str(e))
+        return
+    check("10000 packets: one allocation each in the old shape",
+          d["today"]["allocs"] == 10000, f"got {d['today']['allocs']}")
+    check("10000 packets: zero allocations in the new shape",
+          d["after"]["allocs"] == 0, f"got {d['after']['allocs']}")
+    check("the new shape stages every packet the old shape did",
+          d["today"]["staged"] == d["after"]["staged"] == 10000,
+          f"{d['today']['staged']} vs {d['after']['staged']}")
+    check("the two shapes emit identical bytes",
+          d["encoded_bytes_equal"] == "true", str(d))
+
+    # And the vendorable copy, linked and re-checked.
+    par = tmp / "packet_parity"
+    rp = subprocess.run([cc, "-O2", "-o", str(par), str(BENCH / "packet_parity.c"),
+                         str(ROOT / "compat/kernels/packet_codec.c")],
+                        capture_output=True, text=True, timeout=300)
+    check("compat/kernels/packet_codec.c builds and links", rp.returncode == 0,
+          rp.stderr[:300])
+    if rp.returncode == 0:
+        outp = subprocess.run([str(par)], capture_output=True, text=True, timeout=120)
+        try:
+            pd = json.loads(outp.stdout)
+        except json.JSONDecodeError as e:
+            check("packet_parity output is valid JSON", False, str(e))
+            return
+        rows = {c["name"]: c for c in pd["cases"]}
+        for name in ("varint_0", "varint_127", "varint_128", "varint_16384",
+                     "varint_max", "varint_negative", "varint_min",
+                     "packet_id1_ab", "packet_id300_empty", "null_body"):
+            check(f"vendored codec agrees on {name}",
+                  rows.get(name, {}).get("match") == "true", str(rows.get(name)))
+        check("vendored codec refuses rather than truncates",
+              rows.get("refused_packet", {}).get("refused") == "true",
+              str(rows.get("refused_packet")))
+
+
 def check_spatial(tmp: Path) -> None:
     print("\n== spatial_hash: 17 cases ==")
     rc, out = compile_and_run(BENCH / "spatialsim.c", "golden", tmp)
@@ -638,6 +719,23 @@ MUTATIONS = [
     ("netstagesim.c", "    if (s->written + need > s->cap) return STAGE_ERR_TOO_BIG;",
      "    if (s->written + need >= s->cap) return STAGE_ERR_TOO_BIG;",
      "net: the capacity check is off by one (exact fit refused)"),
+    # The unsigned shift. Changing it to a signed shift is a hang, not a wrong
+    # answer, so it is expressed as the thing a signed shift would produce for
+    # the first byte: two's complement sign extension.
+    ("packetsim.c", "    uint32_t u = (uint32_t)v; /* the whole trap: unsigned shift */",
+     "    uint32_t u = (uint32_t)(v < 0 ? -v : v); /* sign-magnitude: WRONG */",
+     "pkt: negative varints treated as sign-magnitude"),
+    # 7 bits to 8: the "obvious" optimisation that breaks every id >= 128.
+    # NOT `(u & 0x7F)` -> `(u & 0xFF)`: that is a no-op, because bit 7 is set
+    # by the `| 0x80` regardless and is always 1 when the loop continues. The
+    # mutation has to change the loop condition, which is what "7 bits" means.
+    ("packetsim.c", "    while (u >= 0x80) {\n        buf[at++] = (uint8_t)((u & 0x7F) | 0x80);",
+     "    while (u >= 0x100) {\n        buf[at++] = (uint8_t)((u & 0x7F) | 0x80);",
+     "pkt: the varint loop stops one byte early"),
+    # The atomicity guard. Without it, a too-big packet writes its id and part
+    # of its body, and the next packet is laid on top.
+    ("packetsim.c", "    if (p->start + need > p->cap) return -1;", "",
+     "pkt: the fit check removed (partial packet written)"),
     # NOT floor -> truncation. That mutation was tried, and it SURVIVES, because
     # it is not a correctness bug: the search window is widened by the max cell
     # span on every axis, so the prefilter is exact for *any* monotone cell
@@ -708,6 +806,12 @@ def check_mutations(tmp: Path) -> None:
         if not caught and fname == "stovesim.c":
             try:
                 caught = any(c.get("match") == "false" for c in json.loads(out)["lit"])
+            except Exception:
+                caught = False
+        if not caught and fname == "packetsim.c":
+            try:
+                caught = any(c.get("match") == "false"
+                             for c in json.loads(out)["cases"])
             except Exception:
                 caught = False
         if not caught and fname == "netstagesim.c":
@@ -781,6 +885,17 @@ COMPAT_MUTATIONS = [
      "vendored net_stage: the capacity check removed entirely"),
 ]
 
+COMPAT_CODEC_MUTATIONS = [
+    ("    uint32_t u = (uint32_t)v;\n    while (u >= 0x80) {\n        buf[at++]",
+     "    uint32_t u = (uint32_t)(v < 0 ? -v : v);\n    while (u >= 0x80) {\n        buf[at++]",
+     "vendored codec: negative varints as sign-magnitude"),
+    ("    while (u >= 0x80) {\n        buf[at++] = (uint8_t)((u & 0x7F) | 0x80);",
+     "    while (u >= 0x100) {\n        buf[at++] = (uint8_t)((u & 0x7F) | 0x80);",
+     "vendored codec: the varint loop stops one byte early"),
+    ("    if (p->start + need > p->cap) return PKT_ERR_TOO_BIG;", "",
+     "vendored codec: the fit check removed"),
+]
+
 
 def check_compat_mutations(tmp: Path) -> None:
     print("\n== the vendored net_stage must fail when it is wrong ==")
@@ -805,6 +920,31 @@ def check_compat_mutations(tmp: Path) -> None:
         check(f"caught: {label}", caught,
               "the parity harness passed with the vendored kernel broken")
 
+    print("\n== the vendored packet_codec must fail when it is wrong ==")
+    csrc = (ROOT / "compat/kernels/packet_codec.c").read_text()
+    for old, new, label in COMPAT_CODEC_MUTATIONS:
+        if old not in csrc:
+            check(f"mutation target exists: {label}", False, "pattern not found")
+            continue
+        mut = tmp / "mut-packet_codec.c"
+        mut.write_text(csrc.replace(old, new, 1))
+        exe = tmp / "mut-packet_codec"
+        r = subprocess.run([cc, "-O2", "-o", str(exe), str(BENCH / "packet_parity.c"),
+                            str(mut)], capture_output=True, text=True, timeout=300)
+        if r.returncode != 0:
+            check(f"caught: {label}", True, "")
+            continue
+        run = subprocess.run([str(exe)], capture_output=True, text=True, timeout=60)
+        caught = run.returncode != 0
+        if not caught:
+            try:
+                caught = any(c.get("match") == "false"
+                             for c in json.loads(run.stdout)["cases"])
+            except Exception:
+                caught = False
+        check(f"caught: {label}", caught,
+              "the parity harness passed with the vendored codec broken")
+
 
 def report() -> int:
     print()
@@ -828,6 +968,7 @@ def main() -> int:
         check_alloc_ledger(tmpd)
         check_tick_ledger(tmpd)
         check_net_stage(tmpd)
+        check_packet_codec(tmpd)
         check_spatial(tmpd)
         check_mutations(tmpd)
         check_sync()

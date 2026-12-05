@@ -45,7 +45,7 @@ run "native: measured bench is internally consistent (25 checks)" \
     python3 bench/verify_native_bench.py
 run "java: compiled and executed by javac-in-wasm (12 checks)" \
     python3 bench/verify_java_wasm.py
-run "kernels: three C transliterations vs the golden vectors (103 checks)" \
+run "kernels: the C transliterations vs the golden vectors" \
     python3 bench/verify_kernels_c.py
 run "mod jar checker: its own five synthetic cases" \
     python3 mods/oxihybrid-core/tooling/check_mod.py --self-test

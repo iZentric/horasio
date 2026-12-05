@@ -85,6 +85,38 @@ testul e rău — înseamnă că nu știai ce testează.**
 
 `bench/verify_kernels_c.py` → **115 verificări**, 6 mutații, toate ucise.
 
+### Runda 13f: pachetele — varint-ul, scris direct în sink
+
+Runda 21 a mutat *unde* stau octeții. Runda asta mută *cum* se scriu: fără
+`FriendlyByteBuf` intermediar, fără copiere, fără alocare.
+
+| 10 000 pachete | alocări | octeți alocați | scrise |
+|---|---|---|---|
+| azi | **10 000** | 30 000 | 10 000 |
+| după | **0** | 0 | 10 000 |
+
+`encoded_bytes_equal: true` — altfel un codec care economisește alocări
+nerul scriind nimic ar trece.
+
+**Capcana reală:** un VarInt negativ cu shift semnat (`v >>= 7`) intră în ciclu
+infinit. Java scapă prin `>>>`; aici prin `uint32_t u = (uint32_t)v`. `-1` e
+**cinci** octeți (`ff ff ff ff 0f`), nu unul.
+
+**Fișiere:** `bench/packetsim.c` (14 cazuri golden + ledger),
+`compat/kernels/packet_codec.c` (ce se vinde),
+`bench/packet_parity.c` (linkează fișierul vandabil),
+`native/kernels/net_stage/src/codec.rs` (portul Rust, 7 teste).
+
+**Cifre:** `bench/verify_kernels_c.py` → **213 verificări**, **20 mutații**,
+toate ucise.
+
+**O mutație rescrisă:** `(u & 0x7F)` → `(u & 0xFF)` supraviețuiește și e
+corect — bitul 7 e oricum forțat de `| 0x80`. Mutația care chiar testează „7
+biți" e condiția ciclului, `u >= 0x80` → `u >= 0x100`. A treia oară în proiect
+când o mutație supraviețuitoare era mutația greșită, nu testul slab.
+
+**Ce încă nu s-a rulat:** `cargo test`. BLOCKED, ca în fiecare rundă.
+
 ### Runda 13e: codul Rust chiar folosit — și licențele care decid ce se poate lua
 
 Owner-ul: **„doar folosește codul sursă la toate"**. Până acum doar citisem.
