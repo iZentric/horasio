@@ -138,6 +138,11 @@ jobs:
           find hybrid/src/test/java mods/oxihybrid-core/src/test/java \
                -name '*Test.java' | sort > /tmp/classes.txt
           echo "== $(wc -l < /tmp/classes.txt) test classes"
+          # The last thing this step does before touching java is write a
+          # line. If the annotations still show nothing, the step is being
+          # killed before it runs, not failing inside the loop. That
+          # distinction has cost four runs; it should not cost a fifth.
+          ls -l hybrid/libs/junit-console.jar build/classes build/test-classes | head
           failed=0
           while IFS= read -r src; do
             cls=${src#hybrid/src/test/java/}
