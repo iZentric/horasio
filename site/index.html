@@ -291,6 +291,25 @@
     .tag{flex:0 0 62px;font-size:10px}
     .rel{padding:18px 16px}
   }
+
+  /* The grid of small update boxes, one per release -- what KernelOS does
+     with its release cards, and the only part of the page you can scan in
+     three seconds. */
+  .cl-grid{
+    display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));
+    margin:0 0 30px;
+  }
+  .cl-card{
+    display:block;padding:15px 17px;border-radius:11px;
+    border:1px solid var(--line);background:var(--panel);
+    color:var(--fg);transition:border-color .15s,transform .15s,background .15s;
+  }
+  .cl-card:hover{text-decoration:none;border-color:rgba(94,179,255,.45);
+                 transform:translateY(-2px);background:var(--panel2)}
+  .cl-card span{display:block;font-size:11.5px;font-weight:700;letter-spacing:.06em;
+                color:var(--accent);margin-bottom:6px}
+  .cl-card b{display:block;font-size:14px;line-height:1.35;font-weight:640;margin-bottom:7px}
+  .cl-card code{font-size:11.5px;color:var(--dim)}
 </style>
 </head>
 <body>
@@ -316,7 +335,7 @@
       <a class="btn btn-ghost" href="#retea">Rețea</a>
       <a class="btn btn-ghost" href="#rust-servers">Rust vs moduri</a>
       <a class="btn btn-ghost" href="#modul-tau">Modul tău</a>
-      <a class="btn btn-ghost" href="#changelog">Ce s-a schimbat</a>
+      <a class="btn btn-ghost" href="#catalog">Catalog</a>
     </div>
 
     <div class="strip">
@@ -1856,9 +1875,9 @@
   </div>
 </section>
 
-<section id="changelog" style="border-top:1px solid var(--line)">
+<section id="catalog" style="border-top:1px solid var(--line)">
   <div class="wrap">
-    <p class="eyebrow">Changelog</p>
+    <p class="eyebrow">Catalog</p>
     <h2>Ce s-a schimbat, commit cu commit</h2>
     <p class="sub">
       Fiecare versiune de mai jos are <strong>hash-ul commit-ului</strong> lângă ea.
@@ -1867,6 +1886,49 @@
       pe pagină este chiar ultimul commit. O pagină de noutăți mai veche decât
       codul e o pagină care minte prin omisiune.
     </p>
+
+    <div class="cl-grid">
+      <a class="cl-card" href="#rel-2be0888">
+        <span>v0.8</span>
+        <b>Changelog pe site, verificat față de git</b>
+        <code>2be0888</code>
+      </a>
+      <a class="cl-card" href="#rel-bd5576d">
+        <span>v0.7</span>
+        <b>Pachetele, scrise o singură dată</b>
+        <code>bd5576d</code>
+      </a>
+      <a class="cl-card" href="#rel-e478479">
+        <span>v0.6</span>
+        <b>Biblioteca care se poate vinde, nu doar harness-ul</b>
+        <code>e478479</code>
+      </a>
+      <a class="cl-card" href="#rel-a6862db">
+        <span>v0.5</span>
+        <b>Toate serverele Rust verificate</b>
+        <code>a6862db</code>
+      </a>
+      <a class="cl-card" href="#rel-db06aca">
+        <span>v0.4</span>
+        <b>Rețeaua: 72% din problemă, mutată</b>
+        <code>db06aca</code>
+      </a>
+      <a class="cl-card" href="#rel-1c491e3">
+        <span>v0.3</span>
+        <b>Unde se duce memoria, de fapt</b>
+        <code>1c491e3</code>
+      </a>
+      <a class="cl-card" href="#rel-b9ca5fd">
+        <span>v0.2</span>
+        <b>Farmer&#x27;s Delight, luat linie cu linie</b>
+        <code>b9ca5fd</code>
+      </a>
+      <a class="cl-card" href="#rel-bc45006">
+        <span>v0.1</span>
+        <b>Primul kernel care chiar rulează</b>
+        <code>bc45006</code>
+      </a>
+    </div>
 
     <div class="cl-filter" role="group" aria-label="Filtrează după tip">
       <button type="button" data-filter="all" aria-pressed="true">toate</button>
@@ -1878,7 +1940,7 @@
       <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
     </div>
 
-    <div class="rel" data-commit="2be0888" data-date="2026-12-05">
+    <div class="rel" id="rel-2be0888" data-commit="2be0888" data-date="2026-12-05">
       <div class="rel-head">
         <span class="rel-ver">v0.8</span>
         <h3>Changelog pe site, verificat față de git</h3>
@@ -1893,7 +1955,7 @@
         <li><span class="tag dec">hotărât</span>structura de la KernelOS (verb concret + cifre + „trebuie să actualizezi?"), dar fiecare linie verificabilă — a lor nu e</li>
       </ul>
     </div>
-    <div class="rel" data-commit="bd5576d" data-date="2026-12-05">
+    <div class="rel" id="rel-bd5576d" data-commit="bd5576d" data-date="2026-12-05">
       <div class="rel-head">
         <span class="rel-ver">v0.7</span>
         <h3>Pachetele, scrise o singură dată</h3>
@@ -1908,7 +1970,7 @@
         <li><span class="tag ok">verificat</span>213 verificări, 20 mutații, toate ucise</li>
       </ul>
     </div>
-    <div class="rel" data-commit="e478479" data-date="2026-12-05">
+    <div class="rel" id="rel-e478479" data-commit="e478479" data-date="2026-12-05">
       <div class="rel-head">
         <span class="rel-ver">v0.6</span>
         <h3>Biblioteca care se poate vinde, nu doar harness-ul</h3>
@@ -1922,7 +1984,7 @@
         <li><span class="tag add">adăugat</span><code>bench/hybrids.py --reuse</code> — re-verifică licențele la fiecare rulare</li>
       </ul>
     </div>
-    <div class="rel" data-commit="a6862db" data-date="2026-12-05">
+    <div class="rel" id="rel-a6862db" data-commit="a6862db" data-date="2026-12-05">
       <div class="rel-head">
         <span class="rel-ver">v0.5</span>
         <h3>Toate serverele Rust verificate</h3>
@@ -1935,7 +1997,7 @@
         <li><span class="tag quote">citat</span>SteelMC README: „Forge extensions are <strong>not compatible</strong>"</li>
       </ul>
     </div>
-    <div class="rel" data-commit="db06aca" data-date="2026-12-05">
+    <div class="rel" id="rel-db06aca" data-commit="db06aca" data-date="2026-12-05">
       <div class="rel-head">
         <span class="rel-ver">v0.4</span>
         <h3>Rețeaua: 72% din problemă, mutată</h3>
@@ -1948,7 +2010,7 @@
         <li><span class="tag fix">reparat</span>walker-ul de mutații era orb la <code>{"cases":[…]}</code> și raporta mutații „prinse" care nu erau</li>
       </ul>
     </div>
-    <div class="rel" data-commit="1c491e3" data-date="2026-12-05">
+    <div class="rel" id="rel-1c491e3" data-commit="1c491e3" data-date="2026-12-05">
       <div class="rel-head">
         <span class="rel-ver">v0.3</span>
         <h3>Unde se duce memoria, de fapt</h3>
@@ -1960,7 +2022,7 @@
         <li><span class="tag dec">hotărât</span>concluzia: nu contează alocările pe tick, contează câte<strong>2</strong> rămân după</li>
       </ul>
     </div>
-    <div class="rel" data-commit="b9ca5fd" data-date="2026-12-05">
+    <div class="rel" id="rel-b9ca5fd" data-commit="b9ca5fd" data-date="2026-12-05">
       <div class="rel-head">
         <span class="rel-ver">v0.2</span>
         <h3>Farmer&#x27;s Delight, luat linie cu linie</h3>
@@ -1972,7 +2034,7 @@
         <li><span class="tag dec">hotărât</span>portul care ar fi „mai corect" decât Java <strong>nu</strong> se repară — ar fi schimbare de gameplay</li>
       </ul>
     </div>
-    <div class="rel" data-commit="bc45006" data-date="2026-12-04">
+    <div class="rel" id="rel-bc45006" data-commit="bc45006" data-date="2026-12-04">
       <div class="rel-head">
         <span class="rel-ver">v0.1</span>
         <h3>Primul kernel care chiar rulează</h3>

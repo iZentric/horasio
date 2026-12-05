@@ -105,7 +105,7 @@ def main() -> int:
     rels = parse_releases(html)
 
     print("\n== the changelog is a claim about git ==")
-    check("the page has a changelog", 'id="changelog"' in html, "no #changelog section")
+    check("the page has a catalog", 'id="catalog"' in html, "no #catalog section")
     check("every release block parsed", len(rels) > 0,
           "no <div class=\"rel\" data-commit=...> blocks found")
     if not rels:
@@ -118,6 +118,16 @@ def main() -> int:
     check("every release block in the HTML was parsed",
           len(markers) == len(rels),
           f"{len(markers)} blocks in the page, {len(rels)} parsed")
+
+    # The grid of small boxes at the top. If it drifts from the release list,
+    # the page shows two different histories of the same project.
+    cards = re.findall(r'<a class="cl-card" href="#rel-([0-9a-f]{7})">', html)
+    check("every release has a card in the grid",
+          len(cards) == len(rels), f"{len(cards)} cards, {len(rels)} releases")
+    check("the cards are in the same order as the releases",
+          cards == [r["commit"][:7] for r in rels], f"cards {cards}")
+    check("every card links to a release that exists",
+          all(c in [r["commit"][:7] for r in rels] for c in cards), "dangling card")
 
     head_short = git("rev-parse", "--short", "HEAD").strip()
     seen: set[str] = set()
