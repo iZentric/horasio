@@ -371,6 +371,11 @@
 </div>
 <section class="tight"><div class="wrap">
 <div class="cl-grid">
+      <a class="cl-card" href="#rel-586ba6d">
+        <span>v0.22</span>
+        <b>Prima cifră de RAM de pe un server real</b>
+        <code>586ba6d</code>
+      </a>
       <a class="cl-card" href="#rel-dd1d540">
         <span>v0.21</span>
         <b>RAM: 1741 MB cu G1, 6469 MB cu ZGC</b>
@@ -488,6 +493,22 @@
       <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
     </div>
 
+    <div class="rel" id="rel-586ba6d" data-commit="586ba6d" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.22</span>
+        <h3>G1: 1741 MB. ZGC: 6469 MB. Pentru RAM, răspunsul e G1.</h3>
+        <code class="rel-sha">586ba6d</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag ok">măsurat</span>același jar Arclight 1.16.5, același world, 45 s de repaus după <code>Done</code>, <code>VmRSS</code> din <code>/proc</code></li>
+        <li><span class="tag ok">măsurat</span><b>G1 implicit, 2 GB heap: 1741 MB RSS</b></li>
+        <li><span class="tag ok">măsurat</span><b>ZGC, același heap: 6469 MB RSS</b> — de 3,7× mai mult. ZGC cumpără pauze scurte și le plătește în memorie</li>
+        <li><span class="tag dec">hotărât</span>răspunsul la „optimizează RAM-ul" e G1, iar cifra are o comandă în spate: <code>tools/ci/ram_matrix.py</code></li>
+        <li><span class="tag fix">reparat</span>setul Aikar nu pornea: <code>G1NewSizePercent</code> e experimental pe JDK 17, iar <code>-XX:+UnlockExperimentalVMOptions</code> trebuie să vină primul. Găsit de matrice, nu de citit</li>
+        <li><span class="tag ok">verificat</span>arena nu-și mai copiază propriile buffere peste ele: două indicii comparate, nu 40 de jucători copiați</li>
+      </ul>
+    </div>
     <div class="rel" id="rel-dd1d540" data-commit="dd1d540" data-date="2026-12-05">
       <div class="rel-head">
         <span class="rel-ver">v0.21</span>
