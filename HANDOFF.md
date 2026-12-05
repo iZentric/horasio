@@ -85,6 +85,40 @@ testul e rău — înseamnă că nu știai ce testează.**
 
 `bench/verify_kernels_c.py` → **115 verificări**, 6 mutații, toate ucise.
 
+### Runda 13e: codul Rust chiar folosit — și licențele care decid ce se poate lua
+
+Owner-ul: **„doar folosește codul sursă la toate"**. Până acum doar citisem.
+Acum există cod care se poate vinde.
+
+**Ce s-a scris:**
+
+- `compat/kernels/net_stage.c` — sink-ul singur: șase funcții, zero `malloc`
+  după init, fără `stdio`, curat cu `-Wall -Wextra`. Harness-ul
+  (`bench/netstagesim.c`) nu e ceva ce încorporezi într-un server.
+- `bench/netstage_parity.c` — linkează fișierul vandabil și reverifică octeții
+  pinuiți. Sunt două copii ale contractului de framing; copiile diverg în
+  tăcere, deci a doua are propriul test.
+- `native/kernels/net_stage/Cargo.toml` — `native/Cargo.toml` declara deja
+  membrul, dar manifestul lipsea. Un membru fără manifest e un workspace rupt.
+- `docs/COD-RUST-FOLOSIT.md` — tabelul licențelor și ce se ia din fiecare.
+
+**Licența decide, nu popularitatea:**
+
+| licență | proiecte | ce se ia |
+|---|---|---|
+| MIT / Apache-2.0 | fastnbt 287★, MCHPRS 2 351★, ferrumc 2 483★, PicoLimbo 578★, azalea 838★, valence 3 291★, hyperion 1 096★ | cod, cu atribuire |
+| GPL-3.0 / AGPL-3.0 | Pumpkin 13 194★, lazymc 889★, Infrarust 246★, lodestone 1 316★ | doar idei, binar separat |
+
+Cel mai mare proiect Rust de Minecraft e cel mai scump de atins. `bench/hybrids.py
+--reuse` re-verifică licențele din API la fiecare rulare și marchează orice
+schimbare.
+
+**Cifre:** `bench/verify_kernels_c.py` → **175 verificări**, **14 mutații**,
+toate ucise. Patru dintre ele țintesc direct fișierul vandabil.
+
+**Ce încă nu s-a rulat:** nicio linie de Rust. `cargo` lipsește. „Compilează"
+rămâne o promisiune.
+
 ### Runda 13d: toate serverele Rust verificate — și contradicția din cerințe
 
 Owner-ul cere „tot în Rust" **și** „modurile mele merg". Am verificat toate

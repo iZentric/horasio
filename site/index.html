@@ -1384,11 +1384,68 @@
       <div class="yes">imediat, zero risc</div>
     </div>
 
+    <h3 style="margin:40px 0 10px;font-size:19px">Dar ce se poate lua legal</h3>
+    <p class="sub" style="margin:0 0 18px;font-size:15px">
+      „Folosește codul" și „proiectul rămâne al tău" sunt aceeași propoziție, sau
+      nu există proiect. Deci ordinea nu e după stele, e după licență.
+    </p>
+    <div class="cmp" style="grid-template-columns:1.1fr .6fr 1.5fr">
+      <div class="h">Proiect</div>
+      <div class="h">Licență</div>
+      <div class="h">Ce se ia</div>
+
+      <div class="lbl"><code>owengage/fastnbt</code></div><div class="yes">MIT</div>
+      <div>NBT + Anvil, ca dependență reală, nu copie</div>
+
+      <div class="lbl"><code>MCHPR/MCHPRS</code></div><div class="yes">MIT</div>
+      <div>redstone pe fire independente — idee</div>
+
+      <div class="lbl"><code>ferrumc</code></div><div class="yes">MIT</div>
+      <div>ECS fără lock — idee</div>
+
+      <div class="lbl"><code>PicoLimbo</code></div><div class="yes">MIT</div>
+      <div>handshake fără JVM — prag de măsurat</div>
+
+      <div class="lbl"><code>Pumpkin</code> 13 194★</div><div class="no">GPL-3.0</div>
+      <div>nimic textual. Citit ca documentație</div>
+
+      <div class="lbl"><code>lazymc</code></div><div class="no">GPL-3.0</div>
+      <div>binar în față, niciodată linkat</div>
+    </div>
+    <p class="sub" style="margin:14px 0 0;font-size:14px;color:var(--fg2)">
+      Cel mai mare proiect Rust de Minecraft e și cel mai scump de atins.
+    </p>
+
+    <div class="honest" style="margin-top:30px">
+      <div class="honest-head">
+        <span>🧩</span>
+        <b>Runda 23: am scris biblioteca, nu doar harness-ul</b>
+      </div>
+      <div class="honest-body">
+        <div class="hrow">
+          <div class="t ok">compat/kernels/net_stage.c</div>
+          <div class="d">Până acum kernel-ul de rețea exista doar ca <code>bench/netstagesim.c</code> — un harness cu <code>main()</code> și contabilitate de malloc. Nimeni nu încorporează un harness. Acum există fișierul care se vinde: șase funcții, zero alocări după init.</div>
+        </div>
+        <div class="hrow">
+          <div class="t ok">netstage_parity.c</div>
+          <div class="d">Sunt două copii ale aceluiași contract de octeți. Copiile diverg în tăcere. Testul linkează fișierul vandabil și reverifică octeții pinuiți — <code>02000000aabb65</code> pentru payload <code>AA BB</code>.</div>
+        </div>
+        <div class="hrow">
+          <div class="t ok">4 mutații noi</div>
+          <div class="d">Țintite direct în fișierul vandabil, nu în harness: checksum șters, octet de lungime inversat, exact-fit refuzat, gardă de capacitate scoasă. <strong>Toate patru ucise.</strong> Total: 175 de verificări, 14 mutații.</div>
+        </div>
+        <div class="hrow">
+          <div class="t no">Ce încă nu s-a rulat</div>
+          <div class="d">Nicio linie de Rust. <code>cargo</code> nu există pe mașina asta. Am scris <code>Cargo.toml</code>-ul care lipsea, dar „compilează" rămâne o promisiune până rulează pe un laptop cu Rust.</div>
+        </div>
+      </div>
+    </div>
+
     <p class="sub" style="margin:26px 0 0;font-size:15px;color:var(--fg2)">
       <strong>Despre „1 la 1 cu vanilla":</strong> tot ce mutăm trebuie să dea exact
       același rezultat, bit cu bit. Când un port ar fi „mai corect" decât Java — cum
       ar fi resetarea contorului de gătit — <strong>nu îl reparăm</strong>. Ar fi o
-      schimbare de gameplay. Detalii: <code>docs/TOATE-PROIECTELE-RUST.md</code>.
+      schimbare de gameplay. Detalii: <code>docs/TOATE-PROIECTELE-RUST.md</code>, <code>docs/COD-RUST-FOLOSIT.md</code>.
     </p>
   </div>
 </section>

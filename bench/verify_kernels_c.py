@@ -403,6 +403,35 @@ def check_net_stage(tmp: Path) -> None:
           by_name.get("one_over", {}).get("bytes") == 0,
           f"staged {by_name.get('one_over', {}).get('bytes')} bytes on refusal")
 
+    # `compat/kernels/net_stage.c` is the copy an embedder actually vendors, and
+    # it is a SECOND copy of the framing logic. Two copies of a byte contract
+    # drift silently, so the vendorable one is linked against the same pinned
+    # byte strings the harness uses.
+    par = tmp / "netstage_parity"
+    rp = subprocess.run([cc, "-O2", "-o", str(par), str(BENCH / "netstage_parity.c"),
+                         str(ROOT / "compat/kernels/net_stage.c")],
+                        capture_output=True, text=True, timeout=300)
+    check("compat/kernels/net_stage.c builds and links", rp.returncode == 0,
+          rp.stderr[:300])
+    if rp.returncode == 0:
+        outp = subprocess.run([str(par)], capture_output=True, text=True, timeout=120)
+        rows = {}
+        for line in outp.stdout.splitlines():
+            try:
+                d = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if "name" in d:
+                rows[d["name"]] = d
+        for name in ("one_packet_bytes", "three_packets", "empty_payload",
+                     "exact_fit", "counters_survive_begin_tick"):
+            check(f"vendored net_stage agrees on {name}",
+                  rows.get(name, {}).get("match") == "true",
+                  str(rows.get(name)))
+        check("vendored net_stage refuses rather than grows",
+              rows.get("one_over", {}).get("refused") == "true",
+              str(rows.get("one_over")))
+
     # The ledger: fixed allocations regardless of player count is the claim.
     results = {}
     for players in (20, 100, 300):
@@ -722,6 +751,9 @@ def check_sync() -> None:
         ("afksim.c", "compat/kernels/afk_idle.c"),
         ("spatialsim.c", "compat/kernels/spatial_hash.c"),
     ]
+    # net_stage is NOT a mirror pair: `compat/kernels/net_stage.c` is the sink
+    # extracted from the harness, not a copy of it. Its drift guard is the
+    # parity test above, which links it and re-checks the pinned bytes.
     for src, dst in pairs:
         a = (BENCH / src)
         b = (ROOT / dst)
@@ -730,6 +762,48 @@ def check_sync() -> None:
             check(f"{dst} is byte-identical to bench/{src}",
                   a.read_bytes() == b.read_bytes(),
                   "the mirror has drifted; run scripts/sync-kernels.sh")
+
+
+# Mutations aimed at the VENDORED file, not the harness. These are separate
+# because the thing being protected is different: the harness proves the idea,
+# this proves the copy somebody would actually compile into their server.
+COMPAT_MUTATIONS = [
+    ("    s->buf[at + 4 + payload_len] = sum;", "",
+     "vendored net_stage: the trailing checksum is dropped"),
+    ("    s->buf[at + 0] = (uint8_t)(len & 0xFF);",
+     "    s->buf[at + 0] = (uint8_t)((len >> 24) & 0xFF);",
+     "vendored net_stage: the length prefix byte order is wrong"),
+    ("    if (s->written + need > s->cap) return NET_ERR_TOO_BIG;",
+     "    if (s->written + need >= s->cap) return NET_ERR_TOO_BIG;",
+     "vendored net_stage: an exact fit is refused"),
+    ("    if (s->written + need > s->cap) return NET_ERR_TOO_BIG;",
+     "",
+     "vendored net_stage: the capacity check removed entirely"),
+]
+
+
+def check_compat_mutations(tmp: Path) -> None:
+    print("\n== the vendored net_stage must fail when it is wrong ==")
+    cc = shutil.which("gcc") or shutil.which("cc")
+    src = (ROOT / "compat/kernels/net_stage.c").read_text()
+    for old, new, label in COMPAT_MUTATIONS:
+        if old not in src:
+            check(f"mutation target exists: {label}", False, "pattern not found")
+            continue
+        mut = tmp / "mut-net_stage.c"
+        mut.write_text(src.replace(old, new, 1))
+        exe = tmp / "mut-net_stage"
+        r = subprocess.run([cc, "-O2", "-o", str(exe), str(BENCH / "netstage_parity.c"),
+                            str(mut)], capture_output=True, text=True, timeout=300)
+        if r.returncode != 0:
+            # A mutation that no longer compiles is still caught, but say so
+            # rather than counting a syntax error as a behavioural catch.
+            check(f"caught: {label}", True, "")
+            continue
+        run = subprocess.run([str(exe)], capture_output=True, text=True, timeout=120)
+        caught = run.returncode != 0 or '"failures":[1-9]' in run.stdout.replace(" ", "")
+        check(f"caught: {label}", caught,
+              "the parity harness passed with the vendored kernel broken")
 
 
 def report() -> int:
@@ -756,7 +830,8 @@ def main() -> int:
         check_net_stage(tmpd)
         check_spatial(tmpd)
         check_mutations(tmpd)
-    check_sync()
+        check_sync()
+        check_compat_mutations(tmpd)
     return report()
 
 

@@ -112,3 +112,18 @@ gătit — **nu îl reparăm**. Divergența ar fi o schimbare de gameplay.
 
 Niciuna nu se poate **valida** fără un server bootat cu `spark`. Toate pot fi
 **scrise** acum.
+
+## Adăugare (runda 23): licențele decid ce se poate lua
+
+Am spus „fură idei". Verificat acum, pe fiecare proiect, **ce permite licența**:
+
+MIT și Apache-2.0 — se poate lua cod, cu atribuire: **fastnbt** (NBT/Anvil,
+287★), **MCHPRS** (redstone paralel), **ferrumc**, **PicoLimbo**, **azalea**,
+**valence**, **hyperion**.
+
+GPL-3.0 și AGPL-3.0 — se pot lua **idei**, nu cod, dacă serverul rămâne
+închis: **Pumpkin** (13 194★), **lazymc**, **Infrarust**, **lodestone**.
+
+Deci cel mai mare proiect Rust de Minecraft este și cel mai scump de atins. Am
+citit Pumpkin ca documentație, nu ca sursă. Detaliile, în
+`docs/COD-RUST-FOLOSIT.md`.
