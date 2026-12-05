@@ -371,6 +371,11 @@
 </div>
 <section class="tight"><div class="wrap">
 <div class="cl-grid">
+      <a class="cl-card" href="#rel-d0adaa8">
+        <span>v0.11</span>
+        <b>Doar Java + Rust</b>
+        <code>d0adaa8</code>
+      </a>
       <a class="cl-card" href="#rel-c261ad0">
         <span>v0.10</span>
         <b>Patru pagini, un nav</b>
@@ -433,6 +438,21 @@
       <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
     </div>
 
+    <div class="rel" id="rel-d0adaa8" data-commit="d0adaa8" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.11</span>
+        <h3>Ce se livrează e Java + Rust. Nimic altceva.</h3>
+        <code class="rel-sha">d0adaa8</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag fix">reparat</span>un <code>.pyc</code> compilat era în git — scos</li>
+        <li><span class="tag fix">reparat</span>Python-ul din <code>mods/</code> și <code>native/</code> mutat în <code>tools/</code> și <code>bench/</code>: în cele două directoare care produc jar-ul rămâne doar Java, respectiv Rust</li>
+        <li><span class="tag fix">reparat</span>două notițe duplicate (<code>nativ/</code>, <code>fence/</code>) — un singur loc pentru Rust: <code>native/</code></li>
+        <li><span class="tag ok">verificat</span><code>bench/verify_languages.py</code> — 23 de verificări: numai Java în <code>mods/</code>+<code>hybrid/</code>, numai Rust în <code>native/</code>, zero binare, C doar ca oracle în <code>bench/</code></li>
+        <li><span class="tag ok">verificat</span>12 puncte de intrare JNI, 12 <code>catch_unwind</code> — un panic nu poate trece granița și nu poate omorî JVM-ul</li>
+      </ul>
+    </div>
     <div class="rel" id="rel-c261ad0" data-commit="c261ad0" data-date="2026-12-05">
       <div class="rel-head">
         <span class="rel-ver">v0.10</span>
