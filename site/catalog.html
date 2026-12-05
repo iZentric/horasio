@@ -371,6 +371,11 @@
 </div>
 <section class="tight"><div class="wrap">
 <div class="cl-grid">
+      <a class="cl-card" href="#rel-6c09367">
+        <span>v0.12</span>
+        <b>CI care rulează, și defectul pe care l-a găsit</b>
+        <code>6c09367</code>
+      </a>
       <a class="cl-card" href="#rel-d0adaa8">
         <span>v0.11</span>
         <b>Doar Java + Rust</b>
@@ -438,6 +443,22 @@
       <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
     </div>
 
+    <div class="rel" id="rel-6c09367" data-commit="6c09367" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.12</span>
+        <h3>CI care chiar rulează — și ce a găsit în prima oră.</h3>
+        <code class="rel-sha">6c09367</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag fix">reparat</span><code>ci.yml</code> avea trei joburi care picau la primul pas pe fiecare push. Acum e împărțit: <code>ci.yml</code> (verificările fără unealtă), <code>build.yml</code> (cargo, javac, un server real), <code>jni-wiring.yml</code> (o singură verificare roșie, ca să rămână citită)</li>
+        <li><span class="tag dec">hotărât</span>jobul de server nu mai folosește un jar inventat: descarcă <b>Arclight 1.16.5</b> din release-ul GitHub al proiectului — Forge + Bukkit în același proces. CatServer n-are niciun release, Mohist n-are niciun asset</li>
+        <li><span class="tag ok">verificat</span>serverul chiar pornește: așteaptă marcajul <code>Done</code> din log, îi dă comanda <code>version</code>, și cere <b>ambele</b> jumătăți — Forge și Bukkit. Una singură nu e „hibrid”</li>
+        <li><span class="tag fix">reparat</span><b>defect găsit:</b> kernelurile exportă <code>ohi_*</code>, iar JVM-ul leagă un <code>native</code> după <code>Java_&lt;clasă&gt;_&lt;metodă&gt;</code>. Zero din 5 declarații se leagă: biblioteca se încarcă, fiecare apel aruncă, fiecare apel e prins, serverul rulează Java pur — fără să spună nimic</li>
+        <li><span class="tag ok">verificat</span><code>tools/ci/stove_so_probe.c</code> sună <code>.so</code>-ul adevărat din C, cu același contract de pointeri: 20/20 pe vectorii de aur. Mutantul (fără garda de overflow) pică la 19/20</li>
+        <li><span class="tag ok">verificat</span><code>bench/verify_rust_tests.py</code> — 58 de verificări pe testele Rust fără cargo; <code>bench/verify_jni_names.py</code> — compară lista Java cu lista Rust</li>
+      </ul>
+    </div>
     <div class="rel" id="rel-d0adaa8" data-commit="d0adaa8" data-date="2026-12-05">
       <div class="rel-head">
         <span class="rel-ver">v0.11</span>
