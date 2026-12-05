@@ -142,8 +142,13 @@ pub fn decide_all(
         None => return ERR_OVERFLOW,
     };
 
-    for i in 0..n {
-        out[i] = DECIDE_NONE;
+    // `enumerate` over the output slice instead of `for i in 0..n`: the
+    // indices are only used to read the four input arrays, and clippy's
+    // needless_range_loop is right that this is the same loop with fewer
+    // places to get an index wrong. Nothing is allocated; the iterators are
+    // over slices the caller already owns.
+    for (i, slot) in out.iter_mut().enumerate().take(n) {
+        *slot = DECIDE_NONE;
         let last = batch.last_activity[i];
 
         // Java: `if (now - lastActivity <= 10000) return;`
@@ -169,7 +174,7 @@ pub fn decide_all(
                 None => return ERR_OVERFLOW,
             };
             if deadline < now {
-                out[i] = DECIDE_KICK;
+                *slot = DECIDE_KICK;
                 continue;
             }
         }
@@ -180,7 +185,7 @@ pub fn decide_all(
                 None => return ERR_OVERFLOW,
             };
             if deadline < now {
-                out[i] = DECIDE_SET_AFK;
+                *slot = DECIDE_SET_AFK;
             }
         }
     }

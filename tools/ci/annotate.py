@@ -98,11 +98,36 @@ def interesting(output: str) -> list[str]:
     return out
 
 
+def dump(path: str, label: str) -> None:
+    """Publish a file as ONE annotation, escaped and truncated.
+
+    A per-line notice hit the step's annotation cap: the run that needed to
+    say WHICH test failed published three annotations about nothing and not
+    one about the test. One annotation with %0A-escaped newlines is within the
+    4 KB limit and cannot be dropped for being the fourth.
+    """
+    text = open(path, encoding="utf-8", errors="replace").read()
+    text = ANSI.sub("", text)
+    body = text[-3000:] if len(text) > 3000 else text
+    body = body.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+    mark("error", f"{label}: last {len(body)} chars of {path}: {body}")
+    # And the lines that name a test, on their own, in case the tail missed it.
+    names = [l.strip() for l in text.splitlines()
+             if re.search(r"✘|MethodSource|tests failed|=> ", l)][:12]
+    if names:
+        mark("error", f"{label}: names -- " + " | ".join(names)[:3000])
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--label", default="")
+    ap.add_argument("--dump", help="publish this file as one annotation")
     ap.add_argument("cmd", nargs=argparse.REMAINDER)
     args = ap.parse_args()
+
+    if args.dump:
+        dump(args.dump, args.label or args.dump)
+        return 1
 
     cmd = args.cmd
     if cmd and cmd[0] == "--":
