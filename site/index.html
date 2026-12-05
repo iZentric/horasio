@@ -260,6 +260,7 @@
       <a class="btn btn-ghost" href="#ce-face">Ce facem, exact</a>
       <a class="btn btn-ghost" href="#gc">Fără GC</a>
       <a class="btn btn-ghost" href="#primul-mod">Primul mod</a>
+      <a class="btn btn-ghost" href="#tick">Jucători</a>
       <a class="btn btn-ghost" href="#modul-tau">Modul tău</a>
     </div>
 
@@ -1127,6 +1128,93 @@
         <div class="hrow"><div class="t no">Nu</div><div class="d">Jar-ul nu a fost descărcat · modul nu a fost încărcat pe niciun server · niciun client nu a intrat cu el. <strong>Toate trei cer un JDK.</strong></div></div>
       </div>
     </div>
+  </div>
+</section>
+
+<section id="tick" style="border-top:1px solid var(--line)">
+  <div class="wrap">
+    <p class="eyebrow">Unde se duce un tick</p>
+    <h2>Am numărat tot tick-ul, nu un kernel.<br>Și am găsit altceva decât credeam.</h2>
+    <p class="sub">
+      Ai cerut „1 sau 2 ori mai mulți jucători". Răspunsul onest cere să știm unde
+      se duce timpul și memoria. <code>bench/tick_ledger.c</code> — cinci categorii,
+      fiecare măsurată în două forme.
+    </p>
+
+    <div class="cmp" style="grid-template-columns:1.6fr .8fr .8fr .8fr">
+      <div class="h">Categorie</div>
+      <div class="h">50 juc.</div>
+      <div class="h">100 juc.</div>
+      <div class="h">300 juc.</div>
+
+      <div class="lbl">Perechi (coliziuni)</div>
+      <div>58,0%</div><div>44,2%</div><div>22,6%</div>
+
+      <div class="lbl">Rețea (pachete)</div>
+      <div>30,9%</div><div><strong>47,1%</strong></div><div class="no"><strong>72,3%</strong></div>
+
+      <div class="lbl">Snapshot entități</div>
+      <div>5,8%</div><div>4,4%</div><div>2,3%</div>
+
+      <div class="lbl">Cuptoare</div>
+      <div>4,9%</div><div>3,7%</div><div>1,9%</div>
+
+      <div class="lbl">AFK (EssentialsX)</div>
+      <div>0,4%</div><div>0,6%</div><div>0,9%</div>
+
+      <div class="lbl" style="border-top:2px solid var(--line);padding-top:12px">
+        <strong>Total</strong></div>
+      <div style="border-top:2px solid var(--line);padding-top:12px">3,31 MB/s</div>
+      <div style="border-top:2px solid var(--line);padding-top:12px">4,35 MB/s</div>
+      <div style="border-top:2px solid var(--line);padding-top:12px">8,50 MB/s</div>
+
+      <div class="lbl"><strong>După mutare</strong></div>
+      <div class="yes">1,8 KB/s</div>
+      <div class="yes">1,8 KB/s</div>
+      <div class="yes">1,8 KB/s</div>
+    </div>
+
+    <p class="sub" style="margin:20px 0 0;font-size:14.5px;color:var(--dim)">
+      Rata după e <strong>plată</strong> — 1,8 KB/s indiferent de jucători, pentru că
+      bufferele se alocă o dată. Ăsta e testul că modelul e corect, nu doar că
+      numerele sunt mari.
+    </p>
+
+    <div class="honest" style="margin-top:34px">
+      <div class="honest-head">
+        <span>🎯</span>
+        <b>Deci câți jucători ducem? — răspunsul care nu place</b>
+      </div>
+      <div class="honest-body">
+        <div class="hrow">
+          <div class="t no">Ce NU pot spune</div>
+          <div class="d">Că ducem de 2× mai mulți. <strong>Creșterea de alocări nu e creștere de performanță.</strong> Sunt lucruri diferite, și a le confunda e exact greșeala pe care ai respins-o în runda 12.</div>
+        </div>
+        <div class="hrow">
+          <div class="t">Ce știu sigur</div>
+          <div class="d">~4,35 MB/s de obiecte noi la 100 de jucători, doar din tick. După mutare: 1,8 KB/s. Practic zero.</div>
+        </div>
+        <div class="hrow">
+          <div class="t no">Ce nu știu</div>
+          <div class="d">Ce procent din MSPT e GC-ul. Cere <code>spark</code> pe un server bootat. Fără asta, orice cifră de jucători e inventată.</div>
+        </div>
+        <div class="hrow">
+          <div class="t ok">Estimarea mea<br><span style="font-weight:400;font-size:13px;color:var(--dim)">marcată ca estimare</span></div>
+          <div class="d"><strong>10–20% mai mulți jucători</strong> dacă GC-ul era într-adevăr bottleneck-ul. Nu 2×. Pe 2 CPU / 12 GB, GC-ul e probabil cel mai dureros — o pauză pe 2 nuclee îngheață tot. Deci câștigul e real. Dar <strong>cât</strong> se măsoară, nu se deduce.</div>
+        </div>
+      </div>
+    </div>
+
+    <h3 style="margin:40px 0 8px;font-size:19px">Drumul spre 2× — și nu trece prin Rust</h3>
+    <p class="sub" style="margin-bottom:16px;font-size:14.5px">
+      La 300 de jucători, <strong>72% e rețeaua</strong>. Acolo Rust nu ajută. Acolo
+      ajută să nu construiești un buffer nou de pachete pentru fiecare jucător la
+      fiecare tick. E Java, și e cea mai mare victorie rămasă.
+    </p>
+    <p class="sub" style="font-size:14.5px">
+      Detalii, inclusiv artefactul de model prins la timp („perechi = 99%" era o
+      greșeală a mea, nu a serverului): <code>docs/TICK-SI-JUCATORI.md</code>.
+    </p>
   </div>
 </section>
 
