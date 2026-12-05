@@ -78,6 +78,16 @@ def main() -> int:
               d_open == d_close and s_open == s_close,
               f"div {d_open}/{d_close}, section {s_open}/{s_close}")
 
+    # 1b. no CSS leaked outside <style>. The split pasted the nav stylesheet
+    # AFTER </style> on all four pages, so every page rendered 1770 characters
+    # of CSS as body text. Balanced divs, working links, and still visibly
+    # broken -- which is exactly the class of failure a tag counter misses.
+    for name, html in P.items():
+        outside = re.sub(r"<style>.*?</style>", "", html, flags=re.S)
+        leaked = len(re.findall(r"\{[a-z-]+:(?:[^}]|\n){0,200}\}", outside))
+        check(f"{name}: no CSS leaked outside <style>", leaked == 0,
+              f"{leaked} rule-shaped blocks are being printed as text")
+
     # 2. cross-page links
     names = set(P)
     for name, html in P.items():
