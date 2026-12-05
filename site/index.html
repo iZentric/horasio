@@ -262,6 +262,7 @@
       <a class="btn btn-ghost" href="#primul-mod">Primul mod</a>
       <a class="btn btn-ghost" href="#tick">Jucători</a>
       <a class="btn btn-ghost" href="#retea">Rețea</a>
+      <a class="btn btn-ghost" href="#rust-servers">Rust vs moduri</a>
       <a class="btn btn-ghost" href="#modul-tau">Modul tău</a>
     </div>
 
@@ -1287,6 +1288,107 @@
       jucător-per-nucleu. Alea cer un server bootat cu <code>spark</code>.
       Detalii: <code>docs/RETEA-SI-JUCATORI.md</code>, cod:
       <code>native/kernels/net_stage/</code>.
+    </p>
+  </div>
+</section>
+
+<section id="rust-servers" style="border-top:1px solid var(--line)">
+  <div class="wrap">
+    <p class="eyebrow">Toate serverele de Minecraft în Rust</p>
+    <h2>Le-am verificat pe toate.<br>Niciunul nu poate rula modurile tale.</h2>
+    <p class="sub">
+      Ai cerut să trec tot în Rust și să fur metodele din toate proiectele. Am
+      făcut-o — și am găsit răspunsul care limitează tot restul. Cifrele sunt din
+      API-ul GitHub, 5 decembrie 2026.
+    </p>
+
+    <div class="cmp" style="grid-template-columns:1.5fr .5fr .6fr 1.1fr">
+      <div class="h">Proiect</div>
+      <div class="h">★</div>
+      <div class="h">Întreținut</div>
+      <div class="h">Moduri Java?</div>
+
+      <div class="lbl"><code>Pumpkin-MC/Pumpkin</code></div>
+      <div>13 194</div><div class="yes">acum</div><div class="no"><strong>NU</strong></div>
+
+      <div class="lbl"><code>valence-rs/valence</code></div>
+      <div>3 291</div><div class="yes">2026-06</div><div class="no">NU</div>
+
+      <div class="lbl"><code>feather-rs/feather</code></div>
+      <div>2 696</div><div class="no">2024-04</div><div class="no">NU</div>
+
+      <div class="lbl"><code>ferrumc-rs/ferrumc</code></div>
+      <div>2 483</div><div class="yes">2026-11</div><div class="no">NU</div>
+
+      <div class="lbl"><code>MCHPR/MCHPRS</code></div>
+      <div>2 351</div><div class="yes">2026-12</div><div class="no">NU (redstone)</div>
+
+      <div class="lbl"><code>Steel-Foundation/SteelMC</code></div>
+      <div>1 030</div><div class="yes">acum</div><div class="no"><strong>NU, explicit</strong></div>
+
+      <div class="lbl" style="border-top:2px solid var(--line);padding-top:12px"><code>MohistMC/Mohist</code></div>
+      <div style="border-top:2px solid var(--line);padding-top:12px">1 505</div>
+      <div style="border-top:2px solid var(--line);padding-top:12px">Java</div>
+      <div class="yes" style="border-top:2px solid var(--line);padding-top:12px"><strong>DA</strong></div>
+    </div>
+
+    <div class="honest" style="margin-top:34px">
+      <div class="honest-head">
+        <span>⛔</span>
+        <b>Nu e o presupunere. E scris de autorul celui mai mare proiect.</b>
+      </div>
+      <div class="honest-body">
+        <div class="hrow">
+          <div class="t no">Pumpkin #129</div>
+          <div class="d">„There are no plans to support any Java API in Rust (e.g. Fabric/Forge)." — <strong>Snowiiii</strong>, autorul Pumpkin (13 194★).</div>
+        </div>
+        <div class="hrow">
+          <div class="t no">SteelMC README</div>
+          <div class="d">„Paper, Bukkit, Fabric, Forge, and NeoForge extensions are <strong>not compatible</strong>." / „Plugins are not available yet."</div>
+        </div>
+        <div class="hrow">
+          <div class="t ok">De ce, tehnic</div>
+          <div class="d">Un mod Forge e <strong>bytecode Java</strong> care se încarcă într-o JVM și apelează <code>net.minecraft.*</code>. Un server Rust nu execută bytecode Java. Orice „punte" ar fi o JVM ascunsă înăuntru — adică un server Java cu un strat de Rust peste, care încetinește.</div>
+        </div>
+        <div class="hrow">
+          <div class="t no">Concluzia</div>
+          <div class="d">„Totul în Rust" și „modurile tale merg" <strong>nu pot fi adevărate simultan</strong>. Nu e o alegere de efort. E o contradicție — iar tu ai cerut amândouă, deci una trebuie să cedeze. Cedează „totul în Rust".</div>
+        </div>
+      </div>
+    </div>
+
+    <h3 style="margin:40px 0 10px;font-size:19px">Ce am furat din ele, totuși</h3>
+    <div class="cmp" style="grid-template-columns:.9fr 1.6fr 1.3fr">
+      <div class="h">De la</div>
+      <div class="h">Ideea</div>
+      <div class="h">Unde se aplică</div>
+
+      <div class="lbl"><code>ferrumc</code></div>
+      <div>„utilizes all available CPU cores, instead of a single main thread"</div>
+      <div class="yes">workeri lângă tick, nu în locul lui</div>
+
+      <div class="lbl"><code>ferrumc</code></div>
+      <div>Pluginuri Rust prin FFI</div>
+      <div class="yes">confirmă direcția JNI</div>
+
+      <div class="lbl"><code>Folia</code></div>
+      <div>Regiuni cu tick-uri independente</div>
+      <div>singura cale reală spre 2×… și e Java, fără moduri</div>
+
+      <div class="lbl"><code>MCHPRS</code></div>
+      <div>Redstone paralelizat</div>
+      <div>candidat următor, dar nu pe 1.16.5</div>
+
+      <div class="lbl"><code>lazymc</code></div>
+      <div>Serverul doarme când e gol</div>
+      <div class="yes">imediat, zero risc</div>
+    </div>
+
+    <p class="sub" style="margin:26px 0 0;font-size:15px;color:var(--fg2)">
+      <strong>Despre „1 la 1 cu vanilla":</strong> tot ce mutăm trebuie să dea exact
+      același rezultat, bit cu bit. Când un port ar fi „mai corect" decât Java — cum
+      ar fi resetarea contorului de gătit — <strong>nu îl reparăm</strong>. Ar fi o
+      schimbare de gameplay. Detalii: <code>docs/TOATE-PROIECTELE-RUST.md</code>.
     </p>
   </div>
 </section>

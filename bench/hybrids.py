@@ -49,6 +49,39 @@ def gh(path: str):
         return None
 
 
+# ---------------------------------------------------------------------------
+# The Rust server question, answered from the projects themselves
+# ---------------------------------------------------------------------------
+# Kept here rather than in the docs so it can be re-run: every claim the site
+# makes about "no Rust server can run your mods" is a field of one of these
+# repositories, and if a project ever adds Forge support this list will show it.
+RUST_REPOS = [
+    "Pumpkin-MC/Pumpkin",
+    "valence-rs/valence",
+    "feather-rs/feather",
+    "ferrumc-rs/ferrumc",
+    "Steel-Foundation/SteelMC",
+    "MCHPR/MCHPRS",
+]
+
+
+def rust_servers() -> None:
+    print(f"\n{'Rust server':<34} {'stars':>7}  {'last push':<11} {'archived':<9} license")
+    print("-" * 88)
+    for repo in RUST_REPOS:
+        meta = gh(f"repos/{repo}")
+        if not meta:
+            print(f"{repo:<34} {'?':>7}  unreachable")
+            continue
+        print(f"{repo:<34} {meta.get('stargazers_count'):>7}  "
+              f"{(meta.get('pushed_at') or '')[:10]:<11} "
+              f"{'YES' if meta.get('archived') else 'no':<9} "
+              f"{(meta.get('license') or {}).get('spdx_id', '-')}")
+    print("\nNone of these supports the Java mod/plugin API. That is not an")
+    print("opinion: Pumpkin's author says so in issue #129, and SteelMC says so")
+    print("in its own README. Re-run this when that changes.")
+
+
 def main() -> int:
     as_json = "--json" in sys.argv
     rows = []
@@ -72,7 +105,7 @@ def main() -> int:
         print(json.dumps(rows, indent=2))
         return 0
 
-    print(f"{'repo':<38} {'★':>6}  {'last push':<11} {'1.16.5':<7} branches")
+    print(f"{'repo':<38} {'stars':>6}  {'last push':<11} {'1.16.5':<7} branches")
     print("-" * 100)
     for r in rows:
         if "error" in r:
@@ -81,6 +114,7 @@ def main() -> int:
         has = "YES" if r["has_1165"] else "no"
         print(f"{r['repo']:<38} {r['stars']:>6}  {r['pushed_at']:<11} {has:<7} "
               f"{','.join(r['branches_present']) or '-'}")
+    rust_servers()
     return 0
 
 
