@@ -165,13 +165,7 @@ pub fn cool_step_in_place(times: &mut [i32], totals: &[i32], n: usize) -> i32 {
 /// Exposed because the caller wants to skip allocating the recipe-query path
 /// entirely when it returns zero, which is the common case on an idle stove.
 pub fn count_ready(ready: &[u8], n: usize) -> i32 {
-    let mut c = 0i32;
-    for i in 0..n.min(ready.len()) {
-        if ready[i] == READY {
-            c += 1;
-        }
-    }
-    c
+    ready.iter().take(n).filter(|&&v| v == READY).count() as i32
 }
 
 /// The JNI surface. Declared so the `#[no_mangle]` exports are compiled into

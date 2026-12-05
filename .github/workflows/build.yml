@@ -131,6 +131,10 @@ jobs:
           echo "== launcher exit: $rc"
           echo "== every line naming a test or an exception"
           grep -aE '✘|MethodSource|=> |Exception|Error' /tmp/junit.txt | head -25 || true
+          echo "== the whole file, as an annotation"
+          while IFS= read -r line; do
+            [ -n "$line" ] && echo "::notice::junit|${line}"
+          done < /tmp/junit.txt
           exit $rc
 
   # ------------------------------------------------------- the hybrid server
