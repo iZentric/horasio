@@ -371,6 +371,11 @@
 </div>
 <section class="tight"><div class="wrap">
 <div class="cl-grid">
+      <a class="cl-card" href="#rel-d959e60">
+        <span>v0.17</span>
+        <b>cargo test + clippy: verde</b>
+        <code>d959e60</code>
+      </a>
       <a class="cl-card" href="#rel-2c07677">
         <span>v0.16</span>
         <b>Un pachet de jumătate de cutie nu e „nicio ciocnire”</b>
@@ -463,6 +468,21 @@
       <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
     </div>
 
+    <div class="rel" id="rel-d959e60" data-commit="d959e60" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.17</span>
+        <h3><code>cargo test</code> și clippy trec. Patru din șase joburi verzi.</h3>
+        <code class="rel-sha">d959e60</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag ok">verificat</span>Rust: <code>cargo test</code> pe toate kernelurile, apoi clippy cu avertismentele ca erori, apoi <code>--release</code></li>
+        <li><span class="tag ok">verificat</span>server hibrid, primul mod, verificările fără unealtă — toate verzi</li>
+        <li><span class="tag fix">reparat</span>clippy rula pe teste generate (<code>--all-targets</code>): 33 de observații despre stil în cod pe care nimeni nu-l scrie de mână. Codul care se livrează e linte-uit strict, testele sunt compilate și rulate</li>
+        <li><span class="tag fix">reparat</span>bucla care număra clasele picate rula într-un subshell: pasul raporta success tipărind FAIL. Lista e într-un fișier</li>
+        <li><span class="tag dec">hotărât</span>JUnit rulează acum o clasă pe lansare. Sumarul agregat spunea „33 pornite, 32 reușite, 0 picate” și ieșea cu 1 — un sumar care se contrazice nu e o dovadă</li>
+      </ul>
+    </div>
     <div class="rel" id="rel-2c07677" data-commit="2c07677" data-date="2026-12-05">
       <div class="rel-head">
         <span class="rel-ver">v0.16</span>
