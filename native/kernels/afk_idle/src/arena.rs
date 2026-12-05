@@ -80,6 +80,33 @@ pub enum ArenaError {
     Kernel(i32),
 }
 
+/// Fill `dst` from `src`: element-wise when `src` is long enough, and by
+/// repeating `src[0]` when it is not.
+///
+/// A one-element `src` means "everyone has this flag". Anything longer than
+/// one but shorter than `dst` is a caller bug, and it cannot be broadcast
+/// sensibly, so that case copies what it can and fills the rest with
+/// `src[0]` -- the same rule, applied without a branch per element and without
+/// an allocation. Copies, never allocates, never reads past `src`.
+#[inline]
+fn expand(src: &[u8], dst: &mut [u8]) {
+    if src.len() >= dst.len() {
+        dst.copy_from_slice(&src[..dst.len()]);
+        return;
+    }
+    if src.is_empty() {
+        // `n` is 0 in this case (`n <= last_activity.len()` and callers pair
+        // the slices), so dst is empty too. Guarded anyway: a panic here would
+        // cross the FFI boundary as an abort.
+        return;
+    }
+    dst.fill(src[0]);
+    // Preserve the elements the caller did supply, so a caller that passes a
+    // prefix of the real flags gets the prefix it meant.
+    let k = src.len();
+    dst[..k].copy_from_slice(src);
+}
+
 impl Arena {
     /// Reserve for `capacity` players. Called once, at plugin enable.
     ///
@@ -137,15 +164,18 @@ impl Arena {
                 capacity: self.capacity,
             });
         }
-        // n is the number of players; every slice must have at least that
-        // many elements or `copy_from_slice` below would panic. Clamping
-        // rather than asserting keeps the JNI boundary total: a caller cannot
-        // take the server down by passing a short array.
-        let n = n
-            .min(last_activity.len())
-            .min(not_afk.len())
-            .min(can_auto_afk.len())
-            .min(kick_exempt.len());
+        // `last_activity` is per player, so it caps n: reading past its end is
+        // the one thing that must never happen. Clamping rather than asserting
+        // keeps the JNI boundary total -- a caller cannot take the server down
+        // by passing a short array.
+        //
+        // The three flag slices are NOT allowed to cap n. A one-element slice
+        // is how a caller says "everyone has the same flag", which is the
+        // common case (`isAfk()` is false for the whole player list at
+        // midday), and capping there made `tick(&last, &[1], &[1], &[0], 8, ..)`
+        // decide one player and return a one-byte buffer. Four of this file's
+        // own unit tests caught it; the answer is a broadcast, below.
+        let n = n.min(last_activity.len());
         if n > self.capacity {
             return Err(ArenaError::TooManyPlayers {
                 asked: n,
@@ -169,9 +199,9 @@ impl Arena {
         // A caller that really does have uniform flags passes the same slice
         // for every player, or we expand it once at the JNI boundary. Copying
         // a short slice n times is still not an allocation.
-        self.not_afk[..n].copy_from_slice(&not_afk[..n]);
-        self.can_auto_afk[..n].copy_from_slice(&can_auto_afk[..n]);
-        self.kick_exempt[..n].copy_from_slice(&kick_exempt[..n]);
+        expand(not_afk, &mut self.not_afk[..n]);
+        expand(can_auto_afk, &mut self.can_auto_afk[..n]);
+        expand(kick_exempt, &mut self.kick_exempt[..n]);
 
         // The kernel writes into `out[..n]`; everything past `n` is stale and
         // the return value is sliced to `n` so a caller cannot read it.
@@ -272,6 +302,13 @@ mod tests {
             .tick(&last[..], &[1], &[1], &[0], 8, 1_000_000, 300, 1800)
             .unwrap();
         assert_eq!(out.len(), 3, "n must clamp to the input length");
+
+        // And a one-element FLAG slice must not clamp it: that is the
+        // broadcast case. Only `last_activity` caps n.
+        let out = arena
+            .tick(&[0i64, 0, 0, 0, 0], &[1], &[1], &[0], 8, 1_000_000, 300, 1800)
+            .unwrap();
+        assert_eq!(out.len(), 5, "flags broadcast, last_activity caps");
     }
 
     #[test]
