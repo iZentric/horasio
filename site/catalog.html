@@ -371,6 +371,11 @@
 </div>
 <section class="tight"><div class="wrap">
 <div class="cl-grid">
+      <a class="cl-card" href="#rel-22a6dca">
+        <span>v0.20</span>
+        <b>Șase din șase</b>
+        <code>22a6dca</code>
+      </a>
       <a class="cl-card" href="#rel-62ae8cc">
         <span>v0.19</span>
         <b>JVM-ul poate ajunge la kerneluri</b>
@@ -478,6 +483,23 @@
       <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
     </div>
 
+    <div class="rel" id="rel-22a6dca" data-commit="22a6dca" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.20</span>
+        <h3>Șase joburi, toate verzi. Pentru prima dată.</h3>
+        <code class="rel-sha">22a6dca</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag ok">verificat</span><code>proofs</code> — toate verificările fără unealtă, plus testele Rust citite fără cargo (58)</li>
+        <li><span class="tag ok">verificat</span><code>cargo test</code> pe patru kerneluri, clippy cu avertismentele ca erori, <code>--release</code>, și verificarea simbolurilor cu <code>nm -D</code></li>
+        <li><span class="tag ok">verificat</span>Java: <code>javac</code> pe sursele care se livrează, apoi JUnit o clasă pe lansare — 33 de teste</li>
+        <li><span class="tag ok">verificat</span>server hibrid Arclight 1.16.5 pornit, Forge și Bukkit amândouă cerute explicit</li>
+        <li><span class="tag ok">verificat</span>primul mod: <code>.so</code>-ul sunat din C, 20/20 pe vectorii de aur</li>
+        <li><span class="tag ok">verificat</span>legarea JNI: cinci declarații <code>native</code>, cinci simboluri exportate, verificate cu <code>nm</code></li>
+        <li><span class="tag fix">reparat</span>trei verificări care numărau doar forma veche (<code>#[no_mangle]</code>) — raportau „0 puncte de intrare” despre fișiere cu cinci</li>
+      </ul>
+    </div>
     <div class="rel" id="rel-62ae8cc" data-commit="62ae8cc" data-date="2026-12-05">
       <div class="rel-head">
         <span class="rel-ver">v0.19</span>
