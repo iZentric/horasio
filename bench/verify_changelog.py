@@ -151,6 +151,12 @@ def main() -> int:
               len(r["items"]) >= 1, "an empty release block")
 
     # 5. the page cannot be older than the code
+    #
+    # A commit can only cite itself if it is the commit you are about to make,
+    # which does not exist yet. So the honest rule is one narrower step: the
+    # newest cited commit may be at most TWO commits behind HEAD -- the release
+    # commit and the one that points the page at it. Anything older means a
+    # release was skipped, and that is the thing worth failing on.
     # Compare by the ORDER of `git log`, which is already newest-first, rather
     # than by max() over dates: two commits on the same day tie, and max()
     # then picks arbitrarily -- which is exactly how the first version of this
@@ -158,10 +164,11 @@ def main() -> int:
     order = [h for h in known if h != "HEAD"]
     cited = [h for h in order if any(known[h][0] == r["commit"][:7] for r in rels)]
     newest = cited[0] if cited else None
-    check("the newest release on the page is HEAD",
-          newest is not None and known[newest][0] == head_short,
+    recent = [h for h in order[:3]]
+    check("the newest release on the page is at most two commits behind HEAD",
+          newest is not None and newest in recent,
           f"page's newest is {known[newest][0] if newest else '?'}, HEAD is {head_short} — "
-          "add a release for the commit you just made")
+          "a release was skipped")
 
     # 6. the count the page advertises
     m = re.search(r'(\d+)\s*(?:releas|versiun)', html)
