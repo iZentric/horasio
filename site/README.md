@@ -12,10 +12,11 @@ Pagina publică: **https://oxihybrid-status.vercel.app**
 1. Editează `site/index.html`.
 2. Actualizează linia `ultima actualizare: AAAA-LL-ZZ` din secțiunea „Jurnal de dezvoltare”.
 3. Mută pașii din jurnal: ce era `pill now` devine `done`, ce urmează devine `now`.
-3b. **Adaugă o versiune în `#changelog`** cu hash-ul commit-ului pe care tocmai
-   l-ai făcut. Altfel `bench/verify_changelog.py` pică pe „the newest release on
-   the page is HEAD" — intenționat. Un changelog mai vechi decât codul minte
-   prin omisiune.
+3b. **Adaugă o versiune în `#catalog`** (cutia mică din grilă + blocul complet)
+   cu hash-ul commit-ului. Un commit nu se poate cita pe el însuși, deci regula
+   verificată e: cea mai nouă versiune citată e **cel mult două commit-uri în
+   urma lui HEAD**. Mai vechi de atât = o versiune a fost sărită, și verificarea
+   pică intenționat.
 4. Deploy: conținutul `index.html` se trimite ca `files: [{file:"index.html", data:"..."}]`
    la `create_deployment`, cu `project_settings` trimis ca **string JSON**
    (`'{"framework":"eleventy","buildCommand":"echo static","installCommand":"echo none","outputDirectory":"."}'`).
