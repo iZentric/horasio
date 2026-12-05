@@ -38,6 +38,9 @@ PATTERNS = [
     (re.compile(r"^error\b", re.I), 9),
     (re.compile(r"^\S+\.(java|rs|c|py):\d+:.*error", re.I), 9),
     (re.compile(r"^\s*FAILED\b"), 8),
+    # a test name followed by its own failure line: "  - release v0.2: commit exists"
+    (re.compile(r"^- \S.*$"), 8),   # lines are stripped before matching
+    (re.compile(r"\bFAIL\b"), 7),
     (re.compile(r"panicked at"), 8),
     (re.compile(r"cannot find|not found|No such file", re.I), 7),
     (re.compile(r"\bwarning: unused"), 1),
@@ -53,10 +56,20 @@ def mark(level: str, message: str) -> None:
     print(f"::{level}::{message}", flush=True)
 
 
+ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+
+
 def interesting(output: str) -> list[str]:
     scored: list[tuple[int, int, str]] = []
     for i, line in enumerate(output.splitlines()):
-        s = line.strip()
+        s = ANSI.sub("", line).strip()
+        # rustc spends a line on every box-drawing character. Promoting those
+        # filled the annotations with "|" and "------" and hid the one line
+        # that mattered (`&self.last_activity[..n]` vs a `Batch`).
+        # `----` is a rustc underline, but it is ALSO how this repository's
+        # verifiers draw a divider under a FAIL line. Only drop short runs.
+        if re.fullmatch(r"[|^+\s]*", s) or re.fullmatch(r"-{1,6}", s):
+            continue
         if not s or len(s) > MAX_CHARS:
             continue
         for pat, weight in PATTERNS:

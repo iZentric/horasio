@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import json
 import re
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -137,7 +138,13 @@ def main() -> int:
     # teaches the reader to ignore the output. When the history is truncated,
     # say so once and skip; the CI checkout asks for fetch-depth: 0, so this
     # path only shows up when someone runs it locally against a shallow clone.
-    shallow = git("rev-parse", "--is-shallow-repository").strip() == "true"
+    # OXIHYBRID_STRICT_GIT=1 forces the git-backed checks even in a shallow
+    # clone. The self-test sets it, because otherwise the skip below would
+    # swallow the "a commit that does not exist" mutation and the checker would
+    # look like it had stopped working. A skip that hides mutations is worse
+    # than the noise it removes.
+    strict = os.environ.get("OXIHYBRID_STRICT_GIT") == "1"
+    shallow = git("rev-parse", "--is-shallow-repository").strip() == "true" and not strict
     absent = [r for r in rels if not any(h[:7] == r["commit"][:7] or h == r["commit"]
                                          for h in known)]
     if shallow and absent:
@@ -270,7 +277,8 @@ def self_test() -> int:
             continue
         SITE.write_text(mutated)
         try:
-            out = subprocess.run([sys.executable, __file__], capture_output=True, text=True)
+            out = subprocess.run([sys.executable, __file__], capture_output=True,
+                                 text=True, env={**os.environ, "OXIHYBRID_STRICT_GIT": "1"})
         finally:
             SITE.write_text(html)
         if out.returncode != 0 and expect in out.stdout:

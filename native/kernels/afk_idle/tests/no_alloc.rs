@@ -71,6 +71,13 @@ fn count_allocs<F: FnOnce()>(f: F) -> usize {
 
 use oxihybrid_afk_idle::arena::{Arena, ArenaError};
 
+// The tick signature takes slices, not scalars, because a uniform flag is what
+// the plugin actually has: `isAfk()` is a boolean per player, and passing one
+// byte for everyone would be the shorter lie. These constants are the
+// one-byte slices a test uses when it wants every player to look the same.
+const ONE: [u8; 1] = [1];
+const ZERO: [u8; 1] = [0];
+
 // ---------------------------------------------------------------------------
 
 /// The claim, measured: a steady-state tick over preallocated buffers does not
@@ -88,7 +95,7 @@ fn a_warm_tick_allocates_nothing() {
 
     // One warm-up tick, so the first call is not counted: it is the one that
     // would legitimately touch lazy internals, and we care about steady state.
-    let _ = arena.tick(&last, 1, 1, 0, PLAYERS, 1_000_000, 300, 1800).unwrap();
+    let _ = arena.tick(&last, &ONE, &ONE, &ZERO, PLAYERS, 1_000_000, 300, 1800).unwrap();
 
     let allocs = count_allocs(|| {
         for t in 0..TICKS {
@@ -96,7 +103,7 @@ fn a_warm_tick_allocates_nothing() {
             for (i, slot) in last.iter_mut().enumerate() {
                 *slot = 1_000_000 - 100_000 - (i as i64) - (t as i64 % 3);
             }
-            let out = arena.tick(&last, 1, 1, 0, PLAYERS, 1_000_000, 300, 1800);
+            let out = arena.tick(&last, &ONE, &ONE, &ZERO, PLAYERS, 1_000_000, 300, 1800);
             // `.unwrap()` on a Result<&[u8], _> does not allocate; the Err
             // variant is a Copy enum. Assert anyway so a panic cannot be the
             // thing we are measuring.
@@ -166,12 +173,12 @@ fn the_java_shape_allocates_every_tick() {
 fn a_smaller_tick_does_not_allocate_or_shrink() {
     let mut arena = Arena::new(64);
     let last = vec![0i64; 64];
-    let _ = arena.tick(&last, 1, 1, 0, 64, 1_000_000, 300, 1800).unwrap();
+    let _ = arena.tick(&last, &ONE, &ONE, &ZERO, 64, 1_000_000, 300, 1800).unwrap();
     let cap = arena.capacity();
 
     let allocs = count_allocs(|| {
         for n in 0..=64 {
-            let _ = arena.tick(&last[..n], 1, 1, 0, n, 1_000_000, 300, 1800);
+            let _ = arena.tick(&last[..n], &ONE, &ONE, &ZERO, n, 1_000_000, 300, 1800);
         }
     });
 
@@ -189,13 +196,13 @@ fn the_refusal_path_does_not_allocate() {
     // One call outside the measurement establishes the error type is as
     // expected, so the measured call below is known to take the Err path.
     assert!(matches!(
-        arena.tick(&last, 1, 1, 0, 64, 1_000_000, 300, 1800),
+        arena.tick(&last, &ONE, &ONE, &ZERO, 64, 1_000_000, 300, 1800),
         Err(ArenaError::TooManyPlayers { .. })
     ));
 
     let allocs = count_allocs(|| {
         for _ in 0..1000 {
-            assert!(arena.tick(&last, 1, 1, 0, 64, 1_000_000, 300, 1800).is_err());
+            assert!(arena.tick(&last, &ONE, &ONE, &ZERO, 64, 1_000_000, 300, 1800).is_err());
         }
     });
     assert_eq!(allocs, 0, "the refusal path allocated {allocs} times");

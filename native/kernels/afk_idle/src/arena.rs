@@ -246,7 +246,7 @@ mod tests {
         let last = [1000i64, 0i64];
         let now = 1_000_000i64;
         let out = arena
-            .tick(&last[..], 1, 1, 0, 2, now, 300, 1800)
+            .tick(&last[..], &[1], &[1], &[0], 2, now, 300, 1800)
             .unwrap();
         assert_eq!(out.len(), 2);
         // Last activity 1000 is way past 10 s and past the AFK window, so it
@@ -270,7 +270,7 @@ mod tests {
         let mut arena = Arena::new(8);
         let last = [0i64, 0, 0]; // three players' worth of input
         let out = arena
-            .tick(&last[..], 1, 1, 0, 8, 1_000_000, 300, 1800)
+            .tick(&last[..], &[1], &[1], &[0], 8, 1_000_000, 300, 1800)
             .unwrap();
         assert_eq!(out.len(), 3, "n must clamp to the input length");
     }
@@ -295,7 +295,7 @@ mod tests {
         assert_eq!(out.len(), 8);
         // Now a tick with fewer players: the caller must not see player 5..8's
         // old decisions.
-        let out = arena.tick(&last[..5], 1, 1, 0, 5, 1_000_001, 300, 1800).unwrap();
+        let out = arena.tick(&last[..5], &[1], &[1], &[0], 5, 1_000_001, 300, 1800).unwrap();
         assert_eq!(out.len(), 5);
     }
 
@@ -305,7 +305,7 @@ mod tests {
         let last = [0i64; 4];
         // auto_afk_secs chosen to overflow the ms multiplication.
         let err = arena
-            .tick(&last, 1, 1, 0, 4, 1_000_000, i64::MAX, 1800)
+            .tick(&last, &[1], &[1], &[0], 4, 1_000_000, i64::MAX, 1800)
             .unwrap_err();
         assert!(matches!(err, ArenaError::Kernel(_)), "got {err:?}");
         // The next good tick must still work; a poisoned arena is worse than
@@ -326,13 +326,13 @@ mod tests {
         let mut arena = Arena::new(4);
         let recent = [999_999i64, 999_999];
         let _ = arena
-            .tick(&recent[..], 1, 1, 0, 2, 1_000_000, 300, 1800)
+            .tick(&recent[..], &[1], &[1], &[0], 2, 1_000_000, 300, 1800)
             .unwrap();
         assert_eq!(arena.last_none_count(), 2, "just-moved players are NONE");
 
         let old = [0i64, 0];
         let _ = arena
-            .tick(&old[..], 1, 1, 0, 2, 1_000_000, 300, 1800)
+            .tick(&old[..], &[1], &[1], &[0], 2, 1_000_000, 300, 1800)
             .unwrap();
         assert_eq!(arena.last_none_count(), 0);
         let _ = DECIDE_NONE;
