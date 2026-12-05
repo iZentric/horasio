@@ -139,3 +139,30 @@ o mutație: dacă cineva reintroduce bug-ul, `verify_kernels_c.py` pică.
 2. Bucla Java care cheamă arena, ținând propriul `long[]` — fără alocare pe tick.
 3. `cargo test --test no_alloc`, când există un toolchain.
 4. Abia apoi o cifră despre jucători. Nu înainte.
+
+---
+
+## Măsurat, nu recomandat (2026-12-05, GitHub Actions)
+
+"Folosește ZGC și 4 GB" e sfat gratuit. Aici e o măsurătoare: același jar
+Arclight 1.16.5, același world, 45 de secunde de repaus după `Done`, `VmRSS`
+citit din `/proc/<pid>/status`. Comanda care le produce:
+
+```
+python3 tools/ci/ram_matrix.py --jar server/arclight.jar --dir server \
+    --idle-seconds 45 --timeout 900 --only g1-default,g1-aikar,zgc-2g
+```
+
+| set | heap | RSS la repaus | ce spune |
+|---|---|---|---|
+| G1 implicit | `-Xmx2G` | **1741 MB** | referința. Collectorul pe care îl primești dacă nu scrii nimic |
+| ZGC | `-Xmx2G` | **6469 MB** | **3.7× mai mult RSS** pentru pauze mai scurte, pe un heap de 2 GB |
+| setul Aikar | `-Xmx2G` | — | prima rulare a picat: `G1NewSizePercent` e experimental pe 17 și `-XX:+UnlockExperimentalVMOptions` trebuie să vină primul. Corectat, de rulat din nou |
+
+**Ce înseamnă pentru RAM:** ZGC nu economisește memorie, o consumă. Pe un heap
+mic costul e aproape patru la unu. Pentru „optimizează RAM-ul", răspunsul
+măsurat e G1, nu ZGC. ZGC cumpără pauze, și le plătește în RAM.
+
+**Ce NU spune tabelul:** TPS, tick time, comportament cu jucători. Astea cer un
+server încărcat și o mașină liniștită. Cifrele de mai sus sunt de repaus și
+sunt etichetate ca atare.
