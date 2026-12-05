@@ -361,6 +361,68 @@ def check_alloc_ledger(tmp: Path) -> None:
               f"200p={d200['java_shape']['bytes_per_tick']}")
 
 
+# ---------------------------------------------------------------- tick ledger
+def check_tick_ledger(tmp: Path) -> None:
+    """A whole tick's allocation, by category.
+
+    Not a Minecraft benchmark: the constants are plausible, not measured. What
+    it answers is WHERE the memory goes, which decides what to optimise first.
+    The first version of the model allocated the worst-case quadratic pair
+    buffer and reported pairs as 99% of everything -- an artefact, not a
+    property. That is why this check pins the shape of the distribution and not
+    just the totals.
+    """
+    print("\n== whole-tick allocation ledger ==")
+    cc = shutil.which("gcc") or shutil.which("cc")
+    exe = tmp / "tick_ledger"
+    r = subprocess.run([cc, "-O2", "-o", str(exe), str(BENCH / "tick_ledger.c")],
+                       capture_output=True, text=True, timeout=300)
+    check("the tick ledger builds", r.returncode == 0, r.stderr[:300])
+    if r.returncode != 0:
+        return
+
+    results = {}
+    for players in (50, 100, 300):
+        run = subprocess.run([str(exe), str(players), "1200", "150", "1200"],
+                             capture_output=True, text=True, timeout=600)
+        check(f"{players} players: reuse and rebuild compute the same answer",
+              run.returncode == 0, run.stdout[-400:])
+        try:
+            results[players] = json.loads(run.stdout)
+        except json.JSONDecodeError as e:
+            check(f"{players} players: valid JSON", False, str(e))
+
+    if 100 not in results:
+        return
+    d = results[100]
+
+    check("every category is measured, none is missing",
+          set(d["categories"]) == {"pairs", "afk", "stove", "snapshot", "network"},
+          str(list(d["categories"])))
+    check("reuse beats rebuild by more than 100x on the whole tick",
+          d["total_ratio"] > 100, f"total_ratio={d['total_ratio']}")
+
+    # The share has to look like a server, not like a modelling mistake.
+    share = d["share"]
+    check("no single category is more than 60% of the tick",
+          max(share.values()) < 60.0,
+          f"largest={max(share.values())}% -- the model is probably sizing a "
+          f"buffer for a worst case that does not happen")
+    check("network grows with players, as it must",
+          results[300]["share"]["network"] > results[50]["share"]["network"],
+          f"50p={results[50]['share']['network']}% 300p={results[300]['share']['network']}%")
+    check("pairs shrinks as a share as players are added",
+          results[300]["share"]["pairs"] < results[50]["share"]["pairs"],
+          f"50p={results[50]['share']['pairs']}% 300p={results[300]['share']['pairs']}%")
+
+    # The steady-state rate after the change must not depend on player count:
+    # that is the whole point of a fixed buffer.
+    after = [results[p]["bytes_per_second_after"] for p in (50, 100, 300)]
+    check("the reuse shape's byte rate is flat across player counts",
+          max(after) / min(after) < 1.2,
+          f"50p={after[0]} 100p={after[1]} 300p={after[2]}")
+
+
 # ---------------------------------------------------------------- section 4
 def check_spatial(tmp: Path) -> None:
     print("\n== spatial_hash: 17 cases ==")
@@ -578,6 +640,7 @@ def main() -> int:
         check_afk(tmpd)
         check_arena(tmpd)
         check_alloc_ledger(tmpd)
+        check_tick_ledger(tmpd)
         check_spatial(tmpd)
         check_mutations(tmpd)
     check_sync()
