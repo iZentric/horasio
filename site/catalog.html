@@ -371,6 +371,11 @@
 </div>
 <section class="tight"><div class="wrap">
 <div class="cl-grid">
+      <a class="cl-card" href="#rel-e0b095e">
+        <span>v0.13</span>
+        <b>Prima compilare reușită a părții Java</b>
+        <code>e0b095e</code>
+      </a>
       <a class="cl-card" href="#rel-6c09367">
         <span>v0.12</span>
         <b>CI care rulează, și defectul pe care l-a găsit</b>
@@ -443,6 +448,22 @@
       <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
     </div>
 
+    <div class="rel" id="rel-e0b095e" data-commit="e0b095e" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.13</span>
+        <h3>Partea Java compilată pentru prima dată. Serverul pornește în CI.</h3>
+        <code class="rel-sha">e0b095e</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag fix">reparat</span><code>arena.rs</code> apela <code>decide_all</code> cu semnătura veche, cu opt argumente, după ce funcția a fost schimbată să primească un <code>Batch</code> — nu compilase niciodată</li>
+        <li><span class="tag fix">reparat</span>pachetul se numea <code>ro.oxihybrid.native</code>. <code>native</code> e cuvânt rezervat în Java: declarația de pachet nu se parsa, deci <b>nimic</b> din <code>hybrid/</code> nu fusese compilat vreodată. Redenumit <code>ro.oxihybrid.jni</code></li>
+        <li><span class="tag ok">verificat</span>o a 24-a verificare în <code>verify_languages.py</code>: niciun segment de pachet să nu fie cuvânt rezervat, iar directorul să corespundă pachetului. Testată prin recrearea defectului — prins</li>
+        <li><span class="tag ok">verificat</span><b>serverul hibrid chiar pornește în GitHub Actions</b>: Arclight 1.16.5, Forge + Bukkit în același proces, ambele jumătăți cerute explicit</li>
+        <li><span class="tag ok">verificat</span>jobul „primul mod”: <code>.so</code>-ul construit de cargo, sunat din C prin contractul de pointeri — 20/20 pe vectorii de aur, plus mutantul care pică</li>
+        <li><span class="tag dec">hotărât</span>anotările înlocuiesc logurile: descărcarea logurilor și a artefactelor întoarce EOF, deci fiecare pas care poate pica își publică liniile utile ca adnotări, citibile din API</li>
+      </ul>
+    </div>
     <div class="rel" id="rel-6c09367" data-commit="6c09367" data-date="2026-12-05">
       <div class="rel-head">
         <span class="rel-ver">v0.12</span>
