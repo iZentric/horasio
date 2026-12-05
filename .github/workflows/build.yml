@@ -129,6 +129,11 @@ jobs:
         run: |
           set -uo pipefail
           failed=0
+          # Not `while ... done < <(find ...)`: the process substitution lives
+          # in a subshell, so `failed` never left it and the step reported
+          # success while printing FAIL. A list in a file has no such trap.
+          find hybrid/src/test/java mods/oxihybrid-core/src/test/java \
+               -name '*Test.java' | sort > /tmp/classes.txt
           while IFS= read -r src; do
             cls=${src#hybrid/src/test/java/}
             cls=${cls#mods/oxihybrid-core/src/test/java/}
@@ -153,7 +158,7 @@ jobs:
               done
               tail -25 "$out"
             fi
-          done < <(find hybrid/src/test/java mods/oxihybrid-core/src/test/java -name '*Test.java' | sort)
+          done < /tmp/classes.txt
           echo "== $failed class(es) failed"
           exit $(( failed == 0 ? 0 : 1 ))
 
