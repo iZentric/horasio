@@ -131,15 +131,9 @@ jobs:
           echo "== launcher exit: $rc"
           echo "== every line naming a test or an exception"
           grep -aE '✘|MethodSource|=> |Exception|Error' /tmp/junit.txt | head -25 || true
-          echo "== the whole file, in chunks"
-          # One notice per line hit a cap: the whole step produced three
-          # annotations and none of them was the failing test. 40 lines per
-          # notice, under the 4 KB annotation limit.
-          split -l 40 -d /tmp/junit.txt /tmp/junitpart_
-          for f in /tmp/junitpart_*; do
-            echo "::error::junit chunk $(basename "$f")"
-            sed 's/%/%25/g; s/\r//g' "$f"
-          done
+          if [ "$rc" -ne 0 ]; then
+            python3 tools/ci/annotate.py --dump /tmp/junit.txt --label junit
+          fi
           exit $rc
 
   # ------------------------------------------------------- the hybrid server

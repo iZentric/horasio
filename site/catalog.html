@@ -371,6 +371,11 @@
 </div>
 <section class="tight"><div class="wrap">
 <div class="cl-grid">
+      <a class="cl-card" href="#rel-2c07677">
+        <span>v0.16</span>
+        <b>Un pachet de jumătate de cutie nu e „nicio ciocnire”</b>
+        <code>2c07677</code>
+      </a>
       <a class="cl-card" href="#rel-7607c12">
         <span>v0.15</span>
         <b>O felie de un element = „toți jucătorii”</b>
@@ -458,6 +463,21 @@
       <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
     </div>
 
+    <div class="rel" id="rel-2c07677" data-commit="2c07677" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.16</span>
+        <h3>Un pachet de jumătate de cutie nu înseamnă „nicio ciocnire”.</h3>
+        <code class="rel-sha">2c07677</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag fix">reparat</span><code>brute_force_pairs</code> și <code>hashed_pairs</code> făceau <code>len / 6</code>. Cinci <code>f64</code> deveneau <b>zero</b> cutii, iar răspunsul era „niciun cuplu, OK”. Un zero tăcut se citește ca „nu se ciocnește nimic”</li>
+        <li><span class="tag fix">reparat</span>acum întorc <code>ERR_BOX_LAYOUT</code>. Testul din <code>parity.rs</code> care cerea asta era roșu de când fusese scris</li>
+        <li><span class="tag ok">verificat</span><code>cargo test</code> trece pe toate cele patru kerneluri — prima dată când rulează</li>
+        <li><span class="tag fix">reparat</span>clippy: două bucle care indexau cu <code>i</code> doar ca să citească <code>out[i]</code>; acum <code>iter().take(n)</code>, aceeași buclă</li>
+        <li><span class="tag fix">reparat</span>anotările JUnit erau limitate la trei pași: rămâneau trei adnotări despre nimic. Acum tot fișierul e o singură adnotare, cu numele testului scos la început</li>
+      </ul>
+    </div>
     <div class="rel" id="rel-7607c12" data-commit="7607c12" data-date="2026-12-05">
       <div class="rel-head">
         <span class="rel-ver">v0.15</span>
