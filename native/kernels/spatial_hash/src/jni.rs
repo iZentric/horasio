@@ -33,7 +33,6 @@ fn layout_ok(boxes_len: i32, out_len: i32) -> bool {
 // to Java. The kernels were fine; the binding was missing. Each export below
 // now carries its JVM name, and `bench/verify_jni_names.py` compares the two
 // lists on every push so this cannot silently regress.
-#[no_mangle]
 #[export_name = "Java_ro_oxihybrid_jni_NativeBindings_bruteForcePairs"]
 pub unsafe extern "C" fn ohi_brute_force_pairs(
     boxes: *const f64,
@@ -64,7 +63,6 @@ pub unsafe extern "C" fn ohi_brute_force_pairs(
 ///
 /// # Safety
 /// Same contract as [`ohi_brute_force_pairs`].
-#[no_mangle]
 #[export_name = "Java_ro_oxihybrid_jni_NativeBindings_hashedPairs"]
 pub unsafe extern "C" fn ohi_hashed_pairs(
     boxes: *const f64,
@@ -103,7 +101,6 @@ pub unsafe extern "C" fn ohi_hashed_pairs(
 /// # Safety
 /// `boxes` must point to `boxes_len` readable `f64`s; `out3` to 3 writable
 /// `f64`s.
-#[no_mangle]
 #[export_name = "Java_ro_oxihybrid_jni_NativeBindings_suggestCellSize"]
 pub unsafe extern "C" fn ohi_suggest_cell_size(
     boxes: *const f64,
@@ -136,7 +133,6 @@ pub unsafe extern "C" fn ohi_suggest_cell_size(
 ///
 /// Exposed so the Java layer does not reimplement the arithmetic; a mismatch
 /// between two copies of this formula is a silent buffer overflow.
-#[no_mangle]
 #[export_name = "Java_ro_oxihybrid_jni_NativeBindings_worstCasePairs"]
 pub extern "C" fn ohi_worst_case_pairs(count: i32) -> i64 {
     if count < 2 {
@@ -168,7 +164,6 @@ pub extern "C" fn ohi_worst_case_pairs(count: i32) -> i64 {
 /// Valoarea trebuie să fie egală cu `BackendSelector.EXPECTED_ABI` din Java.
 pub const ABI_VERSION: i32 = 1;
 
-#[no_mangle]
 #[export_name = "Java_ro_oxihybrid_core_NativeProbe_nativeAbiVersion"]
 pub extern "C" fn ohi_abi_version() -> i32 {
     ABI_VERSION

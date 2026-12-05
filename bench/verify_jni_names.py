@@ -112,8 +112,11 @@ def rust_exports() -> Dict[str, str]:
     for f in (ROOT / "native").rglob("*.rs"):
         src = f.read_text(encoding="utf-8", errors="replace")
         for m in re.finditer(
-            r'#\[no_mangle\]\s*(?:#\[export_name\s*=\s*"(?P<sym>[^"]+)"\]\s*)?'
-            r'pub\s+(?:unsafe\s+)?extern\s+"[Cc]"\s+fn\s+(?P<name>\w+)',
+            # `#[export_name = "..."]` on its own (it implies no_mangle, and
+            # using both is a compile error in this edition), or `#[no_mangle]`
+            # alone, which exports the Rust name.
+            r'(?:#\[export_name\s*=\s*"(?P<sym>[^"]+)"\]|#\[no_mangle\])'
+            r'\s*pub\s+(?:unsafe\s+)?extern\s+"[Cc]"\s+fn\s+(?P<name>\w+)',
             src,
         ):
             symbol = m.group("sym") or m.group("name")
