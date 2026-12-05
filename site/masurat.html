@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ce s-a măsurat — OxiHybrid</title>
+<meta name="description" content="Fiecare cifră are o comandă în spate. Unde nu există măsurătoare, scrie că nu există.">
+<meta name="theme-color" content="#0b0e13">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛏</text></svg>">
+<style>
+  :root{
+    --bg:#0b0e13; --bg2:#0f141b; --panel:#141a23; --panel2:#1a2230;
+    --line:#1f2937; --line2:#2b3648;
+    --fg:#eef3f8; --fg2:#c2ccd8; --dim:#7d8b9c;
+    --accent:#5eb3ff; --accent2:#8b7bff;
+    --ok:#3ddc84; --warn:#f5b547; --bad:#ff5c5c;
+    --r:14px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.65 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;overflow-x:hidden;
+  }
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 22px}
+
+  /* ---------- hero ---------- */
+  header{position:relative;padding:88px 0 72px;overflow:hidden}
+  header::before{
+    content:"";position:absolute;inset:-40% -20% auto -20%;height:150%;
+    background:
+      radial-gradient(60% 50% at 22% 18%, rgba(94,179,255,.20), transparent 60%),
+      radial-gradient(50% 45% at 82% 8%, rgba(139,123,255,.16), transparent 60%);
+    pointer-events:none;
+  }
+  header::after{
+    content:"";position:absolute;inset:0;
+    background-image:linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);
+    background-size:52px 52px;
+    mask-image:radial-gradient(70% 60% at 50% 0%,#000 30%,transparent 78%);
+    -webkit-mask-image:radial-gradient(70% 60% at 50% 0%,#000 30%,transparent 78%);
+    pointer-events:none;
+  }
+  .hero{position:relative;z-index:1}
+  .kicker{
+    display:inline-flex;align-items:center;gap:9px;
+    font-size:12.5px;font-weight:650;letter-spacing:.09em;text-transform:uppercase;
+    color:var(--accent);background:rgba(94,179,255,.09);
+    border:1px solid rgba(94,179,255,.25);padding:6px 13px;border-radius:999px;
+    margin-bottom:26px;
+  }
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);
+       box-shadow:0 0 0 0 rgba(94,179,255,.7);animation:pulse 2.4s infinite}
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(94,179,255,.55)}
+    70%{box-shadow:0 0 0 9px rgba(94,179,255,0)}
+    100%{box-shadow:0 0 0 0 rgba(94,179,255,0)}
+  }
+  h1{
+    font-size:clamp(34px,6vw,62px);line-height:1.04;margin:0 0 22px;
+    letter-spacing:-.035em;font-weight:800;
+  }
+  h1 .grad{
+    background:linear-gradient(100deg,var(--accent) 8%,var(--accent2) 92%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .lede{
+    font-size:clamp(17px,2.2vw,20.5px);color:var(--fg2);max-width:660px;
+    margin:0 0 34px;line-height:1.62;
+  }
+  .lede strong{color:var(--fg);font-weight:650}
+  .cta{display:flex;flex-wrap:wrap;gap:13px;align-items:center}
+  .btn{
+    display:inline-flex;align-items:center;gap:9px;
+    padding:13px 24px;border-radius:11px;font-weight:650;font-size:15.5px;
+    border:1px solid transparent;transition:transform .14s,box-shadow .14s,background .14s;
+  }
+  .btn:hover{text-decoration:none;transform:translateY(-1px)}
+  .btn-primary{
+    background:linear-gradient(100deg,var(--accent),var(--accent2));color:#08111d;
+    box-shadow:0 8px 26px -8px rgba(94,179,255,.55);
+  }
+  .btn-primary:hover{box-shadow:0 12px 32px -8px rgba(94,179,255,.7)}
+  .btn-ghost{background:var(--panel);border-color:var(--line2);color:var(--fg)}
+  .btn-ghost:hover{background:var(--panel2)}
+
+  /* ---------- stat strip ---------- */
+  .strip{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+    gap:1px;background:var(--line);border:1px solid var(--line);
+    border-radius:var(--r);overflow:hidden;margin-top:58px;position:relative;z-index:1;
+  }
+  .strip div{background:var(--bg2);padding:20px 22px}
+  .strip b{display:block;font-size:23px;letter-spacing:-.02em;margin-bottom:3px}
+  .strip span{font-size:13px;color:var(--dim);line-height:1.45;display:block}
+
+  /* ---------- sections ---------- */
+  section{padding:76px 0}
+  section.tight{padding:52px 0}
+  .eyebrow{
+    font-size:12.5px;font-weight:650;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--dim);margin:0 0 12px;
+  }
+  h2{
+    font-size:clamp(25px,3.6vw,36px);line-height:1.16;margin:0 0 16px;
+    letter-spacing:-.025em;font-weight:750;
+  }
+  .sub{color:var(--fg2);font-size:17px;max-width:640px;margin:0 0 40px}
+
+  /* pain / want cards */
+  .cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(268px,1fr))}
+  .card{
+    background:linear-gradient(180deg,var(--panel),var(--bg2));
+    border:1px solid var(--line);border-radius:var(--r);padding:24px;
+    transition:border-color .16s,transform .16s;
+  }
+  .card:hover{border-color:var(--line2);transform:translateY(-2px)}
+  .card .ico{
+    width:38px;height:38px;border-radius:10px;display:grid;place-items:center;
+    font-size:19px;margin-bottom:15px;
+    background:rgba(94,179,255,.10);border:1px solid rgba(94,179,255,.20);
+  }
+  .card h3{margin:0 0 8px;font-size:16.5px;letter-spacing:-.01em;font-weight:680}
+  .card p{margin:0;color:var(--dim);font-size:14.5px;line-height:1.6}
+
+  /* comparison */
+  .cmp{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:0;border:1px solid var(--line);
+       border-radius:var(--r);overflow:hidden;font-size:14.5px}
+  .cmp > div{padding:14px 17px;border-bottom:1px solid var(--line)}
+  .cmp .h{background:var(--panel2);font-weight:660;font-size:13px;letter-spacing:.02em;
+          color:var(--fg2);text-transform:uppercase}
+  .cmp .lbl{color:var(--fg2)}
+  .cmp .yes{color:var(--ok)}
+  .cmp .no{color:var(--bad)}
+  .cmp .ours{background:rgba(94,179,255,.055)}
+  .cmp > .note{border-bottom:0}
+
+  /* legend for the comparison table: a tick with no key is a picture, not data */
+  .legend{
+    display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 14px;
+    font-size:13px;color:var(--dim);
+  }
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .legend b{font-weight:700;font-size:14px;line-height:1}
+  .lg-yes{color:var(--ok)}
+  .lg-no{color:var(--bad)}
+  .lg-dash{color:var(--dim)}
+  .lg-part{color:var(--ok);font-size:12px;font-weight:640}
+
+  /* pull-quote, used in the Rust section */
+  .quote{
+    border-left:2px solid var(--accent);padding:4px 0 4px 22px;margin:34px 0 0;
+    max-width:660px;
+  }
+  .quote p{margin:0 0 10px;font-size:18.5px;line-height:1.55;color:var(--fg);
+           font-weight:520;letter-spacing:-.01em}
+  .quote span{font-size:13.5px;color:var(--dim);line-height:1.5;display:block}
+
+  /* kill-switch / marketing section */
+  .kill{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:8px}
+  .kill > div{border:1px solid var(--line);border-radius:12px;padding:18px 20px;background:var(--panel)}
+  .kill b{display:block;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);margin-bottom:7px;font-weight:640}
+  .kill span{font-size:14.5px;color:var(--fg2);line-height:1.55;display:block}
+  .bigq{font-size:clamp(21px,3vw,29px);line-height:1.35;letter-spacing:-.02em;font-weight:700;
+        max-width:760px;margin:0 0 30px}
+  .bigq em{color:var(--accent);font-style:normal}
+
+  /* honesty block */
+  .honest{
+    border:1px solid var(--line2);border-radius:var(--r);overflow:hidden;
+    background:var(--panel);
+  }
+  .honest-head{
+    display:flex;gap:11px;align-items:center;padding:17px 22px;
+    background:linear-gradient(90deg,rgba(245,181,71,.10),transparent);
+    border-bottom:1px solid var(--line);
+  }
+  .honest-head b{font-size:15px}
+  .honest-body{padding:8px 22px 20px}
+  .hrow{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+  .hrow:last-child{border-bottom:0}
+  .hrow .t{flex:0 0 130px;font-weight:620;font-size:14.5px;color:var(--fg)}
+  .hrow .d{flex:1;color:var(--dim);font-size:14.5px;line-height:1.6}
+  .hrow .t.no{color:var(--bad)}
+  .hrow .t.ok{color:var(--ok)}
+
+  /* roadmap */
+  .road{position:relative;padding-left:30px}
+  .road::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;
+                background:linear-gradient(180deg,var(--accent),var(--line) 55%,var(--line))}
+  .step{position:relative;padding:0 0 26px}
+  .step:last-child{padding-bottom:0}
+  .step::before{
+    content:"";position:absolute;left:-29px;top:6px;width:12px;height:12px;
+    border-radius:50%;background:var(--bg);border:2px solid var(--line2);
+  }
+  .step.done::before{background:var(--ok);border-color:var(--ok)}
+  .step.now::before{background:var(--warn);border-color:var(--warn);
+                    box-shadow:0 0 0 4px rgba(245,181,71,.16)}
+  .step b{display:block;font-size:15.5px;margin-bottom:3px;font-weight:640}
+  .step p{margin:0;color:var(--dim);font-size:14px}
+  .step .pill{font-size:11.5px;font-weight:640;letter-spacing:.03em;
+              padding:2px 8px;border-radius:5px;margin-left:8px;vertical-align:1px}
+  .pill.done{background:rgba(61,220,132,.13);color:var(--ok)}
+  .pill.now{background:rgba(245,181,71,.13);color:var(--warn)}
+  .pill.next{background:rgba(125,139,156,.13);color:var(--dim)}
+
+  /* cta band */
+  .band{
+    border:1px solid var(--line2);border-radius:18px;padding:44px 36px;text-align:center;
+    background:
+      radial-gradient(80% 130% at 50% 0%,rgba(94,179,255,.13),transparent 65%),
+      linear-gradient(180deg,var(--panel),var(--bg2));
+  }
+  .band h2{margin-bottom:12px}
+  .band p{color:var(--fg2);max-width:520px;margin:0 auto 28px;font-size:16.5px}
+  .band .cta{justify-content:center}
+
+  footer{border-top:1px solid var(--line);padding:34px 0 54px;margin-top:34px}
+  .foot{display:flex;flex-wrap:wrap;gap:18px;justify-content:space-between;
+        align-items:center;font-size:13.5px;color:var(--dim)}
+  .foot a{color:var(--fg2)}
+  .legal{font-size:12.5px;color:#5c6878;margin-top:18px;line-height:1.65;max-width:720px}
+
+  @media (max-width:640px){
+    header{padding:60px 0 48px}
+    section{padding:56px 0}
+    .cmp{grid-template-columns:1fr;font-size:14px}
+    .cmp .h{display:none}
+    .cmp > div{border-bottom:1px solid var(--line)!important}
+    .hrow{flex-direction:column;gap:4px}
+    .hrow .t{flex:none}
+    .band{padding:34px 22px}
+  }
+
+  /* ---------- changelog, in the shape KernelOS uses ---------- */
+  /* Their page works because each release is the same four things: what
+     changed, what was measured, what was fixed, what was decided. The tags
+     come first, so a reader scans the verbs and skips the prose. */
+  .cl-filter{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px}
+  .cl-filter button{
+    font:inherit;font-size:13px;font-weight:620;letter-spacing:.02em;
+    padding:7px 14px;border-radius:999px;cursor:pointer;
+    border:1px solid var(--line2);background:var(--panel);color:var(--fg2);
+    transition:border-color .14s,color .14s,background .14s;
+  }
+  .cl-filter button:hover{border-color:var(--accent);color:var(--fg)}
+  .cl-filter button[aria-pressed="true"]{
+    background:rgba(94,179,255,.13);border-color:rgba(94,179,255,.45);color:var(--accent);
+  }
+  .rel{
+    border:1px solid var(--line);border-radius:var(--r);background:var(--bg2);
+    padding:22px 24px;margin:0 0 14px;transition:border-color .16s;
+  }
+  .rel:hover{border-color:var(--line2)}
+  .rel-head{display:flex;flex-wrap:wrap;align-items:center;gap:11px;margin-bottom:14px}
+  .rel-ver{
+    font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--accent);
+    background:rgba(94,179,255,.11);border:1px solid rgba(94,179,255,.28);
+    padding:3px 9px;border-radius:6px;
+  }
+  .rel-head h3{margin:0;font-size:17.5px;font-weight:700;letter-spacing:-.015em;flex:1 1 260px}
+  .rel-sha{font-size:12px;color:var(--dim);background:var(--panel2);
+           border:1px solid var(--line);padding:2px 7px;border-radius:5px}
+  .rel-head time{font-size:12.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .rel-list{margin:0;padding:0;list-style:none}
+  .rel-list li{
+    display:flex;gap:11px;align-items:flex-start;
+    font-size:14.5px;line-height:1.6;color:var(--fg2);
+    padding:7px 0;border-top:1px solid var(--line);
+  }
+  .rel-list li:first-child{border-top:0}
+  .rel-list code{font-size:13px;color:var(--fg);background:var(--panel2);
+                 padding:1px 5px;border-radius:4px}
+  .tag{
+    flex:0 0 74px;font-size:11px;font-weight:680;letter-spacing:.03em;
+    text-transform:uppercase;padding:2px 0;margin-top:2px;
+  }
+  .tag.add{color:var(--accent)} .tag.num{color:var(--warn)}
+  .tag.fix{color:var(--bad)}    .tag.ok{color:var(--ok)}
+  .tag.quote{color:var(--accent2)} .tag.dec{color:var(--dim)}
+  .cl-note{font-size:13.5px;color:var(--dim);margin:22px 0 0;line-height:1.6}
+  @media (max-width:640px){
+    .tag{flex:0 0 62px;font-size:10px}
+    .rel{padding:18px 16px}
+  }
+
+  /* The grid of small update boxes, one per release -- what KernelOS does
+     with its release cards, and the only part of the page you can scan in
+     three seconds. */
+  .cl-grid{
+    display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));
+    margin:0 0 30px;
+  }
+  .cl-card{
+    display:block;padding:15px 17px;border-radius:11px;
+    border:1px solid var(--line);background:var(--panel);
+    color:var(--fg);transition:border-color .15s,transform .15s,background .15s;
+  }
+  .cl-card:hover{text-decoration:none;border-color:rgba(94,179,255,.45);
+                 transform:translateY(-2px);background:var(--panel2)}
+  .cl-card span{display:block;font-size:11.5px;font-weight:700;letter-spacing:.06em;
+                color:var(--accent);margin-bottom:6px}
+  .cl-card b{display:block;font-size:14px;line-height:1.35;font-weight:640;margin-bottom:7px}
+  .cl-card code{font-size:11.5px;color:var(--dim)}
+</style>
+  /* ---------- one nav, on every page ---------- */
+  /* A single-file page of 110 KB has no "where am I". The nav is the answer:
+     five links, current one marked, and the word OxiHybrid always returns
+     home. Deliberately sticky -- the changelog is long enough that scrolling
+     back up to find out which page you are on is a real cost. */
+  .nav{
+    position:sticky;top:0;z-index:50;
+    background:rgba(11,14,19,.82);backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-in{display:flex;align-items:center;gap:20px;height:56px}
+  .brand{
+    display:inline-flex;align-items:center;gap:7px;
+    font-weight:750;font-size:15.5px;letter-spacing:-.02em;color:var(--fg);
+  }
+  .brand:hover{text-decoration:none;color:var(--accent)}
+  .nav-links{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+  .nav-links a{
+    font-size:13.5px;font-weight:600;color:var(--dim);
+    padding:7px 12px;border-radius:8px;transition:color .14s,background .14s;
+  }
+  .nav-links a:hover{color:var(--fg);background:var(--panel);text-decoration:none}
+  .nav-links a[aria-current="page"]{color:var(--accent);background:rgba(94,179,255,.10)}
+  @media (max-width:640px){
+    .nav-in{height:auto;padding:9px 0;flex-wrap:wrap;gap:8px}
+    .nav-links{width:100%;margin:0;gap:2px}
+    .nav-links a{padding:5px 8px;font-size:12.5px}
+  }
+
+  /* ---------- sub-pages: same shell, narrower column ---------- */
+  .page-head{padding:56px 0 20px}
+  .page-head h1{font-size:clamp(28px,4.4vw,44px);margin-bottom:14px}
+  .page-head .lede{font-size:17.5px;max-width:640px}
+  .back{
+    display:inline-flex;align-items:center;gap:7px;font-size:13.5px;
+    color:var(--dim);margin-bottom:22px;font-weight:600;
+  }
+  .back:hover{color:var(--accent);text-decoration:none}
+
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="/">⛏ <span>OxiHybrid</span></a>
+    <div class="nav-links">
+      <a href="/#cum">Cum merge</a>
+      <a href="/masurat.html" aria-current="page">Măsurat</a>
+      <a href="/rust.html">Rust vs moduri</a>
+      <a href="/catalog.html">Catalog</a>
+      <a href="/#jurnal">Jurnal</a>
+    </div>
+  </div>
+</nav>
+
+<main>
+<div class="wrap page-head">
+  <a class="back" href="/">← Acasă</a>
+  <h1>Ce s-a măsurat</h1>
+  <p class="lede">Am compilat și am rulat. Ce spun cifrele — și ce NU spun ele.</p>
+</div>
+<section class="tight"><div class="wrap">
+<h3 style="font-size:19px;margin:38px 0 6px;letter-spacing:-.015em">1. Coliziunea entităților: brute force vs spatial hash</h3>
+    <p class="sub" style="font-size:15px;margin-bottom:18px">
+      Același compilator, aceleași flag-uri (<code>gcc -O2</code>), aceleași date.
+      Ambele variante produc lista de perechi identică, comparată cu
+      <code>memcmp</code>, înainte de orice cronometrare.
+    </p>
+
+    <div class="cmp" style="grid-template-columns:1fr 1.1fr 1.1fr .9fr 1.1fr">
+      <div class="h">Entități</div>
+      <div class="h">Brute force</div>
+      <div class="h">Spatial hash</div>
+      <div class="h">Raport</div>
+      <div class="h">Teste evitate</div>
+
+      <div class="lbl">64</div><div>3,1 µs</div><div class="no">9,5 µs</div>
+      <div class="no">0,33×</div><div>44%</div>
+
+      <div class="lbl">256</div><div>44,5 µs</div><div class="no">68,1 µs</div>
+      <div class="no">0,65×</div><div>78%</div>
+
+      <div class="lbl">1024</div><div>638 µs</div><div class="yes">419 µs</div>
+      <div class="yes">1,52×</div><div>91%</div>
+
+      <div class="lbl">4096</div><div>9.110 µs</div><div class="yes">1.701 µs</div>
+      <div class="yes">5,36×</div><div>97%</div>
+    </div>
+
+    <div class="honest" style="margin-top:26px">
+      <div class="honest-head">
+        <span>🔬</span>
+        <b>Ce a ieșit la iveală, și de ce e mai important decât cifra mare</b>
+      </div>
+      <div class="honest-body">
+        <div class="hrow">
+          <div class="t no">Sub 1.000: mai LENT</div>
+          <div class="d">La 64 și la 256 de entități, spatial hash-ul e <strong>de două ori mai lent</strong> decât bucla naivă. Construcția grilei costă mai mult decât economisește. Deci pe un server mic, „optimizarea” ar fi o regresie — și am fi livrat-o dacă n-am fi rulat.</div>
+        </div>
+        <div class="hrow">
+          <div class="t">Unde e cotitura</div>
+          <div class="d">Undeva între 256 și 1024. Aproximativ <strong>300–600 de entități</strong> în același loc. Sub asta, varianta Java simplă câștigă. Peste, hash-ul câștigă și diferența crește.<br><span style="color:var(--dim)">Un număr de 5,36× fără propoziția asta ar fi fost minciună.</span></div>
+        </div>
+        <div class="hrow">
+          <div class="t">Ordinea e contract</div>
+          <div class="d">Prima rulare a raportat perechi diferite la fiecare mărime. Nu lipseau perechi — erau <strong>în altă ordine</strong>. Hash-ul găsea vecinii în ordinea celulelor, nu a indicilor. Un apelant care aplică rezultatele în ordine ar fi rulat alt program. Testul a prins-o; acum se sortează per-box.</div>
+        </div>
+        <div class="hrow">
+          <div class="t">Nu e Rust</div>
+          <div class="d">Măsurătoarea e în C, pentru că e singurul compilator din mediul ăsta. Kernel-ul din repo e în Rust și face același lucru; cifrele ar trebui să fie în aceeași zonă, dar <strong>asta nu e verificat</strong> și nu o scriu ca și cum ar fi.</div>
+        </div>
+      </div>
+    </div>
+
+    <p class="sub" style="margin:22px 0 0;font-size:14.5px;color:var(--dim)">
+      Mașina: 2 vCPU, Linux x86_64. Medianul a 101 rulări, nu media — o singură
+      bâlbâială a planificatorului nu trebuie să miște cifra. Reproducere:
+      <code>python3 bench/verify_native_bench.py</code> (25 de verificări).
+    </p>
+
+    <h3 style="font-size:19px;margin:52px 0 6px;letter-spacing:-.015em">2. Testele Java au rulat. Toate 17.</h3>
+    <p class="sub" style="font-size:15px;margin-bottom:18px">
+      <code>javac</code> din OpenJDK 25, compilat în WebAssembly, rulează în Node
+      printr-un <code>Worker</code> construit pe <code>vm</code>. Nu e o verificare
+      de sintaxă: e compilare reală, cu erori reale de simbol.
+    </p>
+
+    <div class="kill" style="margin-bottom:24px">
+      <div>
+        <b>Ce s-a compilat</b>
+        <span><code>NativeConfig</code> + <code>NativeConfigTest</code>, 283 de linii, în 206 ms. 17 aserțiuni, 0 eșecuri, 1,8 ms execuție.</span>
+      </div>
+      <div>
+        <b>Ce verifică</b>
+        <span>Granița dintre configurația Clojure și structura fixă pe care o citește codul nativ. Un boolean unde trebuie număr, un TPS de zero, un default de 0 care ar dezactiva tăcut o funcție.</span>
+      </div>
+      <div>
+        <b>Că testul mușcă</b>
+        <span>Verificatorul strică intenționat un default, recompilează, și cere ca testul să <strong>pice</strong>. Dacă trece, testul e decor.</span>
+      </div>
+      <div>
+        <b>Ce NU poate</b>
+        <span>Farmer's Delight și EssentialsX patchate: au nevoie de API-ul complet Forge și Bukkit. Acolo rămâne blocat, și e scris ca blocat.</span>
+      </div>
+    </div>
+
+    <p class="sub" style="margin:0;font-size:14.5px;color:var(--dim)">
+      Reproducere: <code>bash tools/java-wasm/fetch.sh</code> apoi
+      <code>python3 bench/verify_java_wasm.py</code> (12 verificări).
+    </p>
+
+    <h3 style="font-size:19px;margin:52px 0 6px;letter-spacing:-.015em">3. Java vs C, pe același cod. Și de ce NU e Java vs Rust.</h3>
+    <p class="sub" style="font-size:15px;margin-bottom:18px">
+      Același program în două limbi: bucla de coliziune din
+      <code>AxisAlignedBB#intersects</code>, 2.000 de cutii, 200 de repetări,
+      același input. Ambele tipăresc numărul de perechi găsite, iar cronometrarea
+      e acceptată <strong>numai dacă numerele coincid</strong>.
+    </p>
+
+    <div class="cmp" style="grid-template-columns:1.1fr 1fr 1fr 1.2fr">
+      <div class="h">Rulare</div>
+      <div class="h">C <code>-O2</code></div>
+      <div class="h">Java (Wasm)</div>
+      <div class="h">Perechi</div>
+
+      <div class="lbl">1</div><div>6,69 ms</div><div>13,48 ms</div><div>241 = 241</div>
+      <div class="lbl">2</div><div>6,69 ms</div><div>13,47 ms</div><div>241 = 241</div>
+      <div class="lbl">3</div><div>7,00 ms</div><div>13,32 ms</div><div>241 = 241</div>
+      <div class="lbl">4</div><div>6,63 ms</div><div>13,45 ms</div><div>241 = 241</div>
+      <div class="lbl">5</div><div>6,68 ms</div><div>13,39 ms</div><div>241 = 241</div>
+      <div class="lbl" style="border-top:1px solid var(--line2);padding-top:10px">median</div>
+      <div style="border-top:1px solid var(--line2);padding-top:10px"><b>6,69 ms</b></div>
+      <div style="border-top:1px solid var(--line2);padding-top:10px"><b>13,45 ms</b></div>
+      <div style="border-top:1px solid var(--line2);padding-top:10px"><b>2,01×</b></div>
+    </div>
+
+    <div class="honest" style="margin-top:26px">
+      <div class="honest-head" style="border-left-color:var(--warn)">
+        <span>⚠️</span>
+        <b>Ce NU spune cifra asta. Trei lucruri, toate importante.</b>
+      </div>
+      <div class="honest-body">
+        <div class="hrow">
+          <div class="t no">Nu e Java vs Rust</div>
+          <div class="d">Rust-ul încă nu e compilat — nu există <code>rustc</code>. Partea din dreapta e o transliterare în C a algoritmului, cel mai apropiat lucru disponibil. O cifră Rust reală ar putea fi mai bună sau mai slabă.</div>
+        </div>
+        <div class="hrow">
+          <div class="t no">Nu e HotSpot vs nativ</div>
+          <div class="d">Java-ul rulează pe runtime-ul <strong>TeaVM/WebAssembly</strong>, nu pe JVM-ul HotSpot. Un JIT real ar optimiza o buclă atât de simplă și ar putea închide aproape toată diferența, sau chiar bate C-ul după vectorizare. Fișierul de rezultate are <code>"runtime": "teavm-wasm"</code> scris în el, ca să nu poată fi confundat mai târziu.</div>
+        </div>
+        <div class="hrow">
+          <div class="t no">Nu e MSPT</div>
+          <div class="d">E o buclă singură, izolată, pe 2.000 de cutii. Într-un tick sunt sute de alte lucruri. A extrapola de aici la „serverul va fi de 2× mai rapid" ar fi aritmetică pe presupuneri.</div>
+        </div>
+      </div>
+    </div>
+
+    <p class="sub" style="margin:20px 0 0;font-size:14.5px;color:var(--dim)">
+      Ce <em>spune</em>, exact: un JVM compilat în Wasm a rulat Java-ul ăsta în
+      13,45 ms și C-ul <code>-O2</code> a rulat echivalentul în 6,69 ms, pe
+      aceeași mașină, pe același input, cu același răspuns. Atât. Reproducere:
+      <code>python3 bench/bench_java_vs_c.py</code>.
+    </p>
+
+    <h3 style="font-size:19px;margin:52px 0 6px;letter-spacing:-.015em">3. Ce încă nu are cifră</h3>
+    <p class="sub" style="font-size:15px;margin-bottom:18px">
+      Tabelul de mai jos e lista completă a ce lipsește. Nu e o scuză — e o listă
+      de lucru, cu ce anume o deblochează.
+    </p>
+    <div class="cmp" style="grid-template-columns:1.3fr 1.4fr 1.2fr">
+      <div class="h">Cifra care lipsește</div>
+      <div class="h">De ce lipsește</div>
+      <div class="h">Ce o deblochează</div>
+
+      <div class="lbl">MSPT pe tick real</div>
+      <div>Nu există server pornit, niciodată, în niciun mediu</div>
+      <div>Un JDK + jar de server + 20 boți</div>
+
+      <div class="lbl">Java vs Rust, același cod</div>
+      <div>Nu există <code>rustc</code>. Există Java vs <strong>C</strong> (secțiunea 3)</div>
+      <div>un toolchain Rust</div>
+
+      <div class="lbl">Cât consumă un plugin</div>
+      <div>Cere profil pe server viu (spark)</div>
+      <div>spark pe Tenet, 20 de jucători</div>
+
+      <div class="lbl">Câți jucători duce</div>
+      <div>Cere tot ce e mai sus</div>
+      <div>test de soak, nu estimare</div>
+
+      <div class="lbl">Cât ajută GC-ul redus</div>
+      <div>Cere heap real și alocări măsurate</div>
+      <div>JFR + ZGC, pe server pornit</div>
+    </div>
+
+    <p class="sub" style="margin:26px 0 0;font-size:15px;color:var(--fg2)">
+      Regula care nu se schimbă: <strong>fiecare cifră de pe site are o comandă în
+      spate.</strong> Cele patru de mai sus au. Restul nu există, și nu inventez
+      niciuna ca să arate bine tabelul.
+    </p>
+  
+</div></section>
+
+</main>
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div><strong style="color:var(--fg)">OxiHybrid</strong> · server hibrid 1.16.5</div>
+      <div>
+        <a href="https://zentric4.wordpress.com/" target="_blank" rel="noopener">Blog</a> ·
+        <a href="https://github.com/iZentric/horasio" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+    <p class="legal">
+      Proiect neafiliat și neaprobat de Mojang sau Microsoft. „Minecraft” este marcă
+      înregistrată a Mojang Studios. Nu se distribuie software de server modificat:
+      serverul se construiește local dintr-un script care descarcă jar-ul oficial.
+      Niciun număr de performanță de pe acest site nu a fost estimat — cele care
+      lipsesc sunt marcate ca lipsă.
+    </p>
+  </div>
+</footer>
+
+
+</body>
+</html>
+

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The site's changelog, checked against git.
+"""The site's catalog page, checked against git.
 
 WHY THIS EXISTS
 ---------------
@@ -39,7 +39,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SITE = ROOT / "site/index.html"
+SITE = ROOT / "site/catalog.html"
 
 checks = 0
 failures: list[str] = []
@@ -105,7 +105,9 @@ def main() -> int:
     rels = parse_releases(html)
 
     print("\n== the changelog is a claim about git ==")
-    check("the page has a catalog", 'id="catalog"' in html, "no #catalog section")
+    check("the catalog page is the catalog",
+          'rel-grid' in html or 'cl-grid' in html or 'class="rel"' in html,
+          "no release blocks on catalog.html")
     check("every release block parsed", len(rels) > 0,
           "no <div class=\"rel\" data-commit=...> blocks found")
     if not rels:
