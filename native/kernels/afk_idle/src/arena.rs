@@ -80,6 +80,19 @@ pub enum ArenaError {
     Kernel(i32),
 }
 
+/// `expand`, but skips the copy when `src` and `dst` are the same memory.
+///
+/// The benchmark hands the arena its own buffers back. Writing `dst` from `src`
+/// in that case is a self-copy through two aliasing pointers -- UB, and it made
+/// the no-allocation test fail for a reason that was not an allocation.
+#[inline]
+fn expand_into(src: &[u8], dst: &mut Vec<u8>, n: usize) {
+    if std::ptr::eq(dst.as_ptr(), src.as_ptr()) {
+        return;
+    }
+    expand(src, &mut dst[..n]);
+}
+
 /// Fill `dst` from `src`: element-wise when `src` is long enough, and by
 /// repeating `src[0]` when it is not.
 ///
@@ -186,7 +199,15 @@ impl Arena {
         // Reuse: `copy_from_slice` into an existing allocation writes; it does
         // not allocate. The bounds were checked above, so the slices are known
         // long enough and this cannot panic.
-        self.last_activity[..n].copy_from_slice(&last_activity[..n]);
+        //
+        // A caller that already holds the arena's own buffers -- the benchmark
+        // and the JNI path both do -- passes slices that are ALREADY this
+        // memory. Copying a slice onto itself is not just wasted work, it is
+        // `&mut` and `&` aliasing the same bytes, which is undefined behaviour.
+        // Comparing addresses first is one check, not a copy of 40 players.
+        if !std::ptr::eq(self.last_activity.as_ptr(), last_activity.as_ptr()) {
+            self.last_activity[..n].copy_from_slice(&last_activity[..n]);
+        }
         //
         // The three flags are per-player, not per-tick. The first version of
         // this function took them as `u8` scalars and filled the buffer with a
@@ -199,9 +220,9 @@ impl Arena {
         // A caller that really does have uniform flags passes the same slice
         // for every player, or we expand it once at the JNI boundary. Copying
         // a short slice n times is still not an allocation.
-        expand(not_afk, &mut self.not_afk[..n]);
-        expand(can_auto_afk, &mut self.can_auto_afk[..n]);
-        expand(kick_exempt, &mut self.kick_exempt[..n]);
+        expand_into(not_afk, &mut self.not_afk, n);
+        expand_into(can_auto_afk, &mut self.can_auto_afk, n);
+        expand_into(kick_exempt, &mut self.kick_exempt, n);
 
         // The kernel writes into `out[..n]`; everything past `n` is stale and
         // the return value is sliced to `n` so a caller cannot read it.
