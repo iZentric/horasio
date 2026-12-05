@@ -107,44 +107,55 @@ jobs:
           python3 tools/ci/annotate.py -- javac -encoding UTF-8 -Xlint:all \
                 -d build/classes @build/srcs.txt
 
-      - name: compile and run the tests
-        shell: bash   # the exit-code juggling below is bash, not sh
+      - name: compile the tests
         run: |
+          set -euo pipefail
           mkdir -p build/test-classes
           find hybrid/src/test/java mods/oxihybrid-core/src/test/java \
                -name '*.java' > build/tests.txt
-          set +e
           python3 tools/ci/annotate.py -- javac -encoding UTF-8 \
                 -cp "build/classes:hybrid/libs/junit-console.jar" \
-                -d build/test-classes @build/tests.txt || exit 1
-          # --details=verbose prints every test, so the name of the one that
-          # failed is in the output -- and the console launcher picks a random
-          # seed, so a failure that is not named cannot be reproduced.
-          python3 tools/ci/annotate.py --label junit -- java -Djava.awt.headless=true \
-               -jar hybrid/libs/junit-console.jar execute \
-               --class-path "build/classes:build/test-classes" \
-               --scan-class-path build/test-classes \
-               --disable-banner --details=verbose --details-theme=ascii \
-               --fail-if-no-tests --disable-ansi-colors > /tmp/junit.txt 2>&1
-          rc=$?
-          # FIRST annotation, before anything else: the lines that name the
-          # failing test. This step's annotation budget is a handful, so the
-          # one that matters has to be first. Two earlier attempts put the
-          # reason in annotation #4 and it never arrived.
-          if [ "$rc" -ne 0 ]; then
-            names=$(grep -aE '✘|tests failed|MethodSource|=> ' /tmp/junit.txt | head -6 | tr '\n' '|')
-            echo "::error::JUNIT FAILURE NAMES: ${names:-none found; see tail}"
-            tail -c 2500 /tmp/junit.txt | tr '\n' '~' | sed 's/%/%25/g; s/~/%0A/g' | sed 's/^/::error::JUNIT TAIL: /'
-          fi
-          cat /tmp/junit.txt
-          # The console launcher exits 1 when any test fails AND when the
-          # launcher itself cannot start. Nineteen summary lines said "0
-          # containers failed" on both of the last two runs, so the difference
-          # has to be printed rather than inferred from a colour.
-          echo "== launcher exit: $rc"
-          echo "== every line naming a test or an exception"
-          grep -aE '✘|MethodSource|=> |Exception|Error' /tmp/junit.txt | head -25 || true
-          exit $rc
+                -d build/test-classes @build/tests.txt
+
+      # One class per launch, on purpose.
+      #
+      # The aggregate run reported "33 started, 32 successful, 0 failed" and
+      # still exited 1. Four attempts to publish the reason as an annotation
+      # were all swallowed by this step's annotation budget, so the honest fix
+      # is to stop needing a summary: a failure now names its own class in the
+      # first line of its own output, and there are six of them.
+      - name: run the tests, one class at a time
+        shell: bash
+        run: |
+          set -uo pipefail
+          failed=0
+          while IFS= read -r src; do
+            cls=${src#hybrid/src/test/java/}
+            cls=${cls#mods/oxihybrid-core/src/test/java/}
+            cls=${cls%.java}
+            cls=${cls//\//.}
+            out=/tmp/junit-one.txt
+            java -Djava.awt.headless=true -jar hybrid/libs/junit-console.jar execute \
+                 --class-path "build/classes:build/test-classes" \
+                 --select-class "$cls" --disable-banner --details=verbose \
+                 --details-theme=ascii --disable-ansi-colors --fail-if-no-tests \
+                 > "$out" 2>&1
+            rc=$?
+            counts=$(grep -aE 'tests (successful|failed)' "$out" | tr -s ' ' | tr '\n' ' ')
+            if [ "$rc" -eq 0 ]; then
+              echo "PASS  $cls   $counts"
+            else
+              failed=$((failed + 1))
+              echo "FAIL  $cls (exit $rc)   $counts"
+              echo "::error::JUNIT $cls exited $rc -- $counts"
+              grep -aE '✘|MethodSource|=> |Exception' "$out" | head -8 | while IFS= read -r l; do
+                echo "::error::$cls: $l"
+              done
+              tail -25 "$out"
+            fi
+          done < <(find hybrid/src/test/java mods/oxihybrid-core/src/test/java -name '*Test.java' | sort)
+          echo "== $failed class(es) failed"
+          exit $(( failed == 0 ? 0 : 1 ))
 
   # ------------------------------------------------------- the hybrid server
   hybrid-server:
