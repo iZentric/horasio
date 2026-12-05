@@ -103,7 +103,9 @@ jobs:
                 -d build/classes @build/srcs.txt
 
       - name: compile and run the tests
+        shell: bash   # so `set -o pipefail`-style exit codes and PIPESTATUS behave
         run: |
+          set +e
           set -euo pipefail
           mkdir -p build/test-classes
           find hybrid/src/test/java mods/oxihybrid-core/src/test/java \
@@ -119,7 +121,17 @@ jobs:
                --class-path "build/classes:build/test-classes" \
                --scan-class-path build/test-classes \
                --disable-banner --details=verbose --details-theme=ascii \
-               --fail-if-no-tests --disable-ansi-colors
+               --fail-if-no-tests --disable-ansi-colors > /tmp/junit.txt 2>&1
+          rc=$?
+          cat /tmp/junit.txt
+          # The console launcher exits 1 when any test fails AND when the
+          # launcher itself cannot start. Nineteen summary lines said "0
+          # containers failed" on both of the last two runs, so the difference
+          # has to be printed rather than inferred from a colour.
+          echo "== launcher exit: $rc"
+          echo "== every line naming a test or an exception"
+          grep -aE '✘|MethodSource|=> |Exception|Error' /tmp/junit.txt | head -25 || true
+          exit $rc
 
   # ------------------------------------------------------- the hybrid server
   hybrid-server:
