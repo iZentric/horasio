@@ -30,7 +30,7 @@ import os
 import random
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "native", "oracle"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "oracle"))
 
 from parity_reference import (  # noqa: E402
     FLOATS_PER_BOX,

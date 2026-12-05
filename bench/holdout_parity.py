@@ -7,7 +7,7 @@ Ideea e luată din fast-anything (EL4CTEO, Apache-2.0, 6.114★):
       special-case what it was shown."
 
 Problema pe care o rezolvă: cele 18 cazuri de paritate din
-native/oracle/parity_reference.py au fost scrise de aceeași minte care a scris
+bench/oracle/parity_reference.py au fost scrise de aceeași minte care a scris
 kernel-ul Rust. Dacă acea minte a greșit o regulă, a greșit-o în ambele locuri,
 iar paritatea trece pe o regulă greșită. Un set generat aleator, cu seed fix,
 nerul at în timpul scrierii kernel-ului, prinde exact acest caz.
@@ -25,7 +25,7 @@ import math
 import random
 import sys
 
-# Modelul per-axă, rescris aici independent de native/oracle/parity_reference.py
+# Modelul per-axă, rescris aici independent de bench/oracle/parity_reference.py
 # și de bench/verify_java_expectations.py. Scopul e ca o greșeală într-unul
 # dintre ele să nu se propage automat în celelalte.
 

@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""What SHIPS is Java, plus Rust. The C in this repo is a measuring instrument.
+
+THE RULE THE OWNER STATED
+-------------------------
+"asigurate ca e doar jarul normal si rust atat fara imporovizari in alte
+limbaje" -- make sure it is just the normal jar and Rust, nothing improvised in
+other languages.
+
+That is a checkable sentence, but only if "ships" is defined first, because
+this repo legitimately contains Python and C:
+
+  SHIPS   -> mods/, hybrid/          Java only. This is the jar.
+  SHIPS   -> native/                 Rust only. This is the library the jar loads.
+  TOOLS   -> bench/, tools/, scripts/  C and Python, and they never load on a
+                                       server. The C exists because `cargo`
+                                       does not exist here: each kernel is
+                                       transliterated to C so its logic can be
+                                       RUN. It is a test oracle, not a product.
+
+So the check is not "no C in the repo" -- that would be a lie about how the
+parity tests work. The check is: **no non-Java file inside the two directories
+that build the artifact, and no non-Rust file inside the native workspace.**
+
+WHAT IS CHECKED
+---------------
+  1. mods/   contains only .java, .toml, .gradle.kts, .md, .sh, .json, .properties
+  2. native/ contains only .rs, .toml, .md
+  3. no binary artifacts are tracked anywhere (*.class, *.jar, *.so, *.dll,
+     *.pyc) -- a .pyc was committed once; it is gone now and stays gone
+  4. the C files are all inside bench/ or compat/, never inside mods/ or native/
+  5. the native workspace's members all exist and all have a Cargo.toml
+  6. every `pub fn` exported for JNI in native/ is inside catch_unwind (a panic
+     across the boundary aborts the JVM, which is a crash, not a fallback)
+
+WHAT IS NOT CHECKED
+-------------------
+  That it compiles. There is no JDK and no cargo here, and pretending the
+  language rule implies a working build would be the exact mistake this
+  project keeps writing down.
+
+Run: python3 bench/verify_languages.py
+"""
+
+from __future__ import annotations
+
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+SHIP_JAVA = ROOT / "mods"
+SHIP_HYBRID = ROOT / "hybrid"
+SHIP_RUST = ROOT / "native"
+
+checks = 0
+failures: list[str] = []
+
+
+def check(label: str, ok: bool, detail: str = "") -> None:
+    global checks
+    checks += 1
+    print(f"  [ok  ] {label}" if ok else f"  [FAIL] {label} — {detail}")
+    if not ok:
+        failures.append(label)
+
+
+def tracked() -> list[str]:
+    r = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise SystemExit(f"git ls-files failed: {r.stderr}")
+    return [l for l in r.stdout.splitlines() if l]
+
+
+def main() -> int:
+    files = tracked()
+    print("\n== what ships is Java and Rust, and nothing else ==")
+
+    # 1/2. the two shipping trees, by extension
+    java_ok = {".java", ".toml", ".kts", ".md", ".sh", ".json", ".properties", ".txt", ".cfg"}
+    for d in (SHIP_JAVA, SHIP_HYBRID):
+        bad = [f for f in files if f.startswith(d.relative_to(ROOT).as_posix() + "/")
+               and Path(f).suffix not in java_ok]
+        check(f"{d.name}/ is Java-only (plus build files)", not bad,
+              f"unexpected: {bad[:5]}")
+
+    rust_ok = {".rs", ".toml", ".md"}
+    bad = [f for f in files if f.startswith("native/") and Path(f).suffix not in rust_ok]
+    check("native/ is Rust-only (plus Cargo.toml)", not bad, f"unexpected: {bad[:5]}")
+
+    # 3. no compiled artifacts, anywhere
+    bins = [f for f in files if Path(f).suffix in {".class", ".jar", ".so", ".dll",
+                                                   ".dylib", ".pyc", ".zip", ".o"}]
+    check("no compiled artifact is tracked", not bins, f"{bins[:5]}")
+
+    # 4. C only in the measuring drawers
+    c_files = [f for f in files if f.endswith(".c") or f.endswith(".h")]
+    stray = [f for f in c_files if not (f.startswith("bench/") or f.startswith("compat/"))]
+    check("every C file is in bench/ or compat/", not stray, f"{stray[:5]}")
+    check("and there is at least one, so the parity tests have an oracle",
+          len(c_files) > 0, "no C at all")
+
+    # 5. workspace members exist and have manifests
+    ws = (ROOT / "native/Cargo.toml").read_text()
+    members = re.findall(r'"([^"]+)"', ws.split("members")[1].split("]")[0])
+    check("the native workspace lists its members", len(members) > 0, "no members")
+    for m in members:
+        d = ROOT / "native" / m
+        check(f"member {m} exists", d.is_dir(), f"{m} is listed but missing")
+        check(f"member {m} has a Cargo.toml", (d / "Cargo.toml").is_file(),
+              f"{m}/Cargo.toml is missing")
+        check(f"member {m} has src/lib.rs", (d / "src/lib.rs").is_file(),
+              f"{m}/src/lib.rs is missing")
+
+    # 6. no panic may cross the JNI boundary
+    for jni in sorted((ROOT / "native").rglob("jni.rs")):
+        src = jni.read_text()
+        fns = re.findall(r'#\[no_mangle\][\s\S]{0,240}?pub (?:unsafe )?extern "C" fn (\w+)',
+                         src)
+        guarded = len(re.findall(r"catch_unwind", src))
+        check(f"{jni.relative_to(ROOT)}: {len(fns)} JNI entry points, {guarded} catch_unwind",
+              len(fns) > 0 and guarded >= len(fns),
+              "a panic across the boundary aborts the JVM instead of falling back")
+
+    # 7. the one Python file that ships nowhere must be inside the mod's tooling
+    ship_py = [f for f in files if f.endswith(".py")
+               and (f.startswith("mods/") or f.startswith("hybrid/"))]
+    check("no Python inside the shipping jar tree", not ship_py, f"{ship_py[:3]}")
+
+    return report()
+
+
+def report() -> int:
+    print()
+    if failures:
+        print(f"FAILED {len(failures)} of {checks}:")
+        for f in failures:
+            print(f"  - {f}")
+        return 1
+    print(f"all {checks} checks passed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

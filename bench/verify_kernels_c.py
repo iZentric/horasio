@@ -660,7 +660,7 @@ def check_spatial(tmp: Path) -> None:
     # Against an INDEPENDENT oracle, not just against the other half of this
     # file. The C transliteration compares brute force to the prefilter, and
     # both share the same `intersects` predicate — so loosening `<` to `<=`
-    # changes both sides and stays green. `native/oracle/parity_reference.py`
+    # changes both sides and stays green. `bench/oracle/parity_reference.py`
     # is a separate Python implementation of the same cases; its counts are
     # what actually pin the AABB semantics.
     expected_counts = {
@@ -674,7 +674,7 @@ def check_spatial(tmp: Path) -> None:
               f"C says {got.get(name)}, the Python oracle says {want}")
 
     # The Python oracle must report the same pair counts for the cases it shares.
-    oracle = subprocess.run([sys.executable, str(ROOT / "native/oracle/parity_reference.py")],
+    oracle = subprocess.run([sys.executable, str(ROOT / "bench/oracle/parity_reference.py")],
                             capture_output=True, text=True, timeout=300)
     check("the Python oracle still passes", oracle.returncode == 0, oracle.stdout[-400:])
 
