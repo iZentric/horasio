@@ -194,13 +194,10 @@ pub fn decide_all(
 /// quiet server it should be close to `n`, and on a server where everyone is
 /// moving it should be `n` exactly.
 pub fn count_none(out: &[u8], n: usize) -> i32 {
-    let mut c = 0i32;
-    for i in 0..n.min(out.len()) {
-        if out[i] == DECIDE_NONE {
-            c += 1;
-        }
-    }
-    c
+    // `iter().take(n)` instead of indexing: clippy's
+    // needless_range_loop is right here, and the iterator compiles to the
+    // same loop. The bound is still `n.min(len)`.
+    out.iter().take(n).filter(|&&v| v == DECIDE_NONE).count() as i32
 }
 
 /// The JNI surface. Declared so the `#[no_mangle]` exports are compiled into
