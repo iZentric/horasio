@@ -1,7 +1,7 @@
 package ro.oxihybrid.parity;
 
-import ro.oxihybrid.native.NativeBindings;
-import ro.oxihybrid.native.NativeLoader;
+import ro.oxihybrid.jni.NativeBindings;
+import ro.oxihybrid.jni.NativeLoader;
 
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;

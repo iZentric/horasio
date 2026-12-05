@@ -1,4 +1,4 @@
-package ro.oxihybrid.native;
+package ro.oxihybrid.jni;
 
 import java.io.IOException;
 import java.io.InputStream;
