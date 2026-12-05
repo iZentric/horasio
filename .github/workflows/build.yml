@@ -280,6 +280,18 @@ jobs:
       # The memory matrix. Five flag sets, same jar, same world, same idle
       # window: RSS and peak RSS from /proc, collector and pauses from the
       # server's own log. "Use ZGC and 4 GB" is advice; this is a table.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"   # ZGC and Shenandoah are in the default build here
+
+      - name: which JVMs and which collectors exist here
+        run: |
+          echo "== java"
+          java -version 2>&1 | head -3
+          echo "== collectors the JDK lists"
+          java -XX:+PrintFlagsFinal -version 2>/dev/null | grep -E 'Use(G1|Z|Shenandoah)GC' || true
+
       - name: measure RSS under five JVM flag sets
         timeout-minutes: 25
         run: |
