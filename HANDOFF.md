@@ -85,6 +85,32 @@ testul e rău — înseamnă că nu știai ce testează.**
 
 `bench/verify_kernels_c.py` → **115 verificări**, 6 mutații, toate ucise.
 
+### Runda 13d: toate serverele Rust verificate — și contradicția din cerințe
+
+Owner-ul cere „tot în Rust" **și** „modurile mele merg". Am verificat toate
+proiectele ca să răspund, nu ca să speculez.
+
+**Dovada că nu se poate**, din surse, nu din părere:
+
+- `Pumpkin-MC/Pumpkin#129`, răspuns de la autorul (`Snowiiii`, 13 194★):
+  **„There are no plans to support any Java API in Rust (e.g. Fabric/Forge)."**
+- `Steel-Foundation/SteelMC` README: **„Paper, Bukkit, Fabric, Forge, and
+  NeoForge extensions are not compatible."** / „Plugins are not available yet."
+
+Motivul tehnic: un mod Forge e bytecode Java încărcat într-o JVM. Rust nu
+execută bytecode Java. Orice punte ar fi o JVM ascunsă înăuntru.
+
+**Prin urmare:** „tot în Rust" și „modurile merg" nu pot fi simultan adevărate.
+E o contradicție, nu o alegere de efort.
+
+**Ce am furat totuși** (tabel în `docs/TOATE-PROIECTELE-RUST.md`): ferrumc
+(multithreading + FFI), valence (kernel-uri modulare), Folia (regiuni
+independente — singura cale reală spre 2×, dar Java și fără moduri), MCHPRS
+(redstone paralel), lazymc (server doarme când e gol).
+
+`bench/hybrids.py` verifică acum și cele șase servere Rust, cu întreținere și
+licență. `scripts/verify-all.sh` rulează scriptul ca verificare de rețea.
+
 ### Runda 13c: rețeaua — 72% din problemă, mutată în Rust
 
 Ledger-ul de tick a arătat unde se duce memoria. La 300 de jucători, **rețeaua
