@@ -120,17 +120,20 @@ def main() -> int:
     sys.stdout.flush()
 
     if r.returncode != 0:
-        lines = interesting(combined)
+        lines = [l.strip() for l in interesting(combined)]
         mark("error", f"{display} failed with exit {r.returncode}"
                       + (f" -- {len(lines)} diagnostic line(s)" if lines else ""))
         for s in lines:
             mark("error", f"{display}: {s}")
-        # If nothing matched, the tail is still more useful than nothing: a
-        # crash usually says something the patterns above do not know yet.
-        if not lines:
-            tail = [l for l in combined.splitlines() if l.strip()][-15:]
-            for s in tail:
-                mark("error", f"{display}: {s[:MAX_CHARS]}")
+        # Always append the tail, even when patterns matched. A JUnit run that
+        # printed "0 tests failed" and still exited 1 had its real reason in
+        # the lines after that, and twelve high-priority matches pushed them
+        # out. The tail is cheap; not seeing the reason costs a whole push.
+        clean = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+        tail = [clean.sub("", l).strip() for l in combined.splitlines()]
+        tail = [l for l in tail if l and l not in lines]
+        for s in tail[-10:]:
+            mark("error", f"{display} (tail): {s[:MAX_CHARS]}")
     else:
         mark("notice", f"{display} passed")
     return r.returncode
