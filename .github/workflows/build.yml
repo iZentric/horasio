@@ -126,7 +126,15 @@ jobs:
       # first line of its own output, and there are six of them.
       - name: run the tests, one class at a time
         shell: bash
+        # This step produced NO output on four consecutive runs while the two
+        # steps before it produced annotations. Either it is killed before its
+        # first line, or something eats stdout. "STEP STARTED" and a plain
+        # ::error:: on the first line tell those apart without another guess.
+        continue-on-error: false
         run: |
+          set +e
+          echo "::error::STEP STARTED -- if this line is the only one, the loop never ran"
+          echo "STEP STARTED"
           # No `set -e`, no process substitution, no arrays: every one of those
           # has already cost a run in this file. The loop is deliberately dull.
           #
