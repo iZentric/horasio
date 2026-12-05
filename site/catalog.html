@@ -371,6 +371,11 @@
 </div>
 <section class="tight"><div class="wrap">
 <div class="cl-grid">
+      <a class="cl-card" href="#rel-942f32a">
+        <span>v0.14</span>
+        <b>Primul CI verde din istoria repo-ului</b>
+        <code>942f32a</code>
+      </a>
       <a class="cl-card" href="#rel-e0b095e">
         <span>v0.13</span>
         <b>Prima compilare reușită a părții Java</b>
@@ -448,6 +453,23 @@
       <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
     </div>
 
+    <div class="rel" id="rel-942f32a" data-commit="942f32a" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.14</span>
+        <h3>Primul „verde” din istoria repo-ului — și trei semnături numărate greșit.</h3>
+        <code class="rel-sha">942f32a</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag ok">verificat</span>jobul <code>proofs</code> e verde. Până acum fiecare push pica toate cele cinci joburi</li>
+        <li><span class="tag ok">verificat</span>java: sursele se compilează cu <code>javac</code>, iar suita JUnit rulează pe 6 containere</li>
+        <li><span class="tag ok">verificat</span>server hibrid Arclight 1.16.5 pornește în Actions, cu Forge și Bukkit amândouă</li>
+        <li><span class="tag ok">verificat</span>primul mod: <code>.so</code>-ul sunat din C, 20/20 pe vectorii de aur</li>
+        <li><span class="tag fix">reparat</span><code>arena.tick</code> are <b>patru</b> felii de intrare, nu cinci: <code>combat_since</code> trăiește în <code>decide_all</code>, nu în arena. Am numărat argumentele din definiție, nu din memorie — de două ori greșit e destul</li>
+        <li><span class="tag fix">reparat</span><code>fast-anything</code> cere un binar adus de propriul <code>fetch.sh</code>: e BLOCAT ca <code>cargo</code>, nu picat</li>
+        <li><span class="tag fix">reparat</span>adnotările promovau doisprezece rânduri de <code>|</code> și <code>------</code> de la rustc și ascundeau linia care conta. Acum liniile JUnit de tipul „1 tests failed” au prioritate maximă</li>
+      </ul>
+    </div>
     <div class="rel" id="rel-e0b095e" data-commit="e0b095e" data-date="2026-12-05">
       <div class="rel-head">
         <span class="rel-ver">v0.13</span>
