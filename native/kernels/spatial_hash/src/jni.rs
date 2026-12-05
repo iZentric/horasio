@@ -22,7 +22,19 @@ fn layout_ok(boxes_len: i32, out_len: i32) -> bool {
 /// `boxes` must point to `boxes_len` readable `f64`s and `out` to `out_len`
 /// writable `i32`s, both aligned and non-overlapping. The caller keeps both
 /// alive for the duration of the call; neither may alias.
+// The JVM does not look for a nice name. It computes one exact symbol from
+// the declaring class and method:
+//
+//   ro.oxihybrid.jni.NativeBindings.bruteForcePairs
+//     -> Java_ro_oxihybrid_jni_NativeBindings_bruteForcePairs
+//
+// The old names here were `ohi_*`, which no JVM would ever call, so every
+// call threw UnsatisfiedLinkError and every call site caught it and fell back
+// to Java. The kernels were fine; the binding was missing. Each export below
+// now carries its JVM name, and `bench/verify_jni_names.py` compares the two
+// lists on every push so this cannot silently regress.
 #[no_mangle]
+#[export_name = "Java_ro_oxihybrid_jni_NativeBindings_bruteForcePairs"]
 pub unsafe extern "C" fn ohi_brute_force_pairs(
     boxes: *const f64,
     boxes_len: i32,
@@ -53,6 +65,7 @@ pub unsafe extern "C" fn ohi_brute_force_pairs(
 /// # Safety
 /// Same contract as [`ohi_brute_force_pairs`].
 #[no_mangle]
+#[export_name = "Java_ro_oxihybrid_jni_NativeBindings_hashedPairs"]
 pub unsafe extern "C" fn ohi_hashed_pairs(
     boxes: *const f64,
     boxes_len: i32,
@@ -91,6 +104,7 @@ pub unsafe extern "C" fn ohi_hashed_pairs(
 /// `boxes` must point to `boxes_len` readable `f64`s; `out3` to 3 writable
 /// `f64`s.
 #[no_mangle]
+#[export_name = "Java_ro_oxihybrid_jni_NativeBindings_suggestCellSize"]
 pub unsafe extern "C" fn ohi_suggest_cell_size(
     boxes: *const f64,
     boxes_len: i32,
@@ -123,6 +137,7 @@ pub unsafe extern "C" fn ohi_suggest_cell_size(
 /// Exposed so the Java layer does not reimplement the arithmetic; a mismatch
 /// between two copies of this formula is a silent buffer overflow.
 #[no_mangle]
+#[export_name = "Java_ro_oxihybrid_jni_NativeBindings_worstCasePairs"]
 pub extern "C" fn ohi_worst_case_pairs(count: i32) -> i64 {
     if count < 2 {
         return 0;
@@ -154,6 +169,7 @@ pub extern "C" fn ohi_worst_case_pairs(count: i32) -> i64 {
 pub const ABI_VERSION: i32 = 1;
 
 #[no_mangle]
+#[export_name = "Java_ro_oxihybrid_core_NativeProbe_nativeAbiVersion"]
 pub extern "C" fn ohi_abi_version() -> i32 {
     ABI_VERSION
 }
