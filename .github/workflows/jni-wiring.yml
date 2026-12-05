@@ -39,6 +39,6 @@ jobs:
           python-version: "3.11"
 
       - name: list both sides
-        run: python3 bench/verify_jni_names.py --explain
+        run: python3 tools/ci/annotate.py --label jni -- python3 bench/verify_jni_names.py --explain
 
       # Not `continue-on-error`. The failure is the deliverable of this job.
