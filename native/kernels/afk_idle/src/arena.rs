@@ -44,7 +44,6 @@
 //! someone later adds a `Vec::new()` or a `format!` inside the loop, that test
 //! fails. A comment saying "this does not allocate" would not.
 
-use crate::DECIDE_NONE;
 
 /// A set of buffers sized once, reused forever.
 ///
@@ -335,6 +334,5 @@ mod tests {
             .tick(&old[..], &[1], &[1], &[0], 2, 1_000_000, 300, 1800)
             .unwrap();
         assert_eq!(arena.last_none_count(), 0);
-        let _ = DECIDE_NONE;
     }
 }

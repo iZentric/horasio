@@ -49,10 +49,11 @@ PATTERNS = [
 # its status lines ("0 containers failed") read like success. These patterns
 # outrank everything: the number of FAILED tests, and the assertion messages.
 JUNIT = [
-    (re.compile(r"\[\s*\d+ tests failed\s*\]", re.I), 20),
+    (re.compile(r"\[?\s*\d+ tests failed\s*\]?", re.I), 20),
+    (re.compile(r"\(\d+ tests failed\)", re.I), 20),   # verbose tree form
     (re.compile(r"\[\s*\d+ tests successful\s*\]", re.I), 11),
     (re.compile(r"(expected:|AssertionFailedError|MultipleFailuresError)"
-                r"|java\.lang\.\w+Exception|MethodSource"), 19),
+                r"|java\.lang\.\w+Exception|MethodSource|JUnit Jupiter:\w+"), 19),
 ]
 MAX_ANNOTATIONS = 12
 MAX_CHARS = 800
