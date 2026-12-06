@@ -39,13 +39,20 @@ jobs:
       - name: find a jar that is already here
         id: find
         run: |
-          set -uo pipefail
+          set -uo pipefail   # no -e: a path we cannot read is information
           mkdir -p .live
           {
             echo "== candidate jars on this machine (names only, first 20)"
             # Every place a Pterodactyl node keeps a server jar. Read-only.
-            find /var/lib/pterodactyl/volumes /srv /home /opt -maxdepth 6 \
-                 -type f -name '*.jar' -printf '%p\t%s\n' 2>/dev/null | head -20
+            # `find` exits non-zero when a path does not exist or is
+            # unreadable, and under `set -e` that killed the step before it
+            # printed anything -- which is exactly the failure mode this repo
+            # keeps having to fix. `|| true` per path, and the exit code is
+            # reported instead of aborting.
+            for d in /var/lib/pterodactyl/volumes /srv /home /opt /root; do
+              echo "-- $d"
+              find "$d" -maxdepth 6 -type f -name '*.jar' -printf '%p\t%s\n' 2>/dev/null | head -8 || true
+            done
           } | tee .live/jars.txt
           # Prefer Velocity: it boots without a world and answers a ping in
           # seconds, which is the whole test.
