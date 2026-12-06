@@ -47,7 +47,21 @@ jobs:
             echo "no jar for $1"
             return 0
           }
-          get arclight  "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar"
+          # Every 1.16.5 hybrid that publishes a downloadable jar. The list was
+          # checked against the GitHub API one repo at a time, because the first
+          # version of this file contained four invented URLs.
+          #
+          # NOT in the list, with the reason, so nobody wonders why:
+          #   Mohist  -- repo has one release named "downloads" with no assets;
+          #              the old CDN is gone. No public 1.16.5 jar.
+          #   Tenet   -- same: a "downloads" tag and nothing on it.
+          #   Youer   -- NeoForge line, starts at 1.20.2. No 1.16.5.
+          #   Magma   -- releases exist but none for 1.16.5; project dead.
+          #   Cardboard -- Fabric only, and no 1.16.5 build.
+          #
+          # Arclight: two versions, to see whether the newer one costs more.
+          get arclight-1025 "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar"
+          get arclight-1023 "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.23/arclight-forge-1.16.5-1.0.23.jar"
           get catserver "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar"
           get vanilla   "https://piston-data.mojang.com/v1/objects/1b557e7b033b583cd96abb775cf9e79bcd4eb11b/server.jar"
           {
