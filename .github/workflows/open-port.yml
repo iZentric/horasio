@@ -57,8 +57,12 @@ jobs:
           # client has spoken.
           LEARNED=$(cat .live/last-client-protocol.txt 2>/dev/null || echo 754)
           echo "announcing protocol $LEARNED"
-          nohup python3 tools/ci/mc_status.py --port "$PORT" --minutes 360 \
-            --protocol "${LEARNED:-754}" > ".live/ping-$PORT.log" 2>&1 &
+          # fake_server, not mc_status: the responder answered pings and closed
+          # every login without a reason, which a client draws as "server
+          # offline". This one refuses logins WITH A SENTENCE, so "apare ca e
+          # oprit" becomes readable text instead of a guess.
+          nohup python3 tools/ci/fake_server.py --port "$PORT" --minutes 360 \
+            > ".live/ping-$PORT.log" 2>&1 &
           sleep 3
           if grep -q "listening on 0.0.0.0:$PORT" ".live/ping-$PORT.log"; then
             echo "bind=$PORT OK" >> .live/open-port.txt
