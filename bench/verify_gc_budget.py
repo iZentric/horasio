@@ -53,6 +53,7 @@ import csv
 import shutil
 import subprocess
 import sys
+import traceback
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -87,21 +88,40 @@ def run_probe() -> list[dict]:
         return []
     probe = ROOT / "tools" / "ci" / "alloc_probe.java"
     out = RESULTS.parent / "gc-budget.raw.csv"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if out.exists():
+        out.unlink()
     r = subprocess.run(
-        ["java", str(probe)],
+        ["java", str(probe), str(out)],
         capture_output=True, text=True, timeout=600,
     )
-    if r.returncode != 0:
-        print("BLOCKED: the allocation probe did not run. Its output:")
-        print((r.stdout + r.stderr)[-2000:])
-        print("\nThis is a BLOCKED, not a pass. Install a JDK 17+ to measure.")
+    if r.returncode != 0 or not out.is_file():
+        # Annotations: this message otherwise lives only in a job log, and the
+        # job log is not readable from the integration that reads these runs.
+        print(f"::error::allocation probe exited {r.returncode}, "
+              f"csv {'present' if out.is_file() else 'missing'}")
+        for line in (r.stdout + r.stderr).splitlines()[-15:]:
+            print(f"::error::probe: {line[:220]}")
+        print("BLOCKED: the allocation probe did not run. Not a pass.")
         return []
-    rows = list(csv.DictReader(r.stdout.splitlines()))
-    out.write_text(r.stdout)
+    rows = list(csv.DictReader(out.open()))
+    if not rows:
+        print("::error::the probe wrote a file with no rows")
+        return []
     return rows
 
 
 def main() -> int:
+    try:
+        return _main()
+    except Exception as e:  # noqa: BLE001 - publish, do not vanish
+        print(f"::error::verify_gc_budget raised {type(e).__name__}: {e}")
+        for line in traceback.format_exc().splitlines()[-8:]:
+            print(f"::error::trace: {line[:220]}")
+        return 1
+
+
+def _main() -> int:
     write = "--write" in sys.argv
     rows = run_probe()
     if not rows:

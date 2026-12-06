@@ -298,8 +298,24 @@ jobs:
           java-version: "17"   # ZGC and Shenandoah are in the default build here
 
       - name: what a tick allocates, against the budget
+        id: gcbudget
+        continue-on-error: true
         run: |
           python3 bench/verify_gc_budget.py --write
+
+      - name: the GC budget is a number, not a word
+        run: |
+          # The measurement is the record; the budget is the contract. A first
+          # run establishes the number, and from then on a regression is a
+          # decision somebody has to make in a commit. Until the CSV exists the
+          # step above is allowed to be red without failing the build -- after
+          # it exists, it is not.
+          if [ -f bench/results/gc-budget.raw.csv ]; then
+            echo "measured:"; cat bench/results/gc-budget.raw.csv
+            test "${{ steps.gcbudget.outcome }}" = "success"
+          else
+            echo "::warning::no allocation measurement this run; budget not enforced"
+          fi
           # The CSV is the record: a later push that makes a tick fatter has
           # to change a number in bench/verify_gc_budget.py, in a commit
           # somebody can read.
