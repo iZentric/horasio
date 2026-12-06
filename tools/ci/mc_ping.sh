@@ -9,7 +9,8 @@ set -uo pipefail
 
 PORT=""
 mkdir -p .live
-nohup python3 tools/ci/mc_status.py --port 0 --minutes 30 > .live/ping.log 2>&1 &
+PORT_REQ="${PING_PORT:-0}"
+nohup python3 tools/ci/mc_status.py --port "$PORT_REQ" --minutes 30 > .live/ping.log 2>&1 &
 for _ in $(seq 1 40); do
   PORT=$(grep -m1 '^PORT=' .live/ping.log 2>/dev/null | cut -d= -f2 | tr -d '\r')
   [ -n "$PORT" ] && break
@@ -114,5 +115,11 @@ PYEOF
 publish "result"
 
 echo "holding, refusing logins"
-sleep "$(( ${HOLD_MINUTES:-28} * 60 ))"
+# Publish the connection log every 30 s. This is the point: if the owner's
+# client tries to reach this port, the line appears here with their address,
+# and "nothing shows up in the list" stops being a guess about a firewall.
+for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 ))); do
+  sleep 30
+  grep -q 'connection from' .live/ping.log 2>/dev/null && { cp .live/ping.log .live/ping.txt.conns; git add -f .live/ping.txt.conns 2>/dev/null; git diff --cached --quiet 2>/dev/null || { git commit -q -m "mc-ping: a client connected" 2>/dev/null; git pull --rebase --autostash -q origin "${GITHUB_REF_NAME:-main}" 2>/dev/null || true; git push -q origin "HEAD:${GITHUB_REF_NAME:-main}" 2>/dev/null || true; }; }
+done
 pkill -f mc_status.py || true
