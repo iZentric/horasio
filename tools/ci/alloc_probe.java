@@ -10,7 +10,13 @@
 // true and meaningless. The thread's own allocation counter is the level below
 // that and the one that decides how often the collector ever wakes up.
 //
-// Run: java tools/ci/alloc_probe.java        (Java 17+, single-file source)
+// Run: java tools/ci/alloc_probe.java out.csv   (Java 11+, single-file source)
+//
+// The CSV goes to a FILE, not to stdout. The first version printed to stdout
+// and the parser read it as CSV -- which works until the JVM prints anything
+// first (a "Picked up JAVA_TOOL_OPTIONS" line is enough), and then the header
+// row is garbage and every column lookup fails with a message that only exists
+// in a job log nobody here can download.
 import com.sun.management.ThreadMXBean;
 import java.lang.management.ManagementFactory;
 
@@ -99,7 +105,7 @@ public final class alloc_probe {
         return found;
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws java.io.IOException {
         if (!MX.isThreadAllocatedMemorySupported()) {
             System.err.println("BLOCKED: this JVM cannot report per-thread "
                     + "allocation; the measurement would be a guess.");
@@ -114,14 +120,21 @@ public final class alloc_probe {
         }
         for (int i = 0; i < N; i++) notAfk[i] = true;
 
-        System.out.println("workload,bytes_per_tick,allocs_per_tick,tps,gc_pauses_ms");
-        emit("afk-tick-40", alloc_probe::afkTick);
-        emit("afk-decide-40", () -> { afkDecide(); });
-        emit("stove-tick-6", alloc_probe::stoveTick);
-        emit("spatial-1024", alloc_probe::spatial);
+        java.io.PrintStream out = System.out;
+        if (args.length > 0 && !args[0].equals("-")) {
+            java.io.File f = new java.io.File(args[0]);
+            if (f.getParentFile() != null) f.getParentFile().mkdirs();
+            out = new java.io.PrintStream(new java.io.FileOutputStream(f), true, "UTF-8");
+        }
+        out.println("workload,bytes_per_tick,allocs_per_tick,tps,gc_pauses_ms");
+        emit(out, "afk-tick-40", alloc_probe::afkTick);
+        emit(out, "afk-decide-40", () -> { afkDecide(); });
+        emit(out, "stove-tick-6", alloc_probe::stoveTick);
+        emit(out, "spatial-1024", alloc_probe::spatial);
+        out.flush();
     }
 
-    private static void emit(String name, Runnable body) {
+    private static void emit(java.io.PrintStream out, String name, Runnable body) {
         double bytes = measure(body);
         // The JVM reports bytes per call here; a "tick" is one call, so the
         // two are the same number. allocations-per-tick is bytes divided by
@@ -132,6 +145,7 @@ public final class alloc_probe {
         for (var gc : ManagementFactory.getGarbageCollectorMXBeans()) {
             pauses += gc.getCollectionTime();
         }
-        System.out.printf("%s,%.2f,%.2f,%d,%d%n", name, bytes, allocs, TPS, pauses);
+        out.printf(java.util.Locale.ROOT, "%s,%.2f,%.2f,%d,%d%n",
+                   name, bytes, allocs, TPS, pauses);
     }
 }
