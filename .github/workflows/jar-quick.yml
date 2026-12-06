@@ -104,7 +104,7 @@ jobs:
           echo "PORT=$PORT" >> "$GITHUB_ENV"
 
           JAR="${{ steps.find.outputs.jar }}"
-          [ -z "$JAR" ] && JAR="${{ steps.dl.outputs.jar }}"
+          if [ -z "$JAR" ]; then JAR="${{ steps.dl.outputs.jar }}"; fi
           mkdir -p run; cd run
           if grep -qi velocity <<< "$JAR"; then
             printf 'bind = "0.0.0.0:%s"\nmotd = "<yellow>quick test</yellow>"\nshow-max-players = 5\nonline-mode = false\n[servers]\nlobby = "127.0.0.1:25565"\ntry = []\n' "$PORT" > velocity.toml

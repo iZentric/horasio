@@ -45,7 +45,10 @@ jobs:
           git config user.name "oxi runner"; git config user.email "runner@users.noreply.github.com"
           git add -f .live/ping.txt .live/ping.log
           git diff --cached --quiet || { git commit -q -m "mc-ping: listening on ${PORT:-?}"; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME"; git push -q origin "HEAD:$GITHUB_REF_NAME" || true; }
-          [ -z "$PORT" ] && exit 1
+          # Not `[ -z "$PORT" ] && exit 1`: as the last command that returns 1
+          # precisely when the port EXISTS, which failed the step whenever it
+          # worked. An explicit if is not shorter, it is correct.
+          if [ -z "$PORT" ]; then exit 1; fi
           echo "PORT=$PORT" >> "$GITHUB_ENV"
 
       - name: is the socket there, and does it answer
