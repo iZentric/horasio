@@ -2,6 +2,8 @@
 
 > **Începe aici: [`HANDOFF.md`](HANDOFF.md)** — ce face agentul, în ordine, cu date verificate prin API.
 > Restul documentelor din `docs/` explică *de ce*; acela spune *ce* și *în ce ordine*.
+>
+> **Unde merge proiectul și ce s-a optimizat până acum, cu cifre: [`docs/UNDE-MERGE-PROIECTUL.md`](docs/UNDE-MERGE-PROIECTUL.md)** — fiecare număr cu comanda care l-a produs, și un tabel separat cu ce e încă nemăsurat.
 
 
 **Ce e:** un server Minecraft 1.16.5 al nostru care rulează **simultan moduri Forge și pluginuri Bukkit**. Java rămâne gazda. Doar părțile lente, dovedite prin profilare, trec în Rust prin JNI, fiecare cu comutator și fallback în Java.
