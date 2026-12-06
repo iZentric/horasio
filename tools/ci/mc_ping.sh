@@ -125,6 +125,20 @@ PYEOF
 
 publish "result"
 
+# Which of the requested ports actually got a socket. Without this, "three ports
+# at once" produced one log and no way to tell whether the other two failed to
+# bind or simply answered nothing.
+{
+  echo "== sockets"
+  for P in $PORTS; do
+    if grep -q "listening on 0.0.0.0:$P" ".live/ping-$P.log" 2>/dev/null; then
+      echo "$P listening"
+    else
+      echo "$P FAILED to bind: $(tail -3 ".live/ping-$P.log" 2>/dev/null | tr '\n' ' ')"
+    fi
+  done
+} | tee .live/ping-sockets.txt
+
 # The run must not end while the owner is still looking. A short hold that
 # expiring at an unpredictable moment is worse than no hold: it produces
 # "pending, then red" and looks like a broken server.
