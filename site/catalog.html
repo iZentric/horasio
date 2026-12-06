@@ -403,10 +403,10 @@
     <p class="cl-kicker">Ultima versiune</p>
     <h2>v0.24 — unelte verificate de registru, nu de memorie</h2>
     <p>
-      <code>java-wasm</code> era luat fără versiune, deci fiecare rulare lua ce
-      era mai nou: un compilator care se schimbă sub un test verde, fără niciun
-      commit. Acum e fixat pe <code>0.1.0</code>, iar un verificator întreabă
-      registrele și tipărește un singur tabel.
+      Trei cifre de timp care nu sunt ghicite: baza e ritmul real de livrare —
+      2 750 de linii Rust în patru kerneluri în două zile. De acolo: 2–4
+      săptămâni până la primul MSPT, 4–8 luni pentru jumătate din timpul de
+      tick, și o variantă care nu se termină.
     </p>
     <p>
       Înainte de asta: patru joburi de CI verzi în aceeași rulare, și primele
@@ -415,17 +415,23 @@
     </p>
     <p class="cl-kicker">Cuprins</p>
     <ul class="cl-toc">
+      <li><a href="#rel-72dab6a">v0.26 — cât ar lua: 2–4 săptămâni, 4–8 luni, sau niciodată</a></li>
       <li><a href="#rel-7c66841">v0.25 — unde merge proiectul, și de ce nu tot Rust</a></li>
       <li><a href="#rel-a6dbce1">v0.24 — unelte verificate de registru</a></li>
       <li><a href="#rel-301145e">v0.23 — testele se măsurau pe ele însele</a></li>
       <li><a href="#rel-586ba6d">v0.22 — prima cifră de RAM de pe un server real</a></li>
       <li><a href="#rel-dd1d540">v0.21 — RAM măsurat, nu recomandat</a></li>
-      <li class="cl-more"><a href="#toate">toate cele 25 de versiuni</a></li>
+      <li class="cl-more"><a href="#toate">toate cele 26 de versiuni</a></li>
     </ul>
   </section>
 </div>
 <section class="tight"><div class="wrap">
 <div class="cl-grid">
+      <a class="cl-card" href="#rel-72dab6a">
+        <span>v0.26</span>
+        <b>Cât ar lua: 2–4 săptămâni, 4–8 luni, sau niciodată</b>
+        <code>72dab6a</code>
+      </a>
       <a class="cl-card" href="#rel-7c66841">
         <span>v0.25</span>
         <b>Unde merge proiectul, cu cifre. Și de ce nu tot Rust</b>
@@ -565,6 +571,22 @@
       <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
     </div>
 
+    <div class="rel" id="rel-72dab6a" data-commit="72dab6a" data-date="2026-12-06">
+      <div class="rel-head">
+        <span class="rel-ver">v0.26</span>
+        <h3>Trei cifre de timp, fiecare cu baza ei.</h3>
+        <code class="rel-sha">72dab6a</code>
+        <time>2026-12-06</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag num">măsurat</span>baza: <b>2 750 linii Rust</b> în 4 kerneluri, livrate în ~2 zile — adică <b>4–6 ore per kernel</b> cu teste, vectori de aur, paritate și linie de CI. Ritmul e luat de aici, nu ghicit</li>
+        <li><span class="tag dec">hotărât</span><b>2–4 săptămâni</b> până la primul MSPT real: profil cu boți, 2–3 kerneluri alese de profil, MSPT înainte/după</li>
+        <li><span class="tag dec">hotărât</span><b>4–8 luni</b> (1 om) pentru jumătate din <b>timpul de tick</b> — 8–15 hotspoturi × 2–4 zile, plus 1–2 luni doar infrastructura de CI pentru 20 de moduri/pluginuri</li>
+        <li><span class="tag fix">reparat</span>„jumătate din linii" e o țintă greșită: dintr-un mod pot pleca realist <b>5–15%</b> din linii. Restul e declarativ sau atinge obiecte Java. Ținta corectă e jumătate din timpul de tick</li>
+        <li><span class="tag fix">reparat</span>server pur Rust <b>cu moduri Forge</b> nu e „lung", e imposibil: Pumpkin are 28 de luni și 365 de contribuitori și tot nu rulează moduri Forge</li>
+        <li><span class="tag ok">verificat</span>fiecare cifră are baza scrisă lângă ea, iar presupunerile (8–15 hotspoturi) sunt marcate ca presupuneri</li>
+      </ul>
+    </div>
     <div class="rel" id="rel-7c66841" data-commit="7c66841" data-date="2026-12-06">
       <div class="rel-head">
         <span class="rel-ver">v0.25</span>
