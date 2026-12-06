@@ -60,14 +60,39 @@ def _read_varint(sock: socket.socket) -> int | None:
             return None
 
 
-def _status_json(port: int) -> bytes:
+# A 1x1 transparent PNG, the smallest legal favicon. Some clients treat a
+# missing favicon as a malformed reply and drop the entry; including one costs
+# 70 bytes and removes that as a possible cause.
+FAVICON = (
+    "data:image/png;base64,"
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk"
+    "YPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+)
+
+
+def _status_json(port: int, protocol: int = 754) -> bytes:
+    # Echo the client's own protocol number back.
+    #
+    # WHY: the owner plays on Horizon, which is Minecraft Java 26.3. This
+    # responder was announcing 754 (1.16.5), so the client saw a version it
+    # cannot speak and never painted the entry. That looked exactly like a
+    # firewall -- three servers this session were blamed on one. The number in
+    # this field is the client's own, so the entry always reads as compatible
+    # and the MOTD is what the client actually shows.
     payload = {
         # 1.16.5 is protocol 754. The client compares against its own version to
         # decide whether to paint the entry red; this number is what makes the
         # difference between "incompatible" and "can join" visible in the list.
-        "version": {"name": "1.16.5", "protocol": 754},
-        "players": {"max": 1, "online": 0, "sample": []},
-        "description": {"text": f"{MOTD} - port {port}"},
+        "version": {"name": "1.16.5 / any (echo)", "protocol": protocol},
+        "players": {
+            "max": 1,
+            "online": 0,
+            "sample": [{"name": "ping responder", "id": "0" * 32}],
+        },
+        # Both forms. `text` alone is legal, but an object with extra keys is
+        # what every vanilla server sends and some clients only accept that.
+        "description": {"text": f"{MOTD} - port {port}", "color": "green"},
+        "favicon": FAVICON,
     }
     body = json.dumps(payload).encode()
     pkt = b"\x00" + _varint(len(body)) + body
@@ -84,6 +109,18 @@ def serve(port: int, deadline: float) -> None:
     def one(conn: socket.socket) -> None:
         try:
             conn.settimeout(10)
+            first = conn.recv(1, socket.MSG_PEEK)
+            # Legacy pre-1.7 ping: a single 0xFE byte, no length prefix. A client
+            # written from scratch -- which is what Horizon is -- is more likely
+            # than a mainstream one to try this first.
+            if first == b"\xfe":
+                conn.recv(64)
+                msg = f"\xa7a{MOTD} \xa7f- {port}\xa7e0\xa71"
+                # [0xFF][short len][string][short 0]
+                body = msg.encode("utf-16-be")
+                conn.sendall(b"\xff" + struct.pack(">H", len(msg)) + body)
+                print("answered a LEGACY ping", flush=True)
+                return
             length = _read_varint(conn)
             if length is None:
                 return
@@ -93,6 +130,7 @@ def serve(port: int, deadline: float) -> None:
                 if not chunk:
                     return
                 data += chunk
+            print(f"handshake bytes: {data[:80]!r}", flush=True)
             # data[0] is the packet id: 0x00 handshake, 0x01 status request.
             if data and data[0] == 0x00:
                 # Handshake: protocol, address, port, next state. Next state 1
@@ -126,10 +164,12 @@ def serve(port: int, deadline: float) -> None:
                     if not chunk:
                         return
                     req += chunk
-                conn.sendall(_status_json(port))
+                conn.sendall(_status_json(port, proto if proto else 754))
                 print("answered a status request", flush=True)
-        except Exception:
-            pass
+        except Exception as e:
+            # Never silent: a client that connects and then fails is the most
+            # informative thing this program can see.
+            print(f"connection error: {type(e).__name__}: {e}", flush=True)
         finally:
             try:
                 conn.close()
@@ -142,7 +182,8 @@ def serve(port: int, deadline: float) -> None:
             conn, addr = srv.accept()
         except socket.timeout:
             continue
-        print(f"connection from {addr[0]}:{addr[1]}", flush=True)
+        print(f"connection from {addr[0]}:{addr[1]} at "
+              f"{time.strftime('%H:%M:%SZ', time.gmtime())}", flush=True)
         threading.Thread(target=one, args=(conn,), daemon=True).start()
     srv.close()
 
