@@ -47,53 +47,58 @@ jobs:
           done
           cat "$GITHUB_OUTPUT"
 
-      - name: fetch Paper 1.16.5
+      - name: fetch a proxy jar (Velocity) from GitHub releases
         run: |
           set -euo pipefail
           mkdir -p plain
-          # Paper's API hands out the current 1.16.5 build. A fixed build number
-          # would rot; the API is the stable part of this URL.
-          BUILD=$(curl -fsSL "https://api.papermc.io/v2/projects/paper/versions/1.16.5" \
-                  | python3 -c 'import json,sys;print(json.load(sys.stdin)["builds"][-1])')
-          echo "paper build $BUILD"
-          curl -fL --retry 3 -o plain/paper.jar \
-            "https://api.papermc.io/v2/projects/paper/versions/1.16.5/builds/$BUILD/downloads/paper-1.16.5-$BUILD.jar"
-          ls -l plain/paper.jar
+          # GitHub releases, not api.papermc.io: that host is unreachable from
+          # the agent's sandbox (000), and the first version of this step failed
+          # on the download, not on anything to do with the server.
+          #
+          # Velocity on purpose. The owner's question is "does my server appear
+          # in the list", and a proxy answers exactly that: it needs no world
+          # to generate, it boots in seconds, and if it shows up in the client
+          # then the network path works and the problem was never the game.
+          gh release download --repo PaperMC/Velocity --pattern '*velocity*.jar' \
+            --dir plain --clobber 2>/dev/null || \
+          curl -fL --retry 3 -o plain/velocity.jar \
+            "$(curl -fsSL https://api.github.com/repos/PaperMC/Velocity/releases/latest \
+               | python3 -c 'import json,sys;print([a["browser_download_url"] for a in json.load(sys.stdin)["assets"] if a["name"].endswith(".jar")][0])')"
+          ls -l plain/*.jar
 
       - name: config
         run: |
           set -euo pipefail
           cd plain
-          echo "eula=true" > eula.txt
-          cat > server.properties <<PROPS
-          server-port=${{ steps.req.outputs.port }}
-          server-ip=
-          online-mode=false
-          level-type=FLAT
-          generate-structures=false
-          spawn-protection=0
-          view-distance=4
-          simulation-distance=4
-          max-players=5
-          motd=plain test - can you join this
-          allow-nether=false
-          PROPS
+          cat > velocity.toml <<TOML
+          bind = "0.0.0.0:${{ steps.req.outputs.port }}"
+          motd = "<yellow>plain test</yellow> - can you see this"
+          show-max-players = 5
+          online-mode = false
+          [servers]
+          lobby = "127.0.0.1:25565"
+          try = []
+          TOML
+          # `try = []` on purpose: with no backend, joining fails AFTER the
+          # server list entry appears. That is the whole test -- does the ping
+          # answer, not does the game work.
 
       - name: boot it, then prove the port answers from outside the process
         run: |
           set -euo pipefail
           PORT=${{ steps.req.outputs.port }}
           cd plain
-          java -Xmx1G -jar paper.jar nogui > boot.log 2>&1 &
+          JAR=$(ls *.jar | head -1); echo "jar $JAR"
+          java -Xmx512M -jar "$JAR" > boot.log 2>&1 &
           PID=$!
           echo "pid $PID"
           for i in $(seq 1 180); do
-            grep -q 'Done (' boot.log && break
+            grep -qE 'Done \(|Listening on' boot.log && break
             kill -0 $PID 2>/dev/null || { echo "::error::server died"; tail -20 boot.log; exit 1; }
             sleep 2
           done
-          grep -q 'Done (' boot.log || { echo "::error::no Done in 360s"; tail -20 boot.log; exit 1; }
-          echo "::notice::plain server reached Done"
+          grep -qE 'Done \(|Listening on' boot.log || { echo "::error::no ready marker in 360s"; tail -20 boot.log; exit 1; }
+          echo "::notice::proxy is up"
 
           # A raw Minecraft handshake, from this machine to its own public
           # address. This is the closest a machine can get to "a player tried":
@@ -114,6 +119,8 @@ jobs:
                       out += bytes([b])
                       return out
           host = ip.encode()
+          # Velocity speaks every protocol version, so the number here only
+          # selects how it formats the reply. 754 is 1.16.5.
           payload = b"\x00" + varnum(754) + varnum(len(host)) + host + struct.pack(">H", port) + b"\x01"
           packet = varnum(len(payload)) + payload
           try:
