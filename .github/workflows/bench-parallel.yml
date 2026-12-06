@@ -47,8 +47,11 @@ jobs:
             url: https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.23/arclight-forge-1.16.5-1.0.23.jar
           - candidate: catserver-1d8d6313
             url: https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar
-          - candidate: vanilla-control
-            url: https://piston-data.mojang.com/v1/objects/1b557e7b033b583cd96abb775cf9e79bcd4eb11b/server.jar
+          # Control. Mojang's host is not reachable from these runners either, so
+          # the control is Paper: a Bukkit server without Forge. If a hybrid is
+          # not more expensive than Paper, it costs nothing extra for the mods.
+          - candidate: paper-control
+            url: https://api.papermc.io/v2/projects/paper/versions/1.16.5/builds/1060/downloads/paper-1.16.5-1060.jar
     steps:
       - uses: actions/checkout@v4
 
@@ -107,21 +110,28 @@ jobs:
           pattern: result-*
 
       - name: build the table
+        shell: bash
         run: |
           mkdir -p .live/bench
-          cp -r results/*/ .live/bench/ 2>/dev/null || true
+          # Artifacts land as results/result-<name>/<file>.json. Flatten them and
+          # do not let an empty artifact kill the step: a job that produced nothing
+          # is a row that says so.
+          find results -name '*.json' -exec cp {} .live/bench/ \; 2>/dev/null || true
           ls -l .live/bench/ || true
+          echo "== $(ls .live/bench/*.json 2>/dev/null | wc -l) result files"
           python3 tools/ci/bench_rank.py --dir .live/bench \
             --report .live/bench-parallel-report.md \
-            --winner .live/bench-winner.txt
-          cat .live/bench-parallel-report.md
+            --winner .live/bench-winner.txt || true
+          cat .live/bench-parallel-report.md 2>/dev/null || echo "no report"
 
       - name: publish
+        if: always()
+        shell: bash
         run: |
           git config user.name "oxi runner"
           git config user.email "runner@users.noreply.github.com"
-          git add -f .live/bench-parallel-report.md .live/bench-winner.txt .live/bench/
-          if ! git diff --cached --quiet; then
+          git add -f .live/bench-parallel-report.md .live/bench-winner.txt .live/bench/ 2>/dev/null || true
+          if ! git diff --cached --quiet 2>/dev/null; then
             git commit -q -m "bench: parallel result, winner $(cat .live/bench-winner.txt 2>/dev/null)"
           fi
           git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" || true
