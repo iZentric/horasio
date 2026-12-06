@@ -91,6 +91,11 @@ run "jni: native declarations <-> exported symbols" \
 run "tools: every pinned external tool is the newest one" \
     python3 bench/verify_tool_versions.py --offline
 
+# Persisted prose: no filler, no ceremony, no claim without a command. The
+# rules are in AGENTS.md; this is the part of them a machine can check.
+run "prose: no filler, no ceremony, no unmeasured claims" \
+    python3 tools/ci/caveman_lint.py
+
 # Which hybrid we ship, re-derived from the projects themselves: branches,
 # licences and whether a 1.16.5 jar exists at all.
 run "hybrid: the chosen server is still the right choice" \

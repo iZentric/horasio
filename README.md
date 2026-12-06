@@ -3,6 +3,8 @@
 > **Începe aici: [`HANDOFF.md`](HANDOFF.md)** — ce face agentul, în ordine, cu date verificate prin API.
 > Restul documentelor din `docs/` explică *de ce*; acela spune *ce* și *în ce ordine*.
 >
+> **Cum se scrie în repo: [`AGENTS.md`](AGENTS.md)** — regulile de comunicare (preluate din caveman, Apache-2.0) și cele cinci reguli de proiect care bat stilul.
+>
 > **„Cât ar lua?": [`docs/CAT-TIMP-AR-LUA.md`](docs/CAT-TIMP-AR-LUA.md)** — estimări cu baza fiecărei cifre: 2–4 săptămâni până la primul MSPT, 4–8 luni pentru jumătate din tick.
 >
 > **„De ce nu tot serverul în Rust?": [`docs/TOT-RUST-PUR.md`](docs/TOT-RUST-PUR.md)** — ce poate pleca din Java, ce nu poate niciodată, și de ce „Rust pur cu moduri Forge" nu există.
