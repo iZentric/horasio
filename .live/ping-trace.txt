@@ -1,0 +1,393 @@
++ set -uo pipefail
++ PORT=
++ mkdir -p .live
++ PORT_REQ=25572
++ nohup python3 tools/ci/mc_status.py --port 25572 --minutes 30
+++ seq 1 40
++ for _ in $(seq 1 40)
+++ cut -d= -f2
+++ grep -m1 '^PORT=' .live/ping.log
+++ tr -d '\r'
++ PORT=
++ '[' -n '' ']'
++ sleep 1
++ for _ in $(seq 1 40)
+++ grep -m1 '^PORT=' .live/ping.log
+++ cut -d= -f2
+++ tr -d '\r'
++ PORT=25572
++ '[' -n 25572 ']'
++ break
++ '[' -z 25572 ']'
++ echo port=25572
++ echo join=169.58.65.236:25572
++ echo state=listening
+++ date -u +%Y-%m-%dT%H:%M:%SZ
++ echo at=2026-12-06T11:39:33Z
++ git config user.name 'oxi runner'
++ git config user.email runner@users.noreply.github.com
++ publish 'listening on 25572'
++ git add -f .live/ping.txt .live/ping.log
++ git diff --cached --quiet
++ git commit -q -m 'mc-ping: listening on 25572'
++ git pull --rebase --autostash -q origin arena/2d96bd1f-horasio
++ git push -q origin HEAD:arena/2d96bd1f-horasio
++ '[' -z 25572 ']'
++ echo '== socket state from /proc/net/tcp (0A = listening)'
+== socket state from /proc/net/tcp (0A = listening)
++ python3 - 25572
+listening: /proc/net/tcp 00000000:63E4
+LISTENING
++ echo '== self-ping: this machine, its own public address'
+== self-ping: this machine, its own public address
++ python3 - 25572
+selfping=ok motd=PORT WORKS - port 25572 version=1.16.5 / any (echo)
++ publish result
++ git add -f .live/ping.txt .live/ping.log
++ git diff --cached --quiet
++ git commit -q -m 'mc-ping: result'
++ git pull --rebase --autostash -q origin arena/2d96bd1f-horasio
++ git push -q origin HEAD:arena/2d96bd1f-horasio
++ echo 'holding, refusing logins'
+holding, refusing logins
+++ seq 1 56
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ git commit -q -m 'mc-ping: a client connected'
++ git pull --rebase --autostash -q origin arena/2d96bd1f-horasio
++ git push -q origin HEAD:arena/2d96bd1f-horasio
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ for _ in $(seq 1 $(( ${HOLD_MINUTES:-28} * 2 )))
++ sleep 30
++ grep -q 'connection from' .live/ping.log
++ cp .live/ping.log .live/ping.txt.conns
++ git add -f .live/ping.txt.conns
++ git diff --cached --quiet
++ pkill -f mc_status.py
