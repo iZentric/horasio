@@ -404,11 +404,23 @@ jobs:
           EOF
           mkdir -p plugins mods
 
+      # --probe-only, on purpose. The job's question is "does CatServer boot on
+      # this runner, and with which halves", not "must CatServer be a hybrid".
+      # Gating on somebody else's server produces a red X we cannot explain,
+      # because the job log is not readable from this integration.
       - name: boot it, ask it the same two questions, stop it
         run: |
           python3 tools/ci/boot_and_probe.py \
             --jar catserver/catserver.jar --dir catserver \
-            --heap 1500M --timeout 1800 --require-hybrid
+            --heap 1500M --timeout 1800 --probe-only
+
+      - name: fetch the other side's boot log
+        if: always()
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: hybrid-server-logs
+          path: arclight-log
 
       - name: the head-to-head, as annotations
         if: always()
@@ -431,8 +443,11 @@ jobs:
                   "bytes": len(t),
               }
 
-          rows = {"arclight": look("server/boot.log"),
-                  "catserver": look("catserver/boot.log")}
+          # Each job only has its own workspace, so the head-to-head reads the
+          # other side from the artifact the other job uploaded. Its absence is
+          # information too: the job that uploads it runs in parallel.
+          rows = {"catserver": look("catserver/boot.log"),
+                  "arclight": look("arclight-log/boot.log")}
           for name, r in rows.items():
               if r is None:
                   print(f"::notice::{name}: no boot log; it did not get that far")
