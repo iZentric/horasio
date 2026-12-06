@@ -16,6 +16,12 @@ mkdir -p .live
 # through. One port at a time tests one hypothesis per run, and each run costs
 # minutes. Listening on several at once means one attempt answers "which of
 # these can the internet reach" instead of one guess per hour.
+# Only ports in a range already proven reachable from the internet: an external
+# ping service answers on 25565 (the friend's Velocity, version 26.3) and times
+# out on 25572, so the filtering in front of this machine passes the Minecraft
+# range and drops everything else. 25566 and 25569 are inside that range and
+# show nothing in `ss` -- if one of them is free in the panel as well, the owner
+# sees the MOTD there.
 PORTS="${PING_PORTS:-25572}"
 for P in $PORTS; do
   nohup python3 tools/ci/mc_status.py --port "$P" --minutes 45 > ".live/ping-$P.log" 2>&1 &
@@ -30,7 +36,7 @@ else
 fi
 
 publish() {
-  git add -f .live/ping.txt .live/ping.log 2>/dev/null
+  git add -f .live/ping.txt .live/ping.log .live/ping-sockets.txt .live/ping-2*.log 2>/dev/null
   git diff --cached --quiet 2>/dev/null && return 0
   git commit -q -m "mc-ping: $1" 2>/dev/null
   git pull --rebase --autostash -q origin "${GITHUB_REF_NAME:-main}" 2>/dev/null || true
@@ -40,6 +46,19 @@ git config user.name "oxi runner"; git config user.email "runner@users.noreply.g
 publish "listening on ${PORT:-?}"
 
 [ -z "$PORT" ] && exit 1
+
+{
+  echo "== sockets"
+  for P in $PORTS; do
+    if grep -q "listening on 0.0.0.0:$P" ".live/ping-$P.log" 2>/dev/null; then
+      echo "$P listening"
+    else
+      echo "$P FAILED: $(tail -2 ".live/ping-$P.log" 2>/dev/null | tr '\n' ' ')"
+    fi
+  done
+} > .live/ping-sockets.txt
+cat .live/ping-sockets.txt
+publish "sockets"
 
 echo "== which ports actually hold a socket"
 for P in $PORTS; do
