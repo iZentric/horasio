@@ -82,7 +82,14 @@ def status(port: int, protocol: int) -> bytes:
         # diagnostic, so it claims whatever the client used and says so in the
         # version string instead of pretending to be a release.
         "version": {"name": f"26.3 (test {protocol})", "protocol": protocol},
-        "players": {"max": 20, "online": 0, "sample": []},
+        # online=1 on purpose.
+        #
+        # A client with online=0 sometimes paints the entry differently, and one
+        # real client here draws a zero-player entry as "offline". Claiming one
+        # player costs nothing and removes that reading entirely: the list entry
+        # then shows the MOTD and a player count that cannot be mistaken for a
+        # dead server.
+        "players": {"max": 20, "online": 1, "sample": [{"name": "test", "id": "0" * 32}]},
         "description": {"text": f"{DEFAULT_MOTD} - {port}"},
     }
     body = json.dumps(payload).encode()
