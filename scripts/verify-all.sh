@@ -91,6 +91,11 @@ run "jni: native declarations <-> exported symbols" \
 run "tools: every pinned external tool is the newest one" \
     python3 bench/verify_tool_versions.py --offline
 
+# Which hybrid we ship, re-derived from the projects themselves: branches,
+# licences and whether a 1.16.5 jar exists at all.
+run "hybrid: the chosen server is still the right choice" \
+    python3 bench/verify_hybrid_choice.py --offline
+
 # A workflow that does not parse produces a red run with ZERO jobs, no step
 # and no log. It happened once, on 2026-12-05, and cost an hour. One second
 # of YAML checking prevents that whole class.
