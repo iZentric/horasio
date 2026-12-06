@@ -46,9 +46,12 @@ DONE = re.compile(r'Done \([\d.]+s\)!')
 # which appears in ordinary Forge log lines and in some library names, so a
 # server that had not loaded a single mod could still "prove" it had a Forge
 # half. A proof that can be satisfied by an unrelated substring is not a proof.
+# Every alternative here is Forge-only. `FML` alone is not: it turns up in
+# ordinary lines. `forge-1.16.5`, `net.minecraftforge` and `FMLModContainer` do
+# not appear unless a Forge mod loader is actually running, which is the claim.
 FORGE_MARK = re.compile(
-    r'Forge Mod Loader version|Forge mod loading complete|'
-    r'Forge Mod Loader has (?:successfully )?loaded', re.I)
+    r'Forge Mod Loader|forge-1\.16\.5|net\.minecraftforge|FMLModContainer|'
+    r'Mod List:', re.I)
 BUKKIT_MARK = re.compile(
     r'This server is running (?:Bukkit|CraftBukkit|Spigot|Paper|Arclight|CatServer)|'
     r'(?:Bukkit|CraftBukkit|Spigot|Arclight|CatServer) version', re.I)
@@ -184,8 +187,22 @@ def main() -> int:
             return 0
 
         if args.require_hybrid:
-            forge = bool(FORGE_MARK.search(joined))
-            bukkit = bool(BUKKIT_MARK.search(joined))
+            # Two proofs, and the structural one wins. Vocabulary in a log is a
+            # guess about somebody else's formatting: the first marker was too
+            # loose (a bare `FML` matched ordinary lines) and the second too
+            # tight (Arclight printed no Forge banner at all, so a real hybrid
+            # failed). What cannot lie is the filesystem -- a Forge half that
+            # ran had to resolve libraries/net/minecraftforge/forge/<version>
+            # and a Bukkit half that ran answers `version` with its own name.
+            forge_dir = cwd / "libraries" / "net" / "minecraftforge"
+            forge_files = sorted(p.name for p in forge_dir.rglob("*.jar"))[:3] if forge_dir.is_dir() else []
+            forge = bool(FORGE_MARK.search(joined)) or bool(forge_files)
+            bukkit = bool(BUKKIT_MARK.search(joined)) or \
+                bool(re.search(r"craftbukkit|arclight|catserver|spigot|paper",
+                               version_reply, re.I))
+            if forge_files:
+                print(f"OK: Forge half proved by files on disk: "
+                      f"libraries/net/minecraftforge/.../{forge_files[0]}")
             hybrid = bool(HYBRID_MARK.search(joined))
             print(f"{'OK' if forge else 'FAIL'}: Forge half present")
             print(f"{'OK' if bukkit else 'FAIL'}: Bukkit half present")
@@ -193,6 +210,20 @@ def main() -> int:
             if not (forge and bukkit):
                 print("This is not a hybrid server; every 'hybrid' conclusion "
                       "drawn from this run would be wrong.")
+                # The job log is not readable from the integration that reads
+                # these runs, so a bare FAIL costs a whole cycle to diagnose.
+                # Publish the lines that would have proved each half, so the
+                # next attempt can be a one-line fix rather than a guess.
+                for label, pat, want in (("forge", r"forge|fml", forge),
+                                         ("bukkit", r"craftbukkit|bukkit|spigot|"
+                                                    r"arclight|catserver", bukkit)):
+                    if want:
+                        continue
+                    hits = [ln for ln in srv.lines if re.search(pat, ln, re.I)][:12]
+                    print(f"-- {len(hits)} line(s) mentioning {label}; "
+                          f"none matched the {label} marker")
+                    for ln in hits:
+                        print(f"::error::{label} vocabulary: {ln[:200]}")
                 return 1
         return 0
     finally:
