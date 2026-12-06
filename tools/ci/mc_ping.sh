@@ -9,13 +9,19 @@ set -uo pipefail
 
 PORT=""
 mkdir -p .live
-PORT_REQ="${PING_PORT:-0}"
-nohup python3 tools/ci/mc_status.py --port "$PORT_REQ" --minutes 30 > .live/ping.log 2>&1 &
-for _ in $(seq 1 40); do
-  PORT=$(grep -m1 '^PORT=' .live/ping.log 2>/dev/null | cut -d= -f2 | tr -d '\r')
-  [ -n "$PORT" ] && break
-  sleep 1
+# Several responders on several ports at once.
+#
+# WHY: the friend's machine already serves Minecraft on 25565-25571 and the
+# owner can reach those, so whatever filtering exists in front of it lets THOSE
+# through. One port at a time tests one hypothesis per run, and each run costs
+# minutes. Listening on several at once means one attempt answers "which of
+# these can the internet reach" instead of one guess per hour.
+PORTS="${PING_PORTS:-25572}"
+for P in $PORTS; do
+  nohup python3 tools/ci/mc_status.py --port "$P" --minutes 45 > ".live/ping-$P.log" 2>&1 &
 done
+sleep 2
+PORT=$(echo "$PORTS" | awk '{print $1}')
 
 if [ -z "$PORT" ]; then
   { echo "state=failed"; echo "error=no-port"; echo "== responder log"; cat .live/ping.log 2>/dev/null; } > .live/ping.txt
@@ -34,6 +40,11 @@ git config user.name "oxi runner"; git config user.email "runner@users.noreply.g
 publish "listening on ${PORT:-?}"
 
 [ -z "$PORT" ] && exit 1
+
+echo "== which ports actually hold a socket"
+for P in $PORTS; do
+  grep -q "listening on 0.0.0.0:$P" ".live/ping-$P.log" 2>/dev/null && echo "  $P listening" || echo "  $P NOT listening"
+done
 
 echo "== socket state from /proc/net/tcp (0A = listening)"
 python3 - "$PORT" <<'PY'
