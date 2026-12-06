@@ -42,8 +42,16 @@ import time
 from pathlib import Path
 
 DONE = re.compile(r'Done \([\d.]+s\)!')
-FORGE_MARK = re.compile(r'Forge Mod Loader version|Forge mod loading complete|FML', re.I)
-BUKKIT_MARK = re.compile(r'(?:This server is running|Bukkit version|CraftBukkit|Spigot|Paper)')
+# The markers are deliberately narrow. The first version matched a bare `FML`,
+# which appears in ordinary Forge log lines and in some library names, so a
+# server that had not loaded a single mod could still "prove" it had a Forge
+# half. A proof that can be satisfied by an unrelated substring is not a proof.
+FORGE_MARK = re.compile(
+    r'Forge Mod Loader version|Forge mod loading complete|'
+    r'Forge Mod Loader has (?:successfully )?loaded', re.I)
+BUKKIT_MARK = re.compile(
+    r'This server is running (?:Bukkit|CraftBukkit|Spigot|Paper|Arclight|CatServer)|'
+    r'(?:Bukkit|CraftBukkit|Spigot|Arclight|CatServer) version', re.I)
 HYBRID_MARK = re.compile(r'Arclight|Mohist|CatServer', re.I)
 
 
@@ -134,6 +142,11 @@ def main() -> int:
                     help="extra JVM flags, space separated (e.g. -XX:+UseZGC)")
     ap.add_argument("--require-hybrid", action="store_true",
                     help="fail unless both Forge and Bukkit halves are present")
+    ap.add_argument("--probe-only", action="store_true",
+                    help="exit 0 if the server reached 'Done', whatever it is. "
+                         "For a server we boot to learn about, not to gate on: "
+                         "a run that proves the runner cannot do it is a "
+                         "result, not a failure.")
     args = ap.parse_args()
 
     jar = Path(args.jar).resolve()
@@ -161,6 +174,14 @@ def main() -> int:
             print(f"FAIL: log never mentions {args.expect_version}")
             return 1
         print(f"OK: log says {args.expect_version}")
+
+        if args.probe_only:
+            # Whatever it turned out to be, say it, and succeed. The caller
+            # decides what to do with the answer; this run's job was to get one.
+            forge = bool(FORGE_MARK.search(joined))
+            bukkit = bool(BUKKIT_MARK.search(joined))
+            print(f"PROBE: forge={forge} bukkit={bukkit} ready=True")
+            return 0
 
         if args.require_hybrid:
             forge = bool(FORGE_MARK.search(joined))
