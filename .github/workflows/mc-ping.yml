@@ -34,7 +34,10 @@ jobs:
           # A fixed number, not one the kernel picks: the owner has to type it.
           # 25572 was chosen earlier because the friend's servers hold
           # 25565-25571; this is the first number past them.
-          PING_PORT: "25572"
+          # 25572 is ours. 25565 and 25570 are the friend's and are known to be
+          # reachable from the internet -- if a responder there answers the
+          # owner, the machine is fine and only our port range is filtered.
+          PING_PORTS: "25572 25573 25566"
           HOLD_MINUTES: "45"
         run: |
           set +e
