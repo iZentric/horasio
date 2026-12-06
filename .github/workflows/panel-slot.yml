@@ -36,6 +36,8 @@ jobs:
         run: |
           set -uo pipefail
           mkdir -p .live
+          # set -e would abort the moment any probe fails, before the file is
+          # written -- which is how every one of these diagnostic runs has died.
           {
             echo "== docker"
             docker version --format '{{.Server.Version}}' 2>&1 | head -2
@@ -46,7 +48,8 @@ jobs:
             curl -s -o /dev/null -w 'api: %{http_code}\n' --max-time 8 http://127.0.0.1/api/application/nodes || true
             echo "== wings api, loopback"
             curl -s -o /dev/null -w 'wings: %{http_code}\n' --max-time 8 https://127.0.0.1:8080/api/system -k || true
-          } | tee .live/panel-slot.txt
+          } > .live/panel-slot.txt 2>&1 || true
+          cat .live/panel-slot.txt
           git config user.name "oxi runner"; git config user.email "runner@users.noreply.github.com"
           git add -f .live/panel-slot.txt
           git diff --cached --quiet || { git commit -q -m "panel-slot: what the runner can see"; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true; git push -q origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null || true; }
