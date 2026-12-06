@@ -68,8 +68,14 @@ fi
 echo "jar=$JAR" > .live/server.txt
 
 # 2. config: a world somebody can actually stand in
+# Arclight launches with --gameDir . and the jar path relative to the CALLER, so
+# its working directory is the repository root, not server/. Writing eula.txt
+# inside server/ produced "You need to agree to the EULA" and a dead JVM.
+# Both places, because which one a given server reads is not worth guessing on a
+# fourth run.
+echo "eula=true" > eula.txt
+echo "eula=true" > server/eula.txt
 cd server
-[ -f eula.txt ] || echo "eula=true" > eula.txt
 cat > server.properties <<PROPS
 server-port=$PORT
 server-ip=
@@ -87,6 +93,8 @@ gamemode=survival
 allow-nether=true
 enable-command-block=true
 PROPS
+# server.properties must also exist where the JVM looks.
+cp server.properties ../server.properties 2>/dev/null || true
 cd ..
 
 # 3. boot, and hold
@@ -133,7 +141,8 @@ for _ in $(seq 1 $(( MINUTES ))); do
   { echo "port=$PORT"; echo "jar=$JAR"; echo "join=169.58.65.236:$PORT";
     echo "state=$([ "$ALIVE" = yes ] && echo up || echo dead)";
     echo "rss=$RSS"; echo "joins=$JOINS"; echo "at=$(date -u +%H:%M:%SZ)"; } > .live/server.txt
-  git add -f .live/server.txt .live/server-$PORT.log 2>/dev/null
+  grep -E "Done \(|Starting minecraft server|FAILED|Exception" server/boot.log 2>/dev/null | tail -5 >> ".live/server-$PORT.log"
+  git add -f .live/server.txt .live/server-$PORT.log server/boot.log 2>/dev/null
   git diff --cached --quiet 2>/dev/null || {
     git commit -q -m "server: $ALIVE rss=$RSS joins=$JOINS" 2>/dev/null
     git pull --rebase --autostash -q origin "${GITHUB_REF_NAME:-main}" 2>/dev/null || true
