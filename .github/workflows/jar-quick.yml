@@ -1,0 +1,131 @@
+# Boot whatever jar is already on the machine. No downloads, no waiting.
+#
+# WHY THIS IS SEPARATE FROM jar-test.yml
+# -------------------------------------
+# The owner's point: the last test took too long because it tried to download a
+# jar first. The machine already HAS the jars Pterodactyl runs -- Velocity among
+# them. Finding one on disk and starting it takes seconds; fetching one over the
+# network takes minutes and can fail for reasons that have nothing to do with
+# the question being answered.
+#
+# The question is still the same: does a port on this machine answer a real
+# Minecraft status ping, or does the network swallow it.
+name: jar quick (reuse a jar already on disk)
+
+on:
+  push:
+    paths:
+      - .github/jar-quick-request.json
+
+permissions:
+  contents: write
+
+concurrency:
+  group: jar-quick
+  cancel-in-progress: true
+
+jobs:
+  quick:
+    name: boot a local jar on a free port and ping it
+    runs-on: self-hosted
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: find a jar that is already here
+        id: find
+        run: |
+          set -uo pipefail
+          mkdir -p .live
+          {
+            echo "== candidate jars on this machine (names only, first 20)"
+            # Every place a Pterodactyl node keeps a server jar. Read-only.
+            find /var/lib/pterodactyl/volumes /srv /home /opt -maxdepth 6 \
+                 -type f -name '*.jar' -printf '%p\t%s\n' 2>/dev/null | head -20
+          } | tee .live/jars.txt
+          # Prefer Velocity: it boots without a world and answers a ping in
+          # seconds, which is the whole test.
+          JAR=$(awk '$1 ~ /[Vv]elocity/ {print $1; exit}' .live/jars.txt)
+          [ -z "$JAR" ] && JAR=$(awk 'NR>1{print $1; exit}' .live/jars.txt)
+          echo "jar=$JAR" >> "$GITHUB_OUTPUT"
+          echo "picked: ${JAR:-none}"
+
+      - name: boot it on a port nobody holds, then ping it
+        if: steps.find.outputs.jar != ''
+        run: |
+          set -uo pipefail
+          PORT=$(python3 - <<'PY'
+          import socket
+          # Ask the kernel for a free port instead of guessing one. A guessed
+          # port is how the last two runs died: 25580 looked free, was inside
+          # the panel's allocation range, and the server lost the socket.
+          s = socket.socket()
+          s.bind(("0.0.0.0", 0))
+          print(s.getsockname()[1])
+          s.close()
+          PY
+          )
+          echo "kernel gave us port $PORT"
+          echo "PORT=$PORT" >> "$GITHUB_ENV"
+
+          JAR="${{ steps.find.outputs.jar }}"
+          mkdir -p run; cd run
+          if grep -qi velocity <<< "$JAR"; then
+            printf 'bind = "0.0.0.0:%s"\nmotd = "<yellow>quick test</yellow>"\nshow-max-players = 5\nonline-mode = false\n[servers]\nlobby = "127.0.0.1:25565"\ntry = []\n' "$PORT" > velocity.toml
+            java -Xmx256M -jar "$JAR" > boot.log 2>&1 &
+          else
+            printf 'server-port=%s\nserver-ip=\nonline-mode=false\nlevel-type=FLAT\nmax-players=5\n' "$PORT" > server.properties
+            echo "eula=true" > eula.txt
+            java -Xmx1G -jar "$JAR" nogui > boot.log 2>&1 &
+          fi
+          PID=$!
+          for i in $(seq 1 90); do
+            grep -qiE 'Done \(|Listening on|bind' boot.log && break
+            kill -0 $PID 2>/dev/null || { echo "::error::died"; tail -25 boot.log; exit 1; }
+            sleep 1
+          done
+          sleep 2
+          echo "== ping it, from the machine, to its own public address"
+          python3 - "$PORT" <<'PY'
+          import json, socket, struct, sys
+          port = int(sys.argv[1]); ip = "169.58.65.236"
+          def vn(n):
+              o=b""
+              while True:
+                  b=n&0x7F; n>>=7
+                  o+=bytes([b|0x80]) if n else bytes([b])
+                  if not n: return o
+          h=ip.encode()
+          p=b"\x00"+vn(754)+vn(len(h))+h+struct.pack(">H",port)+b"\x01"
+          try:
+              s=socket.create_connection((ip,port),timeout=8)
+              s.sendall(vn(len(p))+p); s.sendall(b"\x01\x00")
+              d=s.recv(8192); s.close()
+              i=1; n=d[i]; i+=1
+              if n&0x80: n=(n&0x7F)|(d[i]<<7); i+=1
+              st=json.loads(d[i:i+n].decode())
+              print(f"::notice::PORT {port} ANSWERS: {st['version']['name']} "
+                    f"players={st['players']['online']}/{st['players']['max']}")
+              print(f"::notice::JOIN ADDRESS: {ip}:{port}")
+          except Exception as e:
+              print(f"::error::port {port} did not answer: {type(e).__name__}: {e}")
+              sys.exit(1)
+          PY
+
+          { echo "port=$PORT"; echo "jar=$JAR"; echo "up=$(date -u +%H:%M:%SZ)"; } > ../.live/jar-quick.txt
+          cd .. && git config user.name "oxi runner" && git config user.email "runner@users.noreply.github.com"
+          git add -f .live/jar-quick.txt
+          git diff --cached --quiet || { git commit -q -m "jar-quick: up on $PORT"; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME"; git push -q origin "HEAD:$GITHUB_REF_NAME"; }
+          sleep 600
+          kill $(pgrep -f "$JAR") 2>/dev/null || true
+
+      - name: say what happened
+        if: always()
+        run: |
+          set +e
+          tail -20 run/boot.log 2>/dev/null
+          cat .live/jars.txt 2>/dev/null | head -10
