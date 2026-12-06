@@ -216,6 +216,11 @@ jobs:
         with:
           distribution: temurin
           java-version: "8"     # 1.16.5 Forge generates Java 8 bytecode
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"   # ZGC/Shenandoah exist here; also the GC budget probe
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"   # see .github/actions/ for the rust pin
@@ -291,6 +296,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"   # ZGC and Shenandoah are in the default build here
+
+      - name: what a tick allocates, against the budget
+        run: |
+          python3 bench/verify_gc_budget.py --write
+          # The CSV is the record: a later push that makes a tick fatter has
+          # to change a number in bench/verify_gc_budget.py, in a commit
+          # somebody can read.
 
       - name: which JVMs and which collectors exist here
         run: |
