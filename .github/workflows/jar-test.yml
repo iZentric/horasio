@@ -1,0 +1,163 @@
+# Boot a plain, vanilla-ish server and keep it up. Diagnostic, not a product.
+#
+# WHY
+# ---
+# Two servers have been started on this machine and the owner could not join
+# either. That leaves two explanations and they need different fixes:
+#   1. the network/host/firewall does not let players in, or
+#   2. something about OUR server is wrong.
+# The cheapest way to tell them apart is to boot the most boring possible
+# server -- Paper, no Forge, no mods, no native library -- on the same machine,
+# on the same kind of port. If that one is joinable, the port is fine and the
+# fault is ours. If it is not, the fault is the network and no amount of Rust
+# will change it.
+name: jar test (plain server, is the port reachable)
+
+on:
+  push:
+    paths:
+      - .github/jar-test-request.json
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live-server
+  cancel-in-progress: true
+
+jobs:
+  plain:
+    name: boot Paper 1.16.5 and prove the port from the machine
+    runs-on: self-hosted
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "11"
+
+      - name: read the request
+        id: req
+        run: |
+          set -euo pipefail
+          f=.github/jar-test-request.json
+          for k in port minutes; do
+            echo "$k=$(python3 -c 'import json;print(json.load(open("'$f'")).get("'$k'"))')" >> "$GITHUB_OUTPUT"
+          done
+          cat "$GITHUB_OUTPUT"
+
+      - name: fetch Paper 1.16.5
+        run: |
+          set -euo pipefail
+          mkdir -p plain
+          # Paper's API hands out the current 1.16.5 build. A fixed build number
+          # would rot; the API is the stable part of this URL.
+          BUILD=$(curl -fsSL "https://api.papermc.io/v2/projects/paper/versions/1.16.5" \
+                  | python3 -c 'import json,sys;print(json.load(sys.stdin)["builds"][-1])')
+          echo "paper build $BUILD"
+          curl -fL --retry 3 -o plain/paper.jar \
+            "https://api.papermc.io/v2/projects/paper/versions/1.16.5/builds/$BUILD/downloads/paper-1.16.5-$BUILD.jar"
+          ls -l plain/paper.jar
+
+      - name: config
+        run: |
+          set -euo pipefail
+          cd plain
+          echo "eula=true" > eula.txt
+          cat > server.properties <<PROPS
+          server-port=${{ steps.req.outputs.port }}
+          server-ip=
+          online-mode=false
+          level-type=FLAT
+          generate-structures=false
+          spawn-protection=0
+          view-distance=4
+          simulation-distance=4
+          max-players=5
+          motd=plain test - can you join this
+          allow-nether=false
+          PROPS
+
+      - name: boot it, then prove the port answers from outside the process
+        run: |
+          set -euo pipefail
+          PORT=${{ steps.req.outputs.port }}
+          cd plain
+          java -Xmx1G -jar paper.jar nogui > boot.log 2>&1 &
+          PID=$!
+          echo "pid $PID"
+          for i in $(seq 1 180); do
+            grep -q 'Done (' boot.log && break
+            kill -0 $PID 2>/dev/null || { echo "::error::server died"; tail -20 boot.log; exit 1; }
+            sleep 2
+          done
+          grep -q 'Done (' boot.log || { echo "::error::no Done in 360s"; tail -20 boot.log; exit 1; }
+          echo "::notice::plain server reached Done"
+
+          # A raw Minecraft handshake, from this machine to its own public
+          # address. This is the closest a machine can get to "a player tried":
+          # it proves the socket accepts a real client packet, not just a TCP
+          # connect, and it does not depend on a Minecraft client existing.
+          python3 - <<'PY'
+          import json, socket, struct, sys
+          port = int("$PORT")
+          ip = "169.58.65.236"
+          def varnum(n):
+              out = b""
+              while True:
+                  b = n & 0x7F
+                  n >>= 7
+                  if n:
+                      out += bytes([b | 0x80])
+                  else:
+                      out += bytes([b])
+                      return out
+          host = ip.encode()
+          payload = b"\x00" + varnum(754) + varnum(len(host)) + host + struct.pack(">H", port) + b"\x01"
+          packet = varnum(len(payload)) + payload
+          try:
+              s = socket.create_connection((ip, port), timeout=8)
+              s.sendall(packet)
+              s.sendall(b"\x01\x00")          # status request
+              data = s.recv(8192)
+              s.close()
+              if not data:
+                  print("::error::handshake accepted but no status reply")
+                  sys.exit(1)
+              # first varint is length, second byte is packet id 0x00, then a
+              # JSON string with a varint length in front of it.
+              i = 1
+              n = data[i]; i += 1
+              if n & 0x80:
+                  n = (n & 0x7F) | (data[i] << 7); i += 1
+              status = json.loads(data[i:i + n].decode())
+              print(f"::notice::STATUS OK version={status['version']['name']} "
+                    f"players={status['players']['online']}/{status['players']['max']} "
+                    f"motd={status['description'].get('text','')[:40]}")
+              print("the port answers a real Minecraft status ping")
+          except Exception as e:
+              print(f"::error::status ping failed: {type(e).__name__}: {e}")
+              sys.exit(1)
+          PY
+
+          git config user.name "oxi runner"; git config user.email "runner@users.noreply.github.com"
+          mkdir -p ../.live
+          { echo "plain server: paper 1.16.5, port $PORT"; echo "state=up"; } > ../.live/jar-test.txt
+          cd .. && git add -f .live/jar-test.txt
+          git diff --cached --quiet || { git commit -q -m "jar-test: plain server up"; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME"; git push -q origin "HEAD:$GITHUB_REF_NAME"; }
+
+          echo "keeping it up for ${{ steps.req.outputs.minutes }} min"
+          for i in $(seq 1 $(( ${{ steps.req.outputs.minutes }} * 2 ))); do
+            kill -0 $PID 2>/dev/null || { echo "::error::server died while live"; tail -20 boot.log; exit 1; }
+            sleep 30
+          done
+          kill $PID || true
+
+      - name: log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jar-test-log
+          path: plain/boot.log
+          if-no-files-found: ignore
