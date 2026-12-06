@@ -1,4 +1,13 @@
-# Is the port reachable at all? Answer with a server-list entry, nothing else.
+# Is the port reachable at all? Answer the server list with nothing behind it.
+#
+# Three servers started on this machine, none visible to the owner. Every test
+# so far needed a jar, a world or a mod loader before it could say anything --
+# three places to fail for reasons unrelated to the question. This needs none of
+# them: handshake + status, logins refused.
+#
+# The work is in tools/ci/mc_ping.sh so it can be run with `bash -x` and the
+# whole transcript kept in the branch. The runner's step log is not readable
+# from this side, so a failure has to explain itself in a file.
 name: mc ping (does the port show up in the list)
 
 on:
@@ -20,96 +29,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Done in two steps on purpose. In the first version everything lived in
-      # one step, so the single thing worth knowing -- the port number -- was
-      # never published when the later half failed. Publish, then prove.
-      - name: listen and publish the port
+      - name: run it, keep the transcript
         run: |
-          set -uo pipefail
-          mkdir -p .live
-          nohup python3 tools/ci/mc_status.py --port 0 --minutes 30 > .live/ping.log 2>&1 &
-          PORT=""
-          for i in $(seq 1 40); do
-            PORT=$(grep -m1 '^PORT=' .live/ping.log 2>/dev/null | cut -d= -f2 | tr -d '\r')
-            [ -n "$PORT" ] && break
-            sleep 1
-          done
-          if [ -z "$PORT" ]; then
-            echo "::error::responder never printed a port"
-            { echo "error=no-port"; echo "state=failed"; echo "== log"; cat .live/ping.log; } > .live/ping.txt
-          else
-            echo "noticed port $PORT"
-            { echo "port=$PORT"; echo "join=169.58.65.236:$PORT"; echo "state=listening";
-              echo "at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"; } > .live/ping.txt
-          fi
+          set +e
+          bash -x tools/ci/mc_ping.sh > .live/ping-trace.txt 2>&1
+          RC=$?
+          echo "exit=$RC"
           git config user.name "oxi runner"; git config user.email "runner@users.noreply.github.com"
-          git add -f .live/ping.txt .live/ping.log
-          git diff --cached --quiet || { git commit -q -m "mc-ping: listening on ${PORT:-?}"; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME"; git push -q origin "HEAD:$GITHUB_REF_NAME" || true; }
-          # Not `[ -z "$PORT" ] && exit 1`: as the last command that returns 1
-          # precisely when the port EXISTS, which failed the step whenever it
-          # worked. An explicit if is not shorter, it is correct.
-          if [ -z "$PORT" ]; then exit 1; fi
-          echo "PORT=$PORT" >> "$GITHUB_ENV"
-
-      - name: is the socket there, and does it answer
-        run: |
-          set -uo pipefail
-          PORT="$PORT"
-          echo "== /proc/net/tcp:$PORT in hex (state 0A = listening)"
-          python3 - "$PORT" <<'PY'
-          import sys
-          port = int(sys.argv[1]); want = f"{port:04X}"
-          found = False
-          for f in ("/proc/net/tcp", "/proc/net/tcp6"):
-              try:
-                  for line in open(f).read().splitlines()[1:]:
-                      parts = line.split()
-                      if parts[1].split(":")[1] == want and parts[3] == "0A":
-                          print(f"listening: {f} {parts[1]}")
-                          found = True
-              except OSError:
-                  pass
-          print("LISTENING" if found else "NOT LISTENING")
-          open(".live/ping.txt", "a").write("socket=" + ("listening" if found else "missing") + "\n")
-          PY
-
-          echo "== self-ping: this machine, its own public address"
-          python3 - "$PORT" <<'PY'
-          import json, socket, struct, sys
-          port = int(sys.argv[1]); ip = "169.58.65.236"
-          def vn(n):
-              o=b""
-              while True:
-                  b=n&0x7F; n>>=7
-                  o+=bytes([b|0x80]) if n else bytes([b])
-                  if not n: return o
-          h=ip.encode()
-          p=b"\x00"+vn(754)+vn(len(h))+h+struct.pack(">H",port)+b"\x01"
-          try:
-              s=socket.create_connection((ip,port),timeout=8)
-              s.sendall(vn(len(p))+p); s.sendall(b"\x01\x00")
-              d=s.recv(8192); s.close()
-              i=1; n=d[i]; i+=1
-              if n&0x80: n=(n&0x7F)|(d[i]<<7); i+=1
-              st=json.loads(d[i:i+n].decode())
-              line=f"selfping=ok motd={st['description']['text']}"
-              print("::notice::" + line)
-          except Exception as e:
-              line=f"selfping=failed {type(e).__name__}: {e}"
-              print("::notice::" + line)
-          open(".live/ping.txt","a").write(line+"\n")
-          PY
-
-          git config user.name "oxi runner"; git config user.email "runner@users.noreply.github.com"
-          git add -f .live/ping.txt
-          git diff --cached --quiet || { git commit -q -m "mc-ping: result"; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME"; git push -q origin "HEAD:$GITHUB_REF_NAME" || true; }
-
-      - name: hold it open
-        run: |
-          set -uo pipefail
-          echo "refusing logins for 30 minutes on port $PORT"
-          python3 - "$PORT" <<'PY'
-          import os, signal, sys, time
-          time.sleep(1750)
-          PY
-          pkill -f mc_status.py || true
+          git add -f .live/ping-trace.txt .live/ping.txt .live/ping.log 2>/dev/null
+          git diff --cached --quiet 2>/dev/null || {
+            git commit -q -m "mc-ping: trace (exit $RC)"
+            git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true
+            git push -q origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null || true
+          }
+          exit $RC
