@@ -226,8 +226,12 @@ def main() -> int:
             hwm = mem_kb(proc.pid, "VmHWM")
             th = threads(proc.pid)
             samples.append((time.time() - t0, rss, hwm, th))
-            mark = " *(player joined?)*" if "joined the game" in log.read_text(
-                errors="replace")[-4000:] else ""
+            # Full text, not the last 4000 characters: a 60-minute run writes far
+            # more than that, so a join in the first minute scrolled out of the
+            # window and the run reported joins=0 for a server somebody joined.
+            text_so_far = log.read_text(errors="replace")
+            joins_so_far = len(re.findall(r"joined the game", text_so_far))
+            mark = f" *({joins_so_far} joined)*" if joins_so_far else ""
             print(f"::notice::t={samples[-1][0]:5.0f}s RSS={rss // 1024} MB "
                   f"peak={hwm // 1024} MB threads={th}{mark}")
             join.append(f"| {samples[-1][0]:.0f}s | {rss // 1024} MB | "
@@ -238,6 +242,7 @@ def main() -> int:
                 for t, r, h, n in samples[-20:]
             ]
             base["last_sample_epoch"] = int(time.time())
+            base["joins"] = joins_so_far
             # Liveness is not "the process object exists". A JVM can exit and
             # leave a Popen that has not been reaped yet, and a status file
             # written once will happily say "up" about a dead server -- which is

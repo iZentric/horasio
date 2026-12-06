@@ -62,7 +62,7 @@ jobs:
     # join, and a GitHub-hosted runner has none. If the job sits queued forever,
     # the runner label is why -- the message in the request file is a reminder.
     runs-on: self-hosted
-    timeout-minutes: 120
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -91,13 +91,28 @@ jobs:
 
       - name: fetch the hybrid jar (same pin as build.yml)
         run: |
-          set -euo pipefail
+          # No `set -e` before the check: a failed download used to abort the
+          # whole job, so the server never started and nothing said why. Now a
+          # missing jar is a fact the next steps can act on -- pure Vanilla is
+          # still a joinable server, which is what this job is for today.
+          set -uo pipefail
           mkdir -p server
-          if [ ! -f server/arclight.jar ]; then
-            curl -fL --retry 3 -o server/arclight.jar \
-              "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar"
+          if [ ! -s server/arclight.jar ]; then
+            # Hosted runners sometimes get a 502 from release downloads. Retry,
+            # then check the file is a zip (a jar always is) rather than trusting
+            # the HTTP code.
+            for i in 1 2 3; do
+              curl -fL --retry 2 --max-time 180 -o server/arclight.jar \
+                "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" && break
+              echo "attempt $i failed"; rm -f server/arclight.jar; sleep 5
+            done
           fi
-          ls -l server/arclight.jar
+          if [ -s server/arclight.jar ] && python3 -c "import sys;sys.exit(0 if open('server/arclight.jar','rb').read(2)==b'PK' else 1)"; then
+            echo "::notice::arclight jar ok, $(stat -c%s server/arclight.jar) bytes"
+          else
+            echo "::notice::no arclight jar; serving pure vanilla instead"
+            rm -f server/arclight.jar
+          fi
 
       - name: write the joinable config
         run: |
@@ -132,8 +147,22 @@ jobs:
           # read until the hour is over -- which is exactly the hour the
           # address is useful. The publisher below commits `.live/status.json`
           # every minute, so the state is on the branch while it is true.
+          JAR=server/arclight.jar
+          if [ ! -s "$JAR" ]; then
+            echo "::notice::no hybrid jar; fetching pure vanilla 1.16.5 so there is still something to join"
+            # Vanilla is the control. Arclight is Forge+Bukkit on top of vanilla
+            # and every failure so far has been "somebody cannot see it" --
+            # vanilla boots with no mod loader, no patched classes and no
+            # downloaded libraries, so if vanilla is joinable and Arclight is
+            # not, the fault is in the hybrid layer and not in the machine.
+            curl -fL --retry 3 --max-time 180 -o server/vanilla.jar \
+              "https://launcher.mojang.com/v1/objects/1b557e7b033b583cd96abb775cf9e79bcd4eb11b/server.jar" \
+              || curl -fL --retry 2 -o server/vanilla.jar \
+              "https://piston-data.mojang.com/v1/objects/1b557e7b033b583cd96abb775cf9e79bcd4eb11b/server.jar"
+            JAR=server/vanilla.jar
+          fi
           python3 tools/ci/live_server.py \
-            --jar server/arclight.jar --dir server \
+            --jar "${JAR:-vanilla}" --dir server \
             --heap "${{ steps.req.outputs.heap }}" \
             --minutes "${{ steps.req.outputs.minutes }}" \
             --port "${{ steps.req.outputs.port }}" \
