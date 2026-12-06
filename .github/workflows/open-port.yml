@@ -27,15 +27,20 @@ concurrency:
 jobs:
   open:
     runs-on: self-hosted
-    timeout-minutes: 25
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
 
       - name: allow, serve, and ask the internet
+        env:
+          # The port is opened once and stays open. Reopening it every run is how
+          # "now it does not ping at all" happened: the previous run ended, its
+          # 15-minute hold expired, and nothing was left listening. A hole in the
+          # firewall with nothing behind it reads exactly like a closed port.
+          PORT: "25574"
         run: |
           set -uo pipefail
           mkdir -p .live
-          PORT=$(python3 -c "import json;print(json.load(open('.github/open-port-request.json')).get('port',25574))")
 
           echo "== before"; sudo -n ufw status | grep -c ALLOW || true
           echo "== allowing $PORT/tcp"
@@ -43,7 +48,10 @@ jobs:
           sudo -n ufw reload >/dev/null 2>&1 || true
           sudo -n ufw status | grep -- "$PORT" >> .live/open-port.txt 2>&1 || true
 
-          nohup python3 tools/ci/mc_status.py --port "$PORT" --minutes 20 > ".live/ping-$PORT.log" 2>&1 &
+          # 6 hours, not 20 minutes. The responder costs a few hundred kB and
+          # answers pings; leaving it up is what makes the address mean
+          # something after this job returns.
+          nohup python3 tools/ci/mc_status.py --port "$PORT" --minutes 360 > ".live/ping-$PORT.log" 2>&1 &
           sleep 3
           if grep -q "listening on 0.0.0.0:$PORT" ".live/ping-$PORT.log"; then
             echo "bind=$PORT OK" >> .live/open-port.txt
@@ -68,5 +76,6 @@ jobs:
           git add -f .live/open-port.txt .live/open-port-verdict.txt .live/ping-$PORT.log 2>/dev/null
           git diff --cached --quiet || { git commit -q -m "open-port: $PORT -> $O"; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true; git push -q origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null || true; }
 
-          sleep 900
-          pkill -f mc_status.py 2>/dev/null || true
+          # Keep the JOB alive too, because the runner's process group dies with
+          # it. Left running until the workflow timeout on purpose.
+          sleep 7200
