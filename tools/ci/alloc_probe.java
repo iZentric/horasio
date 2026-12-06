@@ -32,7 +32,6 @@ public final class alloc_probe {
             // warm up: the first pass is allowed to touch lazy internals
             for (int i = 0; i < 200; i++) body.run();
             long before = MX.getThreadAllocatedBytes(tid);
-            long allocsBefore = MX.getThreadAllocatedMemoryEnabled() ? 0 : 0;
             for (int i = 0; i < 10_000; i++) body.run();
             long after = MX.getThreadAllocatedBytes(tid);
             return (after - before) / 10_000.0;
