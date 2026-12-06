@@ -59,14 +59,34 @@ jobs:
           # Only a jar that is a SERVER by name. A random .jar under a mods
           # directory is a mod, not a server, and booting one exits instantly --
           # which is what the previous attempt did with generic jars.
+          # A jar inside a jdk is a jdk file, never a server.
+          grep -v '/lib/' .live/jars.txt > .live/jars.filtered.txt 2>/dev/null || true
+          mv .live/jars.filtered.txt .live/jars.txt 2>/dev/null || true
           JAR=$(awk '$1 ~ /[Vv]elocity/ {print $1; exit}' .live/jars.txt)
           [ -z "$JAR" ] && JAR=$(awk '$1 ~ /(paper|purpur|spigot|arclight|catserver|forge).*(server)?.*\.jar$/ {print $1; exit}' .live/jars.txt)
           [ -z "$JAR" ] && JAR=$(awk '$1 ~ /server.*\.jar$/ {print $1; exit}' .live/jars.txt)
           echo "jar=$JAR" >> "$GITHUB_OUTPUT"
           echo "picked: ${JAR:-none}"
 
+      - name: nothing usable on disk, so fetch Velocity from GitHub
+        if: steps.find.outputs.jar == ''
+        id: dl
+        run: |
+          set -uo pipefail
+          mkdir -p run
+          # /var/lib/pterodactyl, /srv and /home are not readable from the
+          # runner -- the panel's jars are invisible here, which is why the
+          # previous attempt found nothing but a jdk file. GitHub releases are
+          # reachable, and Velocity is 3 MB, so this is seconds, not minutes.
+          URL=$(curl -fsSL --retry 2 https://api.github.com/repos/PaperMC/Velocity/releases/latest \
+                | python3 -c 'import json,sys;print([a["browser_download_url"] for a in json.load(sys.stdin)["assets"] if a["name"].endswith(".jar")][0])')
+          echo "url $URL"
+          curl -fL --retry 2 --max-time 120 -o run/velocity.jar "$URL"
+          ls -l run/velocity.jar
+          echo "jar=$PWD/run/velocity.jar" >> "$GITHUB_OUTPUT"
+
       - name: boot it on a port nobody holds, then ping it
-        if: steps.find.outputs.jar != ''
+        if: steps.find.outputs.jar != '' || steps.dl.outputs.jar != ''
         run: |
           set -uo pipefail
           PORT=$(python3 - <<'PY'
@@ -84,6 +104,7 @@ jobs:
           echo "PORT=$PORT" >> "$GITHUB_ENV"
 
           JAR="${{ steps.find.outputs.jar }}"
+          [ -z "$JAR" ] && JAR="${{ steps.dl.outputs.jar }}"
           mkdir -p run; cd run
           if grep -qi velocity <<< "$JAR"; then
             printf 'bind = "0.0.0.0:%s"\nmotd = "<yellow>quick test</yellow>"\nshow-max-players = 5\nonline-mode = false\n[servers]\nlobby = "127.0.0.1:25565"\ntry = []\n' "$PORT" > velocity.toml
