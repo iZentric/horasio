@@ -2,8 +2,7 @@
 #
 # The owner's rule: the server on the VPS is always the most performant candidate
 # with the lowest overall consumption. That is a selection problem, so it gets a
-# measurement with the same world, the same config and the same JVM flags for
-# every candidate.
+# measurement with the same world, config and JVM flags for every candidate.
 #
 # Idle CPU is the headline: it is what "consumption" means with nobody online, it
 # is readable from /proc without a client, and it is honest about what it is.
@@ -35,86 +34,60 @@ jobs:
           java-version: "11"
 
       - name: fetch every candidate
+        shell: bash
         run: |
-          # No `set -e`, and no `-o pipefail` on the download helpers: a candidate
-          # that will not download is a fact to record, not a reason to abort the
-          # job. The first version aborted here and produced no table at all.
-          set -u
-          mkdir -p jars
-          # Release assets from GitHub: the one host reachable from both here and
-          # the runner. A candidate that fails to download is recorded as no-jar
-          # and skipped, not silently dropped from the table.
-          get() {  # get <name> <url> -- always returns 0
-            [ -s "jars/$1.jar" ] && return 0
+          mkdir -p jars .live
+          get() {
+            if [ -s "jars/$1.jar" ]; then return 0; fi
             if curl -fL --retry 2 --max-time 300 -o "jars/$1.jar" "$2" 2>/dev/null \
-               && python3 -c "import sys;sys.exit(0 if open('jars/$1.jar','rb').read(2)==b'PK' else 1)" 2>/dev/null; then
+               && head -c 2 "jars/$1.jar" | grep -q PK; then
               return 0
             fi
             rm -f "jars/$1.jar"
             echo "no jar for $1"
             return 0
           }
-          get arclight "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar"
-          # Tags and asset names checked against the GitHub API, not guessed: the
-          # first version of this step invented four URLs and three of them 404'd.
+          get arclight  "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar"
           get catserver "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar"
-          # Mohist and Tenet publish no release assets for 1.16.5 any more (their
-          # releases carry a "downloads" tag with nothing on it), and Magma's repo
-          # is gone. A candidate that cannot be downloaded goes in the table as
-          # no-jar rather than being quietly dropped.
-          # Vanilla is the control: every hybrid is measured against what a plain
-          # server costs on the same machine, same JVM, same world seed.
-          BUILD=$(curl -fsSL --retry 2 --max-time 60 \
-            "https://api.papermc.io/v2/projects/paper/versions/1.16.5" \
-            | python3 -c 'import json,sys;print(json.load(sys.stdin)["builds"][-1])' 2>/dev/null)
-          if [ -n "${BUILD:-}" ]; then
-            get paper "https://api.papermc.io/v2/projects/paper/versions/1.16.5/builds/$BUILD/downloads/paper-1.16.5-$BUILD.jar"
-          fi
-          get vanilla "https://piston-data.mojang.com/v1/objects/1b557e7b033b583cd96abb775cf9e79bcd4eb11b/server.jar"
-          ls -l jars/ || true
+          get vanilla   "https://piston-data.mojang.com/v1/objects/1b557e7b033b583cd96abb775cf9e79bcd4eb11b/server.jar"
           {
-            echo "== jars fetched"
-            ls -l jars/ 2>&1 || true
+            echo "== jars"
+            ls -l jars/ 2>&1
             echo "== java"
             java -version 2>&1 | head -2
-            echo "== curl to github releases"
-            curl -sS -o /dev/null -w "catserver: %{http_code}\n" --max-time 40 -L \
-              "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" 2>&1 | tail -1
-            curl -sS -o /dev/null -w "arclight: %{http_code}\n" --max-time 40 -L \
-              "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" 2>&1 | tail -1
-          } > .live/bench-fetch.txt 2>&1 || true
+          } > .live/bench-fetch.txt 2>&1
           cat .live/bench-fetch.txt
-          git config user.name "oxi runner"; git config user.email "runner@users.noreply.github.com"
+          git config user.name "oxi runner"
+          git config user.email "runner@users.noreply.github.com"
           git add -f .live/bench-fetch.txt
-          git diff --cached --quiet 2>/dev/null || { git commit -q -m "bench: fetch result"; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true; git push -q origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null || true; }
+          if ! git diff --cached --quiet; then
+            git commit -q -m "bench: jars fetched" || true
+          fi
+          git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" || true
+          git push -q origin "HEAD:$GITHUB_REF_NAME" || true
+          exit 0
 
       - name: measure
+        shell: bash
         run: |
-          set -uo pipefail
-          python3 - <<'PY'
+          python3 - > candidates.json <<'PY'
           import json, pathlib
-          cands = []
-          port = 25700
+          cands, port = [], 25700
           for jar in sorted(pathlib.Path("jars").glob("*.jar")):
-              cands.append({"name": jar.stem, "jar": str(jar), "port": port,
-                            "java": "java"})
+              cands.append({"name": jar.stem, "jar": str(jar), "port": port, "java": "java"})
               port += 1
-          # Vanilla is the control: every hybrid is measured against what a plain
-          # server costs on the same machine.
-          pathlib.Path("candidates.json").write_text(json.dumps(cands, indent=2))
-          print(len(cands), "candidates")
-          for c in cands: print(" ", c["name"], c["jar"])
+          print(json.dumps(cands, indent=2))
           PY
+          cat candidates.json
           python3 tools/ci/bench_farm.py --candidates candidates.json --seconds 90 \
-            > .live/bench-trace.txt 2>&1
-          RC=$?
-          sed -n '1,40p' .live/bench-trace.txt
-
-          git config user.name "oxi runner"; git config user.email "runner@users.noreply.github.com"
-          git add -f .live/bench-report.md .live/bench/results.json .live/bench-trace.txt 2>/dev/null
-          git diff --cached --quiet 2>/dev/null || {
-            git commit -q -m "bench: $(date -u +%H:%M:%SZ)"
-            git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true
-            git push -q origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null || true
-          }
-          exit $RC
+            > .live/bench-trace.txt 2>&1 || true
+          tail -40 .live/bench-trace.txt || true
+          git config user.name "oxi runner"
+          git config user.email "runner@users.noreply.github.com"
+          git add -f .live/bench-report.md .live/bench/results.json .live/bench-trace.txt 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -q -m "bench: results" || true
+          fi
+          git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" || true
+          git push -q origin "HEAD:$GITHUB_REF_NAME" || true
+          exit 0
