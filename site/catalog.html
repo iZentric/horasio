@@ -410,20 +410,27 @@
     </p>
     <p>
       Înainte de asta: patru joburi de CI verzi în aceeași rulare, și primele
-      cifre de RAM măsurate pe un server pornit.
+      cifre de RAM măsurate pe un server pornit. Fiecare număr are comanda care
+      l-a produs; ce e nemăsurat scrie nemăsurat.
     </p>
     <p class="cl-kicker">Cuprins</p>
     <ul class="cl-toc">
+      <li><a href="#rel-7c66841">v0.25 — unde merge proiectul, și de ce nu tot Rust</a></li>
       <li><a href="#rel-a6dbce1">v0.24 — unelte verificate de registru</a></li>
       <li><a href="#rel-301145e">v0.23 — testele se măsurau pe ele însele</a></li>
       <li><a href="#rel-586ba6d">v0.22 — prima cifră de RAM de pe un server real</a></li>
       <li><a href="#rel-dd1d540">v0.21 — RAM măsurat, nu recomandat</a></li>
-      <li class="cl-more"><a href="#toate">toate cele 24 de versiuni</a></li>
+      <li class="cl-more"><a href="#toate">toate cele 25 de versiuni</a></li>
     </ul>
   </section>
 </div>
 <section class="tight"><div class="wrap">
 <div class="cl-grid">
+      <a class="cl-card" href="#rel-7c66841">
+        <span>v0.25</span>
+        <b>Unde merge proiectul, cu cifre. Și de ce nu tot Rust</b>
+        <code>7c66841</code>
+      </a>
       <a class="cl-card" href="#rel-a6dbce1">
         <span>v0.24</span>
         <b>java-wasm era nefixat, și nimic nu ar fi spus asta</b>
@@ -558,6 +565,28 @@
       <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
     </div>
 
+    <div class="rel" id="rel-7c66841" data-commit="7c66841" data-date="2026-12-06">
+      <div class="rel-head">
+        <span class="rel-ver">v0.25</span>
+        <h3>Două documente: direcția, și de ce „tot Rust" nu poate avea moduri Forge.</h3>
+        <code class="rel-sha">7c66841</code>
+        <time>2026-12-05</time>
+      </div>
+      <h4 class="rel-group">Documentație</h4>
+      <ul class="rel-list">
+        <li><span class="tag add">adăugat</span><code>docs/UNDE-MERGE-PROIECTUL.md</code>: direcția, regula care nu se încalcă, și fiecare câștig măsurat <b>cu comanda care l-a produs</b></li>
+        <li><span class="tag add">adăugat</span><code>docs/TOT-RUST-PUR.md</code>: ce poate pleca din Java, ce nu poate niciodată, și de ce „server pur Rust cu moduri Forge" nu există</li>
+        <li><span class="tag dec">hotărât</span>„o parte mare" înseamnă partea mare din <b>timpul de tick</b>, nu din liniile de cod — iar cât anume nu se știe până nu profilăm. Orice procent dat acum ar fi inventat</li>
+        <li><span class="tag ok">verificat</span>Pumpkin (server scris de la zero în Rust) nu rulează pluginuri Bukkit nativ și nu rulează moduri Forge: nu are clasele în care să se agațe. PatchBukkit pune un JVM în Pumpkin și recunoaște că pluginurile care depind de NMS intern „may not function properly"</li>
+      </ul>
+      <h4 class="rel-group">Ce s-a mutat în Rust, în cod real</h4>
+      <ul class="rel-list">
+        <li><span class="tag num">măsurat</span>Farmer's Delight, cuptorul: <b>82 de linii</b> de patch. Iese numărătoarea de gătit pe 6 sloturi; rămân căutarea rețetei, spawn-ul de item, scrierea în inventar</li>
+        <li><span class="tag num">măsurat</span>EssentialsX, AFK: <b>284 de linii</b>. Iese decizia; rămân acțiunea, eventul, kick-ul, comanda. Un apel JNI per tick pentru toată lista, nu unul per jucător</li>
+        <li><span class="tag fix">reparat</span>fiecare bridge are fallback: fără librărie, <code>available()</code> e fals și rulează codul original bit cu bit. O eroare în Rust nu strică serverul, îl face la fel de rapid ca înainte</li>
+      </ul>
+      <p class="rel-foot">Ce lipsește ca „o parte" să devină „partea mare": profilul cu boți. Fără el, orice alegere de kernel e o presupunere.</p>
+    </div>
     <div class="rel" id="rel-a6dbce1" data-commit="a6dbce1" data-date="2026-12-05">
       <div class="rel-head">
         <span class="rel-ver">v0.24</span>
