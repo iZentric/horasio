@@ -67,6 +67,18 @@ if [ -z "$JAR" ]; then
 fi
 echo "jar=$JAR" > .live/server.txt
 
+# 1b. the ping responder from earlier runs may still hold the port, in its own
+# session. A healthy-looking status reply from THAT process is how a dead server
+# keeps looking alive.
+if command -v fuser >/dev/null 2>&1; then
+  OLD=$(fuser -n tcp "$PORT" 2>/dev/null | tr -d ' ')
+  [ -n "$OLD" ] && { log "port $PORT held by pid $OLD, killing it"; kill -9 $OLD 2>/dev/null; sleep 2; }
+else
+  pkill -f "fake_server.py" 2>/dev/null || true
+  pkill -f "mc_status.py" 2>/dev/null || true
+  sleep 2
+fi
+
 # 2. config: a world somebody can actually stand in
 # Arclight launches with --gameDir . and the jar path relative to the CALLER, so
 # its working directory is the repository root, not server/. Writing eula.txt
@@ -99,7 +111,11 @@ cd ..
 
 # 3. boot, and hold
 log "booting $JAR on $PORT with -Xmx$HEAP"
-setsid nohup "$JAVA" -Xms512M -Xmx"$HEAP" -XX:+UseG1GC -jar "$JAR" nogui \
+# gameDir is the parent of the jar. Arclight's launcher resolves `--gameDir .`
+# against the CALLER's cwd, so the JVM is started from the repo root and the
+# jar is addressed relative to it. eula.txt and server.properties live there.
+JAR_ABS="$(cd "$(dirname "$JAR")" && pwd)/$(basename "$JAR")"
+setsid nohup "$JAVA" -Xms512M -Xmx"$HEAP" -XX:+UseG1GC -jar "$JAR_ABS" nogui \
   > "server/boot.log" 2>&1 < /dev/null &
 PID=$!
 log "pid $PID"
@@ -123,8 +139,9 @@ PY
   sleep 2
 done
 
+DONE_MARK=$(grep -ac "Done (" server/boot.log 2>/dev/null || echo 0)
 if [ "$READY" = 1 ]; then
-  log "port $PORT is open"
+  log "port $PORT is open (Done markers: $DONE_MARK)"
   { echo "port=$PORT"; echo "jar=$JAR"; echo "join=169.58.65.236:$PORT"; echo "state=up";
     echo "since=$(date -u +%Y-%m-%dT%H:%M:%SZ)"; } > .live/server.txt
 else
