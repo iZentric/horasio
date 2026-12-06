@@ -16,6 +16,13 @@
 name: live server (join it, watch it)
 
 on:
+  # Two ways in, because the first one is not always available: `workflow_dispatch`
+  # only appears once the file is on the DEFAULT branch, so on a work branch the
+  # only trigger is a push that touches the request file below. That is also the
+  # way to start it from a chat without the web UI.
+  push:
+    paths:
+      - .github/live-server-request.json
   workflow_dispatch:
     inputs:
       minutes:
@@ -45,10 +52,31 @@ concurrency:
 jobs:
   live:
     name: keep a server up and report what it costs
-    runs-on: ${{ inputs.where == 'self-hosted' && 'self-hosted' || 'ubuntu-latest' }}
+    # Fixed to `self-hosted`: the point of this workflow is a port somebody can
+    # join, and a GitHub-hosted runner has none. If the job sits queued forever,
+    # the runner label is why -- the message in the request file is a reminder.
+    runs-on: self-hosted
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+
+      - name: read the request (or the dispatch inputs)
+        id: req
+        run: |
+          set -euo pipefail
+          f=.github/live-server-request.json
+          if [ -f "$f" ]; then
+            echo "minutes=$(python3 -c 'import json;print(json.load(open("'$f'")).get("minutes",60))')" >> "$GITHUB_OUTPUT"
+            echo "heap=$(python3 -c 'import json;print(json.load(open("'$f'")).get("heap","1500M"))')" >> "$GITHUB_OUTPUT"
+            echo "port=$(python3 -c 'import json;print(json.load(open("'$f'")).get("port",41999))')" >> "$GITHUB_OUTPUT"
+            echo "where=$(python3 -c 'import json;print(json.load(open("'$f'")).get("where","self-hosted"))')" >> "$GITHUB_OUTPUT"
+          else
+            echo "minutes=${{ inputs.minutes }}" >> "$GITHUB_OUTPUT"
+            echo "heap=${{ inputs.heap }}" >> "$GITHUB_OUTPUT"
+            echo "port=${{ inputs.port }}" >> "$GITHUB_OUTPUT"
+            echo "where=${{ inputs.where }}" >> "$GITHUB_OUTPUT"
+          fi
+          cat "$GITHUB_OUTPUT"
 
       - uses: actions/setup-java@v4
         with:
@@ -71,7 +99,7 @@ jobs:
           cd server
           echo "eula=true" > eula.txt
           cat > server.properties <<PROPS
-          server-port=${{ inputs.port }}
+          server-port=${{ steps.req.outputs.port }}
           server-ip=
           online-mode=false
           level-type=FLAT
@@ -95,9 +123,9 @@ jobs:
         run: |
           python3 tools/ci/live_server.py \
             --jar server/arclight.jar --dir server \
-            --heap "${{ inputs.heap }}" \
-            --minutes "${{ inputs.minutes }}" \
-            --port "${{ inputs.port }}"
+            --heap "${{ steps.req.outputs.heap }}" \
+            --minutes "${{ steps.req.outputs.minutes }}" \
+            --port "${{ steps.req.outputs.port }}"
 
       - name: keep the log
         if: always()
