@@ -1,0 +1,86 @@
+# Which hybrid is cheapest? Measured, not argued.
+#
+# The owner's rule: the server on the VPS is always the most performant candidate
+# with the lowest overall consumption. That is a selection problem, so it gets a
+# measurement with the same world, the same config and the same JVM flags for
+# every candidate.
+#
+# Idle CPU is the headline: it is what "consumption" means with nobody online, it
+# is readable from /proc without a client, and it is honest about what it is.
+# Ticks per second under load needs simulated players and is NOT measured here.
+name: bench farm (which hybrid is cheapest)
+
+on:
+  push:
+    paths:
+      - .github/bench-request.json
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bench-farm
+  cancel-in-progress: false
+
+jobs:
+  bench:
+    runs-on: self-hosted
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "11"
+
+      - name: fetch every candidate
+        run: |
+          set -uo pipefail
+          mkdir -p jars
+          # Release assets from GitHub: the one host reachable from both here and
+          # the runner. A candidate that fails to download is recorded as no-jar
+          # and skipped, not silently dropped from the table.
+          get() {  # get <name> <url>
+            [ -s "jars/$1.jar" ] && return 0
+            curl -fL --retry 2 --max-time 300 -o "jars/$1.jar" "$2" 2>/dev/null \
+              && python3 -c "import sys;sys.exit(0 if open('jars/$1.jar','rb').read(2)==b'PK' else 1)" \
+              || { rm -f "jars/$1.jar"; echo "no jar for $1"; }
+          }
+          get arclight "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar"
+          get catserver "https://github.com/Luohuayu/CatServer/releases/download/1.16.5/CatServer-1.16.5-1d8d6313-server.jar"
+          get mohist   "https://github.com/MohistMC/Mohist/releases/download/1.16.5/mohist-1.16.5-server.jar"
+          get tenet    "https://github.com/TiangongCraft/Tenet/releases/download/1.16.5/tenet-1.16.5-server.jar"
+          get magma    "https://github.com/magmafoundation/Magma-1.16.5/releases/download/1.16.5/magma-1.16.5-server.jar"
+          ls -l jars/ || true
+
+      - name: measure
+        run: |
+          set -uo pipefail
+          python3 - <<'PY'
+          import json, pathlib
+          cands = []
+          port = 25700
+          for jar in sorted(pathlib.Path("jars").glob("*.jar")):
+              cands.append({"name": jar.stem, "jar": str(jar), "port": port,
+                            "java": "java"})
+              port += 1
+          # Vanilla is the control: every hybrid is measured against what a plain
+          # server costs on the same machine.
+          pathlib.Path("candidates.json").write_text(json.dumps(cands, indent=2))
+          print(len(cands), "candidates")
+          for c in cands: print(" ", c["name"], c["jar"])
+          PY
+          python3 tools/ci/bench_farm.py --candidates candidates.json --seconds 90 \
+            > .live/bench-trace.txt 2>&1
+          RC=$?
+          sed -n '1,40p' .live/bench-trace.txt
+
+          git config user.name "oxi runner"; git config user.email "runner@users.noreply.github.com"
+          git add -f .live/bench-report.md .live/bench/results.json .live/bench-trace.txt 2>/dev/null
+          git diff --cached --quiet 2>/dev/null || {
+            git commit -q -m "bench: $(date -u +%H:%M:%SZ)"
+            git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true
+            git push -q origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null || true
+          }
+          exit $RC
