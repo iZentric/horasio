@@ -415,6 +415,7 @@
     </p>
     <p class="cl-kicker">Cuprins</p>
     <ul class="cl-toc">
+      <li><a href="#rel-21bbf4d">v0.29 — regulile de scriere, verificate</a></li>
       <li><a href="#rel-e64c33b">v0.28 — 0,00 bytes pe tick</a></li>
       <li><a href="#rel-a8d6ada">v0.27 — două hibride pornite, nu opt promise</a></li>
       <li><a href="#rel-72dab6a">v0.26 — cât ar lua: 2–4 săptămâni, 4–8 luni, sau niciodată</a></li>
@@ -423,12 +424,17 @@
       <li><a href="#rel-301145e">v0.23 — testele se măsurau pe ele însele</a></li>
       <li><a href="#rel-586ba6d">v0.22 — prima cifră de RAM de pe un server real</a></li>
       <li><a href="#rel-dd1d540">v0.21 — RAM măsurat, nu recomandat</a></li>
-      <li class="cl-more"><a href="#toate">toate cele 28 de versiuni</a></li>
+      <li class="cl-more"><a href="#toate">toate cele 29 de versiuni</a></li>
     </ul>
   </section>
 </div>
 <section class="tight"><div class="wrap">
 <div class="cl-grid">
+      <a class="cl-card" href="#rel-21bbf4d">
+        <span>v0.29</span>
+        <b>Regulile de scriere, verificate de un linter</b>
+        <code>21bbf4d</code>
+      </a>
       <a class="cl-card" href="#rel-e64c33b">
         <span>v0.28</span>
         <b>0,00 bytes pe tick. Și cât de aproape poți fi de „fără GC"</b>
@@ -583,6 +589,24 @@
       <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
     </div>
 
+    <div class="rel" id="rel-21bbf4d" data-commit="21bbf4d" data-date="2026-12-06">
+      <div class="rel-head">
+        <span class="rel-ver">v0.29</span>
+        <h3>Umplutura nu mai trece de un verificator.</h3>
+        <code class="rel-sha">21bbf4d</code>
+        <time>2026-12-06</time>
+      </div>
+      <h4 class="rel-group">Cum comunicăm</h4>
+      <ul class="rel-list">
+        <li><span class="tag add">adăugat</span><code>AGENTS.md</code>: nouă reguli de scriere preluate din <a href="https://github.com/JuliusBrussee/caveman">caveman</a> (Apache-2.0) — răspunsul primul, fără ceremonie, fără cuvinte de umplutură, codul și erorile <b>verbatim</b></li>
+        <li><span class="tag dec">hotărât</span>regulile se opresc în șapte situații, între care <b>avertismente de securitate</b>, <b>acțiuni ireversibile</b> și <b>orice ajunge într-un artifact</b>: catalogul, documentele și mesajele de commit rămân proză completă</li>
+        <li><span class="tag ok">verificat</span><code>tools/ci/caveman_lint.py</code> scanează 38 de fișiere: umplutură, ceremonie, afirmații fără comandă în spate. Codul, comenzile și erorile citate sunt scoase înainte de verificare</li>
+        <li><span class="tag fix">reparat</span>linter-ul a prins propriul document scris în aceeași oră — de trei ori. Normal: verificarea nu e decor</li>
+        <li><span class="tag dec">hotărât</span>CLI-ul lor are nevoie de binare publicate ca release assets, iar accesul la ele e blocat aici. Fără ele, <code>cave</code> face passthrough — 0% compresie — și scrie singur asta. Regulile, care sunt text, funcționează</li>
+        <li><span class="tag dec">hotărât</span>compresia de memorie <b>nu</b> s-a preluat: trimite textul fișierelor la un provider de model, iar fișierele acestea conțin analize de licență și infrastructură</li>
+      </ul>
+      <p class="rel-foot">Ce nu acoperă linter-ul: o propoziție cu două citiri, tonul, un tabel decorativ. Alea rămân verificare manuală, scrisă pas cu pas în <code>AGENTS.md</code>.</p>
+    </div>
     <div class="rel" id="rel-e64c33b" data-commit="e64c33b" data-date="2026-12-06">
       <div class="rel-head">
         <span class="rel-ver">v0.28</span>
