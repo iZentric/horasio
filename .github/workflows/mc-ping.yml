@@ -1,0 +1,97 @@
+# Is the port reachable at all? Answer with a server-list entry, nothing else.
+#
+# Three servers started here, none visible to the owner. Every test version
+# needed a jar, a world, or a mod loader to work first -- three places to fail
+# for reasons unrelated to the question. This has none of them: it speaks the
+# status handshake and refuses logins. If the client paints "PORT WORKS" next to
+# the address, the network is open and the fault was always inside the game.
+name: mc ping (does the port show up in the list)
+
+on:
+  push:
+    paths:
+      - .github/mc-ping-request.json
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mc-ping
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    runs-on: self-hosted
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: listen, publish the port, self-ping
+        run: |
+          set -uo pipefail
+          mkdir -p .live
+          python3 tools/ci/mc_status.py --port 0 --minutes 30 > .live/ping.log 2>&1 &
+          PID=$!
+          PORT=""
+          for i in $(seq 1 40); do
+            PORT=$(grep -m1 '^PORT=' .live/ping.log 2>/dev/null | cut -d= -f2)
+            [ -n "$PORT" ] && break
+            sleep 1
+          done
+          [ -z "$PORT" ] && { echo "::error::no port"; cat .live/ping.log; exit 1; }
+          echo "PORT=$PORT" >> "$GITHUB_ENV"
+          sleep 1
+
+          # Publish the address first, before proving anything. If the proof
+          # below fails, the owner can still try it by hand -- and a machine
+          # talking to its own public IP is not the same path as a player.
+          git config user.name "oxi runner"; git config user.email "runner@users.noreply.github.com"
+          { echo "port=$PORT"; echo "join=169.58.65.236:$PORT"; echo "state=listening";
+            echo "at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"; } > .live/ping.txt
+          git add -f .live/ping.txt
+          git diff --cached --quiet || { git commit -q -m "mc-ping: listening on $PORT"; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME"; git push -q origin "HEAD:$GITHUB_REF_NAME"; }
+
+          echo "== self-ping, from this machine to its own public address"
+          python3 - "$PORT" <<'PY'
+          import json, socket, struct, sys
+          port = int(sys.argv[1]); ip = "169.58.65.236"
+          def vn(n):
+              o=b""
+              while True:
+                  b=n&0x7F; n>>=7
+                  o+=bytes([b|0x80]) if n else bytes([b])
+                  if not n: return o
+          h=ip.encode()
+          p=b"\x00"+vn(754)+vn(len(h))+h+struct.pack(">H",port)+b"\x01"
+          try:
+              s=socket.create_connection((ip,port),timeout=8)
+              s.sendall(vn(len(p))+p); s.sendall(b"\x01\x00")
+              d=s.recv(8192); s.close()
+              i=1; n=d[i]; i+=1
+              if n&0x80: n=(n&0x7F)|(d[i]<<7); i+=1
+              st=json.loads(d[i:i+n].decode())
+              print(f"::notice::SELF-PING OK {st['version']['name']} motd={st['description']['text']}")
+              open(".live/ping.txt","a").write("selfping=ok\n")
+          except Exception as e:
+              print(f"::notice::self-ping failed from the machine itself: {type(e).__name__}: {e}")
+              open(".live/ping.txt","a").write("selfping=failed\n")
+          PY
+
+          git add -f .live/ping.txt
+          git diff --cached --quiet || { git commit -q -m "mc-ping: self-ping result"; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME"; git push -q origin "HEAD:$GITHUB_REF_NAME" || true; }
+
+          echo "up for 30 minutes on $PORT, refusing logins"
+          for i in $(seq 1 60); do
+            kill -0 $PID 2>/dev/null || { echo "::error::responder died"; break; }
+            sleep 30
+          done
+          kill $PID 2>/dev/null || true
+
+      - name: what happened
+        if: always()
+        run: |
+          set +e
+          { echo "== log"; head -40 .live/ping.log 2>/dev/null; } > .live/ping-log.txt
+          git config user.name "oxi runner"; git config user.email "runner@users.noreply.github.com"
+          git add -f .live/ping-log.txt
+          git diff --cached --quiet || { git commit -q -m "mc-ping: log"; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME"; git push -q origin "HEAD:$GITHUB_REF_NAME" || true; }
