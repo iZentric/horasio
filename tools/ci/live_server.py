@@ -68,6 +68,25 @@ def threads(pid: int) -> int:
     return 0
 
 
+def port_is_listening(port: int) -> bool:
+    """Is anything bound to `port` right now, on any address?
+
+    Read from `/proc/net/tcp` rather than `ss`, because `ss` may not exist on a
+    minimal runner and because this needs no privileges: the table is world
+    readable and a LISTEN entry (state 0A) is unambiguous.
+    """
+    want = f"{port:04X}"
+    for name in ("/proc/net/tcp", "/proc/net/tcp6"):
+        try:
+            for line in Path(name).read_text().splitlines()[1:]:
+                f = line.split()
+                if len(f) > 3 and f[3] == "0A" and f[1].split(":")[1] == want:
+                    return True
+        except (OSError, IndexError):
+            continue
+    return False
+
+
 def public_ip() -> str:
     """The address a player would type. A self-hosted runner has no idea, so
     ask somebody neutral rather than guess from `hostname -I` (which returns
@@ -219,6 +238,23 @@ def main() -> int:
                 for t, r, h, n in samples[-20:]
             ]
             base["last_sample_epoch"] = int(time.time())
+            # Liveness is not "the process object exists". A JVM can exit and
+            # leave a Popen that has not been reaped yet, and a status file
+            # written once will happily say "up" about a dead server -- which is
+            # exactly what happened on 2026-12-06: the file said up, the machine
+            # said the port was not listening, and the owner could not join.
+            # So: ask the socket table, every sample.
+            alive = port_is_listening(args.port)
+            base["listening"] = alive
+            if not alive:
+                base["state"] = "died"
+                base["died_at_epoch"] = int(time.time())
+                write_status(status_path, base)
+                print(f"::error::port {args.port} stopped listening at "
+                      f"t={samples[-1][0]:.0f}s; the server is down")
+                for line in log.read_text(errors="replace").splitlines()[-15:]:
+                    print(f"::error::tail: {line[:220]}")
+                return 1
             write_status(status_path, base)
             time.sleep(args.sample_seconds)
 
