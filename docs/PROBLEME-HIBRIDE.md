@@ -133,3 +133,48 @@ Nu toate deodată. Ordinea e dictată de ce poate fi dovedit:
 | 6 | **F** (paralelism) | cel mai riscant, cel mai puțin urgent | cere soak |
 
 Toate șase au același blocant: **un server care bootează.** Până atunci, fiecare rând din tabelul de mai sus e o intenție documentată, nu o reparație livrată. Spunem asta explicit pentru că diferența dintre „am rezolvat" și „am proiectat cum se rezolvă" e exact diferența dintre un proiect credibil și unul care se laudă.
+
+
+---
+
+## CatServer, măsurat pe 2026-12-06 (nu citit din issue-uri)
+
+`bench/verify_hybrid_choice.py` întreabă API-ul și răspunde la o întrebare pe
+care documentul de mai sus o presupunea: **câte hibride pot fi chiar pornite?**
+
+| hibrid | branch 1.16.5 | jar publicat | verdict |
+|---|---|---|---|
+| Arclight | 2024-05-01 | **da**, `arclight-forge-1.16.5-1.0.25.jar` | candidat |
+| CatServer | 2024-04-21 | **da**, `CatServer-1.16.5-1d8d6313-server.jar` | candidat |
+| Tenet | 2025-11-13 | **nu** | fără jar: fiecare rulare ar plăti un build Gradle |
+| Mohist | 2025-11-13 | **nu** | idem |
+| Crucible, Magma, Kettle | — | — | branch absent / arhivat |
+| Youer | — | — | fără branch de versiune |
+
+Deci „testează fiecare" înseamnă, concret, **două**, nu opt. Ambele sunt acum
+pornite în CI, fiecare cu jobul lui:
+
+- `boot Arclight 1.16.5 ... and prove both halves are up` — **gate**: dacă nu
+  are ambele jumătăți, build-ul e roșu, fiindcă pe el se sprijină tot restul.
+- `boot CatServer 1.16.5 (the runner-up)` — **raport**, nu gate. Întrebarea
+  lui e „pornește pe acest runner, și cu ce jumătăți", iar răspunsul e un
+  rezultat, nu o regresie a acestui repo.
+
+### Ce a ieșit la iveală din prima rulare reală
+
+1. **CatServer a ajuns la `Done`** pe runner (380 de linii de log), dar
+   verificatorul l-a declarat ne-hibrid: `BUKKIT_MARK` nu știa bannerul
+   CatServer. Marker corectat.
+2. **Markerul Forge era fals-pozitiv**: un `FML` simplu apare în linii
+   obișnuite, deci un server fără niciun mod putea „dovedi" o jumătate Forge.
+   Strâns — și apoi s-a dovedit **prea strâns**: rularea Arclight a tipărit
+   bannerul ei, dar nicio linie Forge, așa că un hibrid real a picat.
+3. **Dovada nu trebuie să fie vocabular.** Acum jumătatea Forge se dovedește
+   **de pe disc**: `libraries/net/minecraftforge/.../*.jar` există doar dacă
+   un Forge a rulat. Iar jumătatea Bukkit răspunde la `version` cu numele ei.
+   Textul rămâne acceptat, dar nu e singura dovadă.
+
+> Lecția care se aplică și la kerneluri: un verificator care se satisface cu un
+> substring e un verificator care poate minți. Al doilea care nu se satisface
+> cu nimic e un verificator care dă roșu pe un server sănătos. Dovada
+> structurală nu are niciuna dintre probleme.
