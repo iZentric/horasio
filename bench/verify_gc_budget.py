@@ -105,9 +105,14 @@ def run_probe() -> list[dict]:
         print("BLOCKED: the allocation probe did not run. Not a pass.")
         return []
     rows = list(csv.DictReader(out.open()))
+    for line in out.read_text().splitlines():
+        print(f"::notice::alloc {line[:200]}")
     if not rows:
         print("::error::the probe wrote a file with no rows")
         return []
+    # The probe's own stdout can carry a java warning; keep it visible.
+    for line in (r.stdout + r.stderr).splitlines()[:5]:
+        print(f"::notice::probe said: {line[:200]}")
     return rows
 
 
