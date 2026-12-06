@@ -265,6 +265,8 @@ jobs:
         run: |
           set +e
           {
+            echo "== proof of the Forge half, from the filesystem"
+            find server/libraries/net/minecraftforge -name '*.jar' 2>/dev/null | head -5
             echo "== the version lines"
             grep -aiE 'Forge Mod Loader version|Bukkit version|Arclight[^ ]* (version|1)' server/boot.log | head -8
             echo "== the mod list"
