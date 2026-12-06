@@ -60,6 +60,16 @@ jobs:
             echo "== iptables -S (first 40)"
             iptables -S 2>&1 | head -40
             echo
+            echo "== addresses (private IP here means the machine is behind NAT,"
+            echo "   and the public IP that ipify reports is the router, not this box)"
+            ip -br addr 2>&1
+            echo
+            echo "== routes"
+            ip route 2>&1 | head -10
+            echo
+            echo "== our public egress IP, and whether it is on this machine"
+            curl -s --max-time 8 https://api.ipify.org 2>/dev/null; echo
+            echo
             echo "== listening"
             ss -ltnp 2>/dev/null | head -40
           } | tee .live/net-before.txt
