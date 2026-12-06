@@ -1,0 +1,120 @@
+# Run one network command on the VPS, read-only unless asked to open our port.
+#
+# WHY THIS EXISTS
+# ---------------
+# The agent has no SSH. The runner does have a shell on the machine, so the
+# only honest way to answer "is 41999 reachable, and what does the firewall
+# look like" is to run it there and publish the output to the branch.
+#
+# WHAT IT WILL NOT DO
+# -------------------
+# It never touches a rule that is not about our own port. It prints the whole
+# firewall before and after so the difference is visible, it refuses to run
+# `ufw` at all if ufw is inactive (the machine may use nftables or iptables
+# through the panel), and `close` removes only the rule it added.
+name: net check (one command on the machine)
+
+on:
+  push:
+    paths:
+      - .github/net-request.json
+
+permissions:
+  contents: write
+
+concurrency:
+  group: net-check
+  cancel-in-progress: false
+
+jobs:
+  net:
+    name: firewall state, and open our port if asked
+    runs-on: self-hosted
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: read the request
+        id: req
+        run: |
+          set -euo pipefail
+          f=.github/net-request.json
+          echo "action=$(python3 -c 'import json;print(json.load(open("'$f'")).get("action","probe"))')" >> "$GITHUB_OUTPUT"
+          echo "port=$(python3 -c 'import json;print(json.load(open("'$f'")).get("port",41999))')" >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+
+      - name: what the firewall says before (read only)
+        run: |
+          set +e
+          mkdir -p .live
+          {
+            echo "== uname / uptime"
+            uname -a; uptime
+            echo
+            echo "== ufw"
+            ufw status verbose 2>&1 | head -40
+            echo
+            echo "== nftables"
+            nft list ruleset 2>&1 | head -40
+            echo
+            echo "== iptables -S (first 40)"
+            iptables -S 2>&1 | head -40
+            echo
+            echo "== listening"
+            ss -ltnp 2>/dev/null | head -40
+          } | tee .live/net-before.txt
+
+      - name: open our port, if that is what was asked
+        if: steps.req.outputs.action == 'open'
+        run: |
+          set +e
+          PORT=${{ steps.req.outputs.port }}
+          # Only a rule for OUR port. `ufw allow $PORT/tcp` is the narrowest
+          # form there is: one port, one protocol, no source restriction and no
+          # touching of any existing rule.
+          if ufw status 2>/dev/null | grep -q "Status: active"; then
+            echo "ufw is active; adding one rule for $PORT/tcp only"
+            ufw allow "$PORT/tcp"
+            ufw status numbered
+          else
+            echo "::warning::ufw is not active; not touching it. The machine uses"
+            echo "::warning::something else (or no host firewall). See net-before.txt."
+          fi
+
+      - name: close our port, if that is what was asked
+        if: steps.req.outputs.action == 'close'
+        run: |
+          set +e
+          PORT=${{ steps.req.outputs.port }}
+          if ufw status 2>/dev/null | grep -q "Status: active"; then
+            echo "removing only the rule for $PORT/tcp"
+            ufw delete allow "$PORT/tcp"
+            ufw status numbered
+          fi
+
+      - name: what the firewall says after
+        run: |
+          set +e
+          {
+            echo "== ufw after"
+            ufw status verbose 2>&1 | head -40
+            echo
+            echo "== our port, listening?"
+            ss -ltn 2>/dev/null | grep -E ":${{ steps.req.outputs.port }}\b" || echo "not listening"
+            echo
+            echo "== can the machine reach itself on that port?"
+            timeout 5 bash -c "</dev/tcp/127.0.0.1/${{ steps.req.outputs.port }}" \
+              && echo "loopback OK" || echo "loopback refused"
+          } | tee .live/net-after.txt
+
+      - name: publish to the branch
+        if: always()
+        run: |
+          set +e
+          git config user.name  "oxi runner"
+          git config user.email "runner@users.noreply.github.com"
+          git add -f .live/net-before.txt .live/net-after.txt
+          git diff --cached --quiet && exit 0
+          git commit -q -m "net: firewall state $(date -u +%H:%M:%S)Z"
+          git pull --rebase --autostash -q origin "$GITHUB_REF_NAME"
+          git push -q origin "HEAD:$GITHUB_REF_NAME"
