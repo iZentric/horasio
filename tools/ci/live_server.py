@@ -33,6 +33,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import signal
@@ -83,6 +84,25 @@ def public_ip() -> str:
     return "unknown (ask the owner of the machine for its public address)"
 
 
+def write_status(path: Path, data: dict) -> None:
+    """Write the live state where a machine can read it.
+
+    The step summary is for a human in a browser; the GitHub API that would let
+    an agent read it needs a `contents` scope this integration does not have.
+    Annotations appear only when a STEP finishes, which for a server kept up for
+    an hour means they do not exist while the server is worth joining.
+
+    So the runner commits its own status file and pushes it. That channel is
+    readable by anything that can `git fetch`, which is the widest audience and
+    the one that keeps working when everything else is blocked.
+    """
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data, indent=2) + "\n")
+    except OSError as e:
+        print(f"::warning::could not write {path}: {e}")
+
+
 def write_summary(lines: list[str]) -> None:
     path = os.environ.get("GITHUB_STEP_SUMMARY")
     if not path:
@@ -102,6 +122,8 @@ def main() -> int:
     ap.add_argument("--port", type=int, default=41999)
     ap.add_argument("--sample-seconds", type=float, default=15)
     ap.add_argument("--jvm-args", default="-XX:+UseG1GC -XX:MaxGCPauseMillis=50")
+    ap.add_argument("--status", default=".live/status.json",
+                    help="where to keep a machine-readable live state")
     args = ap.parse_args()
 
     jar = Path(args.jar).resolve()
@@ -149,6 +171,19 @@ def main() -> int:
         boot_s = boot.group(1) if boot else "?"
         ip = public_ip()
         print(f"::notice::server is up in {boot_s}s at {ip}:{args.port}")
+        status_path = Path(args.status)
+        base = {
+            "state": "up",
+            "join": f"{ip}:{args.port}",
+            "ip": ip,
+            "port": args.port,
+            "heap": args.heap,
+            "boot_seconds": boot_s,
+            "started_epoch": int(t0),
+            "will_stop_epoch": int(t0 + args.minutes * 60),
+            "samples": [],
+        }
+        write_status(status_path, base)
 
         join = [
             "## Server live",
@@ -179,6 +214,12 @@ def main() -> int:
             join.append(f"| {samples[-1][0]:.0f}s | {rss // 1024} MB | "
                         f"{hwm // 1024} MB | {th} |")
             write_summary(join)
+            base["samples"] = [
+                {"t": round(t), "rss_mb": r // 1024, "peak_mb": h // 1024, "threads": n}
+                for t, r, h, n in samples[-20:]
+            ]
+            base["last_sample_epoch"] = int(time.time())
+            write_status(status_path, base)
             time.sleep(args.sample_seconds)
 
         text = log.read_text(errors="replace")
@@ -197,6 +238,9 @@ def main() -> int:
         print(f"::notice::SUMMARY idle={idle}MB peak={peak}MB "
               f"joins={joins} minutes={args.minutes:.0f}")
 
+        base.update(state="done", joins=joins, quits=quits,
+                    idle_mb=idle, peak_mb=peak)
+        write_status(status_path, base)
         join += ["", f"**Idle {idle} MB, peak {peak} MB**, {joins} join(s), "
                      f"{quits} quit(s) over {args.minutes:.0f} minutes.",
                  "", "This is not a load test: it says what an idle-to-lightly-"

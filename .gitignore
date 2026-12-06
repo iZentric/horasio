@@ -50,3 +50,6 @@ __pycache__
 # already keeps the ports' generated glue out; the state, recordings and
 # profile dumps are machine-local and are not evidence anyone can re-run.
 .fast/
+
+# The live server commits its own state here; it is a channel, not source.
+.live/

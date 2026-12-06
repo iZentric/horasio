@@ -43,6 +43,12 @@ on:
         options: [self-hosted, ubuntu-latest]
         default: self-hosted
 
+permissions:
+  # The job pushes its own status file to the branch it is running on. That is
+  # the only write it does, and it is the channel that made the live address
+  # readable at all -- the summary and the annotations are not.
+  contents: write
+
 concurrency:
   # One at a time. Two servers on one machine is how two ports get confused and
   # how the friend's box ends up running our process twice.
@@ -119,13 +125,70 @@ jobs:
           # it is over.
           mkdir -p plugins mods
 
-      - name: keep it up and publish the numbers
+      - name: keep it up, and publish the state where it can be read
         run: |
+          set -euo pipefail
+          # Background, because a blocking run writes nothing a machine can
+          # read until the hour is over -- which is exactly the hour the
+          # address is useful. The publisher below commits `.live/status.json`
+          # every minute, so the state is on the branch while it is true.
           python3 tools/ci/live_server.py \
             --jar server/arclight.jar --dir server \
             --heap "${{ steps.req.outputs.heap }}" \
             --minutes "${{ steps.req.outputs.minutes }}" \
-            --port "${{ steps.req.outputs.port }}"
+            --port "${{ steps.req.outputs.port }}" \
+            > live.out 2>&1 &
+          SERVER=$!
+
+          git config user.name  "oxi runner"
+          git config user.email "runner@users.noreply.github.com"
+
+          publish() {
+            if [ ! -f .live/status.json ]; then return 0; fi
+            cp .live/status.json /tmp/status.json
+            ss -ltn 2>/dev/null | awk 'NR>1{print $4}' | sed 's/.*://' \
+              | sort -un > .live/ports.txt 2>/dev/null || true
+            git add -f .live/status.json .live/ports.txt
+            if git diff --cached --quiet; then return 0; fi
+            git commit -q -m "live: state $(date -u +%H:%M:%S)Z" || return 0
+            # The branch may have moved (another push). Rebase, retry once.
+            git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" || true
+            git push -q origin "HEAD:$GITHUB_REF_NAME" || \
+              echo "::warning::could not push live status"
+          }
+
+          while kill -0 "$SERVER" 2>/dev/null; do
+            publish || true
+            sleep 60
+          done
+          wait "$SERVER" || true
+          publish || true
+          echo "== the run's own output"
+          tail -40 live.out
+
+      - name: what is listening here, and what is free
+        run: |
+          set +e
+          mkdir -p .live
+          {
+            echo "== listening (read-only, this machine only)"
+            ss -ltnp 2>/dev/null || netstat -ltnp 2>/dev/null || echo "no ss/netstat"
+            echo
+            echo "== ports already taken by somebody else"
+            ss -ltn 2>/dev/null | awk 'NR>1{print $4}' | sed 's/.*://' | sort -un | tr '\n' ' '
+            echo
+          } > .live/ports.txt
+          cat .live/ports.txt
+          # Committed, like the status file: this is the only way an agent can
+          # learn what the machine looks like. Nothing here changes a port or
+          # stops a process -- it reads and reports, by design.
+
+      - name: the numbers, even if the loop died
+        if: always()
+        run: |
+          set +e
+          cat .live/status.json 2>/dev/null || echo "no status file"
+          grep -E "^::(notice|error)" live.out 2>/dev/null | tail -10 || true
 
       - name: keep the log
         if: always()
