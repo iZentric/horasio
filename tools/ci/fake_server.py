@@ -81,7 +81,11 @@ def status(port: int, protocol: int) -> bytes:
         # A real server announces its own supported range. This one is a
         # diagnostic, so it claims whatever the client used and says so in the
         # version string instead of pretending to be a release.
-        "version": {"name": f"26.3 (test {protocol})", "protocol": protocol},
+        # 777 is what the friend's Velocity reports for 26.3 -- measured from
+        # outside, so it is a number this client actually accepts. Echoing the
+        # client's handshake (4294967295) produced a reply the client drew as
+        # incompatible: the entry showed up, was clickable, and was red.
+        "version": {"name": "26.3", "protocol": 777},
         # online=1 on purpose.
         #
         # A client with online=0 sometimes paints the entry differently, and one
@@ -174,7 +178,16 @@ def main() -> int:
     print(f"listening on 0.0.0.0:{a.port}", flush=True)
 
     def log(msg: str) -> None:
-        print(f"{time.strftime('%H:%M:%SZ', time.gmtime())} {msg}", flush=True)
+        line = f"{time.strftime('%H:%M:%SZ', time.gmtime())} {msg}"
+        print(line, flush=True)
+        # Also to a file the workflow publishes. stdout only exists while the
+        # job holds the process, and the whole point of the recent changes is
+        # that the process may outlive the job.
+        try:
+            with open(f"{STATE_DIR}/ping-{a.port}.log", "a") as fh:
+                fh.write(line + "\n")
+        except OSError:
+            pass
 
     deadline = time.time() + a.minutes * 60
     while time.time() < deadline:
