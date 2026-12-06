@@ -1,0 +1,36 @@
+== uname / uptime
+Linux vmi3774777 6.8.0-151-generic #151-Ubuntu SMP PREEMPT_DYNAMIC Wed Nov 11 01:28:36 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+ 10:03:21 up 14 days, 16:37,  0 user,  load average: 2.92, 4.06, 4.12
+
+== ufw
+ERROR: You need to be root to run this script
+
+== nftables
+Operation not permitted (you must be root)
+netlink: Error: cache initialization failed: Operation not permitted
+
+== iptables -S (first 40)
+iptables v1.8.10 (nf_tables): Could not fetch rule set generation id: Permission denied (you must be root)
+
+== listening
+State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+LISTEN 0      4096      172.18.0.1:25566      0.0.0.0:*          
+LISTEN 0      4096      172.18.0.1:25567      0.0.0.0:*          
+LISTEN 0      4096   127.0.0.53%lo:53         0.0.0.0:*          
+LISTEN 0      511        127.0.0.1:6379       0.0.0.0:*          
+LISTEN 0      4096   169.58.65.236:25565      0.0.0.0:*          
+LISTEN 0      4096   169.58.65.236:25567      0.0.0.0:*          
+LISTEN 0      4096   169.58.65.236:25566      0.0.0.0:*          
+LISTEN 0      4096   169.58.65.236:25569      0.0.0.0:*          
+LISTEN 0      4096   169.58.65.236:25568      0.0.0.0:*          
+LISTEN 0      4096   169.58.65.236:25571      0.0.0.0:*          
+LISTEN 0      4096   169.58.65.236:25570      0.0.0.0:*          
+LISTEN 0      4096      127.0.0.54:53         0.0.0.0:*          
+LISTEN 0      80           0.0.0.0:3306       0.0.0.0:*          
+LISTEN 0      4096         0.0.0.0:22         0.0.0.0:*          
+LISTEN 0      511          0.0.0.0:80         0.0.0.0:*          
+LISTEN 0      511            [::1]:6379          [::]:*          
+LISTEN 0      4096               *:8080             *:*          
+LISTEN 0      4096            [::]:22            [::]:*          
+LISTEN 0      511             [::]:80            [::]:*          
+LISTEN 0      4096               *:2022             *:*          
