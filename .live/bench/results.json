@@ -1,22 +1,36 @@
 [
   {
-    "name": "arclight",
+    "name": "arclight-1023",
     "port": 25700,
+    "state": "died",
+    "boot_seconds": null,
+    "tail": [
+      "at io.izzel.arclight.forgeinstaller.ForgeInstaller.classpath(ForgeInstaller.java:185)",
+      "at io.izzel.arclight.forgeinstaller.ForgeInstaller.install(ForgeInstaller.java:87)",
+      "at io.izzel.arclight.server.Main_Forge$1.afterSetup(Main_Forge.java:14)",
+      "at io.izzel.arclight.common.ArclightMain.run(ArclightMain.java:33)",
+      "at io.izzel.arclight.server.Main_Forge.main(Main_Forge.java:16)",
+      "at io.izzel.arclight.server.Launcher.main(Launcher.java:16)"
+    ]
+  },
+  {
+    "name": "arclight-1025",
+    "port": 25701,
     "state": "measured",
-    "boot_seconds": 121.1,
-    "rss_mb": 2044,
-    "threads": 63,
-    "idle_cpu_pct": 150.37,
-    "cpu_seconds_per_min": 90.22
+    "boot_seconds": 104.7,
+    "rss_mb": 2141,
+    "threads": 61,
+    "idle_cpu_pct": 113.16,
+    "cpu_seconds_per_min": 67.9
   },
   {
     "name": "catserver",
-    "port": 25701,
+    "port": 25702,
     "state": "measured",
-    "boot_seconds": 116.4,
-    "rss_mb": 1975,
+    "boot_seconds": 105.1,
+    "rss_mb": 1985,
     "threads": 64,
-    "idle_cpu_pct": 135.32,
-    "cpu_seconds_per_min": 81.19
+    "idle_cpu_pct": 114.22,
+    "cpu_seconds_per_min": 68.53
   }
 ]
