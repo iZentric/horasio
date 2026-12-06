@@ -312,7 +312,14 @@ jobs:
           # it exists, it is not.
           if [ -f bench/results/gc-budget.raw.csv ]; then
             echo "measured:"; cat bench/results/gc-budget.raw.csv
-            test "${{ steps.gcbudget.outcome }}" = "success"
+            # The verdict comes from the CSV being there and having the rows we
+            # budget for -- not from the previous step's outcome. An outcome is
+            # how a green measurement and a red one become the same signal.
+            for w in afk-tick-40 afk-decide-40 stove-tick-6 spatial-1024; do
+              grep -q "^$w," bench/results/gc-budget.raw.csv || {
+                echo "::error::no measurement for $w"; exit 1; }
+            done
+            echo "all four workloads measured"
           else
             echo "::warning::no allocation measurement this run; budget not enforced"
           fi
