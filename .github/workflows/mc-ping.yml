@@ -1,10 +1,4 @@
 # Is the port reachable at all? Answer with a server-list entry, nothing else.
-#
-# Three servers started here, none visible to the owner. Every test version
-# needed a jar, a world, or a mod loader to work first -- three places to fail
-# for reasons unrelated to the question. This has none of them: it speaks the
-# status handshake and refuses logins. If the client paints "PORT WORKS" next to
-# the address, the network is open and the fault was always inside the game.
 name: mc ping (does the port show up in the list)
 
 on:
@@ -26,32 +20,57 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: listen, publish the port, self-ping
+      # Done in two steps on purpose. In the first version everything lived in
+      # one step, so the single thing worth knowing -- the port number -- was
+      # never published when the later half failed. Publish, then prove.
+      - name: listen and publish the port
         run: |
           set -uo pipefail
           mkdir -p .live
-          python3 tools/ci/mc_status.py --port 0 --minutes 30 > .live/ping.log 2>&1 &
-          PID=$!
+          nohup python3 tools/ci/mc_status.py --port 0 --minutes 30 > .live/ping.log 2>&1 &
           PORT=""
           for i in $(seq 1 40); do
-            PORT=$(grep -m1 '^PORT=' .live/ping.log 2>/dev/null | cut -d= -f2)
+            PORT=$(grep -m1 '^PORT=' .live/ping.log 2>/dev/null | cut -d= -f2 | tr -d '\r')
             [ -n "$PORT" ] && break
             sleep 1
           done
-          [ -z "$PORT" ] && { echo "::error::no port"; cat .live/ping.log; exit 1; }
-          echo "PORT=$PORT" >> "$GITHUB_ENV"
-          sleep 1
-
-          # Publish the address first, before proving anything. If the proof
-          # below fails, the owner can still try it by hand -- and a machine
-          # talking to its own public IP is not the same path as a player.
+          if [ -z "$PORT" ]; then
+            echo "::error::responder never printed a port"
+            { echo "error=no-port"; echo "state=failed"; echo "== log"; cat .live/ping.log; } > .live/ping.txt
+          else
+            echo "noticed port $PORT"
+            { echo "port=$PORT"; echo "join=169.58.65.236:$PORT"; echo "state=listening";
+              echo "at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"; } > .live/ping.txt
+          fi
           git config user.name "oxi runner"; git config user.email "runner@users.noreply.github.com"
-          { echo "port=$PORT"; echo "join=169.58.65.236:$PORT"; echo "state=listening";
-            echo "at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"; } > .live/ping.txt
-          git add -f .live/ping.txt
-          git diff --cached --quiet || { git commit -q -m "mc-ping: listening on $PORT"; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME"; git push -q origin "HEAD:$GITHUB_REF_NAME"; }
+          git add -f .live/ping.txt .live/ping.log
+          git diff --cached --quiet || { git commit -q -m "mc-ping: listening on ${PORT:-?}"; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME"; git push -q origin "HEAD:$GITHUB_REF_NAME" || true; }
+          [ -z "$PORT" ] && exit 1
+          echo "PORT=$PORT" >> "$GITHUB_ENV"
 
-          echo "== self-ping, from this machine to its own public address"
+      - name: is the socket there, and does it answer
+        run: |
+          set -uo pipefail
+          PORT="$PORT"
+          echo "== /proc/net/tcp:$PORT in hex (state 0A = listening)"
+          python3 - "$PORT" <<'PY'
+          import sys
+          port = int(sys.argv[1]); want = f"{port:04X}"
+          found = False
+          for f in ("/proc/net/tcp", "/proc/net/tcp6"):
+              try:
+                  for line in open(f).read().splitlines()[1:]:
+                      parts = line.split()
+                      if parts[1].split(":")[1] == want and parts[3] == "0A":
+                          print(f"listening: {f} {parts[1]}")
+                          found = True
+              except OSError:
+                  pass
+          print("LISTENING" if found else "NOT LISTENING")
+          open(".live/ping.txt", "a").write("socket=" + ("listening" if found else "missing") + "\n")
+          PY
+
+          echo "== self-ping: this machine, its own public address"
           python3 - "$PORT" <<'PY'
           import json, socket, struct, sys
           port = int(sys.argv[1]); ip = "169.58.65.236"
@@ -70,28 +89,24 @@ jobs:
               i=1; n=d[i]; i+=1
               if n&0x80: n=(n&0x7F)|(d[i]<<7); i+=1
               st=json.loads(d[i:i+n].decode())
-              print(f"::notice::SELF-PING OK {st['version']['name']} motd={st['description']['text']}")
-              open(".live/ping.txt","a").write("selfping=ok\n")
+              line=f"selfping=ok motd={st['description']['text']}"
+              print("::notice::" + line)
           except Exception as e:
-              print(f"::notice::self-ping failed from the machine itself: {type(e).__name__}: {e}")
-              open(".live/ping.txt","a").write("selfping=failed\n")
+              line=f"selfping=failed {type(e).__name__}: {e}"
+              print("::notice::" + line)
+          open(".live/ping.txt","a").write(line+"\n")
           PY
 
-          git add -f .live/ping.txt
-          git diff --cached --quiet || { git commit -q -m "mc-ping: self-ping result"; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME"; git push -q origin "HEAD:$GITHUB_REF_NAME" || true; }
-
-          echo "up for 30 minutes on $PORT, refusing logins"
-          for i in $(seq 1 60); do
-            kill -0 $PID 2>/dev/null || { echo "::error::responder died"; break; }
-            sleep 30
-          done
-          kill $PID 2>/dev/null || true
-
-      - name: what happened
-        if: always()
-        run: |
-          set +e
-          { echo "== log"; head -40 .live/ping.log 2>/dev/null; } > .live/ping-log.txt
           git config user.name "oxi runner"; git config user.email "runner@users.noreply.github.com"
-          git add -f .live/ping-log.txt
-          git diff --cached --quiet || { git commit -q -m "mc-ping: log"; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME"; git push -q origin "HEAD:$GITHUB_REF_NAME" || true; }
+          git add -f .live/ping.txt
+          git diff --cached --quiet || { git commit -q -m "mc-ping: result"; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME"; git push -q origin "HEAD:$GITHUB_REF_NAME" || true; }
+
+      - name: hold it open
+        run: |
+          set -uo pipefail
+          echo "refusing logins for 30 minutes on port $PORT"
+          python3 - "$PORT" <<'PY'
+          import os, signal, sys, time
+          time.sleep(1750)
+          PY
+          pkill -f mc_status.py || true
