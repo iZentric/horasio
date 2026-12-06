@@ -25,7 +25,7 @@ concurrency:
 jobs:
   ping:
     runs-on: self-hosted
-    timeout-minutes: 45
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
 
@@ -35,6 +35,7 @@ jobs:
           # 25572 was chosen earlier because the friend's servers hold
           # 25565-25571; this is the first number past them.
           PING_PORT: "25572"
+          HOLD_MINUTES: "45"
         run: |
           set +e
           bash -x tools/ci/mc_ping.sh > .live/ping-trace.txt 2>&1

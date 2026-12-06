@@ -114,6 +114,11 @@ PYEOF
 
 publish "result"
 
+# The run must not end while the owner is still looking. A short hold that
+# expiring at an unpredictable moment is worse than no hold: it produces
+# "pending, then red" and looks like a broken server.
+echo "up from $(date -u +%H:%M:%SZ), holding $(( ${HOLD_MINUTES:-28} )) min"
+
 echo "holding, refusing logins"
 # Publish the connection log every 30 s. This is the point: if the owner's
 # client tries to reach this port, the line appears here with their address,
