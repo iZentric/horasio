@@ -51,7 +51,14 @@ jobs:
           # 6 hours, not 20 minutes. The responder costs a few hundred kB and
           # answers pings; leaving it up is what makes the address mean
           # something after this job returns.
-          nohup python3 tools/ci/mc_status.py --port "$PORT" --minutes 360 > ".live/ping-$PORT.log" 2>&1 &
+          # Announce the version the client actually asked for, learned from the
+          # last handshake it sent (13:57Z: protocol 4294967295, which is 1.16.5's
+          # convention for "unset"). Falling back to 754 keeps it sane before any
+          # client has spoken.
+          LEARNED=$(cat .live/last-client-protocol.txt 2>/dev/null || echo 754)
+          echo "announcing protocol $LEARNED"
+          nohup python3 tools/ci/mc_status.py --port "$PORT" --minutes 360 \
+            --protocol "${LEARNED:-754}" > ".live/ping-$PORT.log" 2>&1 &
           sleep 3
           if grep -q "listening on 0.0.0.0:$PORT" ".live/ping-$PORT.log"; then
             echo "bind=$PORT OK" >> .live/open-port.txt

@@ -70,6 +70,13 @@ FAVICON = (
 )
 
 
+# What the client said it speaks. The reason this is per-connection rather than
+# a fixed number: a reply that declares a protocol the client does not recognise
+# is drawn as incompatible, and some clients drop it entirely. Echoing the
+# client's own handshake value is the only number guaranteed not to be "wrong".
+LAST_PROTOCOL = 754
+
+
 def _status_json(port: int, protocol: int = 754) -> bytes:
     # Echo the client's own protocol number back.
     #
@@ -83,7 +90,7 @@ def _status_json(port: int, protocol: int = 754) -> bytes:
         # 1.16.5 is protocol 754. The client compares against its own version to
         # decide whether to paint the entry red; this number is what makes the
         # difference between "incompatible" and "can join" visible in the list.
-        "version": {"name": "1.16.5 / any (echo)", "protocol": protocol},
+        "version": {"name": f"1.16.5 / any (echo {protocol})", "protocol": protocol},
         "players": {
             "max": 1,
             "online": 0,
@@ -165,6 +172,12 @@ def serve(port: int, deadline: float) -> None:
                         return
                     req += chunk
                 conn.sendall(_status_json(port, proto if proto else 754))
+                # Persist what the client claimed, so the next run can default to
+                # a number this client actually speaks instead of 754.
+                try:
+                    open(".live/last-client-protocol.txt", "w").write(str(proto or 754))
+                except OSError:
+                    pass
                 print("answered a status request", flush=True)
         except Exception as e:
             # Never silent: a client that connects and then fails is the most
@@ -192,6 +205,12 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=0)
     ap.add_argument("--minutes", type=float, default=20)
+    ap.add_argument(
+        "--protocol",
+        type=int,
+        default=None,
+        help="protocol number to announce when the client sends none",
+    )
     a = ap.parse_args()
     # Reserve the port first so the number printed is the number that will be
     # used; the kernel picks it, because every guessed port so far was wrong.
@@ -204,6 +223,9 @@ def main() -> int:
         probe.bind(("0.0.0.0", 0))
         port = probe.getsockname()[1]
         probe.close()
+    if a.protocol:
+        global LAST_PROTOCOL
+        LAST_PROTOCOL = a.protocol
     deadline = time.time() + a.minutes * 60
     print(f"PORT={port}", flush=True)
     serve(port, deadline)
