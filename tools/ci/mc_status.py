@@ -154,10 +154,15 @@ def main() -> int:
     a = ap.parse_args()
     # Reserve the port first so the number printed is the number that will be
     # used; the kernel picks it, because every guessed port so far was wrong.
-    probe = socket.socket()
-    probe.bind(("0.0.0.0", a.port))
-    port = probe.getsockname()[1]
-    probe.close()
+    # --port given: use it as asked. --port 0: the kernel assigns one, which is
+    # the only way to be sure nothing else already holds it. Both are printed.
+    if a.port:
+        port = a.port
+    else:
+        probe = socket.socket()
+        probe.bind(("0.0.0.0", 0))
+        port = probe.getsockname()[1]
+        probe.close()
     deadline = time.time() + a.minutes * 60
     print(f"PORT={port}", flush=True)
     serve(port, deadline)

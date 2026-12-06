@@ -52,33 +52,67 @@ open(".live/ping.txt", "a").write("socket=" + ("listening" if found else "missin
 PY
 
 echo "== self-ping: this machine, its own public address"
-python3 - "$PORT" <<'PY'
+python3 - "$PORT" <<'PYEOF'
 import json, socket, struct, sys
+
 port = int(sys.argv[1]); ip = "169.58.65.236"
+
 def vn(n):
     o = b""
     while True:
         b = n & 0x7F; n >>= 7
         o += bytes([b | 0x80]) if n else bytes([b])
         if not n: return o
-h = ip.encode()
-p = b"\x00" + vn(754) + vn(len(h)) + h + struct.pack(">H", port) + b"\x01"
+
+def read_vn(sock):
+    n = 0; shift = 0
+    while True:
+        chunk = sock.recv(1)
+        if not chunk: raise EOFError("closed")
+        b = chunk[0]
+        n |= (b & 0x7F) << shift
+        shift += 7
+        if not b & 0x80: return n
+
+def read_exact(sock, n):
+    d = b""
+    while len(d) < n:
+        chunk = sock.recv(n - len(d))
+        if not chunk: raise EOFError("closed")
+        d += chunk
+    return d
+
 try:
     s = socket.create_connection((ip, port), timeout=8)
-    s.sendall(vn(len(p)) + p); s.sendall(b"\x01\x00")
-    d = s.recv(8192); s.close()
-    i = 1; n = d[i]; i += 1
-    if n & 0x80: n = (n & 0x7F) | (d[i] << 7); i += 1
-    st = json.loads(d[i:i + n].decode())
-    line = f"selfping=ok motd={st['description']['text']}"
+    h = ip.encode()
+    pkt = b"\x00" + vn(754) + vn(len(h)) + h + struct.pack(">H", port) + b"\x01"
+    s.sendall(vn(len(pkt)) + pkt)
+    s.sendall(b"\x01\x00")
+    # Wire order: [length][packet id 0x00][json length][json]. The first
+    # version read the length as the packet id and then tried to parse a
+    # string that started one byte too late -- which is how a working server
+    # got reported as a JSON error.
+    packet = read_exact(s, read_vn(s))   # [length][packet id][json length][json]
+    s.close()
+    if packet[0] != 0x00: raise ValueError(f"packet id {packet[0]:#x}, not a status")
+    # The json length is a varint at packet[1]; for a status reply it is always
+    # one byte, and a 200-byte document never needs two, but the loop keeps it
+    # honest rather than assuming.
+    i, n, shift = 1, 0, 0
+    while True:
+        b = packet[i]; i += 1
+        n |= (b & 0x7F) << shift; shift += 7
+        if not b & 0x80: break
+    st = json.loads(packet[i:i + n].decode())
+    line = f"selfping=ok motd={st['description']['text']} version={st['version']['name']}"
 except Exception as e:
     line = f"selfping=failed {type(e).__name__}: {e}"
 print(line)
 open(".live/ping.txt", "a").write(line + "\n")
-PY
+PYEOF
 
 publish "result"
 
-echo "holding for 28 minutes, refusing logins"
-sleep 1680
+echo "holding, refusing logins"
+sleep "$(( ${HOLD_MINUTES:-28} * 60 ))"
 pkill -f mc_status.py || true
