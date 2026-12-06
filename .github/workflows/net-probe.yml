@@ -53,13 +53,7 @@ jobs:
                 B=no
               fi
               J=$(curl -fsS --max-time 45 "https://api.mcsrvstat.us/3/169.58.65.236:$P" 2>/dev/null)
-              if [ -z "$J" ]; then
-                O="service-error"
-              else
-                O=$(echo "$J" | python3 -c 'import json,sys
-d=json.load(sys.stdin)
-print("ONLINE "+str(d.get("version","?")) if d.get("online") else "timeout")' 2>/dev/null || echo "parse-error")
-              fi
+              O=$(printf '%s' "$J" | python3 tools/ci/outside_says.py)
               echo "$P|$B|$O"
               echo "  $P bound=$B outside=$O"
             done
