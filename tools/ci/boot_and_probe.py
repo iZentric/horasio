@@ -162,9 +162,15 @@ def main() -> int:
 
     try:
         if not srv.wait_ready(args.timeout):
-            print(f"FAIL: never reached 'Done' in {args.timeout}s "
+            # Annotations, because this message lived only in the job log and
+            # the job log is not readable from the integration that reads these
+            # runs -- so the first timeout of this step was a red X with no
+            # text, and that is a whole cycle spent guessing.
+            print(f"::error::never reached 'Done' in {args.timeout}s "
                   f"({time.time() - t0:.0f}s elapsed, {len(srv.lines)} log lines)")
-            print("\n".join(srv.lines[-40:]))
+            for line in srv.lines[-25:]:
+                print(f"::error::tail: {line[:220]}")
+            print(f"FAIL: never reached 'Done' in {args.timeout}s")
             return 1
         print(f"OK: server reached 'Done' in {time.time() - t0:.0f}s")
 
@@ -174,7 +180,9 @@ def main() -> int:
         joined = "\n".join(srv.lines)
 
         if args.expect_version not in joined:
-            print(f"FAIL: log never mentions {args.expect_version}")
+            print(f"::error::log never mentions {args.expect_version}")
+            for line in [l for l in srv.lines if "version" in l.lower()][-10:]:
+                print(f"::error::version line: {line[:220]}")
             return 1
         print(f"OK: log says {args.expect_version}")
 
@@ -204,8 +212,8 @@ def main() -> int:
                 print(f"OK: Forge half proved by files on disk: "
                       f"libraries/net/minecraftforge/.../{forge_files[0]}")
             hybrid = bool(HYBRID_MARK.search(joined))
-            print(f"{'OK' if forge else 'FAIL'}: Forge half present")
-            print(f"{'OK' if bukkit else 'FAIL'}: Bukkit half present")
+            print(f"::{'' if forge else 'error::'}{'OK' if forge else 'FAIL'}: Forge half present")
+            print(f"::{'' if bukkit else 'error::'}{'OK' if bukkit else 'FAIL'}: Bukkit half present")
             print(f"{'OK' if hybrid else 'note'}: hybrid wrapper identified by name")
             if not (forge and bukkit):
                 print("This is not a hybrid server; every 'hybrid' conclusion "
@@ -226,6 +234,20 @@ def main() -> int:
                         print(f"::error::{label} vocabulary: {ln[:200]}")
                 return 1
         return 0
+    except SystemExit:
+        raise
+    except BaseException as e:  # noqa: BLE001 - we want to publish anything
+        # A bare "Process completed with exit code 1" is what an annotation-less
+        # CI failure looks like, and the job log is not readable from the
+        # integration that reads these runs. Publish the exception and the last
+        # lines, so the next attempt is a fix and not an experiment.
+        import traceback
+        print(f"::error::boot probe raised {type(e).__name__}: {e}")
+        for line in traceback.format_exc().splitlines()[-8:]:
+            print(f"::error::trace: {line[:220]}")
+        for line in (getattr(srv, "lines", []) or [])[-15:]:
+            print(f"::error::tail: {line[:220]}")
+        raise
     finally:
         srv.stop()
         print(f"(stopped; {len(srv.lines)} log lines in {log})")
