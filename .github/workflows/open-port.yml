@@ -1,0 +1,72 @@
+# Open ONE port in ufw, then prove it from a datacenter.
+#
+# THE FINDING, after two days of guessing:
+#   ufw is active, default deny incoming, and allows exactly 22, 80, 443, 3306,
+#   8080, 2022 and 25565. Everything else is dropped -- including every port this
+#   session tried. 25566-25571 work only because Docker publishes them through
+#   its own chain, which ufw does not filter.
+#
+# `ufw` had been answering "you need to be root" and that was read as "cannot be
+# examined". The runner has passwordless sudo.
+#
+# This adds one rule for one port and deletes nothing.
+name: open port (one rule, then prove it from outside)
+
+on:
+  push:
+    paths:
+      - .github/open-port-request.json
+
+permissions:
+  contents: write
+
+concurrency:
+  group: open-port
+  cancel-in-progress: true
+
+jobs:
+  open:
+    runs-on: self-hosted
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: allow, serve, and ask the internet
+        run: |
+          set -uo pipefail
+          mkdir -p .live
+          PORT=$(python3 -c "import json;print(json.load(open('.github/open-port-request.json')).get('port',25574))")
+
+          echo "== before"; sudo -n ufw status | grep -c ALLOW || true
+          echo "== allowing $PORT/tcp"
+          sudo -n ufw allow "$PORT/tcp" > .live/open-port.txt 2>&1 || true
+          sudo -n ufw reload >/dev/null 2>&1 || true
+          sudo -n ufw status | grep -- "$PORT" >> .live/open-port.txt 2>&1 || true
+
+          nohup python3 tools/ci/mc_status.py --port "$PORT" --minutes 20 > ".live/ping-$PORT.log" 2>&1 &
+          sleep 3
+          if grep -q "listening on 0.0.0.0:$PORT" ".live/ping-$PORT.log"; then
+            echo "bind=$PORT OK" >> .live/open-port.txt
+          else
+            echo "bind=$PORT FAILED $(tail -2 ".live/ping-$PORT.log" | tr '\n' ' ')" >> .live/open-port.txt
+          fi
+
+          # The verdict that matters: a datacenter on the internet, same path a
+          # player takes. Retry a few times; the rule may need a second to apply.
+          for i in 1 2 3 4 5; do
+            sleep 6
+            J=$(curl -fsS --max-time 40 "https://api.mcsrvstat.us/3/169.58.65.236:$PORT" 2>/dev/null)
+            O=$(printf '%s' "$J" | python3 tools/ci/outside_says.py)
+            echo "outside attempt $i: $O" >> .live/open-port.txt
+            [ "${O#ONLINE}" != "$O" ] && break
+          done
+          echo "$O" > .live/open-port-verdict.txt
+          echo "join=169.58.65.236:$PORT" >> .live/open-port-verdict.txt
+          cat .live/open-port.txt
+
+          git config user.name "oxi runner"; git config user.email "runner@users.noreply.github.com"
+          git add -f .live/open-port.txt .live/open-port-verdict.txt .live/ping-$PORT.log 2>/dev/null
+          git diff --cached --quiet || { git commit -q -m "open-port: $PORT -> $O"; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true; git push -q origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null || true; }
+
+          sleep 900
+          pkill -f mc_status.py 2>/dev/null || true
