@@ -21,8 +21,17 @@ permissions:
   contents: write
 
 concurrency:
+  # NOT cancel-in-progress.
+  #
+  # This is the bug behind "it appeared once, now it does not": every push that
+  # touched the request file cancelled the running job, the job took the server
+  # process group down with it, and the port went dead. From the player's seat
+  # that is a server that flickers in and out of existence -- and it was caused
+  # by the diagnostics, not by the server.
+  #
+  # A new run now QUEUES behind the live one instead of killing it.
   group: open-port
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   open:
@@ -61,8 +70,12 @@ jobs:
           # every login without a reason, which a client draws as "server
           # offline". This one refuses logins WITH A SENTENCE, so "apare ca e
           # oprit" becomes readable text instead of a guess.
-          nohup python3 tools/ci/fake_server.py --port "$PORT" --minutes 360 \
-            > ".live/ping-$PORT.log" 2>&1 &
+          # setsid: a process in its own session does not receive the SIGTERM
+          # that GitHub sends to the job's process group. Without it, the server
+          # dies with the job and the address becomes a dead socket.
+          setsid nohup python3 tools/ci/fake_server.py --port "$PORT" --minutes 360 \
+            > ".live/ping-$PORT.log" 2>&1 < /dev/null &
+          disown || true
           sleep 3
           if grep -q "listening on 0.0.0.0:$PORT" ".live/ping-$PORT.log"; then
             echo "bind=$PORT OK" >> .live/open-port.txt
@@ -89,4 +102,6 @@ jobs:
 
           # Keep the JOB alive too, because the runner's process group dies with
           # it. Left running until the workflow timeout on purpose.
-          sleep 7200
+          # Hold the job open. The port stays open in ufw either way; this keeps
+          # something answering while the owner is looking at it.
+          sleep 7000
