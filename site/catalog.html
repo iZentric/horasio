@@ -415,18 +415,24 @@
     </p>
     <p class="cl-kicker">Cuprins</p>
     <ul class="cl-toc">
+      <li><a href="#rel-a8d6ada">v0.27 — două hibride pornite, nu opt promise</a></li>
       <li><a href="#rel-72dab6a">v0.26 — cât ar lua: 2–4 săptămâni, 4–8 luni, sau niciodată</a></li>
       <li><a href="#rel-7c66841">v0.25 — unde merge proiectul, și de ce nu tot Rust</a></li>
       <li><a href="#rel-a6dbce1">v0.24 — unelte verificate de registru</a></li>
       <li><a href="#rel-301145e">v0.23 — testele se măsurau pe ele însele</a></li>
       <li><a href="#rel-586ba6d">v0.22 — prima cifră de RAM de pe un server real</a></li>
       <li><a href="#rel-dd1d540">v0.21 — RAM măsurat, nu recomandat</a></li>
-      <li class="cl-more"><a href="#toate">toate cele 26 de versiuni</a></li>
+      <li class="cl-more"><a href="#toate">toate cele 27 de versiuni</a></li>
     </ul>
   </section>
 </div>
 <section class="tight"><div class="wrap">
 <div class="cl-grid">
+      <a class="cl-card" href="#rel-a8d6ada">
+        <span>v0.27</span>
+        <b>Două hibride pornite, nu opt promise</b>
+        <code>a8d6ada</code>
+      </a>
       <a class="cl-card" href="#rel-72dab6a">
         <span>v0.26</span>
         <b>Cât ar lua: 2–4 săptămâni, 4–8 luni, sau niciodată</b>
@@ -571,6 +577,27 @@
       <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
     </div>
 
+    <div class="rel" id="rel-a8d6ada" data-commit="a8d6ada" data-date="2026-12-06">
+      <div class="rel-head">
+        <span class="rel-ver">v0.27</span>
+        <h3>„Testează fiecare" înseamnă două, și amândouă sunt acum pornite.</h3>
+        <code class="rel-sha">a8d6ada</code>
+        <time>2026-12-06</time>
+      </div>
+      <h4 class="rel-group">Alegerea hibridului</h4>
+      <ul class="rel-list">
+        <li><span class="tag num">măsurat</span><code>bench/verify_hybrid_choice.py</code> întreabă API-ul: din opt hibride, <b>două</b> publică un jar 1.16.5 care poate fi pornit — Arclight și CatServer. Restul sunt arhivate, fără branch, sau ar cere un build Gradle la fiecare rulare</li>
+        <li><span class="tag dec">hotărât</span>regula e mecanică, nu opinie: <b>branch pentru versiunea noastră + jar publicat</b>. Prima versiune a regulii („a mișcat în ultimul an") a raportat că niciun hibrid nu califică — măsura vârsta lui 1.16.5, nu sănătatea proiectului</li>
+        <li><span class="tag ok">verificat</span><b>CatServer pornește</b> pe runner: a ajuns la <code>Done</code>, 380 de linii. Job separat, care raportează și nu blochează build-ul</li>
+        <li><span class="tag fix">reparat</span>markerul Forge era fals-pozitiv (un <code>FML</code> simplu apare în linii obișnuite), apoi prea strâns (Arclight nu tipărea nicio linie Forge). Acum jumătatea Forge se dovedește <b>de pe disc</b>: <code>libraries/net/minecraftforge/…/*.jar</code></li>
+        <li><span class="tag dec">hotărât</span>licența e poartă, nu notă: Arclight GPL-3.0, CatServer LGPL-3.0 — link, niciodată copiem sursă. Proiectele MIT/Apache din care <b>se poate</b> lua sunt listate în <code>bench/hybrids.py --reuse</code></li>
+      </ul>
+      <h4 class="rel-group">Ordinea de atac, în Rust</h4>
+      <ul class="rel-list">
+        <li><span class="tag add">adăugat</span><code>docs/HOTPATHS.md</code>: tabel de prioritate pe <b>11 rânduri</b> — 4 kerneluri făcute, 5 candidați (mob AI, pathfinding, light, worldgen, item ticking), și 2 rânduri marcate <b>„nu"</b></li>
+        <li><span class="tag fix">reparat</span>texturile și pachetele de resurse <b>nu</b> se mută în Rust: se încarcă o dată pe client și nu costă nimic pe server. Ce costă la multe moduri e memoria de metadata — se rezolvă prin a nu ține în RAM ce nu se folosește</li>
+      </ul>
+    </div>
     <div class="rel" id="rel-72dab6a" data-commit="72dab6a" data-date="2026-12-06">
       <div class="rel-head">
         <span class="rel-ver">v0.26</span>
