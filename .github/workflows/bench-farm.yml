@@ -48,10 +48,22 @@ jobs:
               || { rm -f "jars/$1.jar"; echo "no jar for $1"; }
           }
           get arclight "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar"
-          get catserver "https://github.com/Luohuayu/CatServer/releases/download/1.16.5/CatServer-1.16.5-1d8d6313-server.jar"
-          get mohist   "https://github.com/MohistMC/Mohist/releases/download/1.16.5/mohist-1.16.5-server.jar"
-          get tenet    "https://github.com/TiangongCraft/Tenet/releases/download/1.16.5/tenet-1.16.5-server.jar"
-          get magma    "https://github.com/magmafoundation/Magma-1.16.5/releases/download/1.16.5/magma-1.16.5-server.jar"
+          # Tags and asset names checked against the GitHub API, not guessed: the
+          # first version of this step invented four URLs and three of them 404'd.
+          get catserver "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar"
+          # Mohist and Tenet publish no release assets for 1.16.5 any more (their
+          # releases carry a "downloads" tag with nothing on it), and Magma's repo
+          # is gone. A candidate that cannot be downloaded goes in the table as
+          # no-jar rather than being quietly dropped.
+          # Vanilla is the control: every hybrid is measured against what a plain
+          # server costs on the same machine, same JVM, same world seed.
+          BUILD=$(curl -fsSL --retry 2 --max-time 60 \
+            "https://api.papermc.io/v2/projects/paper/versions/1.16.5" \
+            | python3 -c 'import json,sys;print(json.load(sys.stdin)["builds"][-1])' 2>/dev/null)
+          if [ -n "${BUILD:-}" ]; then
+            get paper "https://api.papermc.io/v2/projects/paper/versions/1.16.5/builds/$BUILD/downloads/paper-1.16.5-$BUILD.jar"
+          fi
+          get vanilla "https://piston-data.mojang.com/v1/objects/1b557e7b033b583cd96abb775cf9e79bcd4eb11b/server.jar"
           ls -l jars/ || true
 
       - name: measure
