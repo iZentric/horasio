@@ -56,8 +56,12 @@ jobs:
           } | tee .live/jars.txt
           # Prefer Velocity: it boots without a world and answers a ping in
           # seconds, which is the whole test.
+          # Only a jar that is a SERVER by name. A random .jar under a mods
+          # directory is a mod, not a server, and booting one exits instantly --
+          # which is what the previous attempt did with generic jars.
           JAR=$(awk '$1 ~ /[Vv]elocity/ {print $1; exit}' .live/jars.txt)
-          [ -z "$JAR" ] && JAR=$(awk 'NR>1{print $1; exit}' .live/jars.txt)
+          [ -z "$JAR" ] && JAR=$(awk '$1 ~ /(paper|purpur|spigot|arclight|catserver|forge).*(server)?.*\.jar$/ {print $1; exit}' .live/jars.txt)
+          [ -z "$JAR" ] && JAR=$(awk '$1 ~ /server.*\.jar$/ {print $1; exit}' .live/jars.txt)
           echo "jar=$JAR" >> "$GITHUB_OUTPUT"
           echo "picked: ${JAR:-none}"
 
@@ -123,16 +127,29 @@ jobs:
               sys.exit(1)
           PY
 
-          { echo "port=$PORT"; echo "jar=$JAR"; echo "up=$(date -u +%H:%M:%SZ)"; } > ../.live/jar-quick.txt
+          { echo "port=$PORT"; echo "jar=$JAR"; echo "state=up"; echo "up=$(date -u +%H:%M:%SZ)"; } > ../.live/jar-quick.txt
           cd .. && git config user.name "oxi runner" && git config user.email "runner@users.noreply.github.com"
           git add -f .live/jar-quick.txt
           git diff --cached --quiet || { git commit -q -m "jar-quick: up on $PORT"; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME"; git push -q origin "HEAD:$GITHUB_REF_NAME"; }
           sleep 600
           kill $(pgrep -f "$JAR") 2>/dev/null || true
 
-      - name: say what happened
+      - name: say what happened, in the repo where it can be read
         if: always()
         run: |
           set +e
-          tail -20 run/boot.log 2>/dev/null
-          cat .live/jars.txt 2>/dev/null | head -10
+          # Logs are not readable from here (the token has no contents scope for
+          # artifacts), so whatever is worth knowing has to land in the branch.
+          {
+            echo "== jars seen"
+            cat .live/jars.txt 2>/dev/null | head -25
+            echo "== result"
+            cat .live/jar-quick.txt 2>/dev/null
+            echo "== boot.log tail"
+            tail -40 run/boot.log 2>/dev/null
+            echo "== java"
+            java -version 2>&1
+          } > .live/jar-quick-log.txt
+          git config user.name "oxi runner"; git config user.email "runner@users.noreply.github.com"
+          git add -f .live/jar-quick-log.txt
+          git diff --cached --quiet || { git commit -q -m "jar-quick: log"; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME"; git push -q origin "HEAD:$GITHUB_REF_NAME" || true; }
