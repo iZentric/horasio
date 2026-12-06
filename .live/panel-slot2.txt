@@ -1,0 +1,11 @@
+user: mcrunner uid=1001 groups=mcrunner users
+docker.sock: srw-rw---- 1 root docker 0 Nov 21 17:48 /var/run/docker.sock
+wings process: 30373 /usr/local/bin/wings
+wings dir: /etc/pterodactyl /var/lib/pterodactyl 
+== can we read a wings token
+/etc/pterodactyl/config.yml not readable
+/var/lib/pterodactyl/config.yml not readable
+== docker on tcp or a socket we own
+ls: cannot access '/run/user/*/docker.sock': No such file or directory
+== sudo
+sudo works
