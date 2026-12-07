@@ -61,20 +61,49 @@ final class NativeProbe {
                         "jar fara parte nativa (build fara Rust)");
             }
 
-            String libName = props.getProperty("library.name");
-            if (libName == null || libName.isEmpty()) {
+            // EVERY library in the manifest is loaded, not just the first.
+            // The build packs four .so files and the manifest used to name one;
+            // the other three were inert, which is why a server could log
+            // "backend: native" and never execute a line of their Rust. The
+            // first one is the ABI witness (it is the one that exports
+            // nativeAbiVersion); the rest are loaded and their absence is
+            // recorded rather than ignored.
+            String[] names = libraryNames(props);
+            if (names.length == 0) {
                 return BackendSelector.Probe.failed(
                         "manifest nativ fara 'library.name'; jar corupt sau build incomplet");
             }
 
-            File lib = locate(libName);
-            if (lib == null) {
-                // Manifest spune că ar exista, dar fișierul nu e. Build rupt.
-                return BackendSelector.Probe.failed(
-                        "manifest declara '" + libName + "' dar fisierul lipseste langa jar");
+            BackendSelector.Probe first = null;
+            int loaded = 0;
+            StringBuilder failed = new StringBuilder();
+            for (String name : names) {
+                File lib = locate(name);
+                if (lib == null) {
+                    failed.append(name).append(" lipseste; ");
+                    continue;
+                }
+                if (first == null) {
+                    first = load(lib);
+                    if (!first.isLoaded()) {
+                        return first; // the ABI witness refused: nothing else matters
+                    }
+                } else {
+                    // Loaded for its symbols. No ABI check: only the witness
+                    // exports nativeAbiVersion, by contract.
+                    try {
+                        System.load(lib.getAbsolutePath());
+                    } catch (Throwable t) {
+                        failed.append(name).append(": ").append(t.getMessage()).append("; ");
+                        continue;
+                    }
+                }
+                loaded++;
             }
-
-            return load(lib);
+            if (first == null) {
+                return BackendSelector.Probe.failed("manifest declara biblioteci dar niciuna nu e in jar: " + failed);
+            }
+            return BackendSelector.Probe.loaded(first.abiVersion(), loaded, names.length, failed.toString());
         } catch (Throwable t) {
             // Orice: SecurityException, OutOfMemoryError la citirea manifestului,
             // un Properties corupt. Modul nu are voie să împiedice pornirea
@@ -83,6 +112,34 @@ final class NativeProbe {
                     "exceptie la sondarea partii native: " + t.getClass().getSimpleName()
                             + (t.getMessage() == null ? "" : ": " + t.getMessage()));
         }
+    }
+
+
+    /**
+     * Numele bibliotecilor din manifest, în ordine: {@code library.0.name},
+     * {@code library.1.name}, ... apoi, pentru jarele vechi, {@code library.name}.
+     *
+     * <p><b>De ce nu doar cheia veche.</b> Build-ul împacheta patru {@code .so}
+     * și manifestul numea unul. Celelalte trei ajungeau în jar și nu erau
+     * încărcate niciodată — Rust prezent și inert. Un manifest care descrie ce
+     * e în jar trebuie citit integral, altfel e o listă decorativă.
+     */
+    private static String[] libraryNames(Properties props) {
+        java.util.List<String> out = new java.util.ArrayList<String>();
+        for (int i = 0; i < 64; i++) {
+            String n = props.getProperty("library." + i + ".name");
+            if (n == null || n.isEmpty()) {
+                break;
+            }
+            out.add(n);
+        }
+        if (out.isEmpty()) {
+            String legacy = props.getProperty("library.name");
+            if (legacy != null && !legacy.isEmpty()) {
+                out.add(legacy);
+            }
+        }
+        return out.toArray(new String[0]);
     }
 
     private static Properties readManifest() throws Exception {
