@@ -56,7 +56,7 @@ jobs:
           if-no-files-found: error
 
   players:
-    name: "players ${{ matrix.name }}"
+    name: "players ${{ matrix.name }} r${{ matrix.rep }}"
     runs-on: ubuntu-latest
     timeout-minutes: 35
     needs: mod
@@ -64,16 +64,20 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: arclight-1025-mod
-            url: https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar
-            port: 25803
-            with_mod: "1"
-          - name: arclight-1025
-            url: https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar
-            port: 25801
-          - name: catserver
-            url: https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar
-            port: 25802
+          # Three repetitions per configuration, because one run is not a
+          # measurement. The first two runs of the SAME jar gave 0.32 and 0.52 %
+          # CPU per player -- a 60 % spread -- and the question "does our mod
+          # help" is worth 0.04. With one sample each, the answer would have
+          # been whatever the noise happened to say.
+          - { name: arclight-1025,     rep: 1, url: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar", port: 25801, with_mod: "0" }
+          - { name: arclight-1025,     rep: 2, url: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar", port: 25811, with_mod: "0" }
+          - { name: arclight-1025,     rep: 3, url: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar", port: 25821, with_mod: "0" }
+          - { name: arclight-1025-mod, rep: 1, url: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar", port: 25803, with_mod: "1" }
+          - { name: arclight-1025-mod, rep: 2, url: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar", port: 25813, with_mod: "1" }
+          - { name: arclight-1025-mod, rep: 3, url: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar", port: 25823, with_mod: "1" }
+          - { name: catserver,         rep: 1, url: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar", port: 25802, with_mod: "0" }
+          - { name: catserver,         rep: 2, url: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar", port: 25812, with_mod: "0" }
+          - { name: catserver,         rep: 3, url: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar", port: 25822, with_mod: "0" }
 
     steps:
       - uses: actions/checkout@v4
@@ -108,7 +112,7 @@ jobs:
             MODJAR=$(find modjar -name 'oxihybrid-core-*.jar' | head -1)
             echo "mod jar: $MODJAR"
           fi
-          MODJAR="$MODJAR" BOTS=30 bash tools/ci/players_bench.sh "jars/${{ matrix.name }}.jar" "${{ matrix.name }}" "${{ matrix.port }}" 2>&1 | tee ".live/players-${{ matrix.name }}.log"
+          MODJAR="$MODJAR" BOTS=30 bash tools/ci/players_bench.sh "jars/${{ matrix.name }}.jar" "${{ matrix.name }}-r${{ matrix.rep }}" "${{ matrix.port }}" 2>&1 | tee ".live/players-${{ matrix.name }}.log"
           echo "exit=${PIPESTATUS[0]}" >> ".live/players-${{ matrix.name }}.log"
           exit 0
 
@@ -116,7 +120,7 @@ jobs:
         if: always()
         with:
           name: players-${{ matrix.name }}
-          path: .live/players/
+          path: .live/players*
           if-no-files-found: warn
 
       - name: publish the numbers

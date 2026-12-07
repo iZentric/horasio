@@ -636,105 +636,95 @@
 <section id="jucatori" style="background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
   <div class="wrap">
     <p class="eyebrow">Câți jucători ține</p>
-    <h2>30 de jucători, măsurați, cu serverul numărat de la kernel.</h2>
+    <h2>30 de jucători, măsurați. Și o cifră care nu e încă o dovadă.</h2>
     <p class="sub">
-      Nu e o estimare și nu e o promisiune de pe cutie. Serverul a fost pornit pe
-      lume plată, lăsat 90 de secunde să se liniștească, măsurat gol, apoi au
-      intrat 30 de clienți boți care au stat conectați 40 de secunde, iar
-      numărătoarea a fost luată din nou. Timpii și memoria vin din
-      <code>/proc</code> — adică din sistemul de operare, nu din ce raportează
-      serverul despre sine.
+      Serverul pornește pe lume plată, se lasă 90 de secunde să se liniștească,
+      se măsoară gol 30 de secunde, apoi intră 30 de clienți boți, stau 40 de
+      secunde, și se măsoară din nou. CPU și memoria vin din <code>/proc</code> —
+      adică de la sistemul de operare, nu din ce raportează serverul despre sine.
     </p>
 
     <div class="scroll">
     <table class="tbl">
       <thead>
         <tr>
-          <th style="width:22%">Server</th>
+          <th style="width:24%">Ce rulează</th>
           <th>Jucători care au intrat<br><small>și au rămas</small></th>
           <th>CPU gol</th>
           <th>CPU cu 30</th>
-          <th>Cost per jucător</th>
+          <th>Cost per jucător<br><small>2 rulări</small></th>
           <th>RAM gol → cu 30</th>
         </tr>
       </thead>
       <tbody>
+        <tr>
+          <td><b>Arclight 1.0.25</b><small>fără modul nostru</small></td>
+          <td><span class="good">30 din 30</span><small>de două ori la rând</small></td>
+          <td class="num">15,5 % / 18,0 %</td>
+          <td class="num">25,2 % / 33,7 %</td>
+          <td><span class="mid">0,32 % / 0,52 %</span><small>aceeași configurație, două rulări</small></td>
+          <td class="num">1377 → 1559 MB</td>
+        </tr>
         <tr class="us">
-          <td><b>Arclight 1.0.25</b><small>cel mai ieftin per jucător</small></td>
-          <td><span class="good">30 din 30</span><small>niciunul deconectat</small></td>
-          <td class="num">15,5 %</td>
-          <td class="num">25,2 %</td>
-          <td><span class="good">0,32 %</span><small>din două nuclee</small></td>
-          <td class="num">1377 → 1559 MB<small>+182 MB pentru 30</small></td>
+          <td><b>Arclight + modul nostru</b><small>exact jar-ul de pe serverul din VPS</small></td>
+          <td><span class="good">30 din 30</span></td>
+          <td class="num">15,8 %</td>
+          <td class="num">30,2 %</td>
+          <td><span class="mid">0,48 %</span><small>o singură rulare</small></td>
+          <td class="num">1402 → 1596 MB<small>+194 MB</small></td>
         </tr>
         <tr>
           <td><b>CatServer</b><small>1d8d6313</small></td>
-          <td><span class="good">30 din 30</span><small>niciunul deconectat</small></td>
-          <td class="num">19,9 %</td>
-          <td class="num">39,9 %</td>
-          <td><span class="mid">0,67 %</span><small>de două ori cât Arclight</small></td>
-          <td class="num">1276 → 1476 MB<small>+200 MB pentru 30</small></td>
-        </tr>
-        <tr>
-          <td><b>OxiHybrid</b><small>serverul nostru, pe VPS</small></td>
-          <td><span class="mid">nemăsurat</span><small>boții nu au rulat încă pe el</small></td>
-          <td class="num">—</td>
-          <td class="num">—</td>
-          <td class="num">—</td>
-          <td class="num">—</td>
+          <td><span class="good">30 din 30</span><small>de două ori la rând</small></td>
+          <td class="num">19,9 % / 14,3 %</td>
+          <td class="num">39,9 % / 35,8 %</td>
+          <td><span class="bad">0,67 % / 0,72 %</span><small>constant cel mai scump</small></td>
+          <td class="num">1276 → 1476 MB</td>
         </tr>
       </tbody>
     </table>
     </div>
 
-    <div class="bars">
-      <div class="bar">
-        <span class="nm">Arclight 1.0.25</span>
-        <span class="track"><span class="fill" style="width:48%"></span></span>
-        <span class="val">0,32 % / jucător</span>
-      </div>
-      <div class="bar">
-        <span class="nm">CatServer</span>
-        <span class="track"><span class="fill alt" style="width:100%"></span></span>
-        <span class="val">0,67 % / jucător</span>
+    <div class="honest" style="margin-top:30px;border-color:rgba(245,181,71,.35)">
+      <div class="honest-head"><span>⚠️</span><b>De ce nu scrie aici „modul nostru e mai bun”</b></div>
+      <div class="honest-body">
+        <div class="hrow">
+          <div class="t no">Diferența e prea mică</div>
+          <div class="d">0,48 % față de 0,32–0,52 % pe aceeași configurație. Modul nostru ar
+          trebui să fie <b>sub</b> intervalul ăsta ca să fi câștigat ceva, și nu e.
+          Cu o singură rulare pe fiecare, diferența de 0,04 puncte e zgomot, nu rezultat.</div>
+        </div>
+        <div class="hrow">
+          <div class="t">Ce urmează, concret</div>
+          <div class="d">Trei rulări pentru fiecare configurație, apoi intervalul, nu
+          media singură. Până atunci, tabelul arată ambele cifre și scrie câte rulări
+          are fiecare — ca să poți vedea singur unde e dovada și unde nu.</div>
+        </div>
+        <div class="hrow">
+          <div class="t">De ce nu pe VPS-ul tău</div>
+          <div class="d">Pentru că pe VPS joci tu. Treizeci de boți care intră peste tine
+          costă un om real, ca să obțin un număr pe care îl pot lua gratis pe un runner
+          de GitHub. Când cifrele sunt stabile, măsurătoarea se face și acolo — nu
+          invers.</div>
+        </div>
+        <div class="hrow">
+          <div class="t ok">Ce e solid, deja</div>
+          <div class="d">Arclight ține 30 de jucători fără să piardă niciunul, de două ori
+          la rând, și costă consistent mai puțin decât CatServer. Asta e o concluzie
+          pe care datele o susțin azi.</div>
+        </div>
       </div>
     </div>
 
-    <div class="honest" style="margin-top:34px">
-      <div class="honest-head"><span>📏</span><b>Ce înseamnă cifrele astea, exact</b></div>
-      <div class="honest-body">
-        <div class="hrow">
-          <div class="t ok">Condițiile</div>
-          <div class="d">Mașină cu <b>două nuclee</b>, lume plată, <code>view-distance 6</code>,
-          1 GB heap, fără moduri, fără pluginuri. Boții rulează pe <b>aceeași</b> mașină
-          cu serverul, deci procentele sunt mai pesimiste decât pe un VPS unde boții ar
-          sta altundeva. Toți candidații plătesc aceeași taxă, deci comparația ține.</div>
-        </div>
-        <div class="hrow">
-          <div class="t">De ce 30 și nu 100</div>
-          <div class="d">Pentru că 30 e numărul pe care l-am putut conecta și <b>verifica</b>
-          pe un runner de GitHub. Un număr mai mare ar fi o curbă începută și neterminată.
-          „Ține 100” nu e măsurat de nimeni, pe niciunul dintre ele.</div>
-        </div>
-        <div class="hrow">
-          <div class="t no">Ce nu spun</div>
-          <div class="d">Nu spun cât ține cu moduri grele, cu <code>view-distance 10</code>,
-          cu redstone, sau cu 100 de oameni. Fiecare dintre ele schimbă răspunsul, iar
-          cifra de mai sus e valabilă pentru condițiile de mai sus — nu pentru altele.</div>
-        </div>
-        <div class="hrow">
-          <div class="t">Prima rulare a fost greșită</div>
-          <div class="d">A ieșit <b>−4,51 %</b> CPU per jucător: „gol” era măsurat imediat
-          după pornire, când serverul încă genera chunk-uri. Un număr negativ nu e un
-          rezultat, e o fereastră de măsurare stricată. Am pus 90 de secunde de liniștire
-          și acum o cifră negativă se raportează ca nemăsurată.</div>
-        </div>
-      </div>
-    </div>
     <p class="srcnote">
-      Reproducere: <code>tools/ci/players_bench.sh</code> plus <code>tools/ci/loadbot.py</code>,
-      rulate de <code>.github/workflows/players-bench.yml</code>. Ieșirea brută e în
-      <code>.live/players/</code> în repository, nu într-un tabel desenat de mână.
+      Condiții: mașină cu 2 nuclee, lume plată, <code>view-distance 6</code>, 1 GB heap,
+      fără moduri și fără pluginuri în afară de cele numite, boții pe aceeași mașină cu
+      serverul (deci procentele sunt pesimiste, la fel pentru toți). Prima rulare a
+      ieșit <b>−4,51 %</b> pentru că „gol” era măsurat imediat după pornire; de atunci
+      sunt 90 de secunde de liniștire, iar o cifră negativă se raportează ca nemăsurată.
+      Reproducere: <code>tools/ci/players_bench.sh</code> + <code>tools/ci/loadbot.py</code>,
+      rulate de <code>.github/workflows/players-bench.yml</code>; ieșirea brută e în
+      <code>.live/players/</code>.
     </p>
   </div>
 </section>
