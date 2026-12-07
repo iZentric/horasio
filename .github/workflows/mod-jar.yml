@@ -108,7 +108,24 @@ jobs:
         run: |
           set +e
           mkdir -p .live srv/mods
-          cp modjar/*.jar srv/mods/ 2>/dev/null
+          # upload-artifact nests by the common ancestor of the uploaded paths,
+          # and ours are `mods/oxihybrid-core/build/libs/*.jar` together with
+          # `build/mod-sources.txt` -- whose common ancestor is the repository
+          # root. So the jar lands at modjar/mods/oxihybrid-core/build/libs/...,
+          # not at modjar/*.jar. The old `cp modjar/*.jar srv/mods/ 2>/dev/null`
+          # failed on an empty glob, hid the error in /dev/null, and the server
+          # started with an empty mods/ directory: five runs analysed logs of a
+          # server that never had the mod in the first place.
+          echo "== where did the artifact land"
+          find modjar -type f | head -20
+          MODJAR=$(find modjar -name 'oxihybrid-core-*.jar' -type f | head -1)
+          if [ -z "$MODJAR" ]; then
+            echo "FAILED: no mod jar in the artifact"
+            exit 1
+          fi
+          cp "$MODJAR" srv/mods/
+          echo "placed $(basename "$MODJAR") ($(stat -c%s "$MODJAR") bytes)"
+          echo "== contents of mods/"
           ls -l srv/mods/
           curl -fL --retry 3 --max-time 300 -o srv/server.jar \
             "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar"
@@ -127,6 +144,9 @@ jobs:
           # And a hard failure when our line is absent entirely -- a mod that
           # silently does not load is the failure this job exists to catch.
           {
+            echo "== what was actually in mods/"
+            ls -l srv/mods/ || true
+            echo
             echo "== our line (the whole point)"
             grep -a 'OxiHybrid backend' boot.log || echo "MISSING: no 'OxiHybrid backend' line in the log"
             echo
