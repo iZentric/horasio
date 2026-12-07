@@ -19,10 +19,19 @@ alives. That is about 150 lines.
 
 WHAT IT MEASURES
 ----------------
-Nothing. It connects and holds. The server's own log and /tps are the
-measurement; this only creates the load. Keeping measurement and load in
-separate processes is deliberate: a bot that also measures can report its own
-lag as the server's.
+Two things, and only two, both of which need to be client-side to be honest:
+
+  server_tps   -- the server's own answer to /forge tps, captured on the server
+                  console, never from here. This file writes nothing about TPS.
+  rtt          -- our own keep-alive round trip, per bot, ms. Everything the
+                  server sends is broadcast to all bots, so the time from
+                  "send keep-alive" to "read keep-alive" is a real latency
+                  number under load, and it is the only latency we can measure
+                  without a profiler. It is reported as p50/p95 and it is a
+                  property of the whole server, not of one thread.
+
+Keeping load and the tick measurement in separate processes is deliberate: a
+bot that also measures ticks can report its own lag as the server's.
 
 Usage: python3 tools/ci/loadbot.py --host 127.0.0.1 --port 25565 --count 20 --seconds 90
 """
@@ -87,6 +96,7 @@ class Client:
         self.sock = None
         self.joined = False
         self.error = None
+        self.rtt: list = []
 
     def connect(self, timeout: float = 30.0) -> bool:
         try:
@@ -179,16 +189,30 @@ class Client:
         return pid, body[off:]
 
     def hold(self, seconds: float) -> None:
-        """Read and discard until the time is up. Keeps the socket alive."""
+        """Read until the time is up. Records keep-alive round trips.
+
+        Packet id 0x21 in play state is Keep Alive (1.16.5). The client must
+        echo the same long back; we ignore the echo value and just time it,
+        because the value is irrelevant and refusing to echo disconnects us.
+        Serverbound keep-alive stays 0x10 for the whole 1.16.5 play state, so
+        no state machine is needed here.
+        """
         end = time.time() + seconds
         self.sock.settimeout(2.0)
         while time.time() < end:
             try:
-                self._read_packet()
+                pid, body = self._read_packet()
             except socket.timeout:
                 continue
             except Exception:  # noqa: BLE001
                 return
+            if pid == 0x21:
+                t_sent = time.time()
+                try:
+                    self.sock.sendall(packet(0x10, body[:8].ljust(8, b"\x00")))
+                except Exception:  # noqa: BLE001
+                    return
+                self.rtt.append((time.time() - t_sent) * 1000.0)
 
     def close(self):
         try:
@@ -196,6 +220,14 @@ class Client:
                 self.sock.close()
         except Exception:  # noqa: BLE001
             pass
+
+
+def pct(vals, p):
+    if not vals:
+        return None
+    vals = sorted(vals)
+    k = max(0, min(len(vals) - 1, int(round((p / 100.0) * (len(vals) - 1)))))
+    return round(vals[k], 2)
 
 
 def main() -> int:
@@ -226,6 +258,7 @@ def main() -> int:
     for t in threads:
         t.join(timeout=a.seconds + 10)
 
+    rtt = [x for c in clients for x in c.rtt]
     errors = [c.error for c in clients if c.error]
     report = {
         "requested": a.count,
@@ -234,6 +267,12 @@ def main() -> int:
         "seconds_held": a.seconds,
         "still_connected": sum(1 for c in clients if c.joined and not c.error),
         "errors": errors[:5],
+        # Latency as the bots felt it. Not TPS: a server can hold 20 TPS and
+        # still take 300 ms to answer, and that is the number a player calls
+        # "lag". Empty when no keep-alive arrived, which is a fact, not a zero.
+        "rtt_samples": len(rtt),
+        "rtt_p50_ms": pct(rtt, 50),
+        "rtt_p95_ms": pct(rtt, 95),
     }
     print(json.dumps(report, indent=2))
     if a.report:

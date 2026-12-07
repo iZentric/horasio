@@ -16,10 +16,16 @@
 #                    not the server's opinion of itself
 #   idle/load rss -- /proc/<pid>/status VmRSS
 #   tick          -- how many times the server printed "Can't keep up" in the
-#                    load window, i.e. how often a tick took over 50 ms. Spark
-#                    would give TPS and a p95, but it is not downloadable from
-#                    the runner and its console commands differ per candidate,
-#                    so TPS stays "nemasurat" rather than guessed.
+#                    load window, i.e. how often a tick took over 50 ms.
+#   tps / mspt    -- the server's own answer to a console command, typed into
+#                    the FIFO and read back out of boot.log while the bots are
+#                    connected. "Measured" means the server said it. It is not
+#                    a profiler and its resolution is 0.001 TPS / 0.001 ms, so
+#                    a difference below that is a tie, not a win.
+#                    Minecraft 1.16.5 has no /mspt: TPS comes from Forge's own
+#                    /forge tps (every Forge-family server has it), tick time is
+#                    the same command's "Mean tick time". A candidate that
+#                    answers neither gets an empty cell, never a zero.
 #   players       -- from the bots: requested, joined, still connected
 #
 # WHY THE OVERRUN COUNT
@@ -209,23 +215,49 @@ sleep 25
 # server itself complains about tick overrun ("Can't keep up"), and how many
 # times -- a number every Forge-family server prints in the same words.
 CANNOT_KEEPUP_BEFORE=$(grep -ac "Can.t keep up" "$DIR/boot.log" 2>/dev/null); CANNOT_KEEPUP_BEFORE=${CANNOT_KEEPUP_BEFORE:-0}
+
+# Ask the server for its own tick numbers WHILE the bots are holding. Measured
+# on an empty world these numbers are always 20.0 and mean nothing.
+MARK=$(wc -l < "$DIR/boot.log" 2>/dev/null || echo 0)
+printf 'forge tps\n' >&9 2>/dev/null || true
+sleep 6
+printf 'mspt\n' >&9 2>/dev/null || true
+sleep 4
 read -r LOAD_CPU LOAD_RSS <<<"$(sample 40)"
 
 P_REQ=$BOTS
 wait $BOTPID 2>/dev/null
-read -r P_JOIN P_STAY JOIN_S <<<"$(python3 - "$OUT/$NAME-$VARIANT-r$REP-load.json" <<'PY'
+read -r P_JOIN P_STAY JOIN_S RTT50 RTT95 <<<"$(python3 - "$OUT/$NAME-$VARIANT-r$REP-load.json" <<'PY'
 import json,sys
 try:
     d=json.load(open(sys.argv[1]))
-    print(d.get("joined",0), d.get("still_connected",0), d.get("join_seconds",0))
+    print(d.get("joined",0), d.get("still_connected",0), d.get("join_seconds",0),
+          d.get("rtt_p50_ms") or "-", d.get("rtt_p95_ms") or "-")
 except Exception:
-    print("0 0 0")
+    print("0 0 0 - -")
 PY
 )"
 
 CANNOT_KEEPUP_AFTER=$(grep -ac "Can.t keep up" "$DIR/boot.log" 2>/dev/null); CANNOT_KEEPUP_AFTER=${CANNOT_KEEPUP_AFTER:-0}
 OVERRUNS=$(( CANNOT_KEEPUP_AFTER - CANNOT_KEEPUP_BEFORE ))
-TPS5=""; TPS1M=""; P50=""; P95=""
+# WHAT THE SERVER SAID, NOT WHAT WE HOPED
+# ---------------------------------------
+# Forge prints, once per world:
+#   Dim minecraft:overworld (minecraft:overworld): Mean tick time: 4.762 ms. Mean TPS: 20.000
+# Paper forks answer "mspt" with an average tick time. No match -> empty cell,
+# and the table says unmeasured. A number is never filled in to make a column
+# look complete.
+PROBE=$(tail -n +$((MARK + 1)) "$DIR/boot.log" 2>/dev/null || true)
+TPS5=$(printf '%s\n' "$PROBE" | sed -n 's/.*Mean TPS: *\([0-9.]*\).*/\1/p' | tail -1)
+P50=$(printf '%s\n' "$PROBE" | sed -n 's/.*Mean tick time: *\([0-9.]*\) ms.*/\1/p' | tail -1)
+if [ -z "$P50" ]; then
+  P50=$(printf '%s\n' "$PROBE" | sed -n 's/.*[Aa]verage[: ]*\([0-9.]*\) *ms.*/\1/p' | tail -1)
+fi
+# TPS was only ever sampled once, so there is no 1-minute column to fill: the
+# second field repeats the same number instead of implying a second sample.
+TPS1M="$TPS5"
+echo "server said: tps=${TPS5:-nemasurat} tick=${P50:-nemasurat}ms overruns=${OVERRUNS:-?}"
+[ -z "$TPS5" ] && echo "tps: server printed no Mean TPS line; left empty on purpose"
 
 PER=$(awk -v a="$LOAD_CPU" -v b="$IDLE_CPU" -v n="$P_JOIN" 'BEGIN{ if (n>0) printf "%.2f", (a-b)/n; else print "" }')
 if awk -v p="${PER:-0}" 'BEGIN{exit !(p+0 < 0)}'; then
@@ -236,10 +268,30 @@ fi
 kill "$JPID" 2>/dev/null; sleep 4; kill -9 "$JPID" 2>/dev/null
 exec 9>&- 2>/dev/null || true
 
-NOTE="tick: ${OVERRUNS} overruns during 40s load; TPS nemasurat"
+NOTE="tick: ${OVERRUNS} overruns during 40s load; tps=${TPS5:-nemasurat} tick=${P50:-nemasurat}ms rtt_p50=${RTT50:-nemasurat}ms"
 # The boot log is evidence: the kernel-in-path check reads it to see whether the
 # native library loaded AND whether a kernel was ever called. Without it the
 # check could only say "no evidence", which is not the same as "ok".
 cp "$DIR/boot.log" "$OUT/$NAME-$VARIANT-r$REP-boot.log" 2>/dev/null || true
 emit measured "$NOTE"
 echo "row: $NAME $VARIANT r$REP  boot=${BOOT}s  cpu/player=${PER:-nemasurat}  overruns=$OVERRUNS"
+
+# A RUST ROW THAT RAN ON JAVA IS NOT A RUST ROW
+# ---------------------------------------------
+# Three separate times now the jar was in mods/ and the server quietly used
+# Java: once because only one of four .so files was named in the manifest, once
+# because the named one had no ABI symbol. In both cases the run succeeded, wrote
+# a clean row and the table looked fine. So a rust cell FAILS unless the boot log
+# says a native kernel was actually called. The row is still written above --
+# the failure is about the run, not about hiding the evidence.
+if [ "$VARIANT" = "rust" ]; then
+  if grep -q 'kernel apelat\|kernel: ' "$DIR/boot.log" 2>/dev/null; then
+    echo "native: kernel called (boot log says so)"
+  elif grep -q 'backend: native' "$DIR/boot.log" 2>/dev/null; then
+    echo "FAILED: native library loaded but NO kernel was ever called -- Rust is inert in this row" >&2
+    exit 1
+  else
+    echo "FAILED: this rust row ran on Java ($(grep -m1 -o 'OxiHybrid backend.*' "$DIR/boot.log" 2>/dev/null || echo 'no backend line at all'))" >&2
+    exit 1
+  fi
+fi
