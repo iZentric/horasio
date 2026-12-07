@@ -1,22 +1,18 @@
 == arclight-1025-r1
 mod: none -- this run measures the hybrid alone
-boot: 44s
-settling 90s before calling anything idle
-idle: sampling 30s
-idle: cpu=15.0% rss=1433MB
-connecting 30 bots
-loaded: sampling 40s
-loaded: cpu=26.5% rss=1613MB joined=30 stayed=30
-name=arclight-1025-r1
-status=measured
-boot_seconds=44
-bots_requested=30
-bots_joined=30
-bots_stayed=30
-join_seconds=10.83
-idle_cpu_pct=15.0
-idle_rss_mb=1433
-loaded_cpu_pct=26.5
-loaded_rss_mb=1613
-cpu_pct_per_player=0.38
-ram_mb_idle_delta=180
+died during boot
+[m[0m[16:48:13] [main/INFO] [STDERR/]: [java.lang.Throwable:printStackTrace:648]: 	at net.minecraft.server.Main.main(MainMixin.java:92)
+[m[0m[16:48:13] [main/INFO] [STDERR/]: [java.lang.Throwable:printStackTrace:648]: 	... 16 more
+[m[0m[16:48:13] [main/INFO] [STDERR/]: [java.lang.Throwable:printStackTrace:671]: Caused by: org.spongepowered.asm.mixin.throwables.ClassMetadataNotFoundException: com.mysql.jdbc.StringUtils
+[m[0m[16:48:13] [main/INFO] [STDERR/]: [java.lang.Throwable:printStackTrace:671]: 	at org.spongepowered.asm.mixin.transformer.MixinPreProcessorStandard.transformMethod(MixinPreProcessorStandard.java:754)
+[m[0m[16:48:13] [main/INFO] [STDERR/]: [java.lang.Throwable:printStackTrace:671]: 	at org.spongepowered.asm.mixin.transformer.MixinPreProcessorStandard.transform(MixinPreProcessorStandard.java:739)
+[m[0m[16:48:13] [main/INFO] [STDERR/]: [java.lang.Throwable:printStackTrace:671]: 	at org.spongepowered.asm.mixin.transformer.MixinPreProcessorStandard.attach(MixinPreProcessorStandard.java:310)
+[m[0m[16:48:13] [main/INFO] [STDERR/]: [java.lang.Throwable:printStackTrace:671]: 	at org.spongepowered.asm.mixin.transformer.MixinPreProcessorStandard.createContextFor(MixinPreProcessorStandard.java:280)
+[m[0m[16:48:13] [main/INFO] [STDERR/]: [java.lang.Throwable:printStackTrace:671]: 	at org.spongepowered.asm.mixin.transformer.MixinInfo.createContextFor(MixinInfo.java:1288)
+[m[0m[16:48:13] [main/INFO] [STDERR/]: [java.lang.Throwable:printStackTrace:671]: 	at org.spongepowered.asm.mixin.transformer.MixinApplicatorStandard.apply(MixinApplicatorStandard.java:292)
+[m[0m[16:48:13] [main/INFO] [STDERR/]: [java.lang.Throwable:printStackTrace:671]: 	at org.spongepowered.asm.mixin.transformer.TargetClassContext.apply(TargetClassContext.java:383)
+[m[0m[16:48:13] [main/INFO] [STDERR/]: [java.lang.Throwable:printStackTrace:671]: 	at org.spongepowered.asm.mixin.transformer.TargetClassContext.applyMixins(TargetClassContext.java:365)
+[m[0m[16:48:13] [main/INFO] [STDERR/]: [java.lang.Throwable:printStackTrace:671]: 	at org.spongepowered.asm.mixin.transformer.MixinProcessor.applyMixins(MixinProcessor.java:363)
+[m[0m[16:48:13] [main/INFO] [STDERR/]: [java.lang.Throwable:printStackTrace:671]: 	... 36 more
+[m[0m[16:48:13] [main/INFO] [STDERR/]: [io.izzel.arclight.common.ArclightMain:run:53]: Fail to launch Arclight.
+[m
