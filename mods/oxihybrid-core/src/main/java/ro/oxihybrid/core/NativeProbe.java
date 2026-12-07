@@ -68,7 +68,7 @@ final class NativeProbe {
             // first one is the ABI witness (it is the one that exports
             // nativeAbiVersion); the rest are loaded and their absence is
             // recorded rather than ignored.
-            String[] names = libraryNames(props);
+            String[] names = orderedByWitness(libraryNames(props));
             if (names.length == 0) {
                 return BackendSelector.Probe.failed(
                         "manifest nativ fara 'library.name'; jar corupt sau build incomplet");
@@ -140,6 +140,38 @@ final class NativeProbe {
             }
         }
         return out.toArray(new String[0]);
+    }
+
+    /**
+     * Pune martorul ABI primul.
+     *
+     * <p><b>De ce e nevoie.</b> Probe-ul încarcă întâi biblioteca martor și îi
+     * cere versiunea ABI. Dacă manifestul numește întâi altă bibliotecă (una
+     * fără simbolul de versiune), încărcarea reușește și imediat pare ruptă:
+     * logul spune „biblioteca s-a incarcat dar nu expune nativeAbiVersion()",
+     * serverul cade pe Java, iar Rust e prezent și nefolosit. Build-ul scrie
+     * martorul primul, dar un jar vechi sau un manifest scris de mână nu are
+     * obligația asta; deci îl căutăm pe disc, nu în ordinea din fișier.
+     */
+    private static String[] orderedByWitness(String[] names) {
+        if (names.length <= 1) {
+            return names;
+        }
+        for (int i = 0; i < names.length; i++) {
+            if (names[i].contains("spatial_hash")) {
+                String w = names[i];
+                String[] out = new String[names.length];
+                out[0] = w;
+                int k = 1;
+                for (int j = 0; j < names.length; j++) {
+                    if (j != i) {
+                        out[k++] = names[j];
+                    }
+                }
+                return out;
+            }
+        }
+        return names;
     }
 
     private static Properties readManifest() throws Exception {
