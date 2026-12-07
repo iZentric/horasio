@@ -1,5 +1,12 @@
 == cargo build --release --workspace
 exit=0
+warning: unused field `edition` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | edition = "2021"
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
 help: consider removing the field `workspace.package.edition`
 warning: unused field `license` in `workspace.package`
   --> Cargo.toml:12:1
@@ -16,50 +23,11 @@ warning: unused field `rust-version` in `workspace.package`
    |
 help: consider removing the field `workspace.package.rust-version`
 warning: workspace (manifest) generated 3 warnings
-   Compiling oxihybrid-net-stage v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/net_stage)
-   Compiling oxihybrid-stove-cook v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/stove_cook)
    Compiling oxihybrid-spatial-hash v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/spatial_hash)
    Compiling oxihybrid-afk-idle v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/afk_idle)
-warning: suspicious definition of the runtime `write` symbol used by the standard library
-   --> kernels/afk_idle/src/../../../jni_common.rs:406:9
-    |
-406 |         fn write(fd: i32, buf: *const u8, count: usize) -> isize;
-    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-    |
-    = note: expected `unsafe extern "C" fn(i32, *const c_void, usize) -> isize` (for the current target)
-            found    `unsafe extern "C" fn(i32, *const u8, usize) -> isize`
-    = help: either fix the signature or remove any attributes like `#[unsafe(no_mangle)]`, `#[unsafe(export_name = "write")]`, or `#[link_name = "write"]`
-    = help: allow this lint if the signature is compatible
-    = note: `#[warn(suspicious_runtime_symbol_definitions)]` on by default
-
-warning: suspicious definition of the runtime `write` symbol used by the standard library
-   --> kernels/stove_cook/src/../../../jni_common.rs:406:9
-    |
-406 |         fn write(fd: i32, buf: *const u8, count: usize) -> isize;
-    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-    |
-    = note: expected `unsafe extern "C" fn(i32, *const c_void, usize) -> isize` (for the current target)
-            found    `unsafe extern "C" fn(i32, *const u8, usize) -> isize`
-    = help: either fix the signature or remove any attributes like `#[unsafe(no_mangle)]`, `#[unsafe(export_name = "write")]`, or `#[link_name = "write"]`
-    = help: allow this lint if the signature is compatible
-    = note: `#[warn(suspicious_runtime_symbol_definitions)]` on by default
-
-warning: suspicious definition of the runtime `write` symbol used by the standard library
-   --> kernels/spatial_hash/src/../../../jni_common.rs:406:9
-    |
-406 |         fn write(fd: i32, buf: *const u8, count: usize) -> isize;
-    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-    |
-    = note: expected `unsafe extern "C" fn(i32, *const c_void, usize) -> isize` (for the current target)
-            found    `unsafe extern "C" fn(i32, *const u8, usize) -> isize`
-    = help: either fix the signature or remove any attributes like `#[unsafe(no_mangle)]`, `#[unsafe(export_name = "write")]`, or `#[link_name = "write"]`
-    = help: allow this lint if the signature is compatible
-    = note: `#[warn(suspicious_runtime_symbol_definitions)]` on by default
-
-warning: `oxihybrid-stove-cook` (lib) generated 1 warning
-warning: `oxihybrid-spatial-hash` (lib) generated 1 warning
-warning: `oxihybrid-afk-idle` (lib) generated 1 warning
-    Finished `release` profile [optimized] target(s) in 8.58s
+   Compiling oxihybrid-net-stage v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/net_stage)
+   Compiling oxihybrid-stove-cook v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/stove_cook)
+    Finished `release` profile [optimized] target(s) in 0.80s
 
 == artifacts
 native/target/release/liboxihybrid_net_stage.rlib
@@ -70,7 +38,7 @@ native/target/release/liboxihybrid_stove_cook.rlib
 native/target/release/liboxihybrid_stove_cook.so
 native/target/release/liboxihybrid_spatial_hash.so
 native/target/release/liboxihybrid_net_stage.so
--rwxr-xr-x 2 runner runner 411K Dec  7 17:07 native/target/release/liboxihybrid_afk_idle.so
--rwxr-xr-x 2 runner runner 403K Dec  7 17:07 native/target/release/liboxihybrid_net_stage.so
--rwxr-xr-x 2 runner runner 414K Dec  7 17:07 native/target/release/liboxihybrid_spatial_hash.so
--rwxr-xr-x 2 runner runner 411K Dec  7 17:07 native/target/release/liboxihybrid_stove_cook.so
+-rwxr-xr-x 2 runner runner 411K Dec  7 17:15 native/target/release/liboxihybrid_afk_idle.so
+-rwxr-xr-x 2 runner runner 403K Dec  7 17:15 native/target/release/liboxihybrid_net_stage.so
+-rwxr-xr-x 2 runner runner 414K Dec  7 17:15 native/target/release/liboxihybrid_spatial_hash.so
+-rwxr-xr-x 2 runner runner 411K Dec  7 17:15 native/target/release/liboxihybrid_stove_cook.so
