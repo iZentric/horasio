@@ -42,8 +42,19 @@ DIR="srv-players/$NAME"
 mkdir -p "$OUT" "$DIR/mods"
 rm -rf "$DIR"; mkdir -p "$DIR/mods"
 
+# A row that disappears is worse than a bad row: the matrix says nine
+# configurations and the table shows four, with no way to tell whether the other
+# five were never run or failed. So the file exists from the first second, in
+# status=running, and is rewritten at the end. Anything that kills this script
+# leaves a status= line behind instead of nothing.
+write_status() {
+  printf 'name=%s\nstatus=%s\nnote=%s\n' "$NAME" "$1" "${2:-}" > "$OUT/$NAME.txt"
+}
+mkdir -p "$OUT"
+write_status running "started, no numbers yet"
+
 echo "== $NAME"
-[ -f "$JAR" ] || { echo "no jar at $JAR"; exit 1; }
+[ -f "$JAR" ] || { echo "no jar at $JAR"; write_status failed "jar missing"; exit 1; }
 cp "$JAR" "$DIR/server.jar"
 if [ -n "${MODJAR:-}" ] && [ -f "${MODJAR:-}" ]; then
   cp "$MODJAR" "$DIR/mods/" && echo "mod: $(basename "$MODJAR")"
@@ -70,7 +81,12 @@ JPID=$!
 boot_start=$(date +%s)
 for _ in $(seq 1 200); do
   grep -q 'Done (' "$DIR/boot.log" 2>/dev/null && break
-  kill -0 "$JPID" 2>/dev/null || { echo "died during boot"; tail -15 "$DIR/boot.log"; exit 1; }
+  kill -0 "$JPID" 2>/dev/null || {
+    echo "died during boot"; tail -15 "$DIR/boot.log"
+    cp "$DIR/boot.log" "$OUT/$NAME-boot.log" 2>/dev/null || true
+    write_status failed "server died during boot"
+    exit 1
+  }
   sleep 2
 done
 BOOT=$(( $(date +%s) - boot_start ))
@@ -126,6 +142,7 @@ if awk -v p="$PER" 'BEGIN{exit !(p < 0)}'; then
 fi
 cat > "$OUT/$NAME.txt" <<EOF
 name=$NAME
+status=measured
 boot_seconds=$BOOT
 bots_requested=$BOTS
 bots_joined=$J

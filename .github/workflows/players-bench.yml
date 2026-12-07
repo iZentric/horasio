@@ -112,7 +112,7 @@ jobs:
             MODJAR=$(find modjar -name 'oxihybrid-core-*.jar' | head -1)
             echo "mod jar: $MODJAR"
           fi
-          MODJAR="$MODJAR" BOTS=30 bash tools/ci/players_bench.sh "jars/${{ matrix.name }}.jar" "${{ matrix.name }}-r${{ matrix.rep }}" "${{ matrix.port }}" 2>&1 | tee ".live/players-${{ matrix.name }}.log"
+          MODJAR="$MODJAR" BOTS=30 bash tools/ci/players_bench.sh "jars/${{ matrix.name }}.jar" "${{ matrix.name }}-r${{ matrix.rep }}" "${{ matrix.port }}" 2>&1 | tee ".live/players-${{ matrix.name }}-r${{ matrix.rep }}.log"
           echo "exit=${PIPESTATUS[0]}" >> ".live/players-${{ matrix.name }}.log"
           exit 0
 
@@ -128,12 +128,12 @@ jobs:
         run: |
           git config user.name "oxi runner"
           git config user.email "runner@users.noreply.github.com"
-          mkdir -p .live/players
-          cp -f ".live/players-${{ matrix.name }}.log" .live/players/ 2>/dev/null || true
-          git add -f ".live/players/${{ matrix.name }}.txt" ".live/players-${{ matrix.name }}.log" 2>/dev/null || true
-          git add -f .live/players 2>/dev/null || true
+          ls -la .live/players 2>&1 | head -20
+          git add -f ".live/players/${{ matrix.name }}-r${{ matrix.rep }}.txt" 2>/dev/null || true
+          git add -f ".live/players-${{ matrix.name }}-r${{ matrix.rep }}.log" 2>/dev/null || true
+          git add -f ".live/players/${{ matrix.name }}-r${{ matrix.rep }}-boot.log" 2>/dev/null || true
           if ! git diff --cached --quiet; then
-            git commit -q -m "players: ${{ matrix.name }}" || true
+            git commit -q -m "players: ${{ matrix.name }} r${{ matrix.rep }}" || true
           fi
           for a in 1 2 3; do
             git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true
