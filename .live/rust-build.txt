@@ -1,0 +1,44 @@
+== cargo build --release --workspace
+exit=0
+warning: unused field `edition` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | edition = "2021"
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.edition`
+warning: unused field `license` in `workspace.package`
+  --> Cargo.toml:12:1
+   |
+12 | license = "MIT"
+   | ^^^^^^^
+   |
+help: consider removing the field `workspace.package.license`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:13:1
+   |
+13 | rust-version = "1.88"
+   | ^^^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.rust-version`
+warning: workspace (manifest) generated 3 warnings
+   Compiling oxihybrid-afk-idle v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/afk_idle)
+   Compiling oxihybrid-net-stage v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/net_stage)
+   Compiling oxihybrid-stove-cook v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/stove_cook)
+   Compiling oxihybrid-spatial-hash v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/spatial_hash)
+    Finished `release` profile [optimized] target(s) in 4.23s
+
+== artifacts
+native/target/release/liboxihybrid_net_stage.rlib
+native/target/release/liboxihybrid_spatial_hash.rlib
+native/target/release/liboxihybrid_afk_idle.so
+native/target/release/liboxihybrid_afk_idle.rlib
+native/target/release/liboxihybrid_stove_cook.rlib
+native/target/release/liboxihybrid_stove_cook.so
+native/target/release/liboxihybrid_spatial_hash.so
+native/target/release/liboxihybrid_net_stage.so
+-rwxr-xr-x 2 runner runner 406K Dec  7 05:38 native/target/release/liboxihybrid_afk_idle.so
+-rwxr-xr-x 2 runner runner 403K Dec  7 05:38 native/target/release/liboxihybrid_net_stage.so
+-rwxr-xr-x 2 runner runner 410K Dec  7 05:38 native/target/release/liboxihybrid_spatial_hash.so
+-rwxr-xr-x 2 runner runner 405K Dec  7 05:38 native/target/release/liboxihybrid_stove_cook.so
