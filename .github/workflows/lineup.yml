@@ -259,8 +259,16 @@ jobs:
           # every hybrid and than plain Forge. It is allowed to fail -- it does
           # right now, because our build is not in the file yet -- and when it
           # fails the reason goes in the repo with the numbers.
-          python3 bench/lineup/rule.py "bench/lineup/$DAY/raw.csv" > "bench/lineup/$DAY/rule.txt" 2>&1
-          cat "bench/lineup/$DAY/rule.txt" || true
+          rc=0
+          python3 bench/lineup/rule.py "bench/lineup/$DAY/raw.csv" > "bench/lineup/$DAY/rule.txt" 2>&1 || rc=$?
+          cat "bench/lineup/$DAY/rule.txt"
+          # Exit 1 is the rule not being met -- a finding, and it must still be
+          # committed and drawn. Any other code is the test itself breaking.
+          if [ "$rc" -gt 1 ]; then
+            echo "::error::rule.py crashed (exit $rc); the verdict is unknown, not 'not met'"
+            exit "$rc"
+          fi
+          [ "$rc" -eq 1 ] && echo "::notice::the rule is not met yet -- see bench/lineup/$DAY/rule.txt"
           python3 bench/lineup/chart.py "bench/lineup/$DAY/raw.csv" "site/rezultate.html" 2>&1 | tail -5
       - name: publish
         if: always()
