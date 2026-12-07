@@ -1,0 +1,14 @@
+== 1. the EssentialsX jar
+using srv/plugins/EssentialsX-2.20.1.jar (3070345 bytes)
+classes in jar: 1088
+
+== 2. compile the bridge against it
+patches/essentialsx/files/com/earth2me/essentials/oxi/OxiAfkBridge.java:237: error: array required, but boolean found
+        canAutoAfk[count] = (byte) (canAutoAfk ? 1 : 0);
+                  ^
+patches/essentialsx/files/com/earth2me/essentials/oxi/OxiAfkBridge.java:238: error: array required, but boolean found
+        kickExempt[count] = (byte) (kickExempt ? 1 : 0);
+                  ^
+2 errors
+FAILED: the bridge does not compile against the real plugin jar
+exit=1
