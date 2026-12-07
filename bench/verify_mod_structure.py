@@ -82,10 +82,21 @@ def check_braces(path: pathlib.Path) -> list[str]:
         if diff != 0:
             problems.append(f"{path}: {name} dezechilibrate ({diff:+d})")
 
-    for i, line in enumerate(text.splitlines(), 1):
+    # Ghilimelele curbe sunt ilegale in COD, dar perfect legale in comentarii:
+    # javac sare peste javadoc, iar textul romanesc are nevoie de „si de ”.
+    # Verificatorul se uita la toate liniile si raporta comentarii ca erori de
+    # compilare -- un fals pozitiv care a tinut CI rosu pe un fisier corect.
+    # Deci numaram doar ce ramane dupa ce scoatem comentariile si string-urile.
+    code_lines = clean.splitlines()
+    source_lines = text.splitlines()
+    for i, line in enumerate(code_lines):
+        if i >= len(source_lines):
+            break
         for ch in "\u201c\u201d\u2018\u2019":
-            if ch in line and not line.strip().startswith("//"):
-                problems.append(f"{path}:{i}: ghilimea curbata {ch!r} nu compileaza")
+            if ch in line:
+                problems.append(
+                    f"{path}:{i + 1}: ghilimea curbata {ch!r} in cod nu compileaza"
+                    f" (in comentarii e permisa)")
     return problems
 
 
