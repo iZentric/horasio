@@ -84,11 +84,12 @@ CSS = """
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 .wrap{max-width:1000px;margin:0 auto;padding:0 22px}
-nav{border-bottom:1px solid var(--line);background:rgba(11,14,19,.9);position:sticky;top:0;z-index:9}
-nav .wrap{display:flex;gap:18px;align-items:center;height:56px;font-size:13.5px}
-nav a{color:var(--dim);text-decoration:none;font-weight:600}
-nav a:hover{color:var(--fg)}
-nav .brand{color:var(--fg);font-weight:750;margin-right:auto;font-size:15px}
+.nav{border-bottom:1px solid var(--line);background:rgba(11,14,19,.9);position:sticky;top:0;z-index:9}
+.nav .wrap{display:flex;gap:18px;align-items:center;height:56px;font-size:13.5px}
+.nav a{color:var(--dim);text-decoration:none;font-weight:600}
+.nav a:hover{color:var(--fg)}
+.nav .brand{color:var(--fg);font-weight:750;margin-right:auto;font-size:15px}
+.nav a[aria-current="page"]{color:var(--accent)}
 h1{font-size:clamp(28px,4.6vw,44px);line-height:1.1;letter-spacing:-.03em;margin:46px 0 14px}
 .lede{color:var(--fg2);font-size:17.5px;max-width:680px;margin:0 0 34px}
 .bar{display:grid;grid-template-columns:210px 1fr 190px;gap:14px;align-items:center;margin:0 0 14px}
@@ -157,11 +158,12 @@ def page(cells, day, src):
 <style>{CSS}</style>
 </head>
 <body>
-<nav><div class="wrap">
+<nav class="nav"><div class="wrap">
   <a class="brand" href="/">⛏ OxiHybrid</a>
   <a href="/server.html">Serverul</a>
-  <a href="/rezultate.html" style="color:#5eb3ff">Rezultate</a>
+  <a href="/rezultate.html" aria-current="page">Rezultate</a>
   <a href="/masurat.html">Măsurat</a>
+  <a href="/rust.html">Rust vs moduri</a>
   <a href="/catalog.html">Catalog</a>
 </div></nav>
 <header class="wrap">

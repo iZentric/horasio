@@ -138,13 +138,14 @@ jobs:
           mkdir -p jars
           if [ -n "${{ matrix.jar }}" ]; then
             curl -fsSL --retry 3 --max-time 600 -o "jars/${{ matrix.name }}.jar" "${{ matrix.jar }}"
-            ls -l "jars/${{ matrix.name }}.jar"
           else
-            # Plain Forge: the installer's output is a directory, so it is
-            # wrapped into the same interface -- a launcher script plus libs --
-            # to keep lineup.sh identical for every candidate.
-            curl -fsSL -o /tmp/f.tgz "${{ steps.dl.outputs.url || '' }}" || true
+            # Plain Forge is unpacked in the next step; there is nothing to
+            # download here. The old version of this step fetched a URL that
+            # was never set and swallowed the failure with `|| true`, which is
+            # how a baseline row would have become an empty file.
+            echo "forge-plain: jar comes from the baseline artifact"
           fi
+          ls -l jars/ || true
 
       - name: unpack the forge baseline when this is the forge row
         if: matrix.name == 'forge-plain'
