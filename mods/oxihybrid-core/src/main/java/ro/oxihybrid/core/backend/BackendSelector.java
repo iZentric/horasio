@@ -191,11 +191,35 @@ public final class BackendSelector {
         /** Detaliu pentru log: calea căutată, sau excepția. */
         public final String detail;
 
+        /** Câte biblioteci din manifest s-au încărcat efectiv. */
+        public final int librariesLoaded;
+
+        /** Câte biblioteci declară manifestul. Zero dacă nu există manifest. */
+        public final int librariesDeclared;
+
         public Probe(boolean libraryPresent, boolean loadSucceeded, int reportedAbi, String detail) {
+            this(libraryPresent, loadSucceeded, reportedAbi, detail,
+                 loadSucceeded ? 1 : 0, loadSucceeded ? 1 : 0);
+        }
+
+        public Probe(boolean libraryPresent, boolean loadSucceeded, int reportedAbi, String detail,
+                     int librariesLoaded, int librariesDeclared) {
             this.libraryPresent = libraryPresent;
             this.loadSucceeded = loadSucceeded;
             this.reportedAbi = reportedAbi;
             this.detail = detail == null ? "" : detail;
+            this.librariesLoaded = librariesLoaded;
+            this.librariesDeclared = librariesDeclared;
+        }
+
+        /** S-a încărcat biblioteca martor (cea cu versiunea ABI). */
+        public boolean isLoaded() {
+            return loadSucceeded;
+        }
+
+        /** ABI-ul raportat, sub numele folosit de sondă. */
+        public int abiVersion() {
+            return reportedAbi;
         }
 
         /** Nu există nimic de încărcat. Starea normală pe un Forge pur. */
@@ -206,6 +230,18 @@ public final class BackendSelector {
         /** Există și s-a încărcat, cu ABI-ul declarat. */
         public static Probe loaded(int abi) {
             return new Probe(true, true, abi, "incarcat");
+        }
+
+        /**
+         * S-a încărcat martorul, plus {@code loaded} din {@code declared}
+         * biblioteci. {@code failures} e gol când toate au intrat.
+         */
+        public static Probe loaded(int abi, int loaded, int declared, String failures) {
+            String d = "incarcat: " + loaded + "/" + declared + " biblioteci";
+            if (failures != null && failures.length() > 0) {
+                d = d + "; esuate: " + failures;
+            }
+            return new Probe(true, true, abi, d, loaded, declared);
         }
 
         /** Există dar a eșuat. */

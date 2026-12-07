@@ -66,6 +66,30 @@ else
   echo "no native libraries built: the jar will run Java-only, by design"
 fi
 
+# 3a. EVERY library has to be loadable by name, not just the one the manifest
+#     names. NativeProbe loads exactly `natives/<library.name>`; the other three
+#     .so files were packed and never loaded, which is why 'backend: native'
+#     never appeared in a server log even though the jar contained Rust.
+#     One probe per .so, one manifest line per .so.
+if [ -n "$NATIVES" ]; then
+  {
+    echo "# Written by tools/ci/build_mod.sh. Not edited by hand."
+    echo "library.count=$NATIVES"
+    i=0
+    for so in native/target/release/*.so; do
+      base=$(basename "$so")
+      echo "library.$i.name=$base"
+      echo "library.$i.platform=linux-x86_64"
+      i=$((i+1))
+    done
+    # kept for the older single-library reader: the first .so, explicitly
+    echo "library.name=$(basename "$(ls native/target/release/*.so | head -1)")"
+    echo "library.platform=linux-x86_64"
+    echo "native.count=$NATIVES"
+  } > "$WORK/classes/oxihybrid-native.properties"
+  cat "$WORK/classes/oxihybrid-native.properties"
+fi
+
 # 4. jar
 # META-INF does not exist in the classes dir until something creates it: javac only
 # writes package directories. The first jar shipped without mods.toml because of
@@ -74,15 +98,7 @@ fi
 #     describes, so it cannot claim a library the jar does not have:
 #     NativeProbe treats a manifest promising a missing file as a build error,
 #     which is exactly what it is.
-if [ -n "$NATIVES" ]; then
-  {
-    echo "# Written by tools/ci/build_mod.sh. Not edited by hand."
-    echo "library.name=liboxihybrid_spatial_hash.so"
-    echo "library.platform=linux-x86_64"
-    echo "native.count=$NATIVES"
-  } > "$WORK/classes/oxihybrid-native.properties"
-  echo "wrote oxihybrid-native.properties for liboxihybrid_spatial_hash.so"
-fi
+
 
 # 3c. the resource pack descriptor. Forge warns twice per boot without it.
 cp mods/oxihybrid-core/src/main/resources/pack.mcmeta "$WORK/classes/pack.mcmeta"

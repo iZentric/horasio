@@ -47,8 +47,17 @@ jobs:
           ls -1 native/target/release/*.so
       - name: jar
         run: |
+          # Compile first: the rule checks do not run javac, and every bug in
+          # this file today (a Probe constructor that did not exist, a missing
+          # accessor) would have surfaced here as a failed job ten minutes in.
+          bash tools/ci/javac_check.sh
           bash tools/ci/build_mod.sh
           unzip -l mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar | grep -E 'natives/|mods.toml'
+          # The manifest must name every .so in the jar, not one: an unnamed
+          # library is packed and never loaded, which is Rust that does nothing.
+          unzip -p mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar oxihybrid-native.properties | tee /tmp/nat.txt
+          grep -c '^library\.[0-9]*\.name=' /tmp/nat.txt | xargs -I{} test {} -eq 4 \
+            || { echo "manifest does not name all four libraries"; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
           name: lineup-modjar
