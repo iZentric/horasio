@@ -29,14 +29,45 @@ permissions:
   contents: write
 
 jobs:
+  # What "with our optimisation" means on this page: the same hybrid, the same
+  # mod jar that runs on the live server, the same bots. Measuring it here
+  # instead of on the friend's VPS is deliberate -- the VPS is where he plays,
+  # and thirty bots joining while he is testing would be a real cost to a real
+  # person for a number I can get on a throwaway runner.
+  mod:
+    name: build the mod jar every candidate runs with
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: build the kernels and the jar
+        run: |
+          cd native && cargo build --release --workspace 2>&1 | tail -3 && cd ..
+          bash tools/ci/build_mod.sh
+          ls -l mods/oxihybrid-core/build/libs/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: players-modjar
+          path: mods/oxihybrid-core/build/libs/*.jar
+          if-no-files-found: error
+
   players:
     name: "players ${{ matrix.name }}"
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    needs: mod
     strategy:
       fail-fast: false
       matrix:
         include:
+          - name: arclight-1025-mod
+            url: https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar
+            port: 25803
+            with_mod: "1"
           - name: arclight-1025
             url: https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar
             port: 25801
@@ -56,6 +87,12 @@ jobs:
         with:
           python-version: "3.11"
 
+      - uses: actions/download-artifact@v4
+        if: matrix.with_mod == '1'
+        with:
+          name: players-modjar
+          path: modjar
+
       - name: fetch the jar
         run: |
           mkdir -p jars
@@ -66,7 +103,12 @@ jobs:
         run: |
           set +e
           mkdir -p .live
-          BOTS=30 bash tools/ci/players_bench.sh "jars/${{ matrix.name }}.jar" "${{ matrix.name }}" "${{ matrix.port }}" 2>&1 | tee ".live/players-${{ matrix.name }}.log"
+          MODJAR=""
+          if [ "${{ matrix.with_mod }}" = "1" ]; then
+            MODJAR=$(find modjar -name 'oxihybrid-core-*.jar' | head -1)
+            echo "mod jar: $MODJAR"
+          fi
+          MODJAR="$MODJAR" BOTS=30 bash tools/ci/players_bench.sh "jars/${{ matrix.name }}.jar" "${{ matrix.name }}" "${{ matrix.port }}" 2>&1 | tee ".live/players-${{ matrix.name }}.log"
           echo "exit=${PIPESTATUS[0]}" >> ".live/players-${{ matrix.name }}.log"
           exit 0
 
