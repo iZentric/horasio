@@ -93,6 +93,9 @@ body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 ui-sans-serif,
 .nav .brand{color:var(--fg);font-weight:750;margin-right:auto;font-size:15px}
 .nav a[aria-current="page"]{color:var(--accent)}
 h1{font-size:clamp(28px,4.6vw,44px);line-height:1.1;letter-spacing:-.03em;margin:46px 0 14px}
+.stamp{display:inline-block;font-size:12.5px;color:var(--dim);background:var(--bg2);
+border:1px solid var(--line);border-radius:999px;padding:5px 13px;margin:0 0 16px;
+font-variant-numeric:tabular-nums}
 .lede{color:var(--fg2);font-size:17.5px;max-width:680px;margin:0 0 34px}
 .grp{margin:0 0 22px}
 .grp+.grp{border-top:1px solid var(--line);padding-top:22px}
@@ -265,6 +268,7 @@ def page(cells, day, src):
 </div></nav>
 <header class="wrap">
   <h1>Toate hibridele 1.16.5,<br>cu și fără Rust, pe aceeași masă.</h1>
+  <p class="stamp">rulat pe {day} · {len(cells)} celule · {sum(1 for c in cells if c["median"] is not None)} clasate · pagina se regenerează din CSV</p>
   <p class="lede">
     Fiecare server a rulat de trei ori, în aceleași condiții: aceeași lume plată,
     același heap, aceiași 30 de boți, aceeași fereastră de măsurare. Bara e
