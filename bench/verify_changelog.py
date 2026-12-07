@@ -190,12 +190,26 @@ def main() -> int:
     order = [h for h in known if h != "HEAD"]
     cited = [h for h in order if any(known[h][0] == r["commit"][:7] for r in rels)]
     newest = cited[0] if cited else None
-    recent = [h for h in order[:3]]
     check_overview(html)
 
-    check("the newest release on the page is at most two commits behind HEAD",
-          newest is not None and newest in recent,
-          f"page's newest is {known[newest][0] if newest else '?'}, HEAD is {head_short} — "
+    # Commits that do not ship anything: CI's own log pushes (`.live/`, `bench/`
+    # output), runner state files, the daily bench fetch. Counting them as
+    # "skipped releases" made this check fail permanently while the catalogue
+    # was correct -- 218 commits of `.live/server.txt` between the page's newest
+    # release and HEAD. A checker that is red all the time is a checker nobody
+    # reads, which is exactly the failure this file was written to avoid.
+    #
+    # So the distance is measured in commits that could have been a release.
+    def ships_something(h: str) -> bool:
+        files = git("show", "--name-only", "--pretty=", h).split()
+        return any(not f.startswith((".live/", "bench/", "srv/")) for f in files)
+
+    shipped = [h for h in order if ships_something(h)]
+    rank = shipped.index(newest) if newest in shipped else None
+    check("the newest release on the page is at most two shipping commits behind HEAD",
+          rank is not None and rank <= 2,
+          f"page's newest is {known[newest][0] if newest else '?'}, "
+          f"{rank if rank is not None else '?'} shipping commits behind HEAD — "
           "a release was skipped")
 
     # 6. the count the page advertises

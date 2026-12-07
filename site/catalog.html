@@ -401,20 +401,24 @@
 
   <section class="cl-overview">
     <p class="cl-kicker">Ultima versiune</p>
-    <h2>v0.24 — unelte verificate de registru, nu de memorie</h2>
+    <h2>v0.33 — modul se încărca pe un server fără mod</h2>
     <p>
-      Trei cifre de timp care nu sunt ghicite: baza e ritmul real de livrare —
-      2 750 de linii Rust în patru kerneluri în două zile. De acolo: 2–4
-      săptămâni până la primul MSPT, 4–8 luni pentru jumătate din timpul de
-      tick, și o variantă care nu se termină.
+      Patru rulări de CI au analizat log-uri de server în care <code>mods/</code>
+      era gol: <code>cp</code> cu un glob care nu prindea nimic și cu eroarea în
+      <code>/dev/null</code>. Nu e o optimizare, e o măsurătoare care lipsea —
+      și prima care trebuia reparată.
     </p>
     <p>
-      Înainte de asta: patru joburi de CI verzi în aceeași rulare, și primele
-      cifre de RAM măsurate pe un server pornit. Fiecare număr are comanda care
-      l-a produs; ce e nemăsurat scrie nemăsurat.
+      Înainte: jar-ul de mod are 713 330 de bytes și patru biblioteci Rust
+      înăuntru, sonda le găsește și în jar, iar Rust-ul compilează în 4,23 s pe
+      un runner.
     </p>
     <p class="cl-kicker">Cuprins</p>
     <ul class="cl-toc">
+      <li><a href="#rel-bf8a293">v0.33 — modul se încărca pe un server fără mod</a></li>
+      <li><a href="#rel-2bc0919">v0.32 — sonda căuta lângă jar ce jar-ul ține în el</a></li>
+      <li><a href="#rel-cdba3e2">v0.31 — primul jar, fără ForgeGradle</a></li>
+      <li><a href="#rel-18b6591">v0.30 — Rust-ul compilează</a></li>
       <li><a href="#rel-21bbf4d">v0.29 — regulile de scriere, verificate</a></li>
       <li><a href="#rel-e64c33b">v0.28 — 0,00 bytes pe tick</a></li>
       <li><a href="#rel-a8d6ada">v0.27 — două hibride pornite, nu opt promise</a></li>
@@ -424,12 +428,32 @@
       <li><a href="#rel-301145e">v0.23 — testele se măsurau pe ele însele</a></li>
       <li><a href="#rel-586ba6d">v0.22 — prima cifră de RAM de pe un server real</a></li>
       <li><a href="#rel-dd1d540">v0.21 — RAM măsurat, nu recomandat</a></li>
-      <li class="cl-more"><a href="#toate">toate cele 29 de versiuni</a></li>
+      <li class="cl-more"><a href="#toate">toate cele 33 de versiuni</a></li>
     </ul>
   </section>
 </div>
 <section class="tight"><div class="wrap">
 <div class="cl-grid">
+      <a class="cl-card" href="#rel-bf8a293">
+        <span>v0.33</span>
+        <b>Modul se încărca pe un server fără mod</b>
+        <code>bf8a293</code>
+      </a>
+      <a class="cl-card" href="#rel-2bc0919">
+        <span>v0.32</span>
+        <b>Sonda căuta lângă jar ce jar-ul ține în el</b>
+        <code>2bc0919</code>
+      </a>
+      <a class="cl-card" href="#rel-cdba3e2">
+        <span>v0.31</span>
+        <b>Primul jar de mod, fără ForgeGradle</b>
+        <code>cdba3e2</code>
+      </a>
+      <a class="cl-card" href="#rel-18b6591">
+        <span>v0.30</span>
+        <b>Rust-ul compilează pentru prima dată</b>
+        <code>18b6591</code>
+      </a>
       <a class="cl-card" href="#rel-21bbf4d">
         <span>v0.29</span>
         <b>Regulile de scriere, verificate de un linter</b>
@@ -589,6 +613,68 @@
       <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
     </div>
 
+    <div class="rel" id="rel-bf8a293" data-commit="bf8a293" data-date="2026-12-07">
+      <div class="rel-head">
+        <span class="rel-ver">v0.33</span>
+        <h3>Modul se încărca în fiecare rulare pe un server fără mod.</h3>
+        <code class="rel-sha">bf8a293</code>
+        <time>2026-12-07</time>
+      </div>
+      <h4 class="rel-group">De ce log-ul nu arăta nimic</h4>
+      <ul class="rel-list">
+        <li><span class="tag fix">reparat</span><code>cp modjar/*.jar srv/mods/</code> cu <code>2&gt;/dev/null</code>: artifactul se despachetează pe calea lui din repo, globul nu prindea nimic, eroarea mergea în <code>/dev/null</code>, iar serverul pornea cu <code>mods/</code> gol. Toate rulările de până acum analizau un server care nu avea modul</li>
+        <li><span class="tag ok">verificat</span>job-ul caută acum jar-ul, pică dacă nu-l găsește, și tipărește ce e în <code>mods/</code> înainte și după</li>
+        <li><span class="tag fix">reparat</span>grep-ul care căuta linia noastră folosea <code>oxihybrid|native|Loading</code> cu <code>head -40</code>; log-ul Arclight e plin de „Native" (netty, patch-uri NativeImage), deci fereastra se umplea cu altceva. Acum un grep per întrebare, iar job-ul pică dacă linia lipsește</li>
+        <li><span class="tag fix">reparat</span>verificatoarele picau pe un cod corect: ghilimelele curbe erau raportate ca erori de compilare deși erau în comentarii, iar <code>mods/</code> era declarat „doar Java" fără <code>.gradle</code></li>
+      </ul>
+      <p class="rel-foot">Ce nu e măsurat încă: timpul de tick cu jucători. Următoarea rulare spune dacă modul se încarcă și ce backend raportează.</p>
+    </div>
+    <div class="rel" id="rel-2bc0919" data-commit="2bc0919" data-date="2026-12-07">
+      <div class="rel-head">
+        <span class="rel-ver">v0.32</span>
+        <h3>Sonda căuta lângă jar o bibliotecă pe care jar-ul o ține în el.</h3>
+        <code class="rel-sha">2bc0919</code>
+        <time>2026-12-07</time>
+      </div>
+      <h4 class="rel-group">Partea nativă, găsită</h4>
+      <ul class="rel-list">
+        <li><span class="tag fix">reparat</span><code>NativeProbe</code> căuta doar un fișier pe disc, dar build-ul împachetează <code>.so</code>-urile la <code>natives/</code> <b>în</b> jar. Sonda răspundea „absent" pe un jar care chiar avea partea nativă — un mod care raportează absent ceva ce are e mai rău decât unul care nu verifică deloc</li>
+        <li><span class="tag add">adăugat</span>extragere atomică din jar într-un director per-ABI, cu verificare de mărime: copia de pe disc se refolosește doar dacă e identică cu resursa din jar, ca un upgrade să nu ruleze veșnic biblioteca veche</li>
+        <li><span class="tag add">adăugat</span><code>oxihybrid-native.properties</code>, scris de build doar când bibliotecile chiar sunt împachetate</li>
+        <li><span class="tag fix">reparat</span><code>mods.toml</code> lipsea din jar: <code>cp</code> într-un <code>META-INF/</code> care nu exista. Build-ul tipărește acum listarea completă și pică la orice intrare lipsă</li>
+      </ul>
+      <p class="rel-foot">Un jar fără <code>mods.toml</code> nu are nume, nu are versiune și nu are dependențe: Forge nu l-ar fi citit niciodată.</p>
+    </div>
+    <div class="rel" id="rel-cdba3e2" data-commit="cdba3e2" data-date="2026-12-07">
+      <div class="rel-head">
+        <span class="rel-ver">v0.31</span>
+        <h3>Primul jar de mod, construit fără ForgeGradle.</h3>
+        <code class="rel-sha">cdba3e2</code>
+        <time>2026-12-07</time>
+      </div>
+      <h4 class="rel-group">Build</h4>
+      <ul class="rel-list">
+        <li><span class="tag add">adăugat</span><code>tools/ci/build_mod.sh</code>: <code>javac --release 8</code> plus <code>jar</code>, fără ForgeGradle. Modul importă exact un simbol Forge — adnotarea <code>@Mod</code> — și nicio clasă Minecraft, deci un toolchain de joc decompliat e greutate degeaba</li>
+        <li><span class="tag fix">reparat</span>ForgeGradle nu a rulat o singură dată cu succes și a costat trei rulări. JDK 8 nu poate rula Gradle 9; se compilează pe 17 și se emite bytecode 8</li>
+        <li><span class="tag fix">reparat</span>excluderea clasei <code>@Mod</code> ca să nu fie nevoie de toolchain a produs exact eroarea așteptată: <code>constructed 0 mods: [], but had 1 mods specified</code></li>
+        <li><span class="tag num">măsurat</span>jar <b>713 330 bytes</b>, 18 intrări, patru biblioteci native înăuntru</li>
+      </ul>
+    </div>
+    <div class="rel" id="rel-18b6591" data-commit="18b6591" data-date="2026-12-07">
+      <div class="rel-head">
+        <span class="rel-ver">v0.30</span>
+        <h3>Rust-ul compilează, pe un calculator care are cargo.</h3>
+        <code class="rel-sha">18b6591</code>
+        <time>2026-12-07</time>
+      </div>
+      <h4 class="rel-group">Kernelurile</h4>
+      <ul class="rel-list">
+        <li><span class="tag num">măsurat</span><code>cargo build --release --workspace</code> exit 0 în <b>4,23 s</b>: patru <code>.so</code> de 403–410 KB pentru <code>afk_idle</code>, <code>net_stage</code>, <code>spatial_hash</code>, <code>stove_cook</code></li>
+        <li><span class="tag fix">reparat</span>un newline literal într-un <code>-m</code> de commit într-un bloc YAML a produs un workflow invalid pe care GitHub l-a ignorat în tăcere, deși parsarea locală trecea</li>
+        <li><span class="tag ok">verificat</span><code>bench/verify_jni_names.py</code>: fiecare metodă <code>native</code> declarată în Java are un simbol exportat în Rust, comparat la fiecare push</li>
+      </ul>
+      <p class="rel-foot">Ce nu spune build-ul: dacă serverul chiar încarcă biblioteca. Asta se vede într-un log de server, nu într-un exit code.</p>
+    </div>
     <div class="rel" id="rel-21bbf4d" data-commit="21bbf4d" data-date="2026-12-06">
       <div class="rel-head">
         <span class="rel-ver">v0.29</span>
