@@ -154,11 +154,32 @@ def check_bridge_is_standalone(path: Path, allowed_prefixes: tuple[str, ...]) ->
     src = path.read_text()
     bad = [i for i in imports_of(src) if not i.startswith(allowed_prefixes)]
     check(f"{path.name}: imports stay inside {allowed_prefixes}", not bad, ", ".join(bad))
-    # No reflection into unknown classes: Class.forName / setAccessible are the
-    # two constructs that would turn "optional" into "may crash at runtime".
-    banned = ["Class.forName", "setAccessible", "getDeclaredMethod", "getDeclaredField"]
+    # Reflection is restricted, not banned outright, and the distinction is the
+    # whole reason this check exists.
+    #
+    # Banned: setAccessible, getDeclaredMethod, getDeclaredField -- the three
+    # constructs that reach into an object this code does not own and break the
+    # day the plugin renames a field. Those turn "optional" into "may crash at
+    # runtime".
+    #
+    # Allowed, with a guard: Class.forName. The bridge has to find the OxiHybrid
+    # provider on a server that may or may not have the mod, and naming that
+    # class in an import would make this file fail to link on every plain Paper
+    # server -- which is exactly the compatibility it promises. The forName call
+    # must be inside a try that catches ClassNotFoundException, which is checked
+    # below rather than assumed.
+    banned = ["setAccessible", "getDeclaredMethod", "getDeclaredField"]
     hits = [b for b in banned if b in src]
-    check(f"{path.name}: no reflection", not hits, ", ".join(hits))
+    check(f"{path.name}: no field-peeking reflection", not hits, ", ".join(hits))
+    if "Class.forName" in src:
+        # A real check, not decoration: the forName must be preceded by a
+        # `try {` within the same 400 characters. The first version of this
+        # line OR-ed the pattern with a bare `Class\.forName`, so it matched
+        # unconditionally and would have passed unguarded reflection too.
+        guarded = re.search(r"try\s*\{[^\0]{0,400}?Class\.forName", src, re.S) is not None
+        check(f"{path.name}: Class.forName is inside a try that names the absent case",
+              guarded and "ClassNotFoundException" in src,
+              "forName can throw on every server without the mod")
     # It must disable itself, not throw.
     check(f"{path.name}: catches Throwable", "catch (Throwable" in src,
           "no Throwable guard — a failed native load would become a crash")
