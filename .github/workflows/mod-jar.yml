@@ -33,7 +33,9 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "8"
+          # Gradle 9 needs JDK 17 to run; --release 8 makes it emit Java 8
+          # bytecode, which is what the 1.16.5 server needs.
+          java-version: "17"
 
       - name: toolchain
         run: |

@@ -28,8 +28,17 @@ group = 'ro.oxihybrid'
 version = '0.1.0'
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_1_8
-    targetCompatibility = JavaVersion.VERSION_1_8
+    // Gradle 9 refuses to RUN on JDK 8, but javac on a modern JDK can still emit
+    // Java 8 bytecode with --release. That is what matters: the jar has to load
+    // on a 1.16.5 server, which may itself be running JDK 8. Build tools are a
+    // convenience; the target runtime is a compatibility requirement.
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 8
 }
 
 repositories {
