@@ -1,61 +1,37 @@
-== mod loading lines
-  Extra com/google/common/reflect/Types$NativeTypeVariableEquals.class
-  Data  META-INF/native/
-  Data  META-INF/native/libnetty_transport_native_epoll_x86_64.so
-  Data  META-INF/native/libnetty_transport_native_kqueue_x86_64.jnilib
-  Extra io/netty/channel/epoll/Native.class
-  Extra io/netty/channel/epoll/NativeDatagramPacketArray$1.class
-  Extra io/netty/channel/epoll/NativeDatagramPacketArray$NativeDatagramPacket.class
-  Extra io/netty/channel/epoll/NativeDatagramPacketArray.class
-  Extra io/netty/channel/epoll/NativeStaticallyReferencedJniMethods.class
-  Extra io/netty/channel/kqueue/Native.class
-  Extra io/netty/channel/kqueue/NativeLongArray.class
-  Extra io/netty/channel/unix/Errors$NativeConnectException.class
-  Extra io/netty/channel/unix/Errors$NativeIoException.class
-  Extra io/netty/channel/unix/NativeInetAddress.class
-  Extra io/netty/util/internal/NativeLibraryLoader$1.class
-  Extra io/netty/util/internal/NativeLibraryLoader$2.class
-  Extra io/netty/util/internal/NativeLibraryLoader$NoexecVolumeDetector.class
-  Extra io/netty/util/internal/NativeLibraryLoader.class
-  Extra io/netty/util/internal/NativeLibraryUtil.class
-  Extra joptsimple/AlternativeLongOptionSpec.class
-  Reading patch net.minecraft.client.renderer.texture.NativeImage$1.binpatch
-  Reading patch net.minecraft.client.renderer.texture.NativeImage$PixelFormat.binpatch
-  Reading patch net.minecraft.client.renderer.texture.NativeImage$PixelFormatGLCode.binpatch
-  Reading patch net.minecraft.client.renderer.texture.NativeImage$WriteCallback.binpatch
-  Reading patch net.minecraft.client.renderer.texture.NativeImage.binpatch
-  Patching net/minecraft/client/renderer/texture/NativeImage$1 1/1
-  Patching net/minecraft/client/renderer/texture/NativeImage 1/1
-  Patching net/minecraft/client/renderer/texture/NativeImage$PixelFormatGLCode 1/1
-  Patching net/minecraft/client/renderer/texture/NativeImage$PixelFormat 1/1
-  Patching net/minecraft/client/renderer/texture/NativeImage$WriteCallback 1/1
+== our line (the whole point)
+MISSING: no 'OxiHybrid backend' line in the log
+
+== how many mods Forge constructed
+none
+
+== any line naming us, from any logger
 
 == did it reach Done
-[m[0m[06:40:47] [Server thread/INFO] [minecraft/DedicatedServer]: Done (6.575s)! For help, type "help"
+[m[0m[06:55:37] [Server thread/INFO] [minecraft/DedicatedServer]: Done (9.314s)! For help, type "help"
 
 == tail
-[m[0m[06:40:42] [Worker-Main-5/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 0%
-[m[0m[06:40:43] [Worker-Main-5/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 0%
-[m[0m[06:40:43] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 0%
-[m[0m[06:40:44] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 0%
-[m[0m[06:40:45] [Worker-Main-5/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 27%
-[m[0m[06:40:45] [Worker-Main-5/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 27%
-[m[0m[06:40:45] [Worker-Main-5/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 27%
-[m[0m[06:40:46] [Worker-Main-5/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 55%
-[m[0m[06:40:46] [Worker-Main-5/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 55%
-[m[0m[06:40:46] [Worker-Main-5/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 55%
-[m[0m[06:40:47] [Server thread/INFO] [minecraft/LoggingChunkStatusListener]: Time elapsed: 5183 ms
-[m[0m[06:40:47] [Server thread/INFO] [minecraft/DedicatedServer]: Done (6.575s)! For help, type "help"
-[m[0m[06:45:03] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
-[m[0m[06:45:03] [Server thread/INFO] [minecraft/MinecraftServer]: Saving players
-[m[0m[06:45:03] [Server thread/INFO] [minecraft/MinecraftServer]: Saving worlds
-[m[0m[06:45:03] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
-[m[0m[06:45:04] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (world): All chunks are saved
-[m[0m[06:45:04] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world/DIM-1]'/minecraft:the_nether
-[m[0m[06:45:04] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
-[m[0m[06:45:04] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world/DIM1]'/minecraft:the_end
-[m[0m[06:45:04] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
-[m[0m[06:45:04] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (world): All chunks are saved
-[m[0m[06:45:04] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
-[m[0m[06:45:04] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[m[0m[06:55:32] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 5%
+[m[0m[06:55:33] [Worker-Main-5/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 5%
+[m[0m[06:55:34] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 22%
+[m[0m[06:55:34] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 22%
+[m[0m[06:55:36] [Worker-Main-6/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 50%
+[m[0m[06:55:36] [Worker-Main-6/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 50%
+[m[0m[06:55:36] [Worker-Main-6/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 50%
+[m[0m[06:55:36] [Worker-Main-6/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 50%
+[m[0m[06:55:37] [Worker-Main-6/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 86%
+[m[0m[06:55:37] [Worker-Main-6/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 86%
+[m[0m[06:55:37] [Server thread/INFO] [minecraft/LoggingChunkStatusListener]: Time elapsed: 7905 ms
+[m[0m[06:55:37] [Server thread/INFO] [minecraft/DedicatedServer]: Done (9.314s)! For help, type "help"
+[m[0m[06:59:39] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
+[m[0m[06:59:39] [Server thread/INFO] [minecraft/MinecraftServer]: Saving players
+[m[0m[06:59:39] [Server thread/INFO] [minecraft/MinecraftServer]: Saving worlds
+[m[0m[06:59:39] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[m[0m[06:59:40] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[m[0m[06:59:40] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world/DIM-1]'/minecraft:the_nether
+[m[0m[06:59:40] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[m[0m[06:59:40] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world/DIM1]'/minecraft:the_end
+[m[0m[06:59:40] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[m[0m[06:59:40] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[m[0m[06:59:40] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[m[0m[06:59:40] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
 [m
