@@ -118,6 +118,16 @@ jobs:
           - { name: forge-plain,     variant: rust,  rep: 2, port: 26122, jar: "" }
           - { name: forge-plain,     variant: stock, rep: 3, port: 26023, jar: "" }
           - { name: forge-plain,     variant: rust,  rep: 3, port: 26123, jar: "" }
+          # Our build, and it is the whole point of the exercise: the winning
+          # hybrid (Arclight, cheapest per player in round 1) plus our mod.
+          # Same jar on both variants; the only difference is the mod, so any
+          # difference in the numbers is ours and not Arclight's.
+          - { name: oxihybrid, variant: stock, rep: 1, port: 26031, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: oxihybrid, variant: rust,  rep: 1, port: 26131, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: oxihybrid, variant: stock, rep: 2, port: 26032, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: oxihybrid, variant: rust,  rep: 2, port: 26132, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: oxihybrid, variant: stock, rep: 3, port: 26033, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: oxihybrid, variant: rust,  rep: 3, port: 26133, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
 
     steps:
       - uses: actions/checkout@v4
@@ -229,11 +239,11 @@ jobs:
             have=$(find "bench/lineup/$DAY" -name "*.row.csv" -size +40c 2>/dev/null | wc -l)
             total=$(find "bench/lineup/$DAY" -name "*.row.csv" 2>/dev/null | wc -l)
             echo "attempt $i: $have of $total row files have data"
-            [ "$have" -ge 18 ] && break
+            [ "$have" -ge 24 ] && break
             sleep 20
           done
-          if [ "$have" -lt 18 ]; then
-            echo "::warning::$have of 18 cells published a row; the rest stay 'not measured'"
+          if [ "$have" -lt 24 ]; then
+            echo "::warning::$have of 24 cells published a row; the rest stay 'not measured'"
           fi
       - name: merge every row into one CSV and rank
         run: |
@@ -245,6 +255,12 @@ jobs:
           test "$(wc -l < "bench/lineup/$DAY/raw.csv")" -gt 1 \
             || { echo "no rows merged: refusing to draw an empty chart"; exit 1; }
           python3 bench/lineup/rank.py "bench/lineup/$DAY/raw.csv" | tee "bench/lineup/$DAY/ranked.md"
+          # The rule is a test, not a slogan: ours must be strictly better than
+          # every hybrid and than plain Forge. It is allowed to fail -- it does
+          # right now, because our build is not in the file yet -- and when it
+          # fails the reason goes in the repo with the numbers.
+          python3 bench/lineup/rule.py "bench/lineup/$DAY/raw.csv" > "bench/lineup/$DAY/rule.txt" 2>&1
+          cat "bench/lineup/$DAY/rule.txt" || true
           python3 bench/lineup/chart.py "bench/lineup/$DAY/raw.csv" "site/rezultate.html" 2>&1 | tail -5
       - name: publish
         if: always()

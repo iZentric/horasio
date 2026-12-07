@@ -21,6 +21,9 @@ import sys
 from collections import defaultdict
 
 LABEL = {
+    # Ours. Same base jar as arclight-1025, so a difference between the two
+    # rows is the mod and nothing else.
+    "oxihybrid": "OxiHybrid (Arclight + modul nostru)",
     "arclight-1025": "Arclight 1.0.25",
     "catserver": "CatServer 1d8d6313",
     "forge-plain": "Forge 36.2.34 (baseline)",
@@ -149,6 +152,55 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:28px 0;color:var
   .wrap{padding:0 16px}
 }
 """
+
+
+
+def rule_html(cells):
+    """The user's rule, rendered from the data instead of promised in prose.
+
+    Rule: our build must be strictly better than every hybrid AND than plain
+    Forge. Strictly = our whole interval below theirs. Overlap is printed as
+    "nearatat", because that is what it is. The box is allowed to say the rule
+    is not met -- that is the honest state until it is.
+    """
+    by = {}
+    for c in cells:
+        by.setdefault(c["cand"], []).append(c)
+    ours = [c for c in by.get("oxihybrid", []) if c["median"] is not None]
+    if not ours:
+        return ("<div class='rule bad'><b>Regula: OxiHybrid trebuie să bată tot</b>"
+                "<p>Build-ul nostru nu e în măsurătoare, deci regula <b>nu</b> e "
+                "îndeplinită — nu pentru că e mai lent, ci pentru că nu a rulat. "
+                "Nu se poate câștiga o cursă la care nu ai fost.</p></div>")
+    o = min(ours, key=lambda c: c["median"])
+    lines, ok, compared = [], True, 0
+    for cand in sorted(by):
+        if cand == "oxhybrid":
+            continue
+        rs = [c for c in by[cand] if c["median"] is not None]
+        if not rs:
+            lines.append("<li>" + html.escape(LABEL.get(cand, cand))
+                         + ": fără interval, nu poate fi comparat</li>")
+            continue
+        r = min(rs, key=lambda c: c["median"])
+        win = o["hi"] < r["lo"]
+        ok = ok and win
+        compared += 1
+        lines.append(
+            "<li>" + html.escape(LABEL.get(cand, cand)) + " (" + VARIANT.get(r["var"], r["var"])
+            + "): noi " + f"{o['median']:.2f} % vs {r['median']:.2f} % — <b>"
+            + ("bătut" if win else "nearătat") + "</b>"
+            + ("" if win else " (intervalele se suprapun)") + "</li>")
+    if compared == 0:
+        return ("<div class='rule bad'><b>Regula: OxiHybrid trebuie să bată tot</b>"
+                "<p>Avem rânduri, dar niciun rival cu interval. Nimic de comparat.</p></div>")
+    cls = "rule good" if ok else "rule bad"
+    head = "regula e îndeplinită" if ok else "regula NU e îndeplinită încă"
+    return ("<div class='" + cls + "'><b>Regula: OxiHybrid trebuie să fie mai bun "
+            "decât orice hibrid și decât Forge simplu — " + head + "</b><ul>"
+            + "".join(lines) + "</ul>"
+            "<p>«Mai bun» înseamnă strict: intervalul nostru e sub intervalul lor. "
+            "Dacă intervalele se suprapun, nu am arătat nimic.</p></div>")
 
 
 def page(cells, day, src):
@@ -296,6 +348,7 @@ def page(cells, day, src):
     costul de <i>bază</i> al fiecărui server, nu costul serverului tău cu
     60 de moduri. Modurile și pluginurile tale schimbă cifrele.</p>
   </div>
+  {rule_html(cells)}
   <p class="verdict">{verdict}</p>
   <div class="split">
     <div>
