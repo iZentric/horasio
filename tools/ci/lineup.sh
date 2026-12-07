@@ -32,8 +32,40 @@
 # Usage: lineup.sh <jar> <name> <variant> <rep> <port> [modjar]
 set -uo pipefail
 
+# THE MOD LIST, DOWNLOADED OR NOT AT ALL
+# --------------------------------------
+# tools/ci/modlist.txt is the user's list: one "url  <tab> filename" per line,
+# '#' starts a comment. Nothing is vendored in the repo -- GitHub's terms do not
+# allow redistributing mod jars, and a stale jar in a bench run is worse than a
+# missing one. A download that fails is fatal here: a "mods" row measured with
+# half the mods would be a number with no subject.
+load_modlist() {
+  local list="tools/ci/modlist.txt" target="$1" n=0
+  [ -f "$list" ] || { echo "no modlist at $list"; return 1; }
+  while IFS=$'\t' read -r url name kind; do
+    case "$url" in ''|\#*) continue ;; esac
+    case "$kind" in
+      plugin) mkdir -p "$DIR/plugins"; target="$DIR/plugins" ;;
+      mod|"") mkdir -p "$DIR/mods";   target="$DIR/mods" ;;
+      *) fail "modlist: unknown kind '$kind' for $name" ;;
+    esac
+    [ -s "$target/$name" ] && { echo "have $name"; continue; }
+    curl -fsSL --retry 3 --max-time 300 -o "$target/$name" "$url" \
+      || fail "modlist: cannot download $name from $url"
+    echo "got $name ($(stat -c%s "$target/$name") bytes)"
+    n=$((n+1))
+  done < "$list"
+  echo "modlist: $n new file(s)"
+}
+
+
 JAR="${1:?jar}"; NAME="${2:?name}"; VARIANT="${3:?variant}"; REP="${4:?rep}"; PORT="${5:?port}"
 MODJAR="${6:-}"
+# VERSIONS names the mod set: "base" (nothing installed, the historical run) or
+# "mods" (the user's list: Farmer's Delight + EssentialsX + our mod). A separate
+# column, not a silent change, because the numbers are not comparable across it.
+VERSIONS="${VERSIONS:-base}"
+REGISTRY="${REGISTRY:-}"
 DAY="${DAY:-$(date -u +%Y-%m-%d)}"
 OUT="bench/lineup/$DAY"
 DIR="srv-lineup/$NAME-$VARIANT-$REP"
@@ -50,14 +82,14 @@ emit() { # emit status note
   # shifted every column after it by one: chart.py then read idle CPU (18.17)
   # as "cost per player" and the page would have said a server costs 18 % of a
   # core per player. The check at the bottom of this function is the guard.
-  printf '%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s\n' \
+  printf '%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s\n' \
     "$DAY" "$NAME" "$VARIANT" "$REP" "${BOOT:-}" "${JVMNAME:-}" \
     "${P_REQ:-0}" "${P_JOIN:-0}" "${P_STAY:-0}" "${JOIN_S:-}" \
     "${IDLE_CPU:-}" "${LOAD_CPU:-}" "${PER:-}" "${IDLE_RSS:-}" "${LOAD_RSS:-}" \
     "${TPS5:-}" "${TPS1M:-}" "${P50:-}" "${OVERRUNS:-}" "$1" "$(printf '%s' "${2:-}" | tr ',' ';')" >> "$CSV"
   local n
   n=$(tail -1 "$CSV" | awk -F, '{print NF}')
-  [ "$n" = "21" ] || { echo "FAILED: the CSV row has $n fields, expected 21"; exit 1; }
+  [ "$n" = "22" ] || { echo "FAILED: the CSV row has $n fields, expected 22"; exit 1; }
 }
 
 fail() {
@@ -68,6 +100,14 @@ fail() {
 }
 
 [ -f "$JAR" ] || fail "jar missing: $JAR"
+# Put the mod set in place BEFORE boot: Forge scans mods/ at startup and a jar
+# dropped in afterwards is simply not loaded, which would produce a "mods" row
+# that measured nothing.
+if [ "$VERSIONS" = "mods" ]; then
+  load_modlist "$DIR"
+  [ -n "$REGISTRY" ] && cp "$REGISTRY" "$DIR/oxihybrid-registry.txt"
+fi
+
 if [ -n "${FORGE_HOME:-}" ]; then
   # Plain Forge: the installer produces a directory (libraries/ + a universal
   # jar + a launch script), not a single server jar. It is run in place, with

@@ -100,34 +100,45 @@ jobs:
         # produced 0.31 and 0.46 % CPU per player on two runs. One run is an
         # anecdote with a decimal point.
         include:
-          - { name: arclight-1025,   variant: stock, rep: 1, port: 26001, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
-          - { name: arclight-1025,   variant: rust,  rep: 1, port: 26101, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
-          - { name: arclight-1025,   variant: stock, rep: 2, port: 26002, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
-          - { name: arclight-1025,   variant: rust,  rep: 2, port: 26102, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
-          - { name: arclight-1025,   variant: stock, rep: 3, port: 26003, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
-          - { name: arclight-1025,   variant: rust,  rep: 3, port: 26103, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
-          - { name: catserver,       variant: stock, rep: 1, port: 26011, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
-          - { name: catserver,       variant: rust,  rep: 1, port: 26111, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
-          - { name: catserver,       variant: stock, rep: 2, port: 26012, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
-          - { name: catserver,       variant: rust,  rep: 2, port: 26112, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
-          - { name: catserver,       variant: stock, rep: 3, port: 26013, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
-          - { name: catserver,       variant: rust,  rep: 3, port: 26113, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
-          - { name: forge-plain,     variant: stock, rep: 1, port: 26021, jar: "" }
-          - { name: forge-plain,     variant: rust,  rep: 1, port: 26121, jar: "" }
-          - { name: forge-plain,     variant: stock, rep: 2, port: 26022, jar: "" }
-          - { name: forge-plain,     variant: rust,  rep: 2, port: 26122, jar: "" }
-          - { name: forge-plain,     variant: stock, rep: 3, port: 26023, jar: "" }
-          - { name: forge-plain,     variant: rust,  rep: 3, port: 26123, jar: "" }
+          - { name: arclight-1025,   variant: stock, rep: 1, port: 26001, versions: base, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: arclight-1025,   variant: rust,  rep: 1, port: 26101, versions: base, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: arclight-1025,   variant: stock, rep: 2, port: 26002, versions: base, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: arclight-1025,   variant: rust,  rep: 2, port: 26102, versions: base, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: arclight-1025,   variant: stock, rep: 3, port: 26003, versions: base, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: arclight-1025,   variant: rust,  rep: 3, port: 26103, versions: base, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: catserver,       variant: stock, rep: 1, port: 26011, versions: base, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
+          - { name: catserver,       variant: rust,  rep: 1, port: 26111, versions: base, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
+          - { name: catserver,       variant: stock, rep: 2, port: 26012, versions: base, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
+          - { name: catserver,       variant: rust,  rep: 2, port: 26112, versions: base, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
+          - { name: catserver,       variant: stock, rep: 3, port: 26013, versions: base, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
+          - { name: catserver,       variant: rust,  rep: 3, port: 26113, versions: base, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
+          - { name: forge-plain,     variant: stock, rep: 1, port: 26021, versions: base, jar: "" }
+          - { name: forge-plain,     variant: rust,  rep: 1, port: 26121, versions: base, jar: "" }
+          - { name: forge-plain,     variant: stock, rep: 2, port: 26022, versions: base, jar: "" }
+          - { name: forge-plain,     variant: rust,  rep: 2, port: 26122, versions: base, jar: "" }
+          - { name: forge-plain,     variant: stock, rep: 3, port: 26023, versions: base, jar: "" }
+          - { name: forge-plain,     variant: rust,  rep: 3, port: 26123, versions: base, jar: "" }
           # Our build, and it is the whole point of the exercise: the winning
           # hybrid (Arclight, cheapest per player in round 1) plus our mod.
           # Same jar on both variants; the only difference is the mod, so any
           # difference in the numbers is ours and not Arclight's.
-          - { name: oxihybrid, variant: stock, rep: 1, port: 26031, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
-          - { name: oxihybrid, variant: rust,  rep: 1, port: 26131, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
-          - { name: oxihybrid, variant: stock, rep: 2, port: 26032, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
-          - { name: oxihybrid, variant: rust,  rep: 2, port: 26132, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
-          - { name: oxihybrid, variant: stock, rep: 3, port: 26033, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
-          - { name: oxihybrid, variant: rust,  rep: 3, port: 26133, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: oxihybrid, variant: stock, rep: 1, port: 26031, versions: base, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: oxihybrid, variant: rust,  rep: 1, port: 26131, versions: base, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: oxihybrid, variant: stock, rep: 2, port: 26032, versions: base, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: oxihybrid, variant: rust,  rep: 2, port: 26132, versions: base, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: oxihybrid, variant: stock, rep: 3, port: 26033, versions: base, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: oxihybrid, variant: rust,  rep: 3, port: 26133, versions: base, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          # --- the same servers, but with the REAL mod set, one run each ---
+          # rep 0 means "not for ranking": enough to answer "does it boot with
+          # mods, did the mods load, is anything broken" -- a different question
+          # from "how expensive". One run each because a mod set multiplies the
+          # wall clock, and this is a pass/fail column, not a timing one.
+          - { name: arclight-1025, variant: stock, rep: 0, port: 26201, versions: mods, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: arclight-1025, variant: rust, rep: 0, port: 26202, versions: mods, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: catserver, variant: stock, rep: 0, port: 26203, versions: mods, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
+          - { name: catserver, variant: rust, rep: 0, port: 26204, versions: mods, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
+          - { name: forge-plain, variant: stock, rep: 0, port: 26205, versions: mods, jar: "" }
+          - { name: forge-plain, variant: rust, rep: 0, port: 26206, versions: mods, jar: "" }
 
     steps:
       - uses: actions/checkout@v4
@@ -179,6 +190,7 @@ jobs:
         run: |
           set +e
           MODJAR=$(find modjar -name 'oxihybrid-core-*.jar' | head -1)
+          REGISTRY=$(find modjar -name 'oxihybrid-registry.txt' | head -1 || true)
           JAR="jars/${{ matrix.name }}.jar"
           FORGE_HOME=""
           if [ "${{ matrix.name }}" = "forge-plain" ]; then
@@ -187,8 +199,11 @@ jobs:
             JAR="srv-forge/forge-1.16.5-36.2.34.jar"
             ls -l srv-forge | head
           fi
-          BOTS=30 MODJAR="$MODJAR" FORGE_HOME="$FORGE_HOME" bash tools/ci/lineup.sh \
-            "$JAR" "${{ matrix.name }}" "${{ matrix.variant }}" "${{ matrix.rep }}" "${{ matrix.port }}" "$MODJAR" 2>&1 | tee "/tmp/${{ matrix.name }}-${{ matrix.variant }}-r${{ matrix.rep }}.log"
+          BOTS=30 MODJAR="$MODJAR" REGISTRY="$REGISTRY" FORGE_HOME="$FORGE_HOME" \
+            VERSIONS="${{ matrix.versions }}" \
+            bash tools/ci/lineup.sh "$JAR" "${{ matrix.name }}" "${{ matrix.variant }}" \
+              "${{ matrix.rep }}" "${{ matrix.port }}" "$MODJAR" 2>&1 \
+            | tee "/tmp/${{ matrix.name }}-${{ matrix.variant }}-r${{ matrix.rep }}.log"
           echo "exit=${PIPESTATUS[0]}"
 
       - name: publish this row
@@ -269,6 +284,12 @@ jobs:
             exit "$rc"
           fi
           [ "$rc" -eq 1 ] && echo "::notice::the rule is not met yet -- see bench/lineup/$DAY/rule.txt"
+          # "All hybrids in Rust" is not "the jar loads everywhere". This checks
+          # that a kernel was actually called on every rust cell.
+          krc=0
+          python3 bench/lineup/verify_kernels_in_path.py "bench/lineup/$DAY" > "bench/lineup/$DAY/kernels.txt" 2>&1 || krc=$?
+          cat "bench/lineup/$DAY/kernels.txt"
+          [ "$krc" -eq 1 ] && echo "::notice::Rust loaded but idle on at least one hybrid"
           python3 bench/lineup/chart.py "bench/lineup/$DAY/raw.csv" "site/rezultate.html" 2>&1 | tail -5
       - name: publish
         if: always()
@@ -284,3 +305,14 @@ jobs:
             git push origin "HEAD:$GITHUB_REF_NAME" 2>&1 && break
             sleep 4
           done
+          # --- the same servers, but with the REAL mod set and one run each ---
+          # rep 0 means "one run, not for ranking": enough to answer "does it
+          # boot with mods, do the mods load, is anything broken", which is a
+          # different question from "how expensive". Fewer repetitions because
+          # a mod set multiplies the wall clock by the number of cells.
+          - { name: arclight-1025, variant: stock, rep: 0, port: 26201, versions: mods, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: arclight-1025, variant: rust, rep: 0, port: 26202, versions: mods, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: catserver, variant: stock, rep: 0, port: 26203, versions: mods, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
+          - { name: catserver, variant: rust, rep: 0, port: 26204, versions: mods, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
+          - { name: forge-plain, variant: stock, rep: 0, port: 26205, versions: mods, jar: "" }
+          - { name: forge-plain, variant: rust, rep: 0, port: 26206, versions: mods, jar: "" }

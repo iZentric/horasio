@@ -25,7 +25,7 @@ HEADER = [
     "players_requested", "players_joined", "players_stayed", "join_s",
     "idle_cpu_pct", "load_cpu_pct", "cpu_pct_per_player",
     "idle_rss_mb", "load_rss_mb", "tps_5s", "tps_1m",
-    "mspt_p50_ms", "overruns", "status", "note",
+    "mspt_p50_ms", "overruns", "status", "note", "versions",
 ]
 
 
@@ -41,7 +41,11 @@ def main() -> int:
                 continue
             parts = next(csv.reader([line]))
             if len(parts) < len(HEADER):
+                # an older day's row has no 'versions' column: it was run before
+                # the mod set existed, so "base" is the truth, not a guess
                 parts += [""] * (len(HEADER) - len(parts))
+                if len(parts) == len(HEADER) and not parts[-1]:
+                    parts[-1] = "base"
             if len(parts) > len(HEADER):
                 # A comma inside a field shifts every later column by one. The
                 # first run wrote "G1,jdk11" and produced rows that read as
