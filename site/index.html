@@ -71,6 +71,16 @@
     background:linear-gradient(100deg,var(--accent) 8%,var(--accent2) 92%);
     -webkit-background-clip:text;background-clip:text;color:transparent;
   }
+  .plain{
+    max-width:640px;margin:-8px 0 18px;font-size:15.5px;line-height:1.6;
+    color:var(--dim);border-left:2px solid var(--line);padding-left:14px;
+  }
+.easy{
+    max-width:660px;margin:-6px 0 20px;font-size:15.5px;line-height:1.62;color:var(--fg2);
+    background:rgba(94,179,255,.06);border-left:3px solid rgba(94,179,255,.45);
+    border-radius:0 10px 10px 0;padding:12px 16px;
+  }
+  @media(max-width:640px){.easy{font-size:15px;padding:11px 14px}}
   .lede{
     font-size:clamp(17px,2.2vw,20.5px);color:var(--fg2);max-width:660px;
     margin:0 0 34px;line-height:1.62;
@@ -384,6 +394,13 @@
     <div class="kicker"><span class="dot"></span>În dezvoltare · 1.16.5</div>
 
     <h1>Modurile tale.<br>Pluginurile tale.<br><span class="grad">Un singur server.</span></h1>
+
+    <p class="easy">
+      Un server unde pot fi instalate <strong>moduri</strong> (care adaugă lucruri noi în
+      joc) și <strong>pluginuri</strong> (care schimbă cum se comportă serverul), fără să
+      alegi între ele. Intri cu jocul normal, cum ai instalat Minecraft, fără nimic
+      adăugat pe calculatorul tău.
+    </p>
 
     <p class="lede">
       Serverele obișnuite te pun să alegi: ori <strong>moduri Forge</strong>, ori
