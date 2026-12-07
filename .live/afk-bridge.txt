@@ -11,9 +11,11 @@ mod compiled
 
 
 == 4. run it: bridge -> provider -> JNI -> kernel
-bridge active: true
-offer -> 0, -1 (-1 means 'Java decides this player')
-FAILED: finishBatch refused the whole batch
+Exception in thread "main" java.lang.UnsatisfiedLinkError: no oxihybrid_spatial_hash in java.library.path: build/native-libs
+	at java.base/java.lang.ClassLoader.loadLibrary(ClassLoader.java:2434)
+	at java.base/java.lang.Runtime.loadLibrary0(Runtime.java:818)
+	at java.base/java.lang.System.loadLibrary(System.java:2006)
+	at Harness.main(Harness.java:10)
 
 harness exit=1
 exit=1
