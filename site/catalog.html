@@ -401,20 +401,20 @@
 
   <section class="cl-overview">
     <p class="cl-kicker">Ultima versiune</p>
-    <h2>v0.33 — modul se încărca pe un server fără mod</h2>
+    <h2>v0.34 — capătul care lipsea între EssentialsX și Rust</h2>
     <p>
-      Patru rulări de CI au analizat log-uri de server în care <code>mods/</code>
-      era gol: <code>cp</code> cu un glob care nu prindea nimic și cu eroarea în
-      <code>/dev/null</code>. Nu e o optimizare, e o măsurătoare care lipsea —
-      și prima care trebuia reparată.
+      Plugin-ul întreba dacă există un kernel nativ, nu găsea niciunul și rula
+      Java pentru fiecare jucător. Corect, silențios și complet inutil. Acum
+      există provider, simbolul JNI e cel pe care JVM-ul îl calculează, iar un
+      test rulează tot lanțul și verifică deciziile, nu linia de log.
     </p>
     <p>
-      Înainte: jar-ul de mod are 713 330 de bytes și patru biblioteci Rust
-      înăuntru, sonda le găsește și în jar, iar Rust-ul compilează în 4,23 s pe
-      un runner.
+      Înainte: modul se încarcă într-un server 1.16.5 real și raportează
+      <b>nativ activ (ABI 1)</b>. Catalogul are 34 de versiuni.
     </p>
     <p class="cl-kicker">Cuprins</p>
     <ul class="cl-toc">
+      <li><a href="#rel-ef0362d">v0.34 — capătul care lipsea între EssentialsX și Rust</a></li>
       <li><a href="#rel-bf8a293">v0.33 — modul se încărca pe un server fără mod</a></li>
       <li><a href="#rel-2bc0919">v0.32 — sonda căuta lângă jar ce jar-ul ține în el</a></li>
       <li><a href="#rel-cdba3e2">v0.31 — primul jar, fără ForgeGradle</a></li>
@@ -428,12 +428,17 @@
       <li><a href="#rel-301145e">v0.23 — testele se măsurau pe ele însele</a></li>
       <li><a href="#rel-586ba6d">v0.22 — prima cifră de RAM de pe un server real</a></li>
       <li><a href="#rel-dd1d540">v0.21 — RAM măsurat, nu recomandat</a></li>
-      <li class="cl-more"><a href="#toate">toate cele 33 de versiuni</a></li>
+      <li class="cl-more"><a href="#toate">toate cele 34 de versiuni</a></li>
     </ul>
   </section>
 </div>
 <section class="tight"><div class="wrap">
 <div class="cl-grid">
+      <a class="cl-card" href="#rel-ef0362d">
+        <span>v0.34</span>
+        <b>Capătul care lipsea între EssentialsX și Rust</b>
+        <code>ef0362d</code>
+      </a>
       <a class="cl-card" href="#rel-bf8a293">
         <span>v0.33</span>
         <b>Modul se încărca pe un server fără mod</b>
@@ -613,6 +618,23 @@
       <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
     </div>
 
+    <div class="rel" id="rel-ef0362d" data-commit="ef0362d" data-date="2026-12-07">
+      <div class="rel-head">
+        <span class="rel-ver">v0.34</span>
+        <h3>Lanțul EssentialsX → Rust are acum un capăt care lipsea.</h3>
+        <code class="rel-sha">ef0362d</code>
+        <time>2026-12-07</time>
+      </div>
+      <h4 class="rel-group">Partea nativă, legată de plugin</h4>
+      <ul class="rel-list">
+        <li><span class="tag fix">reparat</span>bridge-ul EssentialsX cerea un kernel pe calea de servicii și, negăsindu-l, rula Java pentru fiecare jucător — corect și complet tăcut. Nu exista niciun provider: patch-ul putea sta săptămâni fără ca partea nativă să ruleze o dată</li>
+        <li><span class="tag add">adăugat</span><code>NativeLibrary.afkDecideAll</code> declarat <code>native</code>, iar kernelul Rust exportă exact simbolul pe care JVM-ul îl calculează: <code>Java_ro_oxihybrid_core_NativeLibrary_afkDecideAll</code></li>
+        <li><span class="tag add">adăugat</span><code>EssentialsAfkProvider</code> construiește kernelul la runtime ca <code>java.lang.reflect.Proxy</code>: dacă ar numi interfața într-un <code>implements</code>, modul nu s-ar mai lega pe un server fără EssentialsX — iar acolo trebuie să se încarce</li>
+        <li><span class="tag ok">verificat</span><code>tools/ci/test_afk_bridge.sh</code> compilează bridge-ul chiar împotriva jar-ului EssentialsX publicat și rulează tot lanțul, verificând <b>codurile</b>, nu linia de log: „enabled" urmat de fiecare jucător trimis înapoi la Java arată identic cu succesul</li>
+        <li><span class="tag fix">reparat</span>verificatorul interzicea orice reflecție în bridge; acum interzice doar accesul la câmpuri străine (<code>setAccessible</code>, <code>getDeclaredField</code>) și cere ca <code>Class.forName</code> să fie într-un <code>try</code> care numește cazul absent — verificat, nu presupus</li>
+      </ul>
+      <p class="rel-foot">Ce nu e încă măsurat: cât economisește asta pe tick, cu jucători reali. Lanțul funcționează; cifra nu există încă.</p>
+    </div>
     <div class="rel" id="rel-bf8a293" data-commit="bf8a293" data-date="2026-12-07">
       <div class="rel-head">
         <span class="rel-ver">v0.33</span>
