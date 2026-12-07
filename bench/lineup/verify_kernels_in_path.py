@@ -44,15 +44,22 @@ MARKERS = {
 def check(day: pathlib.Path) -> list[str]:
     problems = []
     logs = sorted(day.glob("*.log"))
-    if not logs:
+    boots = sorted(day.glob("*-boot.log"))
+    if not logs and not boots:
         return [f"{day}: no logs at all"]
-    for log in logs:
+    # Prefer the server's own log; the tee'd summary says nothing about mods.
+    for log in boots or logs:
         name = log.name
         if "-rust-" not in name:
             continue
         text = log.read_text(encoding="utf-8", errors="replace")
+        if "backend:" not in text:
+            problems.append(f"{name}: no 'OxiHybrid backend:' line at all -- "
+                            f"the mod did not load, or the log was not kept")
+            continue
         if "backend: native" not in text:
-            problems.append(f"{name}: the mod did not even load the native library")
+            problems.append(f"{name}: the mod loaded but fell back to Java "
+                            f"(no native library) -- Rust did nothing here")
             continue
         if not any(rx.search(text) for rx in MARKERS.values()):
             problems.append(

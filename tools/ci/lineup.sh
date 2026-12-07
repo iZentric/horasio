@@ -237,5 +237,9 @@ kill "$JPID" 2>/dev/null; sleep 4; kill -9 "$JPID" 2>/dev/null
 exec 9>&- 2>/dev/null || true
 
 NOTE="tick: ${OVERRUNS} overruns during 40s load; TPS nemasurat"
+# The boot log is evidence: the kernel-in-path check reads it to see whether the
+# native library loaded AND whether a kernel was ever called. Without it the
+# check could only say "no evidence", which is not the same as "ok".
+cp "$DIR/boot.log" "$OUT/$NAME-$VARIANT-r$REP-boot.log" 2>/dev/null || true
 emit measured "$NOTE"
 echo "row: $NAME $VARIANT r$REP  boot=${BOOT}s  cpu/player=${PER:-nemasurat}  overruns=$OVERRUNS"
