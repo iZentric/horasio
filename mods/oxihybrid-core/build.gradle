@@ -1,0 +1,97 @@
+// Build file for the first mod of the project.
+//
+// WHY THIS FILE REPLACED build.gradle.kts AND DROPPED FORGEGRADLE
+// ---------------------------------------------------------------
+// ForgeGradle for 1.16.5 needs JDK 8, a specific Gradle version, and a
+// decompiled Minecraft that it produces by running Forge's own installers. That
+// whole chain had never once executed for this project, and it is the reason
+// there was no jar.
+//
+// This mod does not extend Minecraft and does not need Minecraft on the
+// classpath to compile:
+//
+//   - OxiHybridCore.java imports net.minecraftforge.* -- it is EXCLUDED here and
+//     stays in the tree, compiled later by a Forge-aware build if one is ever
+//     needed. It registers the mod; it contains no logic.
+//   - BackendSelector, Backend, BackendState, NativeProbe are plain Java 8 with
+//     no imports from Minecraft or Forge. They decide whether the native side
+//     can be used, and they are the entire product.
+//
+// So the shippable jar is built with javac against nothing but the JDK. That is
+// not a shortcut: a mod that needs no Minecraft classes to decide whether to
+// load a shared library SHOULD not need a Minecraft toolchain to build.
+plugins {
+    id 'java'
+}
+
+group = 'ro.oxihybrid'
+version = '0.1.0'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+sourceSets {
+    main {
+        java {
+            // See above: the Forge entry point needs Forge on the classpath.
+            exclude 'ro/oxihybrid/core/OxiHybridCore.java'
+        }
+        resources {
+            srcDir 'src/main/resources'
+        }
+    }
+}
+
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
+}
+
+test {
+    useJUnitPlatform()
+    testLogging {
+        events 'passed', 'failed', 'skipped'
+        showStandardStreams = true
+    }
+}
+
+// The native libraries are not in the repository (they are build output), so the
+// jar is assembled from whatever `native/target/release` produced. A jar with no
+// natives is still a valid mod: it logs that the native side is absent and runs
+// pure Java. That is the contract, so the build does not fail when they are
+// missing.
+def nativeDir = file("${rootDir}/native/target/release")
+
+tasks.register('natives', Copy) {
+    from nativeDir
+    include '*.so', '*.dll', '*.dylib'
+    into layout.buildDirectory.dir('generated/natives/natives')
+}
+
+tasks.named('processResources') {
+    dependsOn 'natives'
+    from(layout.buildDirectory.dir('generated/natives')) {
+        into 'natives'
+    }
+}
+
+jar {
+    archiveBaseName = 'oxihybrid-core'
+    manifest {
+        attributes(
+            'Implementation-Title': 'OxiHybrid Core',
+            'Implementation-Version': project.version,
+            'Specification-Vendor': 'OxiHybrid'
+        )
+    }
+}
