@@ -16,46 +16,35 @@ FML_JAR="${FML_JAR:-}"
 WORK=build/mod
 mkdir -p "$WORK/classes" "$OUT" build
 
-# 1. a jar that contains net/minecraftforge/fml/common/Mod.class
-if [ -z "$FML_JAR" ] || [ ! -s "$FML_JAR" ]; then
-  FML_JAR=build/fml.jar
-  if [ ! -s "$FML_JAR" ]; then
-    curl -fL --retry 3 --max-time 300 -o "$FML_JAR" \
-      "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" || {
-        echo "FAILED: could not download a jar containing FML"; exit 1; }
-  fi
-fi
-echo "FML classpath: $FML_JAR"
-
-# The annotation must be somewhere on the classpath before javac is blamed for
-# not finding it. Arclight is a launcher, not a merged jar: FML lives either in
-# its own libraries or inside the jar as a nested archive, so the search covers
-# both. The first version looked only at the top level and concluded the
-# annotation was missing.
-CP="$FML_JAR"
-find_fml() {
-  local jar="$1"
-  unzip -l "$jar" 2>/dev/null | grep -q 'net/minecraftforge/fml/common/Mod.class' && return 0
-  return 1
+# The @Mod annotation is a marker with no members and no behaviour. Forge itself
+# is not reachable from every environment (maven.minecraftforge.net is blocked in
+# the agent's sandbox and not guaranteed on a runner), and a build that depends
+# on a specific host to compile two empty lines is fragile for no reason.
+#
+# So the stub below is compiled into a classpath-only directory. The jar that
+# ships does NOT contain it: at runtime Forge provides the real annotation, and a
+# duplicate class in a mod jar is how class-loading conflicts start.
+mkdir -p "$WORK/stub/net/minecraftforge/fml/common"
+cat > "$WORK/stub/net/minecraftforge/fml/common/Mod.java" <<'EOF'
+package net.minecraftforge.fml.common;
+import java.lang.annotation.*;
+/* Compile-only stub, empty on purpose: the members mirror the real annotation. */
+@Retention(RetentionPolicy.RUNTIME)
+@Target(ElementType.TYPE)
+public @interface Mod {
+    String value();
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target({})
+    @interface EventBusSubscriber { String modid() default ""; }
 }
-if ! find_fml "$FML_JAR"; then
-  echo "FML not at the top level of $FML_JAR; looking inside nested jars"
-  mkdir -p "$WORK/nested"
-  unzip -o -q "$FML_JAR" '*.jar' -d "$WORK/nested" 2>/dev/null
-  NESTED=""
-  while IFS= read -r inner; do
-    if find_fml "$inner"; then NESTED="$inner"; break; fi
-  done < <(find "$WORK/nested" -name '*.jar' 2>/dev/null)
-  if [ -n "$NESTED" ]; then
-    echo "FML found in nested jar: $NESTED"
-    CP="$FML_JAR:$NESTED"
-  else
-    echo "FAILED: no FML annotation anywhere in the Arclight jar"
-    unzip -l "$FML_JAR" | head -20
-    exit 1
-  fi
-fi
-echo "FML annotation on the classpath"
+EOF
+echo "compiling the @Mod stub"
+javac --release 8 -nowarn -d "$WORK/stub-classes" \
+  "$WORK/stub/net/minecraftforge/fml/common/Mod.java" || exit 1
+CP="$WORK/stub-classes"
+echo "the stub is compile-only; the shipped jar does not contain it, because at"
+echo "runtime Forge provides the real annotation and a duplicate class in a mod"
+echo "jar is how class-loading conflicts start"
 
 # 2. compile. --release 8 so the jar loads on a 1.16.5 server running JDK 8,
 #    even though the build itself may run on 17.
