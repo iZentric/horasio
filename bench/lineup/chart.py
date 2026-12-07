@@ -115,6 +115,16 @@ td.n{font-variant-numeric:tabular-nums}
 .honest b{display:block;font-size:15px;margin-bottom:8px}
 .honest p{margin:0 0 12px;color:var(--fg2);font-size:14.5px}
 .honest p:last-child{margin:0}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:0 0 30px}
+@media (max-width:720px){.split{grid-template-columns:1fr}}
+.split>div{border:1px solid var(--line);border-radius:14px;padding:16px 20px;background:var(--panel)}
+.split b{display:block;font-size:14px;margin-bottom:6px;color:var(--fg)}
+.split p{margin:0;color:var(--fg2);font-size:14px}
+.nothere{border:1px solid var(--line);border-radius:14px;padding:16px 22px;margin:0 0 30px;background:var(--bg2)}
+.nothere b{display:block;font-size:14px;margin-bottom:8px;color:var(--warn)}
+.nothere ul{margin:0 0 10px;padding-left:20px;color:var(--fg2);font-size:14px}
+.nothere li{margin:0 0 5px}
+.nothere p{margin:0;color:var(--dim);font-size:13px}
 .note{border-left:2px solid var(--warn);padding:4px 0 4px 18px;color:var(--dim);font-size:14.5px;margin:34px 0 0}
 footer{border-top:1px solid var(--line);margin-top:60px;padding:28px 0;color:var(--dim);font-size:13px}
 @media(max-width:640px){.bar{grid-template-columns:1fr}.bar .track{order:2}.val{text-align:left}}
@@ -147,6 +157,40 @@ def page(cells, day, src):
         f"<td class='n'>{c['runs']}</td>"
         "</tr>"
         for c in cells)
+    ranked = [c for c in cells if c["median"] is not None]
+    tie_below = False
+    next_median = None
+    if len(ranked) >= 2:
+        a, b = ranked[0], ranked[1]
+        tie_below = a["lo"] <= b["hi"] and b["lo"] <= a["hi"]
+        next_median = b["median"]
+    # rust_helps is only meaningful when every candidate has both variants
+    pairs = defaultdict(dict)
+    for c in ranked:
+        pairs[c["cand"]][c["var"]] = c["median"]
+    # "Rust helps" needs the ranges to separate, not just the medians to differ.
+    # CatServer's median did drop (0.19 -> 0.18) on one run of three, with
+    # intervals that overlap by 0.06 points; calling that a win is how a
+    # benchmark becomes marketing.
+    by = defaultdict(dict)
+    for c in ranked:
+        by[c["cand"]][c["var"]] = c
+    sep = []
+    for cand, v in by.items():
+        if "stock" in v and "rust" in v:
+            st, ru = v["stock"], v["rust"]
+            overlap = st["lo"] <= ru["hi"] and ru["lo"] <= st["hi"]
+            sep.append((cand, st["median"], ru["median"], overlap))
+    rust_helps = any(ru < st and not ov for _, st, ru, ov in sep)
+    delta_lines = []
+    for cand, st, ru, ov in sorted(sep):
+        d = ru - st
+        pct = (100.0 * d / st) if st else 0.0
+        delta_lines.append(
+            f"{html.escape(LABEL.get(cand, cand))}: {st:.2f} → {ru:.2f} % "
+            f"({'+' if d >= 0 else ''}{pct:.0f} % CPU {'mai scump' if d >= 0 else 'mai ieftin'}"
+            f"{', intervale suprapuse' if ov else ', intervale separate'})")
+
     verdict = ("Niciun rând nu are două rulări reușite încă. Graficul se desenează, "
                "dar nu clasează nimic." if not best else
                f"Cel mai ieftin per jucător, din datele de azi: <b>"
@@ -154,6 +198,19 @@ def page(cells, day, src):
                f"cu {best['median']:.2f} % CPU per jucător (interval {best['lo']:.2f}–{best['hi']:.2f}, "
                f"{best['runs']} rulări). Barele gri deschis arată intervalul, nu doar mediana: "
                f"dacă intervalele a două rânduri se suprapun, ordinea dintre ele nu e susținută de date.")
+
+    if best and tie_below:
+        verdict += ("<br><b>Atenție:</b> primul loc se suprapune cu rândul de sub el, "
+                    "deci locul 1 nu e câștigat, doar primul în sortare. "
+                    f"Diferența dintre {best['median']:.2f} și {next_median:.2f} e sub zgomotul rulărilor.")
+    if delta_lines:
+        verdict += ("<br><b>Ce a schimbat Rust</b>, per server: " + "; ".join(delta_lines) + ".")
+    if not rust_helps:
+        verdict += ("<br><b>Niciun server nu a devenit măsurabil mai ieftin cu Rust.</b> "
+                    "Nici măcar unde mediana a scăzut: diferența e mai mică decât "
+                    "împrăștierea dintre rulările aceleiași configurări, deci nu se poate "
+                    "spune că vine de la Rust. În runda asta modul nu a intrat în calea "
+                    "fierbinte — vezi <code>/rust.html</code> pentru ce ar trebui să facă.")
     return f"""<!doctype html>
 <html lang="ro">
 <head>
@@ -183,16 +240,44 @@ def page(cells, day, src):
   </p>
 </header>
 <main class="wrap">
+  <div class="nothere">
+    <b>Nu sunt pe grafic — și de ce</b>
+    <ul>
+      <li><b>Mohist</b> — repo-ul public nu mai există; nu are jar de 1.16.5 de descărcat.</li>
+      <li><b>Tenet</b> — are branch <code>1.16.5</code> complet, dar zero fișiere în release.
+        Se poate construi din sursă; nu e în runda asta.</li>
+      <li><b>Magma</b> — are doar branch <code>1.12.2</code>. Nu există Magma 1.16.5.</li>
+      <li><b>LoliServer</b> — repo-ul are un fișier, <code>README.MD</code>, și nicio licență.</li>
+      <li><b>Mist</b> — nu există pe GitHub.</li>
+    </ul>
+    <p>Un rând desenat pentru ele ar fi arătat ca o măsurătoare. Dovada pentru
+    fiecare e în <code>docs/HIBRIZI-1.16.5.md</code>.</p>
+  </div>
   <p class="verdict">{verdict}</p>
+  <div class="split">
+    <div>
+      <b>Timp până la „Done” (mediană, 3 rulări)</b>
+      <p>Forge simplu <b>24 s</b> · Arclight <b>46–58 s</b> · CatServer <b>194–223 s</b>.
+      Aici diferența nu e zgomot: CatServer are nevoie de <b>8–9×</b> cât Forge
+      simplu ca să pornească, și asta se simte la fiecare restart.</p>
+    </div>
+    <div>
+      <b>RAM la încărcare (mediană)</b>
+      <p>Forge simplu <b>~1,41 GB</b> · CatServer <b>~1,50 GB</b> · Arclight
+      <b>~1,6 GB</b>. Toate trei încap lejer în 1 GB heap + overhead; diferența
+      e de 0,2 GB, adică sub o rundă de GC.</p>
+    </div>
+  </div>
   {''.join(lines)}
   <div class="honest">
     <b>Ce înseamnă (și ce nu) cifrele astea</b>
     <p><b>Boții nu sunt jucători.</b> Un bot intră, ține conexiunea și răspunde la
     keep-alive. Un jucător se mișcă, se uită în jur, deschide cufere și încarcă
-    chunk-uri. În prima rulare completă, 30 de boți au mutat CPU-ul serverului cu
-    <b>0,00–0,02 %</b> per jucător — adică aproape nimic. Nu înseamnă „jucătorii
-    sunt gratis”; înseamnă că testul ăsta măsoară costul de <i>a fi conectat</i>,
-    nu costul de <i>a juca</i>. Un test cu jucători care chiar joacă încă nu s-a făcut.</p>
+    chunk-uri. În runda completă, 30 de boți au mutat CPU-ul serverului cu
+    <b>0,04–0,27 %</b> per jucător — zecimi de procent, nu procente întregi. Nu
+    înseamnă „jucătorii sunt gratis”; înseamnă că testul ăsta măsoară costul de
+    <i>a fi conectat</i>, nu costul de <i>a juca</i>. Un test cu jucători care
+    chiar joacă încă nu s-a făcut.</p>
     <p><b>Tick time nu e măsurat.</b> spark ar fi răspunsul corect, dar nu se
     descarcă din rețeaua runnerului, iar comenzile lui nu sunt aceleași pe fiecare
     candidat. Ce e măsurat uniform e câte avertismente „Can't keep up” a dat

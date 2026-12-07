@@ -40,6 +40,16 @@ td.n{font-variant-numeric:tabular-nums}
 .honest b{display:block;font-size:15px;margin-bottom:8px}
 .honest p{margin:0 0 12px;color:var(--fg2);font-size:14.5px}
 .honest p:last-child{margin:0}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:0 0 30px}
+@media (max-width:720px){.split{grid-template-columns:1fr}}
+.split>div{border:1px solid var(--line);border-radius:14px;padding:16px 20px;background:var(--panel)}
+.split b{display:block;font-size:14px;margin-bottom:6px;color:var(--fg)}
+.split p{margin:0;color:var(--fg2);font-size:14px}
+.nothere{border:1px solid var(--line);border-radius:14px;padding:16px 22px;margin:0 0 30px;background:var(--bg2)}
+.nothere b{display:block;font-size:14px;margin-bottom:8px;color:var(--warn)}
+.nothere ul{margin:0 0 10px;padding-left:20px;color:var(--fg2);font-size:14px}
+.nothere li{margin:0 0 5px}
+.nothere p{margin:0;color:var(--dim);font-size:13px}
 .note{border-left:2px solid var(--warn);padding:4px 0 4px 18px;color:var(--dim);font-size:14.5px;margin:34px 0 0}
 footer{border-top:1px solid var(--line);margin-top:60px;padding:28px 0;color:var(--dim);font-size:13px}
 @media(max-width:640px){.bar{grid-template-columns:1fr}.bar .track{order:2}.val{text-align:left}}
@@ -65,16 +75,44 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:28px 0;color:var
   </p>
 </header>
 <main class="wrap">
-  <p class="verdict">Niciun rând nu are două rulări reușite încă. Graficul se desenează, dar nu clasează nimic.</p>
-  
+  <div class="nothere">
+    <b>Nu sunt pe grafic — și de ce</b>
+    <ul>
+      <li><b>Mohist</b> — repo-ul public nu mai există; nu are jar de 1.16.5 de descărcat.</li>
+      <li><b>Tenet</b> — are branch <code>1.16.5</code> complet, dar zero fișiere în release.
+        Se poate construi din sursă; nu e în runda asta.</li>
+      <li><b>Magma</b> — are doar branch <code>1.12.2</code>. Nu există Magma 1.16.5.</li>
+      <li><b>LoliServer</b> — repo-ul are un fișier, <code>README.MD</code>, și nicio licență.</li>
+      <li><b>Mist</b> — nu există pe GitHub.</li>
+    </ul>
+    <p>Un rând desenat pentru ele ar fi arătat ca o măsurătoare. Dovada pentru
+    fiecare e în <code>docs/HIBRIZI-1.16.5.md</code>.</p>
+  </div>
+  <p class="verdict">Cel mai ieftin per jucător, din datele de azi: <b>Arclight 1.0.25 fără Rust</b> cu 0.07 % CPU per jucător (interval 0.04–0.08, 3 rulări). Barele gri deschis arată intervalul, nu doar mediana: dacă intervalele a două rânduri se suprapun, ordinea dintre ele nu e susținută de date.<br><b>Atenție:</b> primul loc se suprapune cu rândul de sub el, deci locul 1 nu e câștigat, doar primul în sortare. Diferența dintre 0.07 și 0.08 e sub zgomotul rulărilor.<br><b>Ce a schimbat Rust</b>, per server: Arclight 1.0.25: 0.07 → 0.08 % (+14 % CPU mai scump, intervale suprapuse); CatServer 1d8d6313: 0.19 → 0.18 % (-5 % CPU mai ieftin, intervale suprapuse); Forge 36.2.34 (baseline): 0.09 → 0.10 % (+11 % CPU mai scump, intervale suprapuse).<br><b>Niciun server nu a devenit măsurabil mai ieftin cu Rust.</b> Nici măcar unde mediana a scăzut: diferența e mai mică decât împrăștierea dintre rulările aceleiași configurări, deci nu se poate spune că vine de la Rust. În runda asta modul nu a intrat în calea fierbinte — vezi <code>/rust.html</code> pentru ce ar trebui să facă.</p>
+  <div class="split">
+    <div>
+      <b>Timp până la „Done” (mediană, 3 rulări)</b>
+      <p>Forge simplu <b>24 s</b> · Arclight <b>46–58 s</b> · CatServer <b>194–223 s</b>.
+      Aici diferența nu e zgomot: CatServer are nevoie de <b>8–9×</b> cât Forge
+      simplu ca să pornească, și asta se simte la fiecare restart.</p>
+    </div>
+    <div>
+      <b>RAM la încărcare (mediană)</b>
+      <p>Forge simplu <b>~1,41 GB</b> · CatServer <b>~1,50 GB</b> · Arclight
+      <b>~1,6 GB</b>. Toate trei încap lejer în 1 GB heap + overhead; diferența
+      e de 0,2 GB, adică sub o rundă de GC.</p>
+    </div>
+  </div>
+  <div class="bar"><div class="nm">Arclight 1.0.25<small>fără Rust</small></div><div class="track"><div class="fill fill" style="width:25.9%"></div><div class="range" style="left:14.8%;width:14.8%"></div></div><div class="val"><b>0.07 %</b><span>0.04–0.08 · 3 rulări</span></div></div><div class="bar"><div class="nm">Arclight 1.0.25<small>cu Rust</small></div><div class="track"><div class="fill fill rust" style="width:29.6%"></div><div class="range" style="left:25.9%;width:14.8%"></div></div><div class="val"><b>0.08 %</b><span>0.07–0.11 · 3 rulări</span></div></div><div class="bar"><div class="nm">Forge 36.2.34 (baseline)<small>fără Rust</small></div><div class="track"><div class="fill fill" style="width:33.3%"></div><div class="range" style="left:25.9%;width:14.8%"></div></div><div class="val"><b>0.09 %</b><span>0.07–0.11 · 3 rulări</span></div></div><div class="bar"><div class="nm">Forge 36.2.34 (baseline)<small>cu Rust</small></div><div class="track"><div class="fill fill rust" style="width:37.0%"></div><div class="range" style="left:29.6%;width:22.2%"></div></div><div class="val"><b>0.10 %</b><span>0.08–0.14 · 3 rulări</span></div></div><div class="bar"><div class="nm">CatServer 1d8d6313<small>cu Rust</small></div><div class="track"><div class="fill fill rust" style="width:66.7%"></div><div class="range" style="left:63.0%;width:25.9%"></div></div><div class="val"><b>0.18 %</b><span>0.17–0.24 · 3 rulări</span></div></div><div class="bar"><div class="nm">CatServer 1d8d6313<small>fără Rust</small></div><div class="track"><div class="fill fill" style="width:70.4%"></div><div class="range" style="left:66.7%;width:33.3%"></div></div><div class="val"><b>0.19 %</b><span>0.18–0.27 · 3 rulări</span></div></div>
   <div class="honest">
     <b>Ce înseamnă (și ce nu) cifrele astea</b>
     <p><b>Boții nu sunt jucători.</b> Un bot intră, ține conexiunea și răspunde la
     keep-alive. Un jucător se mișcă, se uită în jur, deschide cufere și încarcă
-    chunk-uri. În prima rulare completă, 30 de boți au mutat CPU-ul serverului cu
-    <b>0,00–0,02 %</b> per jucător — adică aproape nimic. Nu înseamnă „jucătorii
-    sunt gratis”; înseamnă că testul ăsta măsoară costul de <i>a fi conectat</i>,
-    nu costul de <i>a juca</i>. Un test cu jucători care chiar joacă încă nu s-a făcut.</p>
+    chunk-uri. În runda completă, 30 de boți au mutat CPU-ul serverului cu
+    <b>0,04–0,27 %</b> per jucător — zecimi de procent, nu procente întregi. Nu
+    înseamnă „jucătorii sunt gratis”; înseamnă că testul ăsta măsoară costul de
+    <i>a fi conectat</i>, nu costul de <i>a juca</i>. Un test cu jucători care
+    chiar joacă încă nu s-a făcut.</p>
     <p><b>Tick time nu e măsurat.</b> spark ar fi răspunsul corect, dar nu se
     descarcă din rețeaua runnerului, iar comenzile lui nu sunt aceleași pe fiecare
     candidat. Ce e măsurat uniform e câte avertismente „Can't keep up” a dat
@@ -94,7 +132,7 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:28px 0;color:var
   <table>
     <thead><tr><th>Server</th><th>Varianta</th><th>Jucători</th><th>CPU %/jucător</th>
     <th>TPS (5s)</th><th>Overrun-uri</th><th>Pornire s</th><th>RAM MB</th><th>Rulări</th></tr></thead>
-    <tbody></tbody>
+    <tbody><tr><td>Arclight 1.0.25</td><td>fără Rust</td><td class='n'>30 / 30</td><td class='n'>0.07</td><td class='n'>—</td><td class='n'>0</td><td class='n'>58</td><td class='n'>1621</td><td class='n'>3</td></tr><tr><td>Arclight 1.0.25</td><td>cu Rust</td><td class='n'>30 / 30</td><td class='n'>0.08</td><td class='n'>—</td><td class='n'>0</td><td class='n'>46</td><td class='n'>1595</td><td class='n'>3</td></tr><tr><td>Forge 36.2.34 (baseline)</td><td>fără Rust</td><td class='n'>30 / 30</td><td class='n'>0.09</td><td class='n'>—</td><td class='n'>0</td><td class='n'>24</td><td class='n'>1407</td><td class='n'>3</td></tr><tr><td>Forge 36.2.34 (baseline)</td><td>cu Rust</td><td class='n'>30 / 30</td><td class='n'>0.10</td><td class='n'>—</td><td class='n'>0</td><td class='n'>33</td><td class='n'>1409</td><td class='n'>3</td></tr><tr><td>CatServer 1d8d6313</td><td>cu Rust</td><td class='n'>30 / 30</td><td class='n'>0.18</td><td class='n'>—</td><td class='n'>0</td><td class='n'>194</td><td class='n'>1498</td><td class='n'>3</td></tr><tr><td>CatServer 1d8d6313</td><td>fără Rust</td><td class='n'>30 / 30</td><td class='n'>0.19</td><td class='n'>—</td><td class='n'>0</td><td class='n'>223</td><td class='n'>1500</td><td class='n'>3</td></tr></tbody>
   </table>
   <p class="note">
     Datele brute: <code>bench/lineup/2026-12-07/raw.csv</code> în repository, plus
