@@ -72,18 +72,36 @@ fi
 #     never appeared in a server log even though the jar contained Rust.
 #     One probe per .so, one manifest line per .so.
 if [ -n "$NATIVES" ]; then
+  # The ABI witness is the library that EXPORTS nativeAbiVersion, and the
+  # manifest must name it first. The first version named whatever `ls` returned
+  # first, so the probe loaded afk_idle as the witness, found no ABI symbol
+  # there, and the mod logged 'backend EROARE ... ruleaza pe Java pur' -- Rust
+  # present in the jar, refused at boot. A witness is not a file, it is a file
+  # with the symbol.
+  WITNESS=""
+  for so in native/target/release/*.so; do
+    if nm -D --defined-only "$so" 2>/dev/null | grep -q 'Java_ro_oxihybrid_core_NativeProbe_nativeAbiVersion'; then
+      WITNESS=$(basename "$so"); break
+    fi
+  done
+  [ -n "$WITNESS" ] || { echo "FAILED: no .so exports nativeAbiVersion; the probe has nothing to load first"; exit 1; }
+  echo "ABI witness: $WITNESS"
   {
     echo "# Written by tools/ci/build_mod.sh. Not edited by hand."
     echo "library.count=$NATIVES"
-    i=0
+    # witness first, it is index 0 by construction
+    echo "library.0.name=$WITNESS"
+    echo "library.0.platform=linux-x86_64"
+    i=1
     for so in native/target/release/*.so; do
       base=$(basename "$so")
+      [ "$base" = "$WITNESS" ] && continue
       echo "library.$i.name=$base"
       echo "library.$i.platform=linux-x86_64"
       i=$((i+1))
     done
-    # kept for the older single-library reader: the first .so, explicitly
-    echo "library.name=$(basename "$(ls native/target/release/*.so | head -1)")"
+    # kept for the older single-library reader
+    echo "library.name=$WITNESS"
     echo "library.platform=linux-x86_64"
     echo "native.count=$NATIVES"
   } > "$WORK/classes/oxihybrid-native.properties"
