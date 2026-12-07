@@ -280,15 +280,20 @@ macro_rules! array_accessor {
             if table.is_null() {
                 return Err(JniError::Null);
             }
-            let get = *table.add($get_idx);
-            if get.is_null() {
+            // The slot is a raw `*const c_void` out of the JVM's function
+            // table. It has to be null-checked AS a raw pointer and only then
+            // transmuted: binding the typed fn pointer first made
+            // `get.is_null()` a method call on a function pointer, which is the
+            // E0599 that failed the build (`c_void` has no `is_null`).
+            let get_raw = *table.add($get_idx);
+            if get_raw.is_null() {
                 return Err(JniError::Null);
             }
             // Third parameter is `jboolean *isCopy`. Passing null lets the JVM
             // decide: HotSpot pins when it can and copies when it cannot, and
             // guessing which happened would be a correctness bug.
             let get: unsafe extern "C" fn(JniEnv, JObject, *mut u8) -> *mut $elem =
-                std::mem::transmute(get);
+                std::mem::transmute(get_raw);
             let ptr = get(env, array, std::ptr::null_mut());
             if ptr.is_null() {
                 return Err(JniError::PinFailed);
