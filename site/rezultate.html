@@ -65,8 +65,8 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:28px 0;color:var
   </p>
 </header>
 <main class="wrap">
-  <p class="verdict">Cel mai ieftin per jucător, din datele de azi: <b>Arclight 1.0.25 fără Rust</b> cu 0.01 % CPU per jucător (interval 0.00–0.01, 3 rulări). Barele gri deschis arată intervalul, nu doar mediana: dacă intervalele a două rânduri se suprapun, ordinea dintre ele nu e susținută de date.</p>
-  <div class="bar"><div class="nm">Arclight 1.0.25<small>fără Rust</small></div><div class="track"><div class="fill fill" style="width:25.0%"></div><div class="range" style="left:0.0%;width:50.0%"></div></div><div class="val"><b>0.01 %</b><span>0.00–0.01 · 3 rulări</span></div></div><div class="bar"><div class="nm">CatServer 1d8d6313<small>fără Rust</small></div><div class="track"><div class="fill fill" style="width:75.0%"></div><div class="range" style="left:50.0%;width:50.0%"></div></div><div class="val"><b>0.01 %</b><span>0.01–0.02 · 3 rulări</span></div></div><div class="bar"><div class="nm">Arclight 1.0.25<small>cu Rust</small></div><div class="track"><div class="fill fill rust" style="width:2.0%"></div><div class="range" style="left:0.0%;width:0.6%"></div></div><div class="val"><b>-0.00 %</b><span>-0.00–-0.00 · 3 rulări</span></div></div><div class="bar"><div class="nm">CatServer 1d8d6313<small>cu Rust</small></div><div class="track"><div class="fill miss" style="width:100%"></div></div><div class="val">nemăsurat</div></div><div class="bar"><div class="nm">Forge 36.2.34 (baseline)<small>cu Rust</small></div><div class="track"><div class="fill miss" style="width:100%"></div></div><div class="val">nemăsurat</div></div><div class="bar"><div class="nm">Forge 36.2.34 (baseline)<small>fără Rust</small></div><div class="track"><div class="fill miss" style="width:100%"></div></div><div class="val">nemăsurat</div></div>
+  <p class="verdict">Niciun rând nu are două rulări reușite încă. Graficul se desenează, dar nu clasează nimic.</p>
+  
   <div class="honest">
     <b>Ce înseamnă (și ce nu) cifrele astea</b>
     <p><b>Boții nu sunt jucători.</b> Un bot intră, ține conexiunea și răspunde la
@@ -94,7 +94,7 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:28px 0;color:var
   <table>
     <thead><tr><th>Server</th><th>Varianta</th><th>Jucători</th><th>CPU %/jucător</th>
     <th>TPS (5s)</th><th>Overrun-uri</th><th>Pornire s</th><th>RAM MB</th><th>Rulări</th></tr></thead>
-    <tbody><tr><td>Arclight 1.0.25</td><td>fără Rust</td><td class='n'>30 / 30</td><td class='n'>0.01</td><td class='n'>—</td><td class='n'>—</td><td class='n'>50</td><td class='n'>1591</td><td class='n'>3</td></tr><tr><td>CatServer 1d8d6313</td><td>fără Rust</td><td class='n'>30 / 30</td><td class='n'>0.01</td><td class='n'>—</td><td class='n'>—</td><td class='n'>115</td><td class='n'>1490</td><td class='n'>3</td></tr><tr><td>Arclight 1.0.25</td><td>cu Rust</td><td class='n'>30 / 30</td><td class='n'>-0.00</td><td class='n'>—</td><td class='n'>—</td><td class='n'>59</td><td class='n'>1629</td><td class='n'>3</td></tr><tr><td>CatServer 1d8d6313</td><td>cu Rust</td><td class='n'>30 / 30</td><td class='n'>—</td><td class='n'>—</td><td class='n'>—</td><td class='n'>113</td><td class='n'>1490</td><td class='n'>3</td></tr><tr><td>Forge 36.2.34 (baseline)</td><td>cu Rust</td><td class='n'>— / —</td><td class='n'>—</td><td class='n'>—</td><td class='n'>—</td><td class='n'>—</td><td class='n'>—</td><td class='n'>0</td></tr><tr><td>Forge 36.2.34 (baseline)</td><td>fără Rust</td><td class='n'>— / —</td><td class='n'>—</td><td class='n'>—</td><td class='n'>—</td><td class='n'>—</td><td class='n'>—</td><td class='n'>0</td></tr></tbody>
+    <tbody></tbody>
   </table>
   <p class="note">
     Datele brute: <code>bench/lineup/2026-12-07/raw.csv</code> în repository, plus
