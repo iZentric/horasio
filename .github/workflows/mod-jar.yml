@@ -1,0 +1,151 @@
+# Build the mod jar, then prove it on a real server.
+#
+# WHY A SEPARATE WORKFLOW FROM build.yml
+# --------------------------------------
+# build.yml compiles sources with javac to prove they are valid Java. That does
+# not produce a jar, and a jar is the deliverable. This one produces
+# `oxihybrid-core-0.1.0.jar` with the four compiled Rust libraries inside it,
+# loads it into Arclight, and reports what the server logged: native loaded, or
+# native absent and Java running.
+#
+# The distinction matters because both are acceptable outcomes and only one of
+# them is the point of the project.
+name: mod jar (build it and load it in a real server)
+
+on:
+  push:
+    paths:
+      - mods/oxihybrid-core/**
+      - native/**
+      - .github/mod-jar-request.json
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  jar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "8"
+
+      - name: toolchain
+        run: |
+          java -version 2>&1 | head -2
+          grep -m1 rust-version native/Cargo.toml || true
+
+      - name: build the native kernels
+        run: |
+          cd native
+          cargo build --release --workspace 2>&1 | tail -5
+          ls -lh target/release/*.so
+
+      - name: build the jar
+        run: |
+          set +e
+          mkdir -p .live
+          cd mods/oxihybrid-core
+          chmod +x ./gradlew 2>/dev/null || true
+          if [ -x ./gradlew ]; then GRADLE=./gradlew; else GRADLE=gradle; fi
+          echo "using $GRADLE"
+          $GRADLE --no-daemon --console=plain clean jar > /tmp/gradle.log 2>&1
+          RC=$?
+          {
+            echo "== gradle jar"
+            echo "exit=$RC"
+            tail -40 /tmp/gradle.log
+            echo
+            echo "== the jar"
+            ls -lh build/libs/*.jar 2>/dev/null
+            echo
+            echo "== what is inside"
+            unzip -l build/libs/*.jar 2>/dev/null | head -30
+          } > "$GITHUB_WORKSPACE/.live/mod-jar.txt"
+          cat "$GITHUB_WORKSPACE/.live/mod-jar.txt"
+          exit $RC
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: oxihybrid-core-jar
+          path: mods/oxihybrid-core/build/libs/*.jar
+          if-no-files-found: warn
+
+      - name: publish the build log
+        if: always()
+        run: |
+          git config user.name "oxi runner"
+          git config user.email "runner@users.noreply.github.com"
+          git add -f .live/mod-jar.txt
+          if ! git diff --cached --quiet; then
+            git commit -q -m "mod: jar build log" || true
+          fi
+          for a in 1 2 3; do
+            git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true
+            git push origin "HEAD:$GITHUB_REF_NAME" 2>&1 && break
+            sleep 4
+          done
+
+  load:
+    name: does a real server load it
+    needs: jar
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "11"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: oxihybrid-core-jar
+          path: modjar
+
+      - name: run arclight with the mod in mods/
+        run: |
+          set +e
+          mkdir -p .live srv/mods
+          cp modjar/*.jar srv/mods/ 2>/dev/null
+          ls -l srv/mods/
+          curl -fL --retry 3 --max-time 300 -o srv/server.jar \
+            "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar"
+          cd srv
+          echo "eula=true" > eula.txt
+          printf 'server-port=25598\nserver-ip=\nonline-mode=false\nlevel-type=FLAT\nview-distance=4\nmax-players=5\n' > server.properties
+          timeout 300 java -Xmx1400M -jar server.jar nogui > boot.log 2>&1
+          echo "server exit: $?"
+          {
+            echo "== mod loading lines"
+            grep -iE 'oxihybrid|native|Loading [0-9]+ mods' boot.log | head -40
+            echo
+            echo "== did it reach Done"
+            grep -E 'Done \(' boot.log | tail -2
+            echo
+            echo "== tail"
+            tail -25 boot.log
+          } > ../.live/mod-load.txt
+          cat ../.live/mod-load.txt
+
+      - name: publish what the server said
+        if: always()
+        run: |
+          git config user.name "oxi runner"
+          git config user.email "runner@users.noreply.github.com"
+          git add -f .live/mod-load.txt
+          if ! git diff --cached --quiet; then
+            git commit -q -m "mod: what the server logged" || true
+          fi
+          for a in 1 2 3; do
+            git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true
+            git push origin "HEAD:$GITHUB_REF_NAME" 2>&1 && break
+            sleep 4
+          done
