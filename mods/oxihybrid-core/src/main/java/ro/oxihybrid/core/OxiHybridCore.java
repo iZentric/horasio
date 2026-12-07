@@ -1,6 +1,7 @@
 package ro.oxihybrid.core;
 
 import net.minecraftforge.fml.common.Mod;
+import ro.oxihybrid.core.backend.BackendSelector;
 
 import java.util.logging.Logger;
 
@@ -33,10 +34,17 @@ public final class OxiHybridCore {
 
     public OxiHybridCore() {
         // No event registration, no extension points: this class exists so Forge
-        // can find the mod at all. The probe is run once, and its verdict is
-        // logged at INFO so a server operator can see it in the console without
-        // enabling anything.
-        final BackendState state = BackendSelector.select();
-        LOG.info("OxiHybrid backend: " + state.summary());
+        // can find the mod at all. The selector is built once from the real
+        // system state, its decision is forced immediately (so the answer cannot
+        // depend on who asks first), and the verdict is logged at INFO so a
+        // server operator sees it in the console without enabling anything.
+        //
+        // The probe is absent on purpose here: finding the .so is NativeProbe's
+        // job, and wiring it in is the next step. Until then the log says
+        // "Java" and that is the truth, not a placeholder.
+        final BackendSelector selector =
+                BackendSelector.forCurrentProcess(BackendSelector.Probe.absent("probe not wired yet"));
+        selector.decide();
+        LOG.info("OxiHybrid backend: " + selector.describe());
     }
 }
