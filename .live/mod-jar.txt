@@ -1,28 +1,18 @@
-  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
-                                 Dload  Upload  Total   Spent   Left   Speed
-  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0
-  0      0   0      0   0      0      0      0                              0100  9.49M 100  9.49M   0      0 50.71M      0                              0100  9.49M 100  9.49M   0      0 50.68M      0                              0100  9.49M 100  9.49M   0      0 50.66M      0                              0
-FML classpath: build/fml.jar
-FML not at the top level of build/fml.jar; looking inside nested jars
-FAILED: no FML annotation anywhere in the Arclight jar
-Archive:  build/fml.jar
-  Length      Date    Time    Name
----------  ---------- -----   ----
-        0  2023-10-22 03:52   META-INF/
-      416  2023-10-22 03:52   META-INF/MANIFEST.MF
-        0  2023-10-22 03:52   io/
-        0  2023-10-22 03:52   io/izzel/
-        0  2023-10-22 03:52   io/izzel/arclight/
-        0  2023-10-22 03:52   io/izzel/arclight/impl/
-     1282  2023-10-22 03:52   io/izzel/arclight/impl/ArclightConnector_Forge.class
-     1327  2023-10-22 03:52   io/izzel/arclight/impl/ArclightLocator_Forge.class
-        0  2023-10-22 03:52   io/izzel/arclight/impl/bridge/
-      237  2023-10-22 03:52   io/izzel/arclight/impl/bridge/EntityBridge_ActivationRange.class
-        0  2023-10-22 03:52   io/izzel/arclight/impl/common/
-        0  2023-10-22 03:52   io/izzel/arclight/impl/common/optimization/
-      285  2023-10-22 03:52   io/izzel/arclight/impl/common/optimization/NoopReadWriteLock$1.class
-     1693  2023-10-22 03:52   io/izzel/arclight/impl/common/optimization/NoopReadWriteLock$NoopLock.class
-     1326  2023-10-22 03:52   io/izzel/arclight/impl/common/optimization/NoopReadWriteLock.class
-     3197  2023-10-22 03:52   io/izzel/arclight/impl/common/optimization/OptimizedIndirectMerger.class
-        0  2023-10-22 03:52   io/izzel/arclight/impl/mixin/
+compiling the @Mod stub
+the stub is compile-only; the shipped jar does not contain it, because at
+runtime Forge provides the real annotation and a duplicate class in a mod
+jar is how class-loading conflicts start
+compiling 5 sources
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/OxiHybridCore.java:39: error: cannot find symbol
+        final BackendState state = BackendSelector.select();
+                                   ^
+  symbol:   variable BackendSelector
+  location: class OxiHybridCore
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/OxiHybridCore.java:40: error: cannot find symbol
+        LOG.info("OxiHybrid backend: " + state.summary());
+                                              ^
+  symbol:   method summary()
+  location: variable state of type BackendState
+2 errors
+FAILED: javac
 exit=1
