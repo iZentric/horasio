@@ -27,20 +27,42 @@ if [ -z "$FML_JAR" ] || [ ! -s "$FML_JAR" ]; then
 fi
 echo "FML classpath: $FML_JAR"
 
-# Confirm the annotation is actually there before blaming javac for not finding it.
-if ! unzip -l "$FML_JAR" | grep -q 'net/minecraftforge/fml/common/Mod.class'; then
-  echo "FAILED: $FML_JAR does not contain net/minecraftforge/fml/common/Mod.class"
-  unzip -l "$FML_JAR" | grep -i 'forge/fml/common/Mod' | head -5
-  exit 1
+# The annotation must be somewhere on the classpath before javac is blamed for
+# not finding it. Arclight is a launcher, not a merged jar: FML lives either in
+# its own libraries or inside the jar as a nested archive, so the search covers
+# both. The first version looked only at the top level and concluded the
+# annotation was missing.
+CP="$FML_JAR"
+find_fml() {
+  local jar="$1"
+  unzip -l "$jar" 2>/dev/null | grep -q 'net/minecraftforge/fml/common/Mod.class' && return 0
+  return 1
+}
+if ! find_fml "$FML_JAR"; then
+  echo "FML not at the top level of $FML_JAR; looking inside nested jars"
+  mkdir -p "$WORK/nested"
+  unzip -o -q "$FML_JAR" '*.jar' -d "$WORK/nested" 2>/dev/null
+  NESTED=""
+  while IFS= read -r inner; do
+    if find_fml "$inner"; then NESTED="$inner"; break; fi
+  done < <(find "$WORK/nested" -name '*.jar' 2>/dev/null)
+  if [ -n "$NESTED" ]; then
+    echo "FML found in nested jar: $NESTED"
+    CP="$FML_JAR:$NESTED"
+  else
+    echo "FAILED: no FML annotation anywhere in the Arclight jar"
+    unzip -l "$FML_JAR" | head -20
+    exit 1
+  fi
 fi
-echo "FML annotation found"
+echo "FML annotation on the classpath"
 
 # 2. compile. --release 8 so the jar loads on a 1.16.5 server running JDK 8,
 #    even though the build itself may run on 17.
 find mods/oxihybrid-core/src/main/java -name '*.java' > build/mod-sources.txt
 echo "compiling $(wc -l < build/mod-sources.txt) sources"
 javac --release 8 -encoding UTF-8 -nowarn \
-      -cp "$FML_JAR" -d "$WORK/classes" @build/mod-sources.txt || {
+      -cp "$CP" -d "$WORK/classes" @build/mod-sources.txt || {
         echo "FAILED: javac"; exit 1; }
 
 # 3. the native libraries, if they were built. A jar without them is still a
