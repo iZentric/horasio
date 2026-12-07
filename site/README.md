@@ -2,6 +2,9 @@
 
 Pagina publică: **https://oxihybrid-status.vercel.app**
 
+- `server.html` — **pagina pentru jucător**: toate hibridele pe nume, ce optimizare
+  are fiecare, ce moduri îți trebuie ca să intri, câți jucători ține (sau
+  `nemăsurat`).
 - `index.html` — pagina mare: problemă, soluție, ce facem, tick, rețea, jurnal.
 - `masurat.html` — doar cifrele măsurate și ce NU spun ele.
 - `rust.html` — toate serverele Rust verificate.
