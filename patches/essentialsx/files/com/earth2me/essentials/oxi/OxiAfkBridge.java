@@ -131,9 +131,37 @@ public final class OxiAfkBridge {
     }
 
     private static Optional<OxiAfkKernel> loadFirst() {
+        // 1. A provider published on the service path. This is the clean way and
+        //    it stays, so a third party can ship one.
         for (OxiAfkKernel k : ServiceLoader.load(OxiAfkKernel.class,
                 OxiAfkBridge.class.getClassLoader())) {
             return Optional.of(k);
+        }
+        // 2. The OxiHybrid mod, by name.
+        //
+        //    ServiceLoader cannot serve this one: it instantiates the class it
+        //    finds and casts it to OxiAfkKernel, so the provider would have to
+        //    *implement* this interface at compile time -- and the mod must also
+        //    load on servers that have never heard of EssentialsX, where naming
+        //    this interface would make it fail to link.
+        //
+        //    So the mod builds a java.lang.reflect.Proxy at runtime instead, and
+        //    we ask it for that proxy here. The cast is safe because the plugin
+        //    is the side that has the interface.
+        try {
+            Class<?> provider = Class.forName("ro.oxihybrid.core.essentials.EssentialsAfkProvider",
+                    false, OxiAfkBridge.class.getClassLoader());
+            Object made = provider.getMethod("create").invoke(null);
+            if (made instanceof OxiAfkKernel) {
+                return Optional.of((OxiAfkKernel) made);
+            }
+            if (made == null) {
+                log("OxiHybrid is present but declined to provide a kernel");
+            }
+        } catch (ClassNotFoundException expectedOnPaper) {
+            // No OxiHybrid mod on this server. That is the normal case.
+        } catch (Throwable t) {
+            log("OxiHybrid provider threw: " + t.getClass().getSimpleName() + ": " + t.getMessage());
         }
         return Optional.empty();
     }

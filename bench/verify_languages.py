@@ -123,8 +123,11 @@ def main() -> int:
     print("\n== what ships is Java and Rust, and nothing else ==")
 
     # 1/2. the two shipping trees, by extension
+    # .mcmeta is Minecraft's own resource-pack descriptor. It is data the jar
+    # ships, not a source file -- and the alternative to shipping it is two
+    # Forge warnings per boot.
     java_ok = {".java", ".toml", ".kts", ".gradle", ".md", ".sh", ".json",
-               ".properties", ".txt", ".cfg"}
+               ".properties", ".txt", ".cfg", ".mcmeta"}
     for d in (SHIP_JAVA, SHIP_HYBRID):
         bad = [f for f in files if f.startswith(d.relative_to(ROOT).as_posix() + "/")
                and Path(f).suffix not in java_ok]

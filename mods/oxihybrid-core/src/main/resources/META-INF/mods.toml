@@ -18,6 +18,10 @@ Nu adauga blocuri, itemi sau mobi. Nu are nevoie de nimic in afara de Forge.
 authors="OxiHybrid"
 displayURL="https://oxihybrid-status.vercel.app"
 
+# Nicio dependenta de EssentialsX: jar-ul trebuie sa se incarce pe un Forge pur,
+# iar OptiFine-ul nu are ce sa caute aici. Partea EssentialsX se leaga la runtime,
+# prin ServiceLoader, si doar daca plugin-ul e prezent.
+#
 # Niciun [[dependencies]] in afara de forge. Asta e testul: daca modul ar cere
 # altceva, nu s-ar mai incarca pe un Forge pur.
 [[dependencies.oxihybridcore]]

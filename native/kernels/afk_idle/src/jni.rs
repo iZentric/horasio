@@ -17,7 +17,11 @@ use crate::{decide_all, Batch};
 /// # Safety
 /// Each pointer must reference at least `n` elements of the stated type,
 /// readable except `out` which is writable, and none may alias another.
-#[no_mangle]
+// The JVM computes this name from `ro.oxihybrid.core.NativeLibrary.afkDecideAll`
+// and nothing else. A `#[no_mangle]` export called `ohi_afk_decide_all` loads
+// fine and then throws UnsatisfiedLinkError on the first call -- the library is
+// correct and the optimisation is silently zero.
+#[export_name = "Java_ro_oxihybrid_core_NativeLibrary_afkDecideAll"]
 pub unsafe extern "C" fn ohi_afk_decide_all(
     last_activity: *const i64,
     not_afk: *const u8,
