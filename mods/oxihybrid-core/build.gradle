@@ -56,9 +56,9 @@ sourceSets {
             // See above: the Forge entry point needs Forge on the classpath.
             exclude 'ro/oxihybrid/core/OxiHybridCore.java'
         }
-        resources {
-            srcDir 'src/main/resources'
-        }
+        // The default already points at src/main/resources; declaring it again
+        // made every resource a duplicate.
+
     }
 }
 
@@ -87,8 +87,12 @@ tasks.register('natives', Copy) {
     into layout.buildDirectory.dir('generated/natives/natives')
 }
 
+// Two things added: the natives, and a duplicate strategy. srcDir 'src/main/resources'
+// was also declared in sourceSets, so mods.toml arrived twice and Gradle 9 refuses
+// duplicates by default. Exclude the duplicate instead of silencing it.
 tasks.named('processResources') {
     dependsOn 'natives'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     from(layout.buildDirectory.dir('generated/natives')) {
         into 'natives'
     }
