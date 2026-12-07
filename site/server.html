@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Serverul — ce intri, câți jucători ține, ce moduri — OxiHybrid</title>
+<meta name="description" content="Toate serverele hibride 1.16.5, comparate pe nume: care are jar, ce optimizare Rust are fiecare, ce moduri îți trebuie și câți jucători ține serverul. Fără bifă fără explicație.">
+<meta property="og:title" content="Serverul OxiHybrid: toate hibridele, comparate pe nume">
+<meta property="og:description" content="Șapte proiecte, două cu jar, fiecare cu ce face și ce nu. Plus ce instalezi ca să intri.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0b0e13">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛏</text></svg>">
+<style>
+
+  :root{
+    --bg:#0b0e13; --bg2:#0f141b; --panel:#141a23; --panel2:#1a2230;
+    --line:#1f2937; --line2:#2b3648;
+    --fg:#eef3f8; --fg2:#c2ccd8; --dim:#7d8b9c;
+    --accent:#5eb3ff; --accent2:#8b7bff;
+    --ok:#3ddc84; --warn:#f5b547; --bad:#ff5c5c;
+    --r:14px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.65 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;overflow-x:hidden;
+  }
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 22px}
+
+  /* ---------- hero ---------- */
+  header{position:relative;padding:88px 0 72px;overflow:hidden}
+  header::before{
+    content:"";position:absolute;inset:-40% -20% auto -20%;height:150%;
+    background:
+      radial-gradient(60% 50% at 22% 18%, rgba(94,179,255,.20), transparent 60%),
+      radial-gradient(50% 45% at 82% 8%, rgba(139,123,255,.16), transparent 60%);
+    pointer-events:none;
+  }
+  header::after{
+    content:"";position:absolute;inset:0;
+    background-image:linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);
+    background-size:52px 52px;
+    mask-image:radial-gradient(70% 60% at 50% 0%,#000 30%,transparent 78%);
+    -webkit-mask-image:radial-gradient(70% 60% at 50% 0%,#000 30%,transparent 78%);
+    pointer-events:none;
+  }
+  .hero{position:relative;z-index:1}
+  .kicker{
+    display:inline-flex;align-items:center;gap:9px;
+    font-size:12.5px;font-weight:650;letter-spacing:.09em;text-transform:uppercase;
+    color:var(--accent);background:rgba(94,179,255,.09);
+    border:1px solid rgba(94,179,255,.25);padding:6px 13px;border-radius:999px;
+    margin-bottom:26px;
+  }
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);
+       box-shadow:0 0 0 0 rgba(94,179,255,.7);animation:pulse 2.4s infinite}
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(94,179,255,.55)}
+    70%{box-shadow:0 0 0 9px rgba(94,179,255,0)}
+    100%{box-shadow:0 0 0 0 rgba(94,179,255,0)}
+  }
+  h1{
+    font-size:clamp(34px,6vw,62px);line-height:1.04;margin:0 0 22px;
+    letter-spacing:-.035em;font-weight:800;
+  }
+  h1 .grad{
+    background:linear-gradient(100deg,var(--accent) 8%,var(--accent2) 92%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .lede{
+    font-size:clamp(17px,2.2vw,20.5px);color:var(--fg2);max-width:660px;
+    margin:0 0 34px;line-height:1.62;
+  }
+  .lede strong{color:var(--fg);font-weight:650}
+  .cta{display:flex;flex-wrap:wrap;gap:13px;align-items:center}
+  .btn{
+    display:inline-flex;align-items:center;gap:9px;
+    padding:13px 24px;border-radius:11px;font-weight:650;font-size:15.5px;
+    border:1px solid transparent;transition:transform .14s,box-shadow .14s,background .14s;
+  }
+  .btn:hover{text-decoration:none;transform:translateY(-1px)}
+  .btn-primary{
+    background:linear-gradient(100deg,var(--accent),var(--accent2));color:#08111d;
+    box-shadow:0 8px 26px -8px rgba(94,179,255,.55);
+  }
+  .btn-primary:hover{box-shadow:0 12px 32px -8px rgba(94,179,255,.7)}
+  .btn-ghost{background:var(--panel);border-color:var(--line2);color:var(--fg)}
+  .btn-ghost:hover{background:var(--panel2)}
+
+  /* ---------- stat strip ---------- */
+  .strip{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+    gap:1px;background:var(--line);border:1px solid var(--line);
+    border-radius:var(--r);overflow:hidden;margin-top:58px;position:relative;z-index:1;
+  }
+  .strip div{background:var(--bg2);padding:20px 22px}
+  .strip b{display:block;font-size:23px;letter-spacing:-.02em;margin-bottom:3px}
+  .strip span{font-size:13px;color:var(--dim);line-height:1.45;display:block}
+
+  /* ---------- sections ---------- */
+  section{padding:76px 0}
+  section.tight{padding:52px 0}
+  .eyebrow{
+    font-size:12.5px;font-weight:650;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--dim);margin:0 0 12px;
+  }
+  h2{
+    font-size:clamp(25px,3.6vw,36px);line-height:1.16;margin:0 0 16px;
+    letter-spacing:-.025em;font-weight:750;
+  }
+  .sub{color:var(--fg2);font-size:17px;max-width:640px;margin:0 0 40px}
+
+  /* pain / want cards */
+  .cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(268px,1fr))}
+  .card{
+    background:linear-gradient(180deg,var(--panel),var(--bg2));
+    border:1px solid var(--line);border-radius:var(--r);padding:24px;
+    transition:border-color .16s,transform .16s;
+  }
+  .card:hover{border-color:var(--line2);transform:translateY(-2px)}
+  .card .ico{
+    width:38px;height:38px;border-radius:10px;display:grid;place-items:center;
+    font-size:19px;margin-bottom:15px;
+    background:rgba(94,179,255,.10);border:1px solid rgba(94,179,255,.20);
+  }
+  .card h3{margin:0 0 8px;font-size:16.5px;letter-spacing:-.01em;font-weight:680}
+  .card p{margin:0;color:var(--dim);font-size:14.5px;line-height:1.6}
+
+  /* comparison */
+  .cmp{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:0;border:1px solid var(--line);
+       border-radius:var(--r);overflow:hidden;font-size:14.5px}
+  .cmp > div{padding:14px 17px;border-bottom:1px solid var(--line)}
+  .cmp .h{background:var(--panel2);font-weight:660;font-size:13px;letter-spacing:.02em;
+          color:var(--fg2);text-transform:uppercase}
+  .cmp .lbl{color:var(--fg2)}
+  .cmp .yes{color:var(--ok)}
+  .cmp .no{color:var(--bad)}
+  .cmp .ours{background:rgba(94,179,255,.055)}
+  .cmp > .note{border-bottom:0}
+
+  /* legend for the comparison table: a tick with no key is a picture, not data */
+  .legend{
+    display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 14px;
+    font-size:13px;color:var(--dim);
+  }
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .legend b{font-weight:700;font-size:14px;line-height:1}
+  .lg-yes{color:var(--ok)}
+  .lg-no{color:var(--bad)}
+  .lg-dash{color:var(--dim)}
+  .lg-part{color:var(--ok);font-size:12px;font-weight:640}
+
+  /* pull-quote, used in the Rust section */
+  .quote{
+    border-left:2px solid var(--accent);padding:4px 0 4px 22px;margin:34px 0 0;
+    max-width:660px;
+  }
+  .quote p{margin:0 0 10px;font-size:18.5px;line-height:1.55;color:var(--fg);
+           font-weight:520;letter-spacing:-.01em}
+  .quote span{font-size:13.5px;color:var(--dim);line-height:1.5;display:block}
+
+  /* kill-switch / marketing section */
+  .kill{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:8px}
+  .kill > div{border:1px solid var(--line);border-radius:12px;padding:18px 20px;background:var(--panel)}
+  .kill b{display:block;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);margin-bottom:7px;font-weight:640}
+  .kill span{font-size:14.5px;color:var(--fg2);line-height:1.55;display:block}
+  .bigq{font-size:clamp(21px,3vw,29px);line-height:1.35;letter-spacing:-.02em;font-weight:700;
+        max-width:760px;margin:0 0 30px}
+  .bigq em{color:var(--accent);font-style:normal}
+
+  /* honesty block */
+  .honest{
+    border:1px solid var(--line2);border-radius:var(--r);overflow:hidden;
+    background:var(--panel);
+  }
+  .honest-head{
+    display:flex;gap:11px;align-items:center;padding:17px 22px;
+    background:linear-gradient(90deg,rgba(245,181,71,.10),transparent);
+    border-bottom:1px solid var(--line);
+  }
+  .honest-head b{font-size:15px}
+  .honest-body{padding:8px 22px 20px}
+  .hrow{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+  .hrow:last-child{border-bottom:0}
+  .hrow .t{flex:0 0 130px;font-weight:620;font-size:14.5px;color:var(--fg)}
+  .hrow .d{flex:1;color:var(--dim);font-size:14.5px;line-height:1.6}
+  .hrow .t.no{color:var(--bad)}
+  .hrow .t.ok{color:var(--ok)}
+
+  /* roadmap */
+  .road{position:relative;padding-left:30px}
+  .road::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;
+                background:linear-gradient(180deg,var(--accent),var(--line) 55%,var(--line))}
+  .step{position:relative;padding:0 0 26px}
+  .step:last-child{padding-bottom:0}
+  .step::before{
+    content:"";position:absolute;left:-29px;top:6px;width:12px;height:12px;
+    border-radius:50%;background:var(--bg);border:2px solid var(--line2);
+  }
+  .step.done::before{background:var(--ok);border-color:var(--ok)}
+  .step.now::before{background:var(--warn);border-color:var(--warn);
+                    box-shadow:0 0 0 4px rgba(245,181,71,.16)}
+  .step b{display:block;font-size:15.5px;margin-bottom:3px;font-weight:640}
+  .step p{margin:0;color:var(--dim);font-size:14px}
+  .step .pill{font-size:11.5px;font-weight:640;letter-spacing:.03em;
+              padding:2px 8px;border-radius:5px;margin-left:8px;vertical-align:1px}
+  .pill.done{background:rgba(61,220,132,.13);color:var(--ok)}
+  .pill.now{background:rgba(245,181,71,.13);color:var(--warn)}
+  .pill.next{background:rgba(125,139,156,.13);color:var(--dim)}
+
+  /* cta band */
+  .band{
+    border:1px solid var(--line2);border-radius:18px;padding:44px 36px;text-align:center;
+    background:
+      radial-gradient(80% 130% at 50% 0%,rgba(94,179,255,.13),transparent 65%),
+      linear-gradient(180deg,var(--panel),var(--bg2));
+  }
+  .band h2{margin-bottom:12px}
+  .band p{color:var(--fg2);max-width:520px;margin:0 auto 28px;font-size:16.5px}
+  .band .cta{justify-content:center}
+
+  footer{border-top:1px solid var(--line);padding:34px 0 54px;margin-top:34px}
+  .foot{display:flex;flex-wrap:wrap;gap:18px;justify-content:space-between;
+        align-items:center;font-size:13.5px;color:var(--dim)}
+  .foot a{color:var(--fg2)}
+  .legal{font-size:12.5px;color:#5c6878;margin-top:18px;line-height:1.65;max-width:720px}
+
+  @media (max-width:640px){
+    header{padding:60px 0 48px}
+    section{padding:56px 0}
+    .cmp{grid-template-columns:1fr;font-size:14px}
+    .cmp .h{display:none}
+    .cmp > div{border-bottom:1px solid var(--line)!important}
+    .hrow{flex-direction:column;gap:4px}
+    .hrow .t{flex:none}
+    .band{padding:34px 22px}
+  }
+
+  /* ---------- changelog, in the shape KernelOS uses ---------- */
+  /* Their page works because each release is the same four things: what
+     changed, what was measured, what was fixed, what was decided. The tags
+     come first, so a reader scans the verbs and skips the prose. */
+  .cl-filter{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px}
+  .cl-filter button{
+    font:inherit;font-size:13px;font-weight:620;letter-spacing:.02em;
+    padding:7px 14px;border-radius:999px;cursor:pointer;
+    border:1px solid var(--line2);background:var(--panel);color:var(--fg2);
+    transition:border-color .14s,color .14s,background .14s;
+  }
+  .cl-filter button:hover{border-color:var(--accent);color:var(--fg)}
+  .cl-filter button[aria-pressed="true"]{
+    background:rgba(94,179,255,.13);border-color:rgba(94,179,255,.45);color:var(--accent);
+  }
+  .rel{
+    border:1px solid var(--line);border-radius:var(--r);background:var(--bg2);
+    padding:22px 24px;margin:0 0 14px;transition:border-color .16s;
+  }
+  .rel:hover{border-color:var(--line2)}
+  .rel-head{display:flex;flex-wrap:wrap;align-items:center;gap:11px;margin-bottom:14px}
+  .rel-ver{
+    font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--accent);
+    background:rgba(94,179,255,.11);border:1px solid rgba(94,179,255,.28);
+    padding:3px 9px;border-radius:6px;
+  }
+  .rel-head h3{margin:0;font-size:17.5px;font-weight:700;letter-spacing:-.015em;flex:1 1 260px}
+  .rel-sha{font-size:12px;color:var(--dim);background:var(--panel2);
+           border:1px solid var(--line);padding:2px 7px;border-radius:5px}
+  .rel-head time{font-size:12.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .rel-list{margin:0;padding:0;list-style:none}
+  .rel-list li{
+    display:flex;gap:11px;align-items:flex-start;
+    font-size:14.5px;line-height:1.6;color:var(--fg2);
+    padding:7px 0;border-top:1px solid var(--line);
+  }
+  .rel-list li:first-child{border-top:0}
+  .rel-list code{font-size:13px;color:var(--fg);background:var(--panel2);
+                 padding:1px 5px;border-radius:4px}
+  .tag{
+    flex:0 0 74px;font-size:11px;font-weight:680;letter-spacing:.03em;
+    text-transform:uppercase;padding:2px 0;margin-top:2px;
+  }
+  .tag.add{color:var(--accent)} .tag.num{color:var(--warn)}
+  .tag.fix{color:var(--bad)}    .tag.ok{color:var(--ok)}
+  .tag.quote{color:var(--accent2)} .tag.dec{color:var(--dim)}
+  .cl-note{font-size:13.5px;color:var(--dim);margin:22px 0 0;line-height:1.6}
+  @media (max-width:640px){
+    .tag{flex:0 0 62px;font-size:10px}
+    .rel{padding:18px 16px}
+  }
+
+  /* The grid of small update boxes, one per release -- what KernelOS does
+     with its release cards, and the only part of the page you can scan in
+     three seconds. */
+  .cl-grid{
+    display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));
+    margin:0 0 30px;
+  }
+  .cl-card{
+    display:block;padding:15px 17px;border-radius:11px;
+    border:1px solid var(--line);background:var(--panel);
+    color:var(--fg);transition:border-color .15s,transform .15s,background .15s;
+  }
+  .cl-card:hover{text-decoration:none;border-color:rgba(94,179,255,.45);
+                 transform:translateY(-2px);background:var(--panel2)}
+  .cl-card span{display:block;font-size:11.5px;font-weight:700;letter-spacing:.06em;
+                color:var(--accent);margin-bottom:6px}
+  .cl-card b{display:block;font-size:14px;line-height:1.35;font-weight:640;margin-bottom:7px}
+  .cl-card code{font-size:11.5px;color:var(--dim)}
+
+  /* ---------- index of the long page ---------- */
+  /* The page is a read, not a menu; but 19 sections is too many to scroll
+     blind. Ten links, the exact ten sections that survived the split. */
+  .toc{display:flex;flex-wrap:wrap;gap:7px}
+  .toc a{
+    font-size:13px;font-weight:620;color:var(--fg2);
+    padding:6px 12px;border-radius:8px;border:1px solid var(--line);
+    background:var(--bg2);transition:border-color .14s,color .14s;
+  }
+  .toc a:hover{color:var(--accent);border-color:rgba(94,179,255,.4);text-decoration:none}
+
+  /* ---------- one nav, on every page ---------- */
+  /* A single-file page of 110 KB has no "where am I". The nav is the answer:
+     five links, current one marked, and the word OxiHybrid always returns
+     home. Deliberately sticky -- the changelog is long enough that scrolling
+     back up to find out which page you are on is a real cost. */
+  .nav{
+    position:sticky;top:0;z-index:50;
+    background:rgba(11,14,19,.82);backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-in{display:flex;align-items:center;gap:20px;height:56px}
+  .brand{
+    display:inline-flex;align-items:center;gap:7px;
+    font-weight:750;font-size:15.5px;letter-spacing:-.02em;color:var(--fg);
+  }
+  .brand:hover{text-decoration:none;color:var(--accent)}
+  .nav-links{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+  .nav-links a{
+    font-size:13.5px;font-weight:600;color:var(--dim);
+    padding:7px 12px;border-radius:8px;transition:color .14s,background .14s;
+  }
+  .nav-links a:hover{color:var(--fg);background:var(--panel);text-decoration:none}
+  .nav-links a[aria-current="page"]{color:var(--accent);background:rgba(94,179,255,.10)}
+  @media (max-width:640px){
+    .nav-in{height:auto;padding:9px 0;flex-wrap:wrap;gap:8px}
+    .nav-links{width:100%;margin:0;gap:2px}
+    .nav-links a{padding:5px 8px;font-size:12.5px}
+  }
+
+  /* ---------- sub-pages: same shell, narrower column ---------- */
+  .page-head{padding:56px 0 20px}
+  .page-head h1{font-size:clamp(28px,4.4vw,44px);margin-bottom:14px}
+  .page-head .lede{font-size:17.5px;max-width:640px}
+  .back{
+    display:inline-flex;align-items:center;gap:7px;font-size:13.5px;
+    color:var(--dim);margin-bottom:22px;font-weight:600;
+  }
+  .back:hover{color:var(--accent);text-decoration:none}
+
+
+  /* ---------- server.html: one table per question ---------- */
+  /* The old site had a single table of ticks. Nobody could tell what the ticks
+     were about -- which project, which column, "does it work" versus "is it
+     optimised". So: one table per question, every row a named project, and
+     every cell text instead of a symbol. A tick is a claim with no subject. */
+  .qhead{
+    font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--dim);margin:52px 0 12px;
+  }
+  .qhead:first-of-type{margin-top:8px}
+  .tbl{width:100%;border-collapse:collapse;font-size:14.5px;
+       border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+  .tbl th,.tbl td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line);
+                  vertical-align:top}
+  .tbl thead th{background:var(--panel2);font-size:12px;font-weight:700;
+                letter-spacing:.05em;text-transform:uppercase;color:var(--fg2)}
+  .tbl tbody tr:last-child td{border-bottom:0}
+  .tbl td b{display:block;font-weight:650;color:var(--fg);margin-bottom:2px}
+  .tbl td small{display:block;color:var(--dim);font-size:12.5px;line-height:1.45}
+  .tbl .us{background:rgba(94,179,255,.06)}
+  .good{color:var(--ok);font-weight:640}
+  .bad{color:var(--bad);font-weight:640}
+  .mid{color:var(--warn);font-weight:640}
+  .plain{color:var(--fg2)}
+  .num{font-variant-numeric:tabular-nums;font-weight:640}
+  .scroll{overflow-x:auto;border-radius:var(--r)}
+  .scroll .tbl{min-width:640px}
+  .tagline{font-size:15px;color:var(--fg2);margin:0 0 6px;max-width:720px}
+  .srcnote{font-size:13px;color:var(--dim);margin:10px 0 0;max-width:720px}
+
+  /* the "30 players" bar: a picture of a number that is also written out */
+  .bars{margin:14px 0 0;display:grid;gap:12px}
+  .bar{display:grid;grid-template-columns:190px 1fr 120px;gap:12px;align-items:center;
+       font-size:14px}
+  .bar .nm{color:var(--fg2);font-weight:620}
+  .bar .track{background:var(--panel);border:1px solid var(--line);border-radius:999px;
+              height:14px;overflow:hidden}
+  .bar .fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  .bar .fill.alt{background:linear-gradient(90deg,#4b5563,#6b7280)}
+  .bar .val{text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}
+  @media (max-width:640px){
+    .bar{grid-template-columns:110px 1fr 86px;font-size:12.5px}
+  }
+
+</style></head>
+<body>
+<nav class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="/">⛏ <span>OxiHybrid</span></a>
+    <div class="nav-links">
+      <a href="/server.html" aria-current="page">Serverul</a>
+      <a href="/#cum">Cum merge</a>
+      <a href="/masurat.html">Măsurat</a>
+      <a href="/rust.html">Rust vs moduri</a>
+      <a href="/catalog.html">Catalog</a>
+    </div>
+  </div>
+</nav>
+<header class="page-head" style="padding-bottom:0">
+  <div class="wrap">
+    <p class="kicker"><span class="dot"></span>Serverul, în cifre — 7 decembrie 2026</p>
+    <h1>Ce server intri, câți jucători ține,<br><span class="grad">și ce se întâmplă la fiecare.</span></h1>
+    <p class="lede">
+      Pagina asta are un singur scop: să poți decide în treizeci de secunde dacă
+      intri pe serverul nostru sau nu. Fiecare tabel spune la ce se referă, fiecare
+      căsuță scrie în cuvinte ce înseamnă, iar cifra are comanda care a produs-o.
+      Unde nu avem cifră, scrie <b>nemăsurat</b> în locul ei — nu un semn de bifă.
+    </p>
+    <div class="cta" style="margin-top:26px">
+      <a class="btn btn-primary" href="minecraft://169.58.65.236:25574">Joacă acum — 169.58.65.236:25574</a>
+      <a class="btn btn-ghost" href="#hibrizi">Vezi toate serverele hibride</a>
+    </div>
+  </div>
+</header>
+
+<section class="tight">
+  <div class="wrap">
+    <div class="strip">
+      <div><b>1.16.5</b><span>Versiunea. Client Forge normal, nimic de instalat în plus.</span></div>
+      <div><b id="player-count">—</b><span>Jucători ținuți de server, măsurat cu boți, nu estimat.</span></div>
+      <div><b>7</b><span>Serveruri hibride 1.16.5 comparate pe pagină, fiecare cu ce face și ce nu.</span></div>
+      <div><b>2</b><span>Hibride care publică un jar descărcabil. Restul nu sunt ascunse, sunt explicate.</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="ce-e">
+  <div class="wrap">
+    <p class="eyebrow">Întâi, ce e un server hibrid</p>
+    <h2>Un singur server care înțelege și moduri Forge, și pluginuri Bukkit.</h2>
+    <p class="sub">
+      Normal ai două lumi: un server Forge, unde merg modurile, dar unde nu merge
+      niciun plugin de genul EssentialsX sau WorldGuard; și un server Paper, unde
+      merg pluginurile, dar unde Forge nu există. Un server <b>hibrid</b> rulează
+      amândouă pe același jar. Intri cu clientul tău Forge obișnuit, cu modurile
+      tale obișnuite. Serverul e cel care face efortul, nu tu.
+    </p>
+    <div class="cards">
+      <div class="card">
+        <div class="ico">🧩</div>
+        <h3>Tu instalezi moduri normale</h3>
+        <p>Nu-ți dăm un mod special, nu-ți cerem un launcher. Modurile tale Forge
+        rămân exact cum le ai. Serverul rulează aceeași versiune, cu partea de
+        calcul mutată în Rust.</p>
+      </div>
+      <div class="card">
+        <div class="ico">🔌</div>
+        <h3>Pluginurile rămân pluginuri</h3>
+        <p>EssentialsX, WorldGuard, ce folosești tu. API-ul Bukkit rămâne același;
+        ce se mută în Rust e bucla din spate, nu contractul cu pluginul.</p>
+      </div>
+      <div class="card">
+        <div class="ico">🦀</div>
+        <h3>Rust doar unde arde</h3>
+        <p>Nu totul. Doar bucata care ia cel mai mult din tick, dovedită cu
+        profilare. Restul rămâne Java, pentru că altfel modurile nu s-ar mai
+        încărca.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="hibrizi" style="background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <p class="eyebrow">Toate serverele hibride pentru 1.16.5</p>
+    <h2>Șapte proiecte. Două au jar. Cinci nu au, și îți spunem de ce.</h2>
+    <p class="sub">
+      Asta e lista completă pe care am verificat-o, un repository pe rând, la 7
+      decembrie 2026. Un tabel cu doar proiectele care ne convin ar fi reclamă.
+      Coloana din dreapta e ce ai putea face <b>azi</b> cu fiecare.
+    </p>
+
+    <div class="scroll">
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th style="width:22%">Proiectul</th>
+          <th>Ce este, în cuvinte</th>
+          <th style="width:20%">Are jar pentru 1.16.5?</th>
+          <th style="width:22%">Poți intra pe el azi?</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="us">
+          <td><b>OxiHybrid</b><small>al nostru</small></td>
+          <td>Forge + Bukkit pe același jar, cu bucățile grele rescrise în Rust. Rulează acum pe VPS.</td>
+          <td><span class="good">Da.</span> Serverul e pornit și e deschis la <code>169.58.65.236:25574</code>.</td>
+          <td><span class="good">Da, acum.</span> Click pe butonul de sus, client Forge 1.16.5, modurile tale.</td>
+        </tr>
+        <tr>
+          <td><b>Arclight</b><small>IzzelAliz</small></td>
+          <td>Cel mai matur hibrid. Forge înăuntru, Bukkit deasupra; pornește ca un launcher care instalează Forge la prima rulare.</td>
+          <td><span class="good">Da.</span> Versiunile 1.0.24 și 1.0.25. <b>1.0.23 crapă la pornire</b>, nu e o presupunere.</td>
+          <td><span class="good">Da.</span> Îl poți descărca de pe GitHub și porni singur. Noi îl măsurăm ca alternativă.</td>
+        </tr>
+        <tr>
+          <td><b>CatServer</b><small>Luohuayu</small></td>
+          <td>Hibrid chinezesc, vechi și stabil. Același principiu: Forge plus pluginuri.</td>
+          <td><span class="good">Da.</span> Build <code>1d8d6313</code>.</td>
+          <td><span class="good">Da.</span> Jar public pe GitHub.</td>
+        </tr>
+        <tr>
+          <td><b>Mohist</b><small>MohistMC</small></td>
+          <td>Hibrid cunoscut, dar pentru 1.16.5 nu mai există unde să-l iei: repository-ul are un release numit „downloads" fără niciun fișier atașat.</td>
+          <td><span class="bad">Nu.</span> Release fără active.</td>
+          <td><span class="plain">Nu azi.</span> Ar trebui compilat din sursă, ceea ce nu e un jar.</td>
+        </tr>
+        <tr>
+          <td><b>Tenet</b><small>fork de Mohist</small></td>
+          <td>Același caz: tag de release, zero fișiere.</td>
+          <td><span class="bad">Nu.</span></td>
+          <td><span class="plain">Nu azi.</span></td>
+        </tr>
+        <tr>
+          <td><b>Magma</b><small>MagmaFoundation</small></td>
+          <td>Proiect mort. Release-uri există, dar niciunul pentru 1.16.5.</td>
+          <td><span class="bad">Nu.</span></td>
+          <td><span class="plain">Nu.</span></td>
+        </tr>
+        <tr>
+          <td><b>Youer</b><small>MohistMC</small></td>
+          <td>Linia nouă a lor, pe NeoForge. Începe de la 1.20.2 — nu are cum să aibă 1.16.5.</td>
+          <td><span class="bad">Nu.</span> Altă versiune de Minecraft.</td>
+          <td><span class="plain">Nu pentru 1.16.5.</span></td>
+        </tr>
+        <tr>
+          <td><b>Cardboard</b><small>CardboardPowered</small></td>
+          <td>Bukkit pe Fabric. Fabric, nu Forge — deci modurile Forge nu intră.</td>
+          <td><span class="bad">Nu.</span> Fabric.</td>
+          <td><span class="plain">Nu cu moduri Forge.</span></td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="srcnote">
+      Sursa: API-ul GitHub, câte un release pe rând. Numele și versiunile sunt
+      exact cele din release, nu parafrazate. „Nu azi" înseamnă că linkul public
+      nu duce la un jar de server pentru 1.16.5 — nu înseamnă că proiectul e rău.
+    </p>
+  </div>
+</section>
+
+<section id="optimizat">
+  <div class="wrap">
+    <p class="eyebrow">Aceeași optimizare, pe fiecare hibrid</p>
+    <h2>Ce am pus în fiecare, și ce încă nu.</h2>
+    <p class="sub">
+      Regula proiectului: <b>aceeași optimizare Rust se aplică pe fiecare jar
+      hibrid</b>, nu doar pe favorit. Așa că tabelul de mai jos nu compară
+      „Proiectul A cu Rust" cu „Proiectul B fără" — compară patru lucruri
+      diferite, iar căsuțele spun care dintre ele e gata.
+    </p>
+
+    <div class="legend">
+      <span><b class="lg-yes">●</b> gata și verificat pe un server real</span>
+      <span><b class="lg-yes">◐</b> scris, dar nu rulat pe jar-ul respectiv</span>
+      <span><b class="lg-dash">○</b> nu există încă</span>
+    </div>
+
+    <div class="scroll">
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th style="width:20%">Pe ce server</th>
+          <th>Modul nostru se încarcă?</th>
+          <th>Biblioteca Rust se încarcă?</th>
+          <th>EssentialsX vorbește cu Rust?</th>
+          <th>Cuptorul lui Farmer's Delight?</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="us">
+          <td><b>OxiHybrid</b><small>VPS, 25574</small></td>
+          <td><span class="good">● Da.</span><small>Log: <code>OxiHybrid backend: nativ activ (ABI 1)</code>, apoi <code>Done (8.239s)</code>.</small></td>
+          <td><span class="good">● Da.</span><small>Patru biblioteci în jar, extrase și încărcate de JVM. ABI 1 confirmat de ele.</small></td>
+          <td><span class="good">◐ Scris.</span><small>Lanțul are un test care rulează bridge-ul chiar împotriva jar-ului EssentialsX publicat. Pe serverul de producție nu e încă pus.</small></td>
+          <td><span class="mid">○ Nu încă.</span><small>Kernelul Rust există și e testat; patch-ul pe Farmer's Delight nu e aplicat.</small></td>
+        </tr>
+        <tr>
+          <td><b>Arclight 1.0.25</b></td>
+          <td><span class="good">● Da.</span><small>Același jar de mod, încărcat într-un Arclight real: modul s-a construit și a raportat backend-ul nativ.</small></td>
+          <td><span class="good">● Da.</span><small>Arclight găzduiește un Forge adevărat, deci modul se încarcă la fel ca pe orice Forge.</small></td>
+          <td><span class="mid">◐ Scris.</span><small>Aceeași dependență opțională; nu a fost rulată pe Arclight cu pluginul instalat.</small></td>
+          <td><span class="mid">○ Nu încă.</span></td>
+        </tr>
+        <tr>
+          <td><b>CatServer</b><small>1d8d6313</small></td>
+          <td><span class="mid">◐ Probabil.</span><small>Are Forge înăuntru, deci ar trebui. <b>Nerulat</b> — și scriem „nerulat", nu „da".</small></td>
+          <td><span class="mid">◐ Probabil.</span><small>Depinde de versiunea de Forge din el; nu am confirmat ABI-ul pe CatServer.</small></td>
+          <td><span class="mid">◐ Scris.</span></td>
+          <td><span class="mid">○ Nu încă.</span></td>
+        </tr>
+        <tr>
+          <td><b>Mohist, Tenet, Magma,<br>Youer, Cardboard</b></td>
+          <td><span class="bad">○ Nu se poate testa.</span><small>Nu există jar de 1.16.5 de descărcat. Nu e o scuză, e un fapt verificat pe API.</small></td>
+          <td><span class="bad">○ —</span></td>
+          <td><span class="bad">○ —</span></td>
+          <td><span class="bad">○ —</span></td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="srcnote">
+      De ce contează diferența dintre ● și ◐: un „da" fără rulare e o părere. ●
+      înseamnă că un log de server arată lucrul acela întâmplându-se, iar log-ul
+      e publicat pe pagina <a href="/masurat.html">Măsurat</a>.
+    </p>
+  </div>
+</section>
+
+<section id="jucatori" style="background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <p class="eyebrow">Câți jucători ține</p>
+    <h2 id="players-h">Se măsoară. Încă nu e gata — și scrie când e.</h2>
+    <p class="sub">
+      Ăsta e singurul număr de pe pagină care lipsește, și e cel care contează
+      cel mai mult. Cum se măsoară, ca să poți verifica singur: serverul pornește
+      pe lume plată, stă 20 de secunde fără nimeni și se notează CPU-ul și RAM-ul
+      din <code>/proc</code>. Apoi intră 30 de clienți boți, stau 40 de secunde, și
+      se notează aceleași două cifre. Diferența împărțită la 30 e costul unui
+      jucător. Nu întrebăm serverul cât de bine se simte — citim ce zice kernelul.
+    </p>
+
+    <div class="honest">
+      <div class="honest-head"><span>🧪</span><b>Ce avem și ce nu</b></div>
+      <div class="honest-body">
+        <div class="hrow">
+          <div class="t ok">Avem</div>
+          <div class="d">Costul unui server <b>gol</b>, pe fiecare hibrid: CPU la repaus,
+          RAM, timp de pornire. Măsurat, cu aceeași comandă pe fiecare.</div>
+        </div>
+        <div class="hrow">
+          <div class="t no">Nu avem</div>
+          <div class="d">Costul <b>cu jucători</b>. Boții sunt scriși și pornesc, dar
+          rularea pe fiecare hibrid încă nu a produs cifre. Până atunci, pe pagina
+          asta nu apare niciun număr de jucători — un număr inventat ar fi mai rău
+          decât unul lipsă.</div>
+        </div>
+        <div class="hrow">
+          <div class="t">De ce nu „ține 200 de jucători”</div>
+          <div class="d">Pentru că nimeni nu știe. Un server care ține 200 pe lume
+          plată, fără moduri, cu 4 GB, nu e același server care ține 200 cu nouă
+          moduri și view-distance 10. Cifra fără condiții e marketing.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="moduri">
+  <div class="wrap">
+    <p class="eyebrow">Câte moduri, și care</p>
+    <h2>Ce trebuie să ai pe client ca să intri.</h2>
+    <p class="sub">
+      Regula e simplă și nu se schimbă: <b>ce ai pe client rămâne pe client</b>.
+      Serverul nu-ți cere un mod special și nu-ți verifică semnături. Tabelul
+      spune ce e obligatoriu și ce e opțional, în cuvinte.
+    </p>
+
+    <div class="scroll">
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th style="width:26%">Pe clientul tău</th>
+          <th>E obligatoriu?</th>
+          <th>Ce se întâmplă dacă îl ai / nu îl ai</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>Minecraft 1.16.5</b><small>Java Edition</small></td>
+          <td><span class="good">Obligatoriu.</span></td>
+          <td>Intri. Altă versiune nu se conectează — serverul e 1.16.5, nu „1.16.5+".</td>
+        </tr>
+        <tr>
+          <td><b>Forge 36.x</b><small>pentru 1.16.5</small></td>
+          <td><span class="good">Obligatoriu.</span></td>
+          <td>Fără Forge nu poți intra, pentru că serverul e un server Forge.</td>
+        </tr>
+        <tr>
+          <td><b>Modurile tale</b><small>orice mod Forge normal</small></td>
+          <td><span class="plain">Opțional — decizia ta.</span></td>
+          <td>Merge orice mod care nu are nevoie de un server special. Nu-ți cerem să instalezi nimic de-al nostru.</td>
+        </tr>
+        <tr>
+          <td><b>Modul nostru</b><small>OxiHybrid Core</small></td>
+          <td><span class="bad">Nu.</span><small>Doar pe server.</small></td>
+          <td>Nu îl instalezi. Stă pe server și vorbește cu Rust. Pe client ar fi inutil: nu desenează nimic.</td>
+        </tr>
+        <tr>
+          <td><b>OptiFine / shadere</b></td>
+          <td><span class="plain">Opțional.</span></td>
+          <td>Merge, pentru că e client-side. Serverul nu vede și nu îi pasă.</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="srcnote">
+      Pe server sunt instalate modurile care fac serverul să fie server: Forge,
+      plus partea noastră nativă. Numărul exact de moduri de pe server e în log-ul
+      de pornire, nu într-o promisiune de pe site.
+    </p>
+  </div>
+</section>
+
+<section id="intrebari" style="border-top:1px solid var(--line)">
+  <div class="wrap">
+    <p class="eyebrow">Întrebările pe care le-ar pune oricine</p>
+    <h2>Răspunsuri scurte, fără ocolișuri.</h2>
+
+    <div class="honest" style="margin-top:26px">
+      <div class="honest-body" style="padding-top:18px">
+        <div class="hrow">
+          <div class="t">„Trebuie să instalez ceva?"</div>
+          <div class="d">Nu. Client Forge 1.16.5 normal, modurile tale normale. Atât.</div>
+        </div>
+        <div class="hrow">
+          <div class="t">„Îmi strică modurile?"</div>
+          <div class="d">Nu. Serverul rulează aceeași versiune de mod, cu calculul mutat.
+          Registrele, ID-urile și protocoalele rămân aceleași — de asta clientul nu simte
+          nicio diferență.</div>
+        </div>
+        <div class="hrow">
+          <div class="t">„E mai rapid decât Arclight?"</div>
+          <div class="d">La repaus, cele două sunt aproape egale: 113,16% CPU pe Arclight
+          față de 114,22% pe CatServer, ambele măsurate, iar CatServer e cu ~156 MB mai
+          ușor la RAM. Diferența noastră vine din altă parte — din ce se mută în Rust —
+          și se vede cu jucători, nu la repaus. Cifra aia încă nu există.</div>
+        </div>
+        <div class="hrow">
+          <div class="t">„Fără GC?"</div>
+          <div class="d">Nu. Un mod Forge creează obiecte, deci GC-ul rulează. Ce putem
+          face e să scoatem din drum lucrurile care ajung în GC — și o facem, cu un buget
+          de alocații măsurat pe tick.</div>
+        </div>
+        <div class="hrow">
+          <div class="t">„Pot intra de pe Horizon?"</div>
+          <div class="d">Da, dacă e versiunea Java 1.16.5 cu Forge. Serverul e un server
+          Java obișnuit.</div>
+        </div>
+        <div class="hrow">
+          <div class="t">„Unde e dovada?"</div>
+          <div class="d">Pe <a href="/masurat.html">Măsurat</a>: fiecare cifră are
+          comanda care a produs-o, iar ce nu a fost măsurat scrie nemăsurat. Log-urile de
+          server sunt în repository, nu într-o poză.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="tight" style="background:var(--bg2);border-top:1px solid var(--line)">
+  <div class="wrap" style="text-align:center">
+    <h2 style="margin-bottom:10px">Intri acum?</h2>
+    <p class="sub" style="margin:0 auto 22px">1.16.5, Forge, modurile tale. Serverul face restul.</p>
+    <div class="cta" style="justify-content:center">
+      <a class="btn btn-primary" href="minecraft://169.58.65.236:25574">169.58.65.236:25574</a>
+      <a class="btn btn-ghost" href="/masurat.html">Cifrele, cu dovezi</a>
+    </div>
+  </div>
+</section>
+
+<footer style="border-top:1px solid var(--line);padding:34px 0;color:var(--dim);font-size:13.5px">
+  <div class="wrap" style="display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between">
+    <span>OxiHybrid — server Minecraft 1.16.5 hibrid. Ultima actualizare: 2026-12-07.</span>
+    <span><a href="/">Acasă</a> · <a href="/masurat.html">Măsurat</a> · <a href="/catalog.html">Catalog</a></span>
+  </div>
+</footer>
+</body>
+</html>
