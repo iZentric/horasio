@@ -15,16 +15,19 @@
 #   idle/load cpu -- /proc/<pid>/stat utime+stime, i.e. the kernel's number,
 #                    not the server's opinion of itself
 #   idle/load rss -- /proc/<pid>/status VmRSS
-#   tick          -- spark's own report, polled through the server console:
-#                    TPS and the tick duration spark measures. Absent spark,
-#                    the row says "nemasurat" instead of inventing a number.
+#   tick          -- how many times the server printed "Can't keep up" in the
+#                    load window, i.e. how often a tick took over 50 ms. Spark
+#                    would give TPS and a p95, but it is not downloadable from
+#                    the runner and its console commands differ per candidate,
+#                    so TPS stays "nemasurat" rather than guessed.
 #   players       -- from the bots: requested, joined, still connected
 #
-# WHY SPARK AND NOT "Can't keep up"
-# ---------------------------------
-# Vanilla Forge never prints tick time, Paper forks print it only when behind,
-# and "it did not complain" is not a measurement. spark is a mod that answers
-# the same question on every one of these jars, in the same units.
+# WHY THE OVERRUN COUNT
+# ---------------------
+# It is the one tick signal every Forge-family server emits, in the same words,
+# without a plugin being installed. Its weakness is that it is a count of bad
+# ticks, not a distribution: a server that is 45 ms everywhere and one that is
+# 8 ms everywhere both print zero.
 #
 # Usage: lineup.sh <jar> <name> <variant> <rep> <port> [modjar]
 set -uo pipefail
@@ -53,7 +56,7 @@ emit() { # emit status note
     "${IDLE_CPU:-}" "${LOAD_CPU:-}" "${PER:-}" "${IDLE_RSS:-}" "${LOAD_RSS:-}" \
     "${TPS5:-}" "${TPS1M:-}" "${P50:-}" "${OVERRUNS:-}" "$1" "$(printf '%s' "${2:-}" | tr ',' ';')" >> "$CSV"
   local n
-  n=$(head -1 "$CSV" | awk -F, '{print NF}')
+  n=$(tail -1 "$CSV" | awk -F, '{print NF}')
   [ "$n" = "21" ] || { echo "FAILED: the CSV row has $n fields, expected 21"; exit 1; }
 }
 
@@ -165,9 +168,8 @@ sleep 25
 # same artefact on every candidate. What IS measured uniformly is whether the
 # server itself complains about tick overrun ("Can't keep up"), and how many
 # times -- a number every Forge-family server prints in the same words.
-CANNOT_KEEPUP_BEFORE=$(grep -ac "Can.t keep up" "$DIR/boot.log" 2>/dev/null || echo 0)
+CANNOT_KEEPUP_BEFORE=$(grep -ac "Can.t keep up" "$DIR/boot.log" 2>/dev/null); CANNOT_KEEPUP_BEFORE=${CANNOT_KEEPUP_BEFORE:-0}
 read -r LOAD_CPU LOAD_RSS <<<"$(sample 40)"
-grep -aA6 -i 'TPS from last' "$DIR/boot.log" > "$TPS_REPORT" 2>/dev/null || true
 
 P_REQ=$BOTS
 wait $BOTPID 2>/dev/null
@@ -181,7 +183,7 @@ except Exception:
 PY
 )"
 
-CANNOT_KEEPUP_AFTER=$(grep -ac "Can.t keep up" "$DIR/boot.log" 2>/dev/null || echo 0)
+CANNOT_KEEPUP_AFTER=$(grep -ac "Can.t keep up" "$DIR/boot.log" 2>/dev/null); CANNOT_KEEPUP_AFTER=${CANNOT_KEEPUP_AFTER:-0}
 OVERRUNS=$(( CANNOT_KEEPUP_AFTER - CANNOT_KEEPUP_BEFORE ))
 TPS5=""; TPS1M=""; P50=""; P95=""
 
@@ -194,6 +196,6 @@ fi
 kill "$JPID" 2>/dev/null; sleep 4; kill -9 "$JPID" 2>/dev/null
 exec 9>&- 2>/dev/null || true
 
-NOTE="tick: ${OVERRUNS} overruns (Can't keep up) during 40s load; TPS/p95 nemasurat"
+NOTE="tick: ${OVERRUNS} overruns during 40s load; TPS nemasurat"
 emit measured "$NOTE"
 echo "row: $NAME $VARIANT r$REP  boot=${BOOT}s  cpu/player=${PER:-nemasurat}  overruns=$OVERRUNS"
