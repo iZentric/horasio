@@ -94,6 +94,9 @@ body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 ui-sans-serif,
 .nav a[aria-current="page"]{color:var(--accent)}
 h1{font-size:clamp(28px,4.6vw,44px);line-height:1.1;letter-spacing:-.03em;margin:46px 0 14px}
 .lede{color:var(--fg2);font-size:17.5px;max-width:680px;margin:0 0 34px}
+.grp{margin:0 0 22px}
+.grp+.grp{border-top:1px solid var(--line);padding-top:22px}
+.gnm{font-size:15px;font-weight:700;margin:0 0 10px;color:var(--fg)}
 .bar{display:grid;grid-template-columns:210px 1fr 190px;gap:14px;align-items:center;margin:0 0 14px}
 .bar .nm{font-size:14px;color:var(--fg2);font-weight:650;line-height:1.3}
 .bar .nm small{display:block;color:var(--dim);font-weight:500;font-size:12px}
@@ -106,7 +109,12 @@ border-right:2px solid rgba(255,255,255,.5);border-radius:3px;pointer-events:non
 .val{font-size:13.5px;color:var(--fg2);font-variant-numeric:tabular-nums}
 .val b{color:var(--fg)}
 .val span{display:block;color:var(--dim);font-size:12px}
-table{width:100%;border-collapse:collapse;font-size:14px;margin-top:14px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+/* A nine-column table cannot fit a phone. Without this it either overflows the
+   page (and the whole page scrolls sideways) or the numbers wrap into a column
+   one digit wide. Scrolling only the table keeps the page itself intact. */
+.tblwrap{margin-top:14px;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px}
+table{width:100%;min-width:640px;border-collapse:collapse;font-size:14px}
+@media(max-width:640px){table{font-size:13px}th,td{padding:9px 10px}}
 th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line)}
 th{background:#1a2230;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--fg2)}
 tr:last-child td{border-bottom:0}
@@ -127,7 +135,16 @@ td.n{font-variant-numeric:tabular-nums}
 .nothere p{margin:0;color:var(--dim);font-size:13px}
 .note{border-left:2px solid var(--warn);padding:4px 0 4px 18px;color:var(--dim);font-size:14.5px;margin:34px 0 0}
 footer{border-top:1px solid var(--line);margin-top:60px;padding:28px 0;color:var(--dim);font-size:13px}
-@media(max-width:640px){.bar{grid-template-columns:1fr}.bar .track{order:2}.val{text-align:left}}
+@media(max-width:640px){
+  .bar{grid-template-columns:1fr;gap:6px}
+  .bar .track{order:2;height:14px}
+  .val{text-align:left;grid-column:1}
+  .val b{font-size:15px}
+  h1{font-size:clamp(26px,7vw,34px);margin-top:34px}
+  .lede{font-size:16px}
+  .nothere,.honest,.split>div{padding:14px 16px}
+  .wrap{padding:0 16px}
+}
 """
 
 
@@ -136,11 +153,28 @@ def page(cells, day, src):
     maxv = max((c["hi"] or 0 for c in real), default=1) or 1
     best = real[0] if real else None
     lines = []
-    for i, c in enumerate(cells):
-        name = LABEL.get(c["cand"], c["cand"])
-        lines.append(f'<div class="bar"><div class="nm">{html.escape(name)}'
-                     f'<small>{VARIANT.get(c["var"], c["var"])}</small></div>'
-                     + bar(c, maxv, i) + '</div>')
+    # Group by server: a candidate's "with Rust" bar sits right under its
+    # "without Rust" bar, so the pair reads as one comparison instead of two
+    # rows that happen to share a colour.
+    order, groups = [], {}
+    for c in cells:
+        if c["cand"] not in groups:
+            order.append(c["cand"])
+            groups[c["cand"]] = []
+        groups[c["cand"]].append(c)
+    i = 0
+    for cand in order:
+        name = LABEL.get(cand, cand)
+        lines.append('<div class="grp"><div class="gnm">'
+                     + html.escape(name) + "</div>")
+        for c in sorted(groups[cand], key=lambda x: x["var"]):
+            tag = "+mod Rust" if c["var"] == "rust" else "fără mod"
+            lines.append('<div class="bar"><div class="nm">'
+                         + VARIANT.get(c["var"], c["var"])
+                         + f"<small>{tag}</small></div>"
+                         + bar(c, maxv, i) + "</div>")
+            i += 1
+        lines.append("</div>")
     def num(v, fmt):
         return "—" if v is None else format(v, fmt)
 
@@ -252,6 +286,11 @@ def page(cells, day, src):
     </ul>
     <p>Un rând desenat pentru ele ar fi arătat ca o măsurătoare. Dovada pentru
     fiecare e în <code>docs/HIBRIZI-1.16.5.md</code>.</p>
+    <p><b>Și un lucru care lipsește de la toate:</b> runda astă n-a avut nici
+    Farmer's Delight, nici EssentialsX — cele trei servere au rulat cu lumea
+    goală și cu modul nostru, nimic altceva. Deci clasamentul de mai jos e
+    costul de <i>bază</i> al fiecărui server, nu costul serverului tău cu
+    60 de moduri. Modurile și pluginurile tale schimbă cifrele.</p>
   </div>
   <p class="verdict">{verdict}</p>
   <div class="split">
@@ -294,11 +333,13 @@ def page(cells, day, src):
     că nu au ce descărca. Un rând desenat pentru ele ar fi fost o minciună
     desenată frumos.
   </p>
+  <div class="tblwrap">
   <table>
     <thead><tr><th>Server</th><th>Varianta</th><th>Jucători</th><th>CPU %/jucător</th>
     <th>TPS (5s)</th><th>Overrun-uri</th><th>Pornire s</th><th>RAM MB</th><th>Rulări</th></tr></thead>
     <tbody>{rows}</tbody>
   </table>
+  </div>
   <p class="note">
     Datele brute: <code>bench/lineup/{day}/raw.csv</code> în repository, plus
     log-ul fiecărei celule. O celulă are nevoie de <b>două rulări reușite</b> ca
