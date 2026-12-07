@@ -402,19 +402,21 @@
 
   <section class="cl-overview">
     <p class="cl-kicker">Ultima versiune</p>
-    <h2>v0.34 — capătul care lipsea între EssentialsX și Rust</h2>
+    <h2>v0.35 — 30 de jucători, nouă rulări, un verdict</h2>
     <p>
-      Plugin-ul întreba dacă există un kernel nativ, nu găsea niciunul și rula
-      Java pentru fiecare jucător. Corect, silențios și complet inutil. Acum
-      există provider, simbolul JNI e cel pe care JVM-ul îl calculează, iar un
-      test rulează tot lanțul și verifică deciziile, nu linia de log.
+      Prima măsurătoare cu jucători de pe server: 30 din 30 de boți au rămas
+      conectați de fiecare dată, pe ambele hibride. CatServer costă constant mai
+      mult (0,51–0,73 % CPU per jucător). Că modul nostru ajută <b>nu</b> reiese
+      din date — intervalele se suprapun, și pagina scrie asta.
     </p>
     <p>
-      Înainte: modul se încarcă într-un server 1.16.5 real și raportează
-      <b>nativ activ (ABI 1)</b>. Catalogul are 34 de versiuni.
+      Înainte: un jar de mod care se încarcă într-un server real și raportează
+      <b>nativ activ (ABI 1)</b>. Catalogul are 36 de versiuni.
     </p>
     <p class="cl-kicker">Cuprins</p>
     <ul class="cl-toc">
+      <li><a href="#rel-2e512d4">v0.35 — 30 de jucători, nouă rulări, un verdict</a></li>
+      <li><a href="#rel-c648c6d">v0.34.1 — pagina pentru jucător</a></li>
       <li><a href="#rel-ef0362d">v0.34 — capătul care lipsea între EssentialsX și Rust</a></li>
       <li><a href="#rel-bf8a293">v0.33 — modul se încărca pe un server fără mod</a></li>
       <li><a href="#rel-2bc0919">v0.32 — sonda căuta lângă jar ce jar-ul ține în el</a></li>
@@ -429,12 +431,22 @@
       <li><a href="#rel-301145e">v0.23 — testele se măsurau pe ele însele</a></li>
       <li><a href="#rel-586ba6d">v0.22 — prima cifră de RAM de pe un server real</a></li>
       <li><a href="#rel-dd1d540">v0.21 — RAM măsurat, nu recomandat</a></li>
-      <li class="cl-more"><a href="#toate">toate cele 34 de versiuni</a></li>
+      <li class="cl-more"><a href="#toate">toate cele 36 de versiuni</a></li>
     </ul>
   </section>
 </div>
 <section class="tight"><div class="wrap">
 <div class="cl-grid">
+      <a class="cl-card" href="#rel-2e512d4">
+        <span>v0.35</span>
+        <b>30 de jucători, nouă rulări, un verdict</b>
+        <code>2e512d4</code>
+      </a>
+      <a class="cl-card" href="#rel-c648c6d">
+        <span>v0.34.1</span>
+        <b>Pagina pentru jucător, nu pentru fondator</b>
+        <code>c648c6d</code>
+      </a>
       <a class="cl-card" href="#rel-ef0362d">
         <span>v0.34</span>
         <b>Capătul care lipsea între EssentialsX și Rust</b>
@@ -619,6 +631,39 @@
       <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
     </div>
 
+    <div class="rel" id="rel-2e512d4" data-commit="2e512d4" data-date="2026-12-07">
+      <div class="rel-head">
+        <span class="rel-ver">v0.35</span>
+        <h3>30 de jucători, nouă rulări, și verdictul pe care datele îl susțin.</h3>
+        <code class="rel-sha">2e512d4</code>
+        <time>2026-12-07</time>
+      </div>
+      <h4 class="rel-group">Măsurat cu jucători, pentru prima dată</h4>
+      <ul class="rel-list">
+        <li><span class="tag num">măsurat</span>cost CPU per jucător, trei rulări pentru fiecare configurație: Arclight fără mod <b>0,38 · 0,31 · 0,46</b>, Arclight + modul nostru <b>0,24 · 0,31 · 0,47</b>, CatServer <b>0,51 · 0,73 · 0,65</b></li>
+        <li><span class="tag ok">verificat</span><b>30 din 30 de boți au rămas conectați</b> în toate cele nouă rulări, pe ambele hibride — prima dovadă că serverul chiar ține jucătorii, nu doar că pornește</li>
+        <li><span class="tag dec">hotărât</span>CatServer e constant mai scump: intervalul lui nu atinge niciuna dintre celelalte două. Asta e o concluzie</li>
+        <li><span class="tag fix">reparat</span>„modul nostru ajută” <b>nu</b> e susținut: medianele diferă (0,31 față de 0,38), dar intervalele se suprapun aproape complet, iar diferența dintre două rulări ale aceleiași configurații e mai mare decât cea dintre configurații</li>
+        <li><span class="tag fix">reparat</span>prima rulare dăduse <b>−4,51 %</b> CPU per jucător: „gol” era măsurat imediat după pornire, când încă se generau chunk-uri. Un număr negativ nu e un rezultat, e o fereastră stricată</li>
+        <li><span class="tag add">adăugat</span><code>tools/ci/loadbot.py</code>: client 1.16.5 offline-mode în ~200 de linii de Python standard, plus <code>players_bench.sh</code> care citește CPU și RSS din <code>/proc</code>, nu din raportul serverului</li>
+        <li><span class="tag fix">reparat</span>nouă configurații au rulat, patru rânduri au apărut: job-urile care mureau la pornire nu publicau nimic. Acum rândul scrie <code>status=running</code> din prima secundă și <code>status=failed</code> cu <code>boot.log</code> lângă el</li>
+      </ul>
+      <p class="rel-foot">Ce ar face diferența vizibilă: un server cu moduri grele și pluginuri. Modul mută în Rust buclele pe care pluginurile le fac pe tick; pe o lume plată goală nu are ce să mute.</p>
+    </div>
+    <div class="rel" id="rel-c648c6d" data-commit="c648c6d" data-date="2026-12-07">
+      <div class="rel-head">
+        <span class="rel-ver">v0.34.1</span>
+        <h3>Pagina pentru jucător, nu pentru fondator.</h3>
+        <code class="rel-sha">c648c6d</code>
+        <time>2026-12-07</time>
+      </div>
+      <h4 class="rel-group">Site</h4>
+      <ul class="rel-list">
+        <li><span class="tag add">adăugat</span><code>site/server.html</code>: toate cele șapte hibride 1.16.5 pe nume, care are jar și care nu (și de ce), ce optimizare Rust are fiecare, ce instalezi ca să intri</li>
+        <li><span class="tag fix">reparat</span>tabelul vechi avea bifă fără legendă și fără nume de proiect: un „✓” fără subiect nu spune nici ce proiect, nici ce coloană, nici dacă înseamnă „merge” sau „e optimizat”. Acum fiecare căsuță scrie în cuvinte</li>
+        <li><span class="tag ok">verificat</span>legendă care separă <b>● verificat pe un server real</b> de <b>◐ scris, dar nerulat pe jar-ul respectiv</b> — un „da” fără rulare e o părere</li>
+      </ul>
+    </div>
     <div class="rel" id="rel-ef0362d" data-commit="ef0362d" data-date="2026-12-07">
       <div class="rel-head">
         <span class="rel-ver">v0.34</span>
