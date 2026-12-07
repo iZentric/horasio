@@ -402,12 +402,16 @@ pub fn log_int(tag: &str, value: usize) {
 }
 
 unsafe fn write_fd(fd: i32, buf: *const u8, len: usize) {
+    // The signature is the real one from <unistd.h>: `const void *`. Declaring
+    // it as `*const u8` is ABI-identical but rustc warns
+    // (suspicious_runtime_symbol_definitions) because a `write` with a different
+    // type looks like a shadowed libc symbol, and CI runs clippy -D warnings.
     extern "C" {
-        fn write(fd: i32, buf: *const u8, count: usize) -> isize;
+        fn write(fd: i32, buf: *const c_void, count: usize) -> isize;
     }
     let mut off = 0usize;
     while off < len {
-        let w = write(fd, buf.add(off), len - off);
+        let w = write(fd, buf.add(off) as *const c_void, len - off);
         if w <= 0 {
             break;
         }
