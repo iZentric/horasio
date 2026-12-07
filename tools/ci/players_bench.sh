@@ -28,8 +28,15 @@ JAR="${1:?usage: players_bench.sh <jar> <name> <port>}"
 NAME="${2:?name}"
 PORT="${3:?port}"
 BOTS="${BOTS:-30}"
-IDLE_SECS="${IDLE_SECS:-20}"
+IDLE_SECS="${IDLE_SECS:-30}"
 LOAD_SECS="${LOAD_SECS:-40}"
+# A server that has just printed "Done (" is not idle: it is still generating
+# spawn chunks, running its first garbage collections and compiling bytecode.
+# The first run of this script sampled "idle" 0 s after Done and got 169.8 %
+# CPU on an empty Arclight, then 34.5 % with 30 bots on it -- a negative cost
+# per player, which is the signature of a measurement that started too early
+# rather than of a server that gets faster with players.
+SETTLE_SECS="${SETTLE_SECS:-90}"
 OUT=".live/players"
 DIR="srv-players/$NAME"
 mkdir -p "$OUT" "$DIR/mods"
@@ -78,6 +85,8 @@ sample() { # sample <seconds> -> "cpu_pct rss_mb"
   awk -v d=$(( c1 - c0 )) -v h="$HZ" -v s="$s" -v m="$r" 'BEGIN{printf "%.1f %d", 100*d/h/s, m}'
 }
 
+echo "settling ${SETTLE_SECS}s before calling anything idle"
+sleep "$SETTLE_SECS"
 echo "idle: sampling ${IDLE_SECS}s"
 read -r IDLE_CPU IDLE_RSS <<<"$(sample "$IDLE_SECS")"
 echo "idle: cpu=${IDLE_CPU}% rss=${IDLE_RSS}MB"
@@ -107,6 +116,14 @@ kill "$JPID" 2>/dev/null; sleep 4; kill -9 "$JPID" 2>/dev/null
 
 PER=$(awk -v a="$LOAD_CPU" -v b="$IDLE_CPU" -v n="$J" \
   'BEGIN{ if (n>0) printf "%.2f", (a-b)/n; else print "0" }')
+# A negative cost per player is not a result, it is a broken window. Say so
+# instead of publishing it: the first run produced -4.51 % and would have gone
+# on the page as a number.
+if awk -v p="$PER" 'BEGIN{exit !(p < 0)}'; then
+  echo "WARNING: loaded CPU is below idle CPU. The idle window was contaminated;"
+  echo "         treat this run as unmeasured, not as a result."
+  PER="unmeasured"
+fi
 cat > "$OUT/$NAME.txt" <<EOF
 name=$NAME
 boot_seconds=$BOOT
