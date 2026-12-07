@@ -25,7 +25,7 @@ HEADER = [
     "players_requested", "players_joined", "players_stayed", "join_s",
     "idle_cpu_pct", "load_cpu_pct", "cpu_pct_per_player",
     "idle_rss_mb", "load_rss_mb", "tps_5s", "tps_1m",
-    "mspt_p50_ms", "mspt_p95_ms", "status", "note",
+    "mspt_p50_ms", "overruns", "status", "note",
 ]
 
 
@@ -33,6 +33,7 @@ def main() -> int:
     day = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else
                        "bench/lineup/" + __import__("datetime").date.today().isoformat())
     rows = []
+    bad = []
     for f in sorted(day.glob("*.row.csv")):
         for line in f.read_text(encoding="utf-8").splitlines():
             line = line.strip()
@@ -41,12 +42,22 @@ def main() -> int:
             parts = next(csv.reader([line]))
             if len(parts) < len(HEADER):
                 parts += [""] * (len(HEADER) - len(parts))
-            rows.append(parts[:len(HEADER)])
+            if len(parts) > len(HEADER):
+                # A comma inside a field shifts every later column by one. The
+                # first run wrote "G1,jdk11" and produced rows that read as
+                # "18 % CPU per player" when 18 was idle CPU. Refuse them, and
+                # say which file, instead of ranking nonsense.
+                bad.append((f.name, len(parts)))
+                continue
+            rows.append(parts)
     out = day / "raw.csv"
     with out.open("w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
         w.writerow(HEADER)
         w.writerows(rows)
+    for name, n in bad:
+        print(f"REJECTED {name}: {n} fields, expected {len(HEADER)} "
+              f"(a comma inside a field shifts every column)")
     print(f"merged {len(rows)} rows from {len(list(day.glob('*.row.csv')))} cell files into {out}")
     expected = 18
     if len(rows) < expected:

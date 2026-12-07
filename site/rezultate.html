@@ -36,6 +36,10 @@ th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line)}
 th{background:#1a2230;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--fg2)}
 tr:last-child td{border-bottom:0}
 td.n{font-variant-numeric:tabular-nums}
+.honest{border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:34px 0;background:var(--panel)}
+.honest b{display:block;font-size:15px;margin-bottom:8px}
+.honest p{margin:0 0 12px;color:var(--fg2);font-size:14.5px}
+.honest p:last-child{margin:0}
 .note{border-left:2px solid var(--warn);padding:4px 0 4px 18px;color:var(--dim);font-size:14.5px;margin:34px 0 0}
 footer{border-top:1px solid var(--line);margin-top:60px;padding:28px 0;color:var(--dim);font-size:13px}
 @media(max-width:640px){.bar{grid-template-columns:1fr}.bar .track{order:2}.val{text-align:left}}
@@ -61,8 +65,25 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:28px 0;color:var
   </p>
 </header>
 <main class="wrap">
-  <p class="verdict">Cel mai ieftin per jucător, din datele de azi: <b>Arclight 1.0.25 cu Rust</b> cu 0.31 % CPU per jucător (interval 0.24–0.47, 3 rulări). Barele gri deschis arată intervalul, nu doar mediana: dacă intervalele a două rânduri se suprapun, ordinea dintre ele nu e susținută de date.</p>
-  <div class="bar"><div class="nm">Arclight 1.0.25<small>cu Rust</small></div><div class="track"><div class="fill fill rust" style="width:34.4%"></div><div class="range" style="left:26.7%;width:25.6%"></div></div><div class="val"><b>0.31 %</b><span>0.24–0.47 · 3 rulări</span></div></div><div class="bar"><div class="nm">Arclight 1.0.25<small>fără Rust</small></div><div class="track"><div class="fill fill" style="width:42.2%"></div><div class="range" style="left:34.4%;width:16.7%"></div></div><div class="val"><b>0.38 %</b><span>0.31–0.46 · 3 rulări</span></div></div><div class="bar"><div class="nm">CatServer 1d8d6313<small>fără Rust</small></div><div class="track"><div class="fill fill" style="width:72.2%"></div><div class="range" style="left:56.7%;width:24.4%"></div></div><div class="val"><b>0.65 %</b><span>0.51–0.73 · 3 rulări</span></div></div><div class="bar"><div class="nm">Forge 36.2.34 (baseline)<small>fără Rust</small></div><div class="track"><div class="fill fill" style="width:100.0%"></div><div class="range" style="left:100.0%;width:0.6%"></div></div><div class="val"><b>0.90 %</b><span>0.90–0.90 · 1 rulări</span></div></div>
+  <p class="verdict">Cel mai ieftin per jucător, din datele de azi: <b>Arclight 1.0.25 fără Rust</b> cu 0.01 % CPU per jucător (interval 0.00–0.01, 3 rulări). Barele gri deschis arată intervalul, nu doar mediana: dacă intervalele a două rânduri se suprapun, ordinea dintre ele nu e susținută de date.</p>
+  <div class="bar"><div class="nm">Arclight 1.0.25<small>fără Rust</small></div><div class="track"><div class="fill fill" style="width:25.0%"></div><div class="range" style="left:0.0%;width:50.0%"></div></div><div class="val"><b>0.01 %</b><span>0.00–0.01 · 3 rulări</span></div></div><div class="bar"><div class="nm">CatServer 1d8d6313<small>fără Rust</small></div><div class="track"><div class="fill fill" style="width:75.0%"></div><div class="range" style="left:50.0%;width:50.0%"></div></div><div class="val"><b>0.01 %</b><span>0.01–0.02 · 3 rulări</span></div></div><div class="bar"><div class="nm">Arclight 1.0.25<small>cu Rust</small></div><div class="track"><div class="fill fill rust" style="width:2.0%"></div><div class="range" style="left:0.0%;width:0.6%"></div></div><div class="val"><b>-0.00 %</b><span>-0.00–-0.00 · 3 rulări</span></div></div><div class="bar"><div class="nm">CatServer 1d8d6313<small>cu Rust</small></div><div class="track"><div class="fill miss" style="width:100%"></div></div><div class="val">nemăsurat</div></div><div class="bar"><div class="nm">Forge 36.2.34 (baseline)<small>cu Rust</small></div><div class="track"><div class="fill miss" style="width:100%"></div></div><div class="val">nemăsurat</div></div><div class="bar"><div class="nm">Forge 36.2.34 (baseline)<small>fără Rust</small></div><div class="track"><div class="fill miss" style="width:100%"></div></div><div class="val">nemăsurat</div></div>
+  <div class="honest">
+    <b>Ce înseamnă (și ce nu) cifrele astea</b>
+    <p><b>Boții nu sunt jucători.</b> Un bot intră, ține conexiunea și răspunde la
+    keep-alive. Un jucător se mișcă, se uită în jur, deschide cufere și încarcă
+    chunk-uri. În prima rulare completă, 30 de boți au mutat CPU-ul serverului cu
+    <b>0,00–0,02 %</b> per jucător — adică aproape nimic. Nu înseamnă „jucătorii
+    sunt gratis”; înseamnă că testul ăsta măsoară costul de <i>a fi conectat</i>,
+    nu costul de <i>a juca</i>. Un test cu jucători care chiar joacă încă nu s-a făcut.</p>
+    <p><b>Tick time nu e măsurat.</b> spark ar fi răspunsul corect, dar nu se
+    descarcă din rețeaua runnerului, iar comenzile lui nu sunt aceleași pe fiecare
+    candidat. Ce e măsurat uniform e câte avertismente „Can't keep up” a dat
+    serverul în fereastra de încărcare — o cifră pe care toate serverele din familia
+    Forge o scriu în aceleași cuvinte.</p>
+    <p><b>Plafonul e al mașinii.</b> Două nuclee, 1 GB heap, lume plată. Pe un VPS
+    cu mai mult RAM și mai multe nuclee, toate cifrele se mișcă. Comparația dintre
+    rânduri ține; valoarea absolută nu e „cât duce serverul tău”.</p>
+  </div>
   <p class="note">
     Ce <b>nu</b> e pe grafic: serverele fără jar public pentru 1.16.5 (Mohist,
     Tenet, Magma, LoliServer, Mist). Nu sunt ascunse — sunt în
@@ -72,18 +93,18 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:28px 0;color:var
   </p>
   <table>
     <thead><tr><th>Server</th><th>Varianta</th><th>Jucători</th><th>CPU %/jucător</th>
-    <th>TPS (5s)</th><th>p95 ms</th><th>Pornire s</th><th>RAM MB</th><th>Rulări</th></tr></thead>
-    <tbody><tr><td>Arclight 1.0.25</td><td>cu Rust</td><td class='n'>30 / 30</td><td class='n'>0.31</td><td class='n'>20.0</td><td class='n'>60</td><td class='n'>100</td><td class='n'>1600</td><td class='n'>3</td></tr><tr><td>Arclight 1.0.25</td><td>fără Rust</td><td class='n'>30 / 30</td><td class='n'>0.38</td><td class='n'>20.0</td><td class='n'>60</td><td class='n'>100</td><td class='n'>1600</td><td class='n'>3</td></tr><tr><td>CatServer 1d8d6313</td><td>fără Rust</td><td class='n'>30 / 30</td><td class='n'>0.65</td><td class='n'>20.0</td><td class='n'>60</td><td class='n'>100</td><td class='n'>1600</td><td class='n'>3</td></tr><tr><td>Forge 36.2.34 (baseline)</td><td>fără Rust</td><td class='n'>30 / 30</td><td class='n'>0.90</td><td class='n'>20.0</td><td class='n'>60</td><td class='n'>100</td><td class='n'>1600</td><td class='n'>1</td></tr></tbody>
+    <th>TPS (5s)</th><th>Overrun-uri</th><th>Pornire s</th><th>RAM MB</th><th>Rulări</th></tr></thead>
+    <tbody><tr><td>Arclight 1.0.25</td><td>fără Rust</td><td class='n'>30 / 30</td><td class='n'>0.01</td><td class='n'>—</td><td class='n'>—</td><td class='n'>50</td><td class='n'>1591</td><td class='n'>3</td></tr><tr><td>CatServer 1d8d6313</td><td>fără Rust</td><td class='n'>30 / 30</td><td class='n'>0.01</td><td class='n'>—</td><td class='n'>—</td><td class='n'>115</td><td class='n'>1490</td><td class='n'>3</td></tr><tr><td>Arclight 1.0.25</td><td>cu Rust</td><td class='n'>30 / 30</td><td class='n'>-0.00</td><td class='n'>—</td><td class='n'>—</td><td class='n'>59</td><td class='n'>1629</td><td class='n'>3</td></tr><tr><td>CatServer 1d8d6313</td><td>cu Rust</td><td class='n'>30 / 30</td><td class='n'>—</td><td class='n'>—</td><td class='n'>—</td><td class='n'>113</td><td class='n'>1490</td><td class='n'>3</td></tr><tr><td>Forge 36.2.34 (baseline)</td><td>cu Rust</td><td class='n'>— / —</td><td class='n'>—</td><td class='n'>—</td><td class='n'>—</td><td class='n'>—</td><td class='n'>—</td><td class='n'>0</td></tr><tr><td>Forge 36.2.34 (baseline)</td><td>fără Rust</td><td class='n'>— / —</td><td class='n'>—</td><td class='n'>—</td><td class='n'>—</td><td class='n'>—</td><td class='n'>—</td><td class='n'>0</td></tr></tbody>
   </table>
   <p class="note">
-    Datele brute: <code>bench/lineup/tmp/raw.csv</code> în repository, plus
+    Datele brute: <code>bench/lineup/2026-12-07/raw.csv</code> în repository, plus
     log-ul fiecărei celule. O celulă are nevoie de <b>două rulări reușite</b> ca
     să fie clasată; cu una singură apare ca „neclasat”, pentru că o rulare nu
     are interval.
   </p>
 </main>
 <footer><div class="wrap">
-  Generat din <code>/tmp/t.csv</code> — nu scris de mână. Ultima generare: tmp.
+  Generat din <code>bench/lineup/2026-12-07/raw.csv</code> — nu scris de mână. Ultima generare: 2026-12-07.
 </div></footer>
 </body>
 </html>

@@ -75,7 +75,10 @@ jobs:
           curl -fsSL --retry 3 --max-time 600 -o forge-installer.jar \
             "https://maven.minecraftforge.net/net/minecraftforge/forge/1.16.5-36.2.34/forge-1.16.5-36.2.34-installer.jar"
           java -jar forge-installer.jar --installServer
-          test -f forge-1.16.5-36.2.34.jar
+          ls -la
+          test -f forge-1.16.5-36.2.34.jar \
+            || test -f libraries/net/minecraftforge/forge/1.16.5-36.2.34/forge-1.16.5-36.2.34-server.jar \
+            || { echo "installer produced no runnable jar"; exit 1; }
           # libraries/ + the universal jar are what the installer leaves behind
           tar czf ../forge-1.16.5-server.tgz .
           ls -la ../forge-1.16.5-server.tgz
@@ -167,11 +170,14 @@ jobs:
           set +e
           MODJAR=$(find modjar -name 'oxihybrid-core-*.jar' | head -1)
           JAR="jars/${{ matrix.name }}.jar"
+          FORGE_HOME=""
           if [ "${{ matrix.name }}" = "forge-plain" ]; then
             mkdir -p srv-forge && tar xzf forgesrv/forge-1.16.5-server.tgz -C srv-forge
+            FORGE_HOME="$PWD/srv-forge"
             JAR="srv-forge/forge-1.16.5-36.2.34.jar"
+            ls -l srv-forge | head
           fi
-          BOTS=30 MODJAR="$MODJAR" bash tools/ci/lineup.sh \
+          BOTS=30 MODJAR="$MODJAR" FORGE_HOME="$FORGE_HOME" bash tools/ci/lineup.sh \
             "$JAR" "${{ matrix.name }}" "${{ matrix.variant }}" "${{ matrix.rep }}" "${{ matrix.port }}" "$MODJAR" 2>&1 | tee "/tmp/${{ matrix.name }}-${{ matrix.variant }}-r${{ matrix.rep }}.log"
           echo "exit=${PIPESTATUS[0]}"
 

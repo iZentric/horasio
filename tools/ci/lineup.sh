@@ -43,11 +43,18 @@ CSV="$OUT/$NAME-$VARIANT-r$REP.row.csv"
 : > "$CSV"
 
 emit() { # emit status note
+  # No field here may contain a comma. The first version wrote "G1,jdk11" and
+  # shifted every column after it by one: chart.py then read idle CPU (18.17)
+  # as "cost per player" and the page would have said a server costs 18 % of a
+  # core per player. The check at the bottom of this function is the guard.
   printf '%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s\n' \
     "$DAY" "$NAME" "$VARIANT" "$REP" "${BOOT:-}" "${JVMNAME:-}" \
     "${P_REQ:-0}" "${P_JOIN:-0}" "${P_STAY:-0}" "${JOIN_S:-}" \
     "${IDLE_CPU:-}" "${LOAD_CPU:-}" "${PER:-}" "${IDLE_RSS:-}" "${LOAD_RSS:-}" \
-    "${TPS5:-}" "${TPS1M:-}" "${P50:-}" "${P95:-}" "$1" "${2:-}" >> "$CSV"
+    "${TPS5:-}" "${TPS1M:-}" "${P50:-}" "${OVERRUNS:-}" "$1" "$(printf '%s' "${2:-}" | tr ',' ';')" >> "$CSV"
+  local n
+  n=$(head -1 "$CSV" | awk -F, '{print NF}')
+  [ "$n" = "21" ] || { echo "FAILED: the CSV row has $n fields, expected 21"; exit 1; }
 }
 
 fail() {
@@ -58,7 +65,21 @@ fail() {
 }
 
 [ -f "$JAR" ] || fail "jar missing: $JAR"
-cp "$JAR" "$DIR/server.jar"
+if [ -n "${FORGE_HOME:-}" ]; then
+  # Plain Forge: the installer produces a directory (libraries/ + a universal
+  # jar + a launch script), not a single server jar. It is run in place, with
+  # the same directory layout the installer made, so we never repackage
+  # Mojang's files -- we run what the installer wrote.
+  cp -r "$FORGE_HOME"/. "$DIR/"
+  LAUNCH=""
+  for cand in run.sh unix_args.txt forge-1.16.5-36.2.34.jar; do
+    [ -e "$DIR/$cand" ] && LAUNCH="$cand" && break
+  done
+  [ -n "$LAUNCH" ] || fail "forge directory has no run.sh, args file or jar"
+  echo "forge launch: $LAUNCH"
+else
+  cp "$JAR" "$DIR/server.jar"
+fi
 
 # The same mod jar on every candidate that has a mods/ directory: that is the
 # whole premise -- one optimisation, applied to every hybrid, measured by the
@@ -91,13 +112,18 @@ if [ -f "jars/spark.jar" ]; then
 fi
 
 JVMODS="-XX:+UseG1GC -XX:+UnlockExperimentalVMOptions"
-JVMNAME="G1,jdk11"
+JVMNAME="G1-jdk11"   # no comma: this field lands in a CSV line
 
 # Console through a FIFO, so spark can be asked a question mid-run and the
 # answer lands in the same log as everything else.
 mkfifo "$DIR/cmd" 2>/dev/null || true
-( cd "$DIR" && exec java -Xms1024M -Xmx1024M -XX:+UseG1GC -jar server.jar nogui \
-    < cmd > boot.log 2>&1 ) &
+if [ -n "${FORGE_HOME:-}" ]; then
+  ( cd "$DIR" && exec java -Xms1024M -Xmx1024M -XX:+UseG1GC -jar "$LAUNCH" nogui \
+      < cmd > boot.log 2>&1 ) &
+else
+  ( cd "$DIR" && exec java -Xms1024M -Xmx1024M -XX:+UseG1GC -jar server.jar nogui \
+      < cmd > boot.log 2>&1 ) &
+fi
 JPID=$!
 exec 9> "$DIR/cmd"
 
@@ -123,18 +149,23 @@ read -r IDLE_CPU IDLE_RSS <<<"$(sample 30)"
 echo "idle: cpu=${IDLE_CPU}% rss=${IDLE_RSS}MB"
 
 BOTS="${BOTS:-30}"
+# 30 bots cost about as much CPU as the server does, on the same two cores.
+# Measured: 30 bots moved the server's own CPU by ~0.0-0.02 %. That is not
+# "players are free"; it is "bots are not players" -- a bot joins, holds the
+# socket and answers keep-alives, while a player sends movement, looks around,
+# opens containers and loads chunks. The header of the results page says this.
 python3 tools/ci/loadbot.py --port "$PORT" --count "$BOTS" --seconds 150 \
   --report "$OUT/$NAME-$VARIANT-r$REP-load.json" > "$OUT/$NAME-$VARIANT-r$REP-load.txt" 2>&1 &
 BOTPID=$!
-sleep 20
+sleep 25
 
-# Ask spark for tick numbers three times during the load, keep the last answer.
-TPS_REPORT="$DIR/spark.txt"
-: > "$TPS_REPORT"
-for _ in 1 2 3; do
-  echo "spark tps" >&9
-  sleep 12
-done
+# spark is not consulted here, and the reason is written down rather than
+# worked around: ci.lucko.me is unreachable from the runner network AND spark's
+# console commands are registered by the plugin/mod build, which is not the
+# same artefact on every candidate. What IS measured uniformly is whether the
+# server itself complains about tick overrun ("Can't keep up"), and how many
+# times -- a number every Forge-family server prints in the same words.
+CANNOT_KEEPUP_BEFORE=$(grep -ac "Can.t keep up" "$DIR/boot.log" 2>/dev/null || echo 0)
 read -r LOAD_CPU LOAD_RSS <<<"$(sample 40)"
 grep -aA6 -i 'TPS from last' "$DIR/boot.log" > "$TPS_REPORT" 2>/dev/null || true
 
@@ -150,22 +181,9 @@ except Exception:
 PY
 )"
 
-# spark prints: "TPS from last 5s, 10s, 1m, 5m, 15m: 19.9, 19.9, 20.0, 20.0, 20.0"
-TPS_LINE=$(grep -a 'TPS from last' "$DIR/boot.log" | tail -1)
-TPS5=""; TPS1M=""
-if [ -n "$TPS_LINE" ]; then
-  TPS5=$(echo "$TPS_LINE" | sed -n 's/.*: *\([0-9.]*\).*/\1/p')
-  TPS1M=$(echo "$TPS_LINE" | sed -n 's/.*: *[0-9.]*, *[0-9.]*, *\([0-9.]*\).*/\1/p')
-fi
-
-# Tick duration: spark reports per-tick times in its tps output on some
-# versions, in "spark health" in others. If neither is present, say so.
-P50=""; P95=""
-MSPT_LINE=$(grep -a 'Tick durations' "$DIR/boot.log" | tail -1)
-if [ -n "$MSPT_LINE" ]; then
-  P50=$(echo "$MSPT_LINE" | sed -n 's/.*median *\([0-9.]*\).*/\1/p')
-  P95=$(echo "$MSPT_LINE" | sed -n 's/.*95th percentile *\([0-9.]*\).*/\1/p')
-fi
+CANNOT_KEEPUP_AFTER=$(grep -ac "Can.t keep up" "$DIR/boot.log" 2>/dev/null || echo 0)
+OVERRUNS=$(( CANNOT_KEEPUP_AFTER - CANNOT_KEEPUP_BEFORE ))
+TPS5=""; TPS1M=""; P50=""; P95=""
 
 PER=$(awk -v a="$LOAD_CPU" -v b="$IDLE_CPU" -v n="$P_JOIN" 'BEGIN{ if (n>0) printf "%.2f", (a-b)/n; else print "" }')
 if awk -v p="${PER:-0}" 'BEGIN{exit !(p+0 < 0)}'; then
@@ -176,7 +194,6 @@ fi
 kill "$JPID" 2>/dev/null; sleep 4; kill -9 "$JPID" 2>/dev/null
 exec 9>&- 2>/dev/null || true
 
-NOTE=""
-[ -z "$TPS5" ] && NOTE="spark did not answer; tick=ne masurat"
+NOTE="tick: ${OVERRUNS} overruns (Can't keep up) during 40s load; TPS/p95 nemasurat"
 emit measured "$NOTE"
-echo "row: $NAME $VARIANT r$REP  boot=${BOOT}s  cpu/player=${PER:-nemasurat}  tps5=${TPS5:--}  p95=${P95:--}"
+echo "row: $NAME $VARIANT r$REP  boot=${BOOT}s  cpu/player=${PER:-nemasurat}  overruns=$OVERRUNS"
