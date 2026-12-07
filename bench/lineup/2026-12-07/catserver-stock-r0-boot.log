@@ -1,11 +1,19 @@
 Loading libraries, please wait...
 Missing libraries file, downloading.. (Add -Dcatserver.skipCheckLibraries=true to the jvm flag to skip it)
 Downloading minecraft_server.1.16.5.jar Size: 36.203728 MB
-> 1.2883759 MB  (1.2883759 MB/S)
-> 8.9140625 MB  (7.6256866 MB/S)
-> 18.898438 MB  (9.984375 MB/S)
-> 27.367188 MB  (8.46875 MB/S)
-> 33.570312 MB  (6.203125 MB/S)
+> 423.29688 KB  (423.29688 KB/S)
+> 3.0390625 MB  (2.6256866 MB/S)
+> 5.1796875 MB  (2.140625 MB/S)
+> 5.3359375 MB  (160.0 KB/S)
+> 9.0703125 MB  (3.734375 MB/S)
+> 9.8203125 MB  (768.0 KB/S)
+> 9.9921875 MB  (176.0 KB/S)
+> 16.085938 MB  (6.09375 MB/S)
+> 20.460938 MB  (4.375 MB/S)
+> 25.289062 MB  (4.828125 MB/S)
+> 30.554688 MB  (5.265625 MB/S)
+> 35.679688 MB  (5.125 MB/S)
+> 36.007812 MB  (336.0 KB/S)
 Downloading core-3.6.3.jar Size: 194.4248 KB
 Downloading toml-3.6.3.jar Size: 30.554688 KB
 Downloading lzma-java-1.3.jar Size: 49.844727 KB
@@ -25,6 +33,7 @@ Downloading fastcsv-1.0.2.jar Size: 15.754883 KB
 Downloading javax.inject-1.jar Size: 2.4384766 KB
 Downloading jline-2.14.6.jar Size: 262.48047 KB
 Downloading mysql-connector-java-8.0.28.jar Size: 2.3617554 MB
+> 631.29785 KB  (631.29785 KB/S)
 Downloading typetools-0.8.3.jar Size: 15.063477 KB
 Downloading SpecialSource-1.8.5.jar Size: 79.27637 KB
 Downloading bungeecord-chat-1.16-R0.4.jar Size: 145.46973 KB
@@ -64,296 +73,301 @@ Downloading asm-util-9.1.jar Size: 82.694336 KB
 Downloading asm-6.1.1.jar Size: 105.71484 KB
 Downloading asm-9.1.jar Size: 118.93555 KB
 Downloading slf4j-api-1.7.30.jar Size: 40.5 KB
+> 39.299805 KB  (39.299805 KB/S)
 Downloading mixin-0.8.4.jar Size: 970.2549 KB
+> 167.29883 KB  (167.29883 KB/S)
 Downloading sqlite-jdbc-3.34.0.jar Size: 6.9583216 MB
-> 5.5078125 MB  (5.5078125 MB/S)
+> 2.3984375 MB  (2.3984375 MB/S)
+> 5.2109375 MB  (2.8125 MB/S)
 Downloading snakeyaml-1.27.jar Size: 302.83594 KB
 Downloading trove-1.0.2.jar Size: 352.69043 KB
 Downloading mcp_config-1.16.5-20210115.111550-mappings.packed Size: 385.45508 KB
 Downloading mcp_config-1.16.5-20210115.111550.zip Size: 759.4258 KB
+> 695.3076 KB  (695.3076 KB/S)
 The libraries file download completed, if an error occurs only need re-run the server
 [FoxLaunch] Initializing MCP data..
 [FoxLaunch] Splitting server jar..
 [FoxLaunch] Remapping server jar..
 [FoxLaunch] Applying patches..
-2026-12-07 15:57:35,090 main WARN Advanced terminal features are not available in this environment
-[15:57:35] [main/INFO]: ModLauncher running: args [--gameDir, ., --launchTarget, fmlserver, --fml.forgeVersion, 36.2.39, --fml.mcpVersion, 20210115.111550, --fml.mcVersion, 1.16.5, --fml.forgeGroup, net.minecraftforge, nogui]
-[15:57:35] [main/INFO]: ModLauncher 8.1.3+8.1.3+main-8.1.x.c94d18ec starting: java version 11.0.33.1 by Eclipse Adoptium
+2026-12-07 16:22:52,771 main WARN Advanced terminal features are not available in this environment
+[16:22:53] [main/INFO]: ModLauncher running: args [--gameDir, ., --launchTarget, fmlserver, --fml.forgeVersion, 36.2.39, --fml.mcpVersion, 20210115.111550, --fml.mcVersion, 1.16.5, --fml.forgeGroup, net.minecraftforge, nogui]
+[16:22:53] [main/INFO]: ModLauncher 8.1.3+8.1.3+main-8.1.x.c94d18ec starting: java version 11.0.33.1 by Eclipse Adoptium
 WARNING: An illegal reflective access operation has occurred
 WARNING: Illegal reflective access by cpw.mods.modlauncher.SecureJarHandler (file:/home/runner/work/horasio/horasio/srv-lineup/catserver-stock-0/libraries/cpw/mods/modlauncher/8.1.3/modlauncher-8.1.3.jar) to field java.util.jar.Manifest.jv
 WARNING: Please consider reporting this to the maintainers of cpw.mods.modlauncher.SecureJarHandler
 WARNING: Use --illegal-access=warn to enable warnings of further illegal reflective access operations
 WARNING: All illegal access operations will be denied in a future release
-[15:57:35] [main/INFO]: Added Lets Encrypt root certificates as additional trust
-[15:57:35] [main/INFO]: SpongePowered MIXIN Subsystem Version=0.8.4 Source=file:/home/runner/work/horasio/horasio/srv-lineup/catserver-stock-0/libraries/org/spongepowered/mixin/0.8.4/mixin-0.8.4.jar Service=ModLauncher Env=SERVER
-[15:57:35] [main/WARN]: Configuration file /home/runner/work/horasio/horasio/srv-lineup/catserver-stock-0/config/fml.toml is not correct. Correcting
-[15:57:35] [main/WARN]: Incorrect key [defaultConfigPath] was corrected from null to defaultconfigs
-[15:57:36] [main/INFO]: [jdk.nashorn.api.scripting.NashornScriptEngine:<init>:143]: Warning: Nashorn engine is planned to be removed from a future JDK release
-[15:57:36] [main/INFO]: [jdk.nashorn.api.scripting.NashornScriptEngine:<init>:143]: Warning: Nashorn engine is planned to be removed from a future JDK release
-[15:57:36] [main/INFO]: [jdk.nashorn.api.scripting.NashornScriptEngine:<init>:143]: Warning: Nashorn engine is planned to be removed from a future JDK release
-[15:57:37] [main/INFO]: Launching target 'fmlserver' with arguments [--gameDir, ., nogui]
-[15:57:37] [main/INFO]: [org.slf4j.helpers.Util:report:128]: SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
-[15:57:37] [main/INFO]: [org.slf4j.helpers.Util:report:128]: SLF4J: Defaulting to no-operation (NOP) logger implementation
-[15:57:37] [main/INFO]: [org.slf4j.helpers.Util:report:128]: SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
-[15:57:43] [modloading-worker-2/INFO]: Forge mod loading, version 36.2.39, for MC 1.16.5 with MCP 20210115.111550
-[15:57:43] [modloading-worker-2/INFO]: MinecraftForge v36.2.39 Initialized
-[15:57:44] [main/WARN]: Configuration file /home/runner/work/horasio/horasio/srv-lineup/catserver-stock-0/config/forge-common.toml is not correct. Correcting
-[15:57:44] [main/WARN]: Incorrect key general was corrected from null to its default, SimpleCommentedConfig:{}. 
-[15:57:44] [main/WARN]: Incorrect key general.defaultWorldType was corrected from null to its default, default. 
-[15:57:47] [main/ERROR]: No key layers in MapLike[{}]; No key structures in MapLike[{}]; Not a registry ops
-[15:57:47] [main/INFO]: Environment: authHost='https://authserver.mojang.com', accountsHost='https://api.mojang.com', sessionHost='https://sessionserver.mojang.com', servicesHost='https://api.minecraftservices.com', name='PROD'
-[15:57:47] [main/INFO]: Found new data pack file/bukkit, loading it automatically
-[15:57:47] [main/INFO]: Reloading ResourceManager: Default, forge-1.16.5-36.2.39-universal.jar, bukkit
-[15:57:50] [Worker-Main-4/INFO]: Loaded 927 advancements
-[15:57:51] [Server thread/INFO]: Starting minecraft server version 1.16.5
-[15:57:51] [Server thread/INFO]: Loading properties
-[15:57:51] [Server thread/INFO]: Default game type: SURVIVAL
-[15:57:51] [Server thread/INFO]: Generating keypair
-[15:57:51] [Server thread/INFO]: Starting Minecraft server on *:26203
-[15:57:51] [Server thread/INFO]: Using epoll channel type
-[15:57:51] [Server thread/WARN]: **** SERVER IS RUNNING IN OFFLINE/INSECURE MODE!
-[15:57:51] [Server thread/WARN]: The server will make no attempt to authenticate usernames. Beware.
-[15:57:51] [Server thread/WARN]: While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose.
-[15:57:51] [Server thread/WARN]: To change this, set "online-mode" to "true" in the server.properties file.
-[15:57:52] [Server thread/INFO]: This server is running CatServer version 1.16.5-1d8d6313 (MC: 1.16.5) (Implementing API version 1.16.5-R0.1-SNAPSHOT, Forge version 36.2.39)
-[15:57:52] [Server thread/INFO]: Server Ping Player Sample Count: 12
-[15:57:52] [Server thread/INFO]: Using 4 threads for Netty based IO
-[15:57:52] [Server thread/INFO]: Debug logging is enabled
-[15:57:54] [Server thread/INFO]: [Essentials] Loading Essentials v2.20.1
-[15:57:54] [Server thread/INFO]: [EssentialsChat] Loading EssentialsChat v2.20.1
-[15:57:54] [Server thread/WARN]: Configuration file ./world/serverconfig/forge-server.toml is not correct. Correcting
-[15:57:54] [Server thread/WARN]: Incorrect key server was corrected from null to its default, SimpleCommentedConfig:{}. 
-[15:57:54] [Server thread/WARN]: Incorrect key server.removeErroringEntities was corrected from null to its default, false. 
-[15:57:54] [Server thread/WARN]: Incorrect key server.removeErroringTileEntities was corrected from null to its default, false. 
-[15:57:54] [Server thread/WARN]: Incorrect key server.fullBoundingBoxLadders was corrected from null to its default, false. 
-[15:57:54] [Server thread/WARN]: Incorrect key server.zombieBaseSummonChance was corrected from null to its default, 0.1. 
-[15:57:54] [Server thread/WARN]: Incorrect key server.zombieBabyChance was corrected from null to its default, 0.05. 
-[15:57:54] [Server thread/WARN]: Incorrect key server.logCascadingWorldGeneration was corrected from null to its default, true. 
-[15:57:54] [Server thread/WARN]: Incorrect key server.fixVanillaCascading was corrected from null to its default, false. 
-[15:57:54] [Server thread/WARN]: Incorrect key server.dimensionUnloadQueueDelay was corrected from null to its default, 0. 
-[15:57:54] [Server thread/WARN]: Incorrect key server.treatEmptyTagsAsAir was corrected from null to its default, false. 
-[15:57:54] [Server thread/WARN]: Incorrect key server.fixAdvancementLoading was corrected from null to its default, true. 
-[15:57:54] [Server thread/INFO]: Preparing level "world"
-[15:57:56] [Server thread/INFO]: [Essentials] Enabling Essentials v2.20.1
-[15:57:56] [Server thread/ERROR]: You are running a server that does not properly support Bukkit plugins. Bukkit plugins should not be used with Forge/Fabric mods! For Forge: Consider using ForgeEssentials, or SpongeForge + Nucleus.
-[15:57:56] [Server thread/INFO]: Status determining class: net.minecraftforge.common.MinecraftForge
-[15:57:57] [Server thread/INFO]: Creating config from template: plugins/Essentials/config.yml
-[15:57:58] [Server thread/WARN]: Missing userdata folder, aborting
-[15:57:58] [Server thread/INFO]: Creating config from template: plugins/Essentials/kits.yml
-[15:57:58] [Server thread/INFO]: Attempting to convert old kits in config.yml to new kits.yml
-[15:57:58] [Server thread/INFO]: No kits found to migrate.
-[15:57:58] [Server thread/INFO]: Starting Essentials ban format conversion
-[15:57:58] [Server thread/INFO]: Attempting to migrate ignore list to UUIDs
-[15:57:58] [Server thread/INFO]: Attempting to migrate legacy userdata keys to Configurate
-[15:57:59] [Server thread/INFO]: Creating config from template: plugins/Essentials/worth.yml
-[15:57:59] [Server thread/INFO]: Creating config from template: plugins/Essentials/tpr.yml
-[15:57:59] [Server thread/INFO]: Loaded 853 items from items.csv.
-[15:57:59] [Server thread/INFO]: Creating config from template: plugins/Essentials/custom_items.yml
-[15:57:59] [Server thread/WARN]: Initializing Legacy Material Support. Unless you have legacy plugins and/or data this is a bug!
-[15:58:03] [Server thread/INFO]: Using locale en
-[15:58:04] [Server thread/INFO]: ServerListPingEvent: Spigot iterator API
-[15:58:04] [Server thread/INFO]: Starting Metrics. Opt-out using the global bStats config.
-[15:58:04] [Server thread/INFO]: Using superperms-based permissions.
-[15:58:04] [Server thread/INFO]: [EssentialsChat] Enabling EssentialsChat v2.20.1
-[15:58:04] [Server thread/INFO]: Starting Metrics. Opt-out using the global bStats config.
-[15:58:04] [Server thread/INFO]: Preparing start region for dimension minecraft:overworld
-[15:58:04] [Worker-Main-4/INFO]: Preparing spawn area: 0%
-[15:58:06] [Worker-Main-5/INFO]: Preparing spawn area: 1%
-[15:58:12] [Worker-Main-6/INFO]: Preparing spawn area: 48%
-[15:58:12] [Worker-Main-6/INFO]: Preparing spawn area: 91%
-[15:58:12] [Worker-Main-6/INFO]: Preparing spawn area: 96%
-[15:58:12] [Server thread/INFO]: Time elapsed: 8293 ms
-[15:58:12] [Server thread/INFO]: Done (18.182s)! For help, type "help"
-[15:58:12] [Craft Scheduler Thread - 0/INFO]: Fetching version information...
-[15:58:14] [Craft Scheduler Thread - 0/WARN]: There is a new EssentialsX version available for download: 2.22.0.
-[15:58:14] [Craft Scheduler Thread - 0/WARN]: Download it here: https://essentialsx.net/downloads.html?branch=stable
-[16:00:15] [User Authenticator #1/INFO]: UUID of player OxiBot00 is c7987880-db98-3e41-8963-2fa80ba0d44c
-[16:00:15] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@11c8293a
-[16:00:15] [Server thread/INFO]: OxiBot00[/127.0.0.1:53430] logged in with entity id 1 at (122.5, 4.0, -63.5)
-[16:00:15] [Server thread/INFO]: Created a User for OxiBot00 (c7987880-db98-3e41-8963-2fa80ba0d44c) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:15] [User Authenticator #2/INFO]: UUID of player OxiBot01 is dd26c132-2d6b-3598-90d0-2dd9706e3d05
-[16:00:15] [Server thread/WARN]: File motd.txt does not exist. Creating one for you.
-[16:00:16] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@2e023005
-[16:00:16] [Server thread/INFO]: OxiBot01[/127.0.0.1:53432] logged in with entity id 2 at (130.5, 4.0, -64.5)
-[16:00:16] [Server thread/INFO]: Created a User for OxiBot01 (dd26c132-2d6b-3598-90d0-2dd9706e3d05) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:16] [User Authenticator #3/INFO]: UUID of player OxiBot02 is 3d2d33a0-99c2-3f8d-87b8-e583ac139857
-[16:00:16] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@454dc01a
-[16:00:16] [Server thread/INFO]: OxiBot02[/127.0.0.1:53436] logged in with entity id 5 at (127.5, 4.0, -61.5)
-[16:00:16] [Server thread/INFO]: Created a User for OxiBot02 (3d2d33a0-99c2-3f8d-87b8-e583ac139857) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:16] [User Authenticator #4/INFO]: UUID of player OxiBot03 is 935f5013-8eb5-38bb-8ecc-f9b5ca048233
-[16:00:16] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@189147ed
-[16:00:16] [Server thread/INFO]: OxiBot03[/127.0.0.1:53438] logged in with entity id 6 at (124.5, 4.0, -67.5)
-[16:00:16] [Server thread/INFO]: Created a User for OxiBot03 (935f5013-8eb5-38bb-8ecc-f9b5ca048233) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:16] [User Authenticator #5/INFO]: UUID of player OxiBot04 is 95cabfb1-61ca-3be5-a256-e584f5f95962
-[16:00:16] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@151b0b1b
-[16:00:16] [Server thread/INFO]: OxiBot04[/127.0.0.1:53444] logged in with entity id 7 at (133.5, 4.0, -55.5)
-[16:00:17] [Server thread/INFO]: Created a User for OxiBot04 (95cabfb1-61ca-3be5-a256-e584f5f95962) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:17] [User Authenticator #6/INFO]: UUID of player OxiBot05 is 5cf9c792-1c02-3b29-b01d-8160ca202042
-[16:00:17] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@3a88f04f
-[16:00:17] [Server thread/INFO]: OxiBot05[/127.0.0.1:53448] logged in with entity id 8 at (122.5, 4.0, -70.5)
-[16:00:17] [Server thread/INFO]: Created a User for OxiBot05 (5cf9c792-1c02-3b29-b01d-8160ca202042) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:17] [User Authenticator #7/INFO]: UUID of player OxiBot06 is cbf7102e-6c62-3aaf-9bcd-ca6305e3199f
-[16:00:17] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@5fdfb0df
-[16:00:17] [Server thread/INFO]: OxiBot06[/127.0.0.1:53460] logged in with entity id 10 at (121.5, 4.0, -73.5)
-[16:00:17] [Server thread/INFO]: Created a User for OxiBot06 (cbf7102e-6c62-3aaf-9bcd-ca6305e3199f) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:17] [User Authenticator #8/INFO]: UUID of player OxiBot07 is 47a35795-73ef-332d-a70d-93fff5ad0030
-[16:00:18] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@34481974
-[16:00:18] [Server thread/INFO]: OxiBot07[/127.0.0.1:37356] logged in with entity id 11 at (134.5, 4.0, -60.5)
-[16:00:18] [Server thread/INFO]: Created a User for OxiBot07 (47a35795-73ef-332d-a70d-93fff5ad0030) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:18] [User Authenticator #9/INFO]: UUID of player OxiBot08 is f030c023-ef67-3e69-8cd0-8a01cafb7859
-[16:00:18] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@6690c329
-[16:00:18] [Server thread/INFO]: OxiBot08[/127.0.0.1:37358] logged in with entity id 13 at (120.5, 4.0, -63.5)
-[16:00:18] [Server thread/INFO]: Created a User for OxiBot08 (f030c023-ef67-3e69-8cd0-8a01cafb7859) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:18] [User Authenticator #10/INFO]: UUID of player OxiBot09 is 11b7bd5f-85df-3de2-860a-95f4d66b1d8c
-[16:00:18] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@119387f7
-[16:00:18] [Server thread/INFO]: OxiBot09[/127.0.0.1:37370] logged in with entity id 14 at (118.5, 4.0, -64.5)
-[16:00:18] [Server thread/INFO]: Created a User for OxiBot09 (11b7bd5f-85df-3de2-860a-95f4d66b1d8c) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:18] [User Authenticator #11/INFO]: UUID of player OxiBot10 is 8a7b4873-9c9c-3985-a9e0-ab986b04b349
-[16:00:19] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@69080379
-[16:00:19] [Server thread/INFO]: OxiBot10[/127.0.0.1:37374] logged in with entity id 16 at (123.5, 4.0, -63.5)
-[16:00:19] [Server thread/INFO]: Created a User for OxiBot10 (8a7b4873-9c9c-3985-a9e0-ab986b04b349) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:19] [User Authenticator #12/INFO]: UUID of player OxiBot11 is 4c3b4ecc-6049-3cdf-9fdb-eb475803bcc0
-[16:00:19] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@400713ee
-[16:00:19] [Server thread/INFO]: OxiBot11[/127.0.0.1:37390] logged in with entity id 17 at (132.5, 4.0, -70.5)
-[16:00:19] [Server thread/INFO]: Created a User for OxiBot11 (4c3b4ecc-6049-3cdf-9fdb-eb475803bcc0) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:19] [User Authenticator #13/INFO]: UUID of player OxiBot12 is 6ede48f3-9c8a-37c9-bea3-12a7b38c9afd
-[16:00:19] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@6eaf8efe
-[16:00:19] [Server thread/INFO]: OxiBot12[/127.0.0.1:37402] logged in with entity id 19 at (127.5, 4.0, -70.5)
-[16:00:19] [Server thread/INFO]: Created a User for OxiBot12 (6ede48f3-9c8a-37c9-bea3-12a7b38c9afd) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:20] [User Authenticator #14/INFO]: UUID of player OxiBot13 is 9e0ccfeb-0088-3c9a-b5ac-e36cb0017379
-[16:00:20] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@bbcb8e
-[16:00:20] [Server thread/INFO]: OxiBot13[/127.0.0.1:37418] logged in with entity id 21 at (133.5, 4.0, -63.5)
-[16:00:20] [Server thread/INFO]: Created a User for OxiBot13 (9e0ccfeb-0088-3c9a-b5ac-e36cb0017379) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:20] [User Authenticator #15/INFO]: UUID of player OxiBot14 is 42ca3d8e-d2f5-3e37-ad18-a30a48d11ade
-[16:00:20] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@5f14d825
-[16:00:20] [Server thread/INFO]: OxiBot14[/127.0.0.1:37432] logged in with entity id 24 at (137.5, 4.0, -66.5)
-[16:00:20] [Server thread/INFO]: Created a User for OxiBot14 (42ca3d8e-d2f5-3e37-ad18-a30a48d11ade) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:20] [User Authenticator #16/INFO]: UUID of player OxiBot15 is e356fa5c-a7d6-30e4-a566-f61a90ebdfc7
-[16:00:20] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@5f4b3471
-[16:00:20] [Server thread/INFO]: OxiBot15[/127.0.0.1:37446] logged in with entity id 25 at (120.5, 4.0, -57.5)
-[16:00:20] [Server thread/INFO]: Created a User for OxiBot15 (e356fa5c-a7d6-30e4-a566-f61a90ebdfc7) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:21] [User Authenticator #17/INFO]: UUID of player OxiBot16 is ee1a6a4e-462a-3e8a-808a-d034ab813870
-[16:00:21] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@35077c0b
-[16:00:21] [Server thread/INFO]: OxiBot16[/127.0.0.1:37456] logged in with entity id 28 at (123.5, 4.0, -62.5)
-[16:00:21] [Server thread/INFO]: Created a User for OxiBot16 (ee1a6a4e-462a-3e8a-808a-d034ab813870) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:21] [User Authenticator #18/INFO]: UUID of player OxiBot17 is 0b369a99-dd07-32b8-b67c-c7424d431d44
-[16:00:21] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@2d7560cf
-[16:00:21] [Server thread/INFO]: OxiBot17[/127.0.0.1:37460] logged in with entity id 29 at (120.5, 4.0, -73.5)
-[16:00:21] [Server thread/INFO]: Created a User for OxiBot17 (0b369a99-dd07-32b8-b67c-c7424d431d44) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:21] [User Authenticator #19/INFO]: UUID of player OxiBot18 is 26fd21c0-7319-3e74-ac5a-815e4be62d42
-[16:00:21] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@706da268
-[16:00:21] [Server thread/INFO]: OxiBot18[/127.0.0.1:37474] logged in with entity id 31 at (129.5, 4.0, -72.5)
-[16:00:21] [Server thread/INFO]: Created a User for OxiBot18 (26fd21c0-7319-3e74-ac5a-815e4be62d42) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:22] [User Authenticator #20/INFO]: UUID of player OxiBot19 is 46f5e51c-7417-3623-bb42-56becdffb6fc
-[16:00:22] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@61c6e31d
-[16:00:22] [Server thread/INFO]: OxiBot19[/127.0.0.1:37486] logged in with entity id 32 at (133.5, 4.0, -68.5)
-[16:00:22] [Server thread/INFO]: Created a User for OxiBot19 (46f5e51c-7417-3623-bb42-56becdffb6fc) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:22] [User Authenticator #21/INFO]: UUID of player OxiBot20 is 9a4e6482-9a48-3af9-a110-c9b2d8be64d1
-[16:00:22] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@5cb2968a
-[16:00:22] [Server thread/INFO]: OxiBot20[/127.0.0.1:37498] logged in with entity id 33 at (131.5, 4.0, -61.5)
-[16:00:22] [Server thread/INFO]: Created a User for OxiBot20 (9a4e6482-9a48-3af9-a110-c9b2d8be64d1) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:22] [User Authenticator #22/INFO]: UUID of player OxiBot21 is c8e5c1f6-4374-322c-b521-78ff88b06591
-[16:00:22] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@25463581
-[16:00:22] [Server thread/INFO]: OxiBot21[/127.0.0.1:37502] logged in with entity id 34 at (137.5, 4.0, -71.5)
-[16:00:23] [Server thread/INFO]: Created a User for OxiBot21 (c8e5c1f6-4374-322c-b521-78ff88b06591) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:23] [User Authenticator #23/INFO]: UUID of player OxiBot22 is 07dd7dfa-3948-3951-ab3e-c91bc27414eb
-[16:00:23] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@6f3ca9b3
-[16:00:23] [Server thread/INFO]: OxiBot22[/127.0.0.1:37508] logged in with entity id 39 at (128.5, 4.0, -58.5)
-[16:00:23] [Server thread/INFO]: Created a User for OxiBot22 (07dd7dfa-3948-3951-ab3e-c91bc27414eb) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:23] [User Authenticator #24/INFO]: UUID of player OxiBot23 is 6c08a9dd-bf59-324a-9f34-a50deb75ae12
-[16:00:23] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@21fa6da2
-[16:00:23] [Server thread/INFO]: OxiBot23[/127.0.0.1:37516] logged in with entity id 41 at (137.5, 4.0, -68.5)
-[16:00:23] [Server thread/INFO]: Created a User for OxiBot23 (6c08a9dd-bf59-324a-9f34-a50deb75ae12) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:23] [User Authenticator #25/INFO]: UUID of player OxiBot24 is 2ae3627f-4fad-3d56-80de-4136490cb037
-[16:00:23] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@71cc443b
-[16:00:23] [Server thread/INFO]: OxiBot24[/127.0.0.1:37524] logged in with entity id 44 at (129.5, 4.0, -56.5)
-[16:00:24] [Server thread/INFO]: Created a User for OxiBot24 (2ae3627f-4fad-3d56-80de-4136490cb037) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:24] [User Authenticator #26/INFO]: UUID of player OxiBot25 is dbd27477-c77f-3783-9e24-9d090a976d4b
-[16:00:24] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@78e3747b
-[16:00:24] [Server thread/INFO]: OxiBot25[/127.0.0.1:37538] logged in with entity id 45 at (121.5, 4.0, -54.5)
-[16:00:24] [Server thread/INFO]: Created a User for OxiBot25 (dbd27477-c77f-3783-9e24-9d090a976d4b) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:24] [User Authenticator #27/INFO]: UUID of player OxiBot26 is 607dc70a-44a4-3bc8-a5e0-d7aed70fe151
-[16:00:24] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@6b34133
-[16:00:24] [Server thread/INFO]: OxiBot26[/127.0.0.1:37544] logged in with entity id 47 at (134.5, 4.0, -57.5)
-[16:00:24] [Server thread/INFO]: Created a User for OxiBot26 (607dc70a-44a4-3bc8-a5e0-d7aed70fe151) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:24] [User Authenticator #28/INFO]: UUID of player OxiBot27 is e2f0b9f2-2570-3f56-a6bd-ee2ee4067ba8
-[16:00:25] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@2a9132a8
-[16:00:25] [Server thread/INFO]: OxiBot27[/127.0.0.1:37546] logged in with entity id 48 at (132.5, 4.0, -71.5)
-[16:00:25] [Server thread/INFO]: Created a User for OxiBot27 (e2f0b9f2-2570-3f56-a6bd-ee2ee4067ba8) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:25] [User Authenticator #29/INFO]: UUID of player OxiBot28 is 9b740aab-fcb6-38d3-9a49-3323d95d8033
-[16:00:25] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@26452e8a
-[16:00:25] [Server thread/INFO]: OxiBot28[/127.0.0.1:37562] logged in with entity id 49 at (121.5, 4.0, -65.5)
-[16:00:25] [Server thread/INFO]: Created a User for OxiBot28 (9b740aab-fcb6-38d3-9a49-3323d95d8033) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:25] [User Authenticator #30/INFO]: UUID of player OxiBot29 is 5c217750-784b-36d8-9a93-a5ea85a8a771
-[16:00:25] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@25e8886c
-[16:00:25] [Server thread/INFO]: OxiBot29[/127.0.0.1:37576] logged in with entity id 50 at (130.5, 4.0, -65.5)
-[16:00:25] [Server thread/INFO]: Created a User for OxiBot29 (5c217750-784b-36d8-9a93-a5ea85a8a771) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
-[16:00:40] [Server thread/INFO]: OxiBot00 lost connection: Timed out
-[16:00:40] [Server thread/INFO]: OxiBot00 left the game
-[16:00:41] [Server thread/INFO]: OxiBot01 lost connection: Timed out
-[16:00:41] [Server thread/INFO]: OxiBot01 left the game
-[16:00:41] [Server thread/INFO]: OxiBot02 lost connection: Timed out
-[16:00:41] [Server thread/INFO]: OxiBot02 left the game
-[16:00:41] [Server thread/INFO]: OxiBot03 lost connection: Timed out
-[16:00:41] [Server thread/INFO]: OxiBot03 left the game
-[16:00:42] [Server thread/INFO]: OxiBot04 lost connection: Timed out
-[16:00:42] [Server thread/INFO]: OxiBot04 left the game
-[16:00:42] [Server thread/INFO]: OxiBot05 lost connection: Timed out
-[16:00:42] [Server thread/INFO]: OxiBot05 left the game
-[16:00:42] [Server thread/INFO]: OxiBot06 lost connection: Timed out
-[16:00:42] [Server thread/INFO]: OxiBot06 left the game
-[16:00:43] [Server thread/INFO]: OxiBot07 lost connection: Timed out
-[16:00:43] [Server thread/INFO]: OxiBot07 left the game
-[16:00:43] [Server thread/INFO]: OxiBot08 lost connection: Timed out
-[16:00:43] [Server thread/INFO]: OxiBot08 left the game
-[16:00:43] [Server thread/INFO]: OxiBot09 lost connection: Timed out
-[16:00:43] [Server thread/INFO]: OxiBot09 left the game
-[16:00:44] [Server thread/INFO]: OxiBot10 lost connection: Timed out
-[16:00:44] [Server thread/INFO]: OxiBot10 left the game
-[16:00:44] [Server thread/INFO]: OxiBot11 lost connection: Timed out
-[16:00:44] [Server thread/INFO]: OxiBot11 left the game
-[16:00:44] [Server thread/INFO]: OxiBot12 lost connection: Timed out
-[16:00:44] [Server thread/INFO]: OxiBot12 left the game
-[16:00:45] [Server thread/INFO]: OxiBot13 lost connection: Timed out
-[16:00:45] [Server thread/INFO]: OxiBot13 left the game
-[16:00:45] [Server thread/INFO]: OxiBot14 lost connection: Timed out
-[16:00:45] [Server thread/INFO]: OxiBot14 left the game
-[16:00:45] [Server thread/INFO]: OxiBot15 lost connection: Timed out
-[16:00:45] [Server thread/INFO]: OxiBot15 left the game
-[16:00:46] [Server thread/INFO]: OxiBot16 lost connection: Timed out
-[16:00:46] [Server thread/INFO]: OxiBot16 left the game
-[16:00:46] [Server thread/INFO]: OxiBot17 lost connection: Timed out
-[16:00:46] [Server thread/INFO]: OxiBot17 left the game
-[16:00:47] [Server thread/INFO]: OxiBot18 lost connection: Timed out
-[16:00:47] [Server thread/INFO]: OxiBot18 left the game
-[16:00:47] [Server thread/INFO]: OxiBot19 lost connection: Timed out
-[16:00:47] [Server thread/INFO]: OxiBot19 left the game
-[16:00:47] [Server thread/INFO]: OxiBot20 lost connection: Timed out
-[16:00:47] [Server thread/INFO]: OxiBot20 left the game
-[16:00:48] [Server thread/INFO]: OxiBot21 lost connection: Timed out
-[16:00:48] [Server thread/INFO]: OxiBot21 left the game
-[16:00:48] [Server thread/INFO]: OxiBot22 lost connection: Timed out
-[16:00:48] [Server thread/INFO]: OxiBot22 left the game
-[16:00:48] [Server thread/INFO]: OxiBot23 lost connection: Timed out
-[16:00:48] [Server thread/INFO]: OxiBot23 left the game
-[16:00:49] [Server thread/INFO]: OxiBot24 lost connection: Timed out
-[16:00:49] [Server thread/INFO]: OxiBot24 left the game
-[16:00:49] [Server thread/INFO]: OxiBot25 lost connection: Timed out
-[16:00:49] [Server thread/INFO]: OxiBot25 left the game
-[16:00:49] [Server thread/INFO]: OxiBot26 lost connection: Timed out
-[16:00:49] [Server thread/INFO]: OxiBot26 left the game
-[16:00:50] [Server thread/INFO]: OxiBot27 lost connection: Timed out
-[16:00:50] [Server thread/INFO]: OxiBot27 left the game
-[16:00:50] [Server thread/INFO]: OxiBot28 lost connection: Timed out
-[16:00:50] [Server thread/INFO]: OxiBot28 left the game
-[16:00:50] [Server thread/INFO]: OxiBot29 lost connection: Timed out
-[16:00:50] [Server thread/INFO]: OxiBot29 left the game
-[16:01:20] [Server thread/INFO]: Stopping server
-[16:01:20] [Server thread/INFO]: Saving players
-[16:01:20] [Server thread/INFO]: Saving worlds
-[16:01:20] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
-[16:01:20] [Server thread/INFO]: ThreadedAnvilChunkStorage (world): All chunks are saved
-[16:01:20] [Server thread/INFO]: Saving chunks for level 'ServerLevel[DIM-1]'/minecraft:the_nether
-[16:01:20] [Server thread/INFO]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
-[16:01:20] [Server thread/INFO]: Saving chunks for level 'ServerLevel[DIM1]'/minecraft:the_end
-[16:01:20] [Server thread/INFO]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[16:22:53] [main/INFO]: Added Lets Encrypt root certificates as additional trust
+[16:22:53] [main/INFO]: SpongePowered MIXIN Subsystem Version=0.8.4 Source=file:/home/runner/work/horasio/horasio/srv-lineup/catserver-stock-0/libraries/org/spongepowered/mixin/0.8.4/mixin-0.8.4.jar Service=ModLauncher Env=SERVER
+[16:22:53] [main/WARN]: Configuration file /home/runner/work/horasio/horasio/srv-lineup/catserver-stock-0/config/fml.toml is not correct. Correcting
+[16:22:53] [main/WARN]: Incorrect key [defaultConfigPath] was corrected from null to defaultconfigs
+[16:22:53] [main/INFO]: [jdk.nashorn.api.scripting.NashornScriptEngine:<init>:143]: Warning: Nashorn engine is planned to be removed from a future JDK release
+[16:22:54] [main/INFO]: [jdk.nashorn.api.scripting.NashornScriptEngine:<init>:143]: Warning: Nashorn engine is planned to be removed from a future JDK release
+[16:22:54] [main/INFO]: [jdk.nashorn.api.scripting.NashornScriptEngine:<init>:143]: Warning: Nashorn engine is planned to be removed from a future JDK release
+[16:22:55] [main/INFO]: Launching target 'fmlserver' with arguments [--gameDir, ., nogui]
+[16:22:55] [main/INFO]: [org.slf4j.helpers.Util:report:128]: SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+[16:22:55] [main/INFO]: [org.slf4j.helpers.Util:report:128]: SLF4J: Defaulting to no-operation (NOP) logger implementation
+[16:22:55] [main/INFO]: [org.slf4j.helpers.Util:report:128]: SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+[16:23:00] [modloading-worker-2/INFO]: Forge mod loading, version 36.2.39, for MC 1.16.5 with MCP 20210115.111550
+[16:23:00] [modloading-worker-2/INFO]: MinecraftForge v36.2.39 Initialized
+[16:23:01] [main/WARN]: Configuration file /home/runner/work/horasio/horasio/srv-lineup/catserver-stock-0/config/forge-common.toml is not correct. Correcting
+[16:23:01] [main/WARN]: Incorrect key general was corrected from null to its default, SimpleCommentedConfig:{}. 
+[16:23:01] [main/WARN]: Incorrect key general.defaultWorldType was corrected from null to its default, default. 
+[16:23:03] [main/ERROR]: No key layers in MapLike[{}]; No key structures in MapLike[{}]; Not a registry ops
+[16:23:03] [main/INFO]: Environment: authHost='https://authserver.mojang.com', accountsHost='https://api.mojang.com', sessionHost='https://sessionserver.mojang.com', servicesHost='https://api.minecraftservices.com', name='PROD'
+[16:23:03] [main/INFO]: Found new data pack file/bukkit, loading it automatically
+[16:23:04] [main/INFO]: Reloading ResourceManager: Default, forge-1.16.5-36.2.39-universal.jar, bukkit
+[16:23:06] [Worker-Main-4/INFO]: Loaded 927 advancements
+[16:23:07] [Server thread/INFO]: Starting minecraft server version 1.16.5
+[16:23:07] [Server thread/INFO]: Loading properties
+[16:23:07] [Server thread/INFO]: Default game type: SURVIVAL
+[16:23:07] [Server thread/INFO]: Generating keypair
+[16:23:07] [Server thread/INFO]: Starting Minecraft server on *:26203
+[16:23:07] [Server thread/INFO]: Using epoll channel type
+[16:23:08] [Server thread/WARN]: **** SERVER IS RUNNING IN OFFLINE/INSECURE MODE!
+[16:23:08] [Server thread/WARN]: The server will make no attempt to authenticate usernames. Beware.
+[16:23:08] [Server thread/WARN]: While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose.
+[16:23:08] [Server thread/WARN]: To change this, set "online-mode" to "true" in the server.properties file.
+[16:23:08] [Server thread/INFO]: This server is running CatServer version 1.16.5-1d8d6313 (MC: 1.16.5) (Implementing API version 1.16.5-R0.1-SNAPSHOT, Forge version 36.2.39)
+[16:23:09] [Server thread/INFO]: Server Ping Player Sample Count: 12
+[16:23:09] [Server thread/INFO]: Using 4 threads for Netty based IO
+[16:23:09] [Server thread/INFO]: Debug logging is enabled
+[16:23:10] [Server thread/INFO]: [Essentials] Loading Essentials v2.20.1
+[16:23:10] [Server thread/INFO]: [EssentialsChat] Loading EssentialsChat v2.20.1
+[16:23:10] [Server thread/WARN]: Configuration file ./world/serverconfig/forge-server.toml is not correct. Correcting
+[16:23:10] [Server thread/WARN]: Incorrect key server was corrected from null to its default, SimpleCommentedConfig:{}. 
+[16:23:10] [Server thread/WARN]: Incorrect key server.removeErroringEntities was corrected from null to its default, false. 
+[16:23:10] [Server thread/WARN]: Incorrect key server.removeErroringTileEntities was corrected from null to its default, false. 
+[16:23:10] [Server thread/WARN]: Incorrect key server.fullBoundingBoxLadders was corrected from null to its default, false. 
+[16:23:10] [Server thread/WARN]: Incorrect key server.zombieBaseSummonChance was corrected from null to its default, 0.1. 
+[16:23:10] [Server thread/WARN]: Incorrect key server.zombieBabyChance was corrected from null to its default, 0.05. 
+[16:23:10] [Server thread/WARN]: Incorrect key server.logCascadingWorldGeneration was corrected from null to its default, true. 
+[16:23:10] [Server thread/WARN]: Incorrect key server.fixVanillaCascading was corrected from null to its default, false. 
+[16:23:10] [Server thread/WARN]: Incorrect key server.dimensionUnloadQueueDelay was corrected from null to its default, 0. 
+[16:23:10] [Server thread/WARN]: Incorrect key server.treatEmptyTagsAsAir was corrected from null to its default, false. 
+[16:23:10] [Server thread/WARN]: Incorrect key server.fixAdvancementLoading was corrected from null to its default, true. 
+[16:23:10] [Server thread/INFO]: Preparing level "world"
+[16:23:12] [Server thread/INFO]: [Essentials] Enabling Essentials v2.20.1
+[16:23:12] [Server thread/ERROR]: You are running a server that does not properly support Bukkit plugins. Bukkit plugins should not be used with Forge/Fabric mods! For Forge: Consider using ForgeEssentials, or SpongeForge + Nucleus.
+[16:23:12] [Server thread/INFO]: Status determining class: net.minecraftforge.common.MinecraftForge
+[16:23:13] [Server thread/INFO]: Creating config from template: plugins/Essentials/config.yml
+[16:23:15] [Server thread/WARN]: Missing userdata folder, aborting
+[16:23:15] [Server thread/INFO]: Creating config from template: plugins/Essentials/kits.yml
+[16:23:15] [Server thread/INFO]: Attempting to convert old kits in config.yml to new kits.yml
+[16:23:15] [Server thread/INFO]: No kits found to migrate.
+[16:23:15] [Server thread/INFO]: Starting Essentials ban format conversion
+[16:23:15] [Server thread/INFO]: Attempting to migrate ignore list to UUIDs
+[16:23:15] [Server thread/INFO]: Attempting to migrate legacy userdata keys to Configurate
+[16:23:15] [Server thread/INFO]: Creating config from template: plugins/Essentials/worth.yml
+[16:23:15] [Server thread/INFO]: Creating config from template: plugins/Essentials/tpr.yml
+[16:23:15] [Server thread/INFO]: Loaded 853 items from items.csv.
+[16:23:15] [Server thread/INFO]: Creating config from template: plugins/Essentials/custom_items.yml
+[16:23:15] [Server thread/WARN]: Initializing Legacy Material Support. Unless you have legacy plugins and/or data this is a bug!
+[16:23:19] [Server thread/INFO]: Using locale en
+[16:23:19] [Server thread/INFO]: ServerListPingEvent: Spigot iterator API
+[16:23:20] [Server thread/INFO]: Starting Metrics. Opt-out using the global bStats config.
+[16:23:20] [Server thread/INFO]: Using superperms-based permissions.
+[16:23:20] [Server thread/INFO]: [EssentialsChat] Enabling EssentialsChat v2.20.1
+[16:23:20] [Server thread/INFO]: Starting Metrics. Opt-out using the global bStats config.
+[16:23:20] [Server thread/INFO]: Preparing start region for dimension minecraft:overworld
+[16:23:20] [Worker-Main-6/INFO]: Preparing spawn area: 0%
+[16:23:23] [Worker-Main-5/INFO]: Preparing spawn area: 9%
+[16:23:23] [Worker-Main-4/INFO]: Preparing spawn area: 13%
+[16:23:26] [Worker-Main-4/INFO]: Preparing spawn area: 29%
+[16:23:27] [Worker-Main-4/INFO]: Preparing spawn area: 77%
+[16:23:28] [Worker-Main-6/INFO]: Preparing spawn area: 87%
+[16:23:28] [Server thread/INFO]: Time elapsed: 8283 ms
+[16:23:28] [Server thread/INFO]: Done (17.961s)! For help, type "help"
+[16:23:28] [Craft Scheduler Thread - 0/INFO]: Fetching version information...
+[16:23:29] [Craft Scheduler Thread - 0/WARN]: There is a new EssentialsX version available for download: 2.22.0.
+[16:23:29] [Craft Scheduler Thread - 0/WARN]: Download it here: https://essentialsx.net/downloads.html?branch=stable
+[16:25:31] [User Authenticator #1/INFO]: UUID of player OxiBot00 is c7987880-db98-3e41-8963-2fa80ba0d44c
+[16:25:31] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@4694cf93
+[16:25:31] [Server thread/INFO]: OxiBot00[/127.0.0.1:35368] logged in with entity id 1 at (-257.5, 4.0, -94.5)
+[16:25:31] [Server thread/INFO]: Created a User for OxiBot00 (c7987880-db98-3e41-8963-2fa80ba0d44c) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:32] [User Authenticator #2/INFO]: UUID of player OxiBot01 is dd26c132-2d6b-3598-90d0-2dd9706e3d05
+[16:25:32] [Server thread/WARN]: File motd.txt does not exist. Creating one for you.
+[16:25:32] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@76903698
+[16:25:32] [Server thread/INFO]: OxiBot01[/127.0.0.1:35370] logged in with entity id 2 at (-255.5, 4.0, -100.5)
+[16:25:32] [Server thread/INFO]: Created a User for OxiBot01 (dd26c132-2d6b-3598-90d0-2dd9706e3d05) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:32] [User Authenticator #3/INFO]: UUID of player OxiBot02 is 3d2d33a0-99c2-3f8d-87b8-e583ac139857
+[16:25:32] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@28fd0f8
+[16:25:32] [Server thread/INFO]: OxiBot02[/127.0.0.1:35386] logged in with entity id 12 at (-251.5, 4.0, -98.5)
+[16:25:32] [Server thread/INFO]: Created a User for OxiBot02 (3d2d33a0-99c2-3f8d-87b8-e583ac139857) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:32] [User Authenticator #4/INFO]: UUID of player OxiBot03 is 935f5013-8eb5-38bb-8ecc-f9b5ca048233
+[16:25:32] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@3ececde8
+[16:25:32] [Server thread/INFO]: OxiBot03[/127.0.0.1:35398] logged in with entity id 14 at (-253.5, 4.0, -90.5)
+[16:25:32] [Server thread/INFO]: Created a User for OxiBot03 (935f5013-8eb5-38bb-8ecc-f9b5ca048233) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:33] [User Authenticator #5/INFO]: UUID of player OxiBot04 is 95cabfb1-61ca-3be5-a256-e584f5f95962
+[16:25:33] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@739629e0
+[16:25:33] [Server thread/INFO]: OxiBot04[/127.0.0.1:35402] logged in with entity id 16 at (-258.5, 4.0, -88.5)
+[16:25:33] [Server thread/INFO]: Created a User for OxiBot04 (95cabfb1-61ca-3be5-a256-e584f5f95962) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:33] [User Authenticator #6/INFO]: UUID of player OxiBot05 is 5cf9c792-1c02-3b29-b01d-8160ca202042
+[16:25:33] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@7b8491aa
+[16:25:33] [Server thread/INFO]: OxiBot05[/127.0.0.1:35406] logged in with entity id 18 at (-263.5, 4.0, -87.5)
+[16:25:33] [Server thread/INFO]: Created a User for OxiBot05 (5cf9c792-1c02-3b29-b01d-8160ca202042) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:33] [User Authenticator #7/INFO]: UUID of player OxiBot06 is cbf7102e-6c62-3aaf-9bcd-ca6305e3199f
+[16:25:33] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@49764388
+[16:25:33] [Server thread/INFO]: OxiBot06[/127.0.0.1:35416] logged in with entity id 19 at (-252.5, 4.0, -105.5)
+[16:25:33] [Server thread/INFO]: Created a User for OxiBot06 (cbf7102e-6c62-3aaf-9bcd-ca6305e3199f) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:34] [User Authenticator #8/INFO]: UUID of player OxiBot07 is 47a35795-73ef-332d-a70d-93fff5ad0030
+[16:25:34] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@22ae34bc
+[16:25:34] [Server thread/INFO]: OxiBot07[/127.0.0.1:35418] logged in with entity id 20 at (-254.5, 4.0, -91.5)
+[16:25:34] [Server thread/INFO]: Created a User for OxiBot07 (47a35795-73ef-332d-a70d-93fff5ad0030) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:34] [User Authenticator #9/INFO]: UUID of player OxiBot08 is f030c023-ef67-3e69-8cd0-8a01cafb7859
+[16:25:34] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@5f845efa
+[16:25:34] [Server thread/INFO]: OxiBot08[/127.0.0.1:40560] logged in with entity id 23 at (-251.5, 4.0, -100.5)
+[16:25:34] [Server thread/INFO]: Created a User for OxiBot08 (f030c023-ef67-3e69-8cd0-8a01cafb7859) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:34] [User Authenticator #10/INFO]: UUID of player OxiBot09 is 11b7bd5f-85df-3de2-860a-95f4d66b1d8c
+[16:25:34] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@29ac7638
+[16:25:34] [Server thread/INFO]: OxiBot09[/127.0.0.1:40566] logged in with entity id 26 at (-254.5, 4.0, -87.5)
+[16:25:34] [Server thread/INFO]: Created a User for OxiBot09 (11b7bd5f-85df-3de2-860a-95f4d66b1d8c) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:35] [User Authenticator #11/INFO]: UUID of player OxiBot10 is 8a7b4873-9c9c-3985-a9e0-ab986b04b349
+[16:25:35] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@e2ca39d
+[16:25:35] [Server thread/INFO]: OxiBot10[/127.0.0.1:40582] logged in with entity id 27 at (-248.5, 4.0, -89.5)
+[16:25:35] [Server thread/INFO]: Created a User for OxiBot10 (8a7b4873-9c9c-3985-a9e0-ab986b04b349) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:35] [User Authenticator #12/INFO]: UUID of player OxiBot11 is 4c3b4ecc-6049-3cdf-9fdb-eb475803bcc0
+[16:25:35] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@fd0471d
+[16:25:35] [Server thread/INFO]: OxiBot11[/127.0.0.1:40598] logged in with entity id 30 at (-247.5, 4.0, -85.5)
+[16:25:35] [Server thread/INFO]: Created a User for OxiBot11 (4c3b4ecc-6049-3cdf-9fdb-eb475803bcc0) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:35] [User Authenticator #13/INFO]: UUID of player OxiBot12 is 6ede48f3-9c8a-37c9-bea3-12a7b38c9afd
+[16:25:35] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@73c97ea8
+[16:25:35] [Server thread/INFO]: OxiBot12[/127.0.0.1:40602] logged in with entity id 36 at (-249.5, 4.0, -100.5)
+[16:25:35] [Server thread/INFO]: Created a User for OxiBot12 (6ede48f3-9c8a-37c9-bea3-12a7b38c9afd) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:36] [User Authenticator #14/INFO]: UUID of player OxiBot13 is 9e0ccfeb-0088-3c9a-b5ac-e36cb0017379
+[16:25:36] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@7ea48a82
+[16:25:36] [Server thread/INFO]: OxiBot13[/127.0.0.1:40608] logged in with entity id 37 at (-253.5, 4.0, -88.5)
+[16:25:36] [Server thread/INFO]: Created a User for OxiBot13 (9e0ccfeb-0088-3c9a-b5ac-e36cb0017379) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:36] [User Authenticator #15/INFO]: UUID of player OxiBot14 is 42ca3d8e-d2f5-3e37-ad18-a30a48d11ade
+[16:25:36] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@4544a594
+[16:25:36] [Server thread/INFO]: OxiBot14[/127.0.0.1:40620] logged in with entity id 38 at (-249.5, 4.0, -104.5)
+[16:25:36] [Server thread/INFO]: Created a User for OxiBot14 (42ca3d8e-d2f5-3e37-ad18-a30a48d11ade) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:36] [User Authenticator #16/INFO]: UUID of player OxiBot15 is e356fa5c-a7d6-30e4-a566-f61a90ebdfc7
+[16:25:36] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@7edc2ab6
+[16:25:36] [Server thread/INFO]: OxiBot15[/127.0.0.1:40624] logged in with entity id 41 at (-246.5, 4.0, -98.5)
+[16:25:37] [Server thread/INFO]: Created a User for OxiBot15 (e356fa5c-a7d6-30e4-a566-f61a90ebdfc7) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:37] [User Authenticator #17/INFO]: UUID of player OxiBot16 is ee1a6a4e-462a-3e8a-808a-d034ab813870
+[16:25:37] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@4bcb3692
+[16:25:37] [Server thread/INFO]: OxiBot16[/127.0.0.1:40630] logged in with entity id 43 at (-259.5, 4.0, -85.5)
+[16:25:37] [Server thread/INFO]: Created a User for OxiBot16 (ee1a6a4e-462a-3e8a-808a-d034ab813870) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:37] [User Authenticator #18/INFO]: UUID of player OxiBot17 is 0b369a99-dd07-32b8-b67c-c7424d431d44
+[16:25:37] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@35ca5fc6
+[16:25:37] [Server thread/INFO]: OxiBot17[/127.0.0.1:40642] logged in with entity id 45 at (-264.5, 4.0, -90.5)
+[16:25:37] [Server thread/INFO]: Created a User for OxiBot17 (0b369a99-dd07-32b8-b67c-c7424d431d44) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:37] [User Authenticator #19/INFO]: UUID of player OxiBot18 is 26fd21c0-7319-3e74-ac5a-815e4be62d42
+[16:25:37] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@643d3cf1
+[16:25:37] [Server thread/INFO]: OxiBot18[/127.0.0.1:40654] logged in with entity id 48 at (-251.5, 4.0, -90.5)
+[16:25:38] [Server thread/INFO]: Created a User for OxiBot18 (26fd21c0-7319-3e74-ac5a-815e4be62d42) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:38] [User Authenticator #20/INFO]: UUID of player OxiBot19 is 46f5e51c-7417-3623-bb42-56becdffb6fc
+[16:25:38] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@66d1886d
+[16:25:38] [Server thread/INFO]: OxiBot19[/127.0.0.1:40660] logged in with entity id 50 at (-253.5, 4.0, -92.5)
+[16:25:38] [Server thread/INFO]: Created a User for OxiBot19 (46f5e51c-7417-3623-bb42-56becdffb6fc) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:38] [User Authenticator #21/INFO]: UUID of player OxiBot20 is 9a4e6482-9a48-3af9-a110-c9b2d8be64d1
+[16:25:38] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@326963be
+[16:25:38] [Server thread/INFO]: OxiBot20[/127.0.0.1:40670] logged in with entity id 51 at (-264.5, 4.0, -87.5)
+[16:25:38] [Server thread/INFO]: Created a User for OxiBot20 (9a4e6482-9a48-3af9-a110-c9b2d8be64d1) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:38] [User Authenticator #22/INFO]: UUID of player OxiBot21 is c8e5c1f6-4374-322c-b521-78ff88b06591
+[16:25:39] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@43a27520
+[16:25:39] [Server thread/INFO]: OxiBot21[/127.0.0.1:40672] logged in with entity id 55 at (-245.5, 4.0, -98.5)
+[16:25:39] [Server thread/INFO]: Created a User for OxiBot21 (c8e5c1f6-4374-322c-b521-78ff88b06591) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:39] [User Authenticator #23/INFO]: UUID of player OxiBot22 is 07dd7dfa-3948-3951-ab3e-c91bc27414eb
+[16:25:39] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@6de430a3
+[16:25:39] [Server thread/INFO]: OxiBot22[/127.0.0.1:40688] logged in with entity id 59 at (-246.5, 4.0, -105.5)
+[16:25:39] [Server thread/INFO]: Created a User for OxiBot22 (07dd7dfa-3948-3951-ab3e-c91bc27414eb) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:39] [User Authenticator #24/INFO]: UUID of player OxiBot23 is 6c08a9dd-bf59-324a-9f34-a50deb75ae12
+[16:25:39] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@223f182d
+[16:25:39] [Server thread/INFO]: OxiBot23[/127.0.0.1:40696] logged in with entity id 61 at (-260.5, 4.0, -96.5)
+[16:25:39] [Server thread/INFO]: Created a User for OxiBot23 (6c08a9dd-bf59-324a-9f34-a50deb75ae12) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:39] [User Authenticator #25/INFO]: UUID of player OxiBot24 is 2ae3627f-4fad-3d56-80de-4136490cb037
+[16:25:40] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@569297c
+[16:25:40] [Server thread/INFO]: OxiBot24[/127.0.0.1:40710] logged in with entity id 68 at (-248.5, 4.0, -96.5)
+[16:25:40] [Server thread/INFO]: Created a User for OxiBot24 (2ae3627f-4fad-3d56-80de-4136490cb037) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:40] [User Authenticator #26/INFO]: UUID of player OxiBot25 is dbd27477-c77f-3783-9e24-9d090a976d4b
+[16:25:40] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@12896160
+[16:25:40] [Server thread/INFO]: OxiBot25[/127.0.0.1:40716] logged in with entity id 69 at (-254.5, 4.0, -101.5)
+[16:25:40] [Server thread/INFO]: Created a User for OxiBot25 (dbd27477-c77f-3783-9e24-9d090a976d4b) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:40] [User Authenticator #27/INFO]: UUID of player OxiBot26 is 607dc70a-44a4-3bc8-a5e0-d7aed70fe151
+[16:25:40] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@1974e9c5
+[16:25:40] [Server thread/INFO]: OxiBot26[/127.0.0.1:40728] logged in with entity id 71 at (-256.5, 4.0, -99.5)
+[16:25:40] [Server thread/INFO]: Created a User for OxiBot26 (607dc70a-44a4-3bc8-a5e0-d7aed70fe151) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:41] [User Authenticator #28/INFO]: UUID of player OxiBot27 is e2f0b9f2-2570-3f56-a6bd-ee2ee4067ba8
+[16:25:41] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@40d52f2e
+[16:25:41] [Server thread/INFO]: OxiBot27[/127.0.0.1:40734] logged in with entity id 72 at (-250.5, 4.0, -91.5)
+[16:25:41] [Server thread/INFO]: Created a User for OxiBot27 (e2f0b9f2-2570-3f56-a6bd-ee2ee4067ba8) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:41] [User Authenticator #29/INFO]: UUID of player OxiBot28 is 9b740aab-fcb6-38d3-9a49-3323d95d8033
+[16:25:41] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@14a757f9
+[16:25:41] [Server thread/INFO]: OxiBot28[/127.0.0.1:40744] logged in with entity id 73 at (-265.5, 4.0, -104.5)
+[16:25:41] [Server thread/INFO]: Created a User for OxiBot28 (9b740aab-fcb6-38d3-9a49-3323d95d8033) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:41] [User Authenticator #30/INFO]: UUID of player OxiBot29 is 5c217750-784b-36d8-9a93-a5ea85a8a771
+[16:25:41] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@2bf7c60b
+[16:25:41] [Server thread/INFO]: OxiBot29[/127.0.0.1:40748] logged in with entity id 78 at (-245.5, 4.0, -87.5)
+[16:25:41] [Server thread/INFO]: Created a User for OxiBot29 (5c217750-784b-36d8-9a93-a5ea85a8a771) for non Bukkit type: org.bukkit.craftbukkit.v1_16_R3.entity.CraftPlayer
+[16:25:57] [Server thread/INFO]: OxiBot00 lost connection: Timed out
+[16:25:57] [Server thread/INFO]: OxiBot00 left the game
+[16:25:57] [Server thread/INFO]: OxiBot01 lost connection: Timed out
+[16:25:57] [Server thread/INFO]: OxiBot01 left the game
+[16:25:57] [Server thread/INFO]: OxiBot02 lost connection: Timed out
+[16:25:57] [Server thread/INFO]: OxiBot02 left the game
+[16:25:57] [Server thread/INFO]: OxiBot03 lost connection: Timed out
+[16:25:57] [Server thread/INFO]: OxiBot03 left the game
+[16:25:58] [Server thread/INFO]: OxiBot04 lost connection: Timed out
+[16:25:58] [Server thread/INFO]: OxiBot04 left the game
+[16:25:58] [Server thread/INFO]: OxiBot05 lost connection: Timed out
+[16:25:58] [Server thread/INFO]: OxiBot05 left the game
+[16:25:58] [Server thread/INFO]: OxiBot06 lost connection: Timed out
+[16:25:58] [Server thread/INFO]: OxiBot06 left the game
+[16:25:59] [Server thread/INFO]: OxiBot07 lost connection: Timed out
+[16:25:59] [Server thread/INFO]: OxiBot07 left the game
+[16:25:59] [Server thread/INFO]: OxiBot08 lost connection: Timed out
+[16:25:59] [Server thread/INFO]: OxiBot08 left the game
+[16:25:59] [Server thread/INFO]: OxiBot09 lost connection: Timed out
+[16:25:59] [Server thread/INFO]: OxiBot09 left the game
+[16:26:00] [Server thread/INFO]: OxiBot10 lost connection: Timed out
+[16:26:00] [Server thread/INFO]: OxiBot10 left the game
+[16:26:00] [Server thread/INFO]: OxiBot11 lost connection: Timed out
+[16:26:00] [Server thread/INFO]: OxiBot11 left the game
+[16:26:00] [Server thread/INFO]: OxiBot12 lost connection: Timed out
+[16:26:00] [Server thread/INFO]: OxiBot12 left the game
+[16:26:01] [Server thread/INFO]: OxiBot13 lost connection: Timed out
+[16:26:01] [Server thread/INFO]: OxiBot13 left the game
+[16:26:01] [Server thread/INFO]: OxiBot14 lost connection: Timed out
+[16:26:01] [Server thread/INFO]: OxiBot14 left the game
+[16:26:02] [Server thread/INFO]: OxiBot15 lost connection: Timed out
+[16:26:02] [Server thread/INFO]: OxiBot15 left the game
+[16:26:02] [Server thread/INFO]: OxiBot16 lost connection: Timed out
+[16:26:02] [Server thread/INFO]: OxiBot16 left the game
+[16:26:02] [Server thread/INFO]: OxiBot17 lost connection: Timed out
+[16:26:02] [Server thread/INFO]: OxiBot17 left the game
+[16:26:03] [Server thread/INFO]: OxiBot18 lost connection: Timed out
+[16:26:03] [Server thread/INFO]: OxiBot18 left the game
+[16:26:03] [Server thread/INFO]: OxiBot19 lost connection: Timed out
+[16:26:03] [Server thread/INFO]: OxiBot19 left the game
+[16:26:03] [Server thread/INFO]: OxiBot20 lost connection: Timed out
+[16:26:03] [Server thread/INFO]: OxiBot20 left the game
+[16:26:04] [Server thread/INFO]: OxiBot21 lost connection: Timed out
+[16:26:04] [Server thread/INFO]: OxiBot21 left the game
+[16:26:04] [Server thread/INFO]: OxiBot22 lost connection: Timed out
+[16:26:04] [Server thread/INFO]: OxiBot22 left the game
+[16:26:04] [Server thread/INFO]: OxiBot23 lost connection: Timed out
+[16:26:04] [Server thread/INFO]: OxiBot23 left the game
+[16:26:05] [Server thread/INFO]: OxiBot24 lost connection: Timed out
+[16:26:05] [Server thread/INFO]: OxiBot24 left the game
+[16:26:05] [Server thread/INFO]: OxiBot25 lost connection: Timed out
+[16:26:05] [Server thread/INFO]: OxiBot25 left the game
+[16:26:05] [Server thread/INFO]: OxiBot26 lost connection: Timed out
+[16:26:05] [Server thread/INFO]: OxiBot26 left the game
+[16:26:06] [Server thread/INFO]: OxiBot27 lost connection: Timed out
+[16:26:06] [Server thread/INFO]: OxiBot27 left the game
+[16:26:06] [Server thread/INFO]: OxiBot28 lost connection: Timed out
+[16:26:06] [Server thread/INFO]: OxiBot28 left the game
+[16:26:06] [Server thread/INFO]: OxiBot29 lost connection: Timed out
+[16:26:06] [Server thread/INFO]: OxiBot29 left the game
+[16:26:35] [Server thread/INFO]: Stopping server
+[16:26:35] [Server thread/INFO]: Saving players
+[16:26:35] [Server thread/INFO]: Saving worlds
+[16:26:35] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[16:26:36] [Server thread/INFO]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[16:26:36] [Server thread/INFO]: Saving chunks for level 'ServerLevel[DIM-1]'/minecraft:the_nether
+[16:26:36] [Server thread/INFO]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[16:26:36] [Server thread/INFO]: Saving chunks for level 'ServerLevel[DIM1]'/minecraft:the_end
+[16:26:36] [Server thread/INFO]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
