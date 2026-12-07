@@ -42,4 +42,30 @@ public final class NativeLibrary {
                                           byte[] canAutoAfk, byte[] kickExempt,
                                           long now, long autoAfkSecs, long autoKickSecs,
                                           byte[] out, int n);
+
+    // The four spatial-hash methods are NOT declared here, and that is a
+    // deliberate boundary: their JVM symbol names derive from the declaring
+    // class, and they are declared by `ro.oxihybrid.jni.NativeBindings` in the
+    // `hybrid` module. Declaring them here as well would ask the verifier for
+    // four symbols (`Java_ro_oxihybrid_core_NativeLibrary_hashedPairs`, ...)
+    // that no crate exports -- an invented contract, which is the exact class
+    // of mistake this file exists to prevent.
+
+    /**
+     * One lit-stove tick, in place.
+     *
+     * @deprecated not on any hot path yet: the Farmer's Delight patch is not
+     *             applied to a jar this build produces, so nothing calls it.
+     */
+    @Deprecated
+    public static native int stoveCookStep(int[] times, int[] totals,
+                                           byte[] occupied, byte[] ready, int n);
+
+    /** @deprecated not on any hot path yet; see {@link #stoveCookStep}. */
+    @Deprecated
+    public static native int stoveCoolStep(int[] times, int[] totals, int n);
+
+    /** @deprecated not on any hot path yet; see {@link #stoveCookStep}. */
+    @Deprecated
+    public static native int stoveCountReady(byte[] ready, int n);
 }
