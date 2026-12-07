@@ -33,6 +33,11 @@ def load(path: str):
 
 
 def num(row, field):
+    # A column that a day's CSV does not have yet is "not measured", not a
+    # crash. The schema changed once already; a report that dies on an old file
+    # is a report nobody can rerun.
+    if field not in row:
+        return None
     try:
         return float(row[field])
     except (TypeError, ValueError):
@@ -58,7 +63,7 @@ def main() -> int:
         ranked.append((cand, var, s, rows))
     ranked.sort(key=lambda t: (t[2][0] if t[2] else 9e9))
 
-    print("| # | Candidate | Variant | CPU %/player (median) | range | runs | TPS 5s | p95 ms | boot s | RAM MB |")
+    print("| # | Candidate | Variant | CPU %/player (median) | range | runs | TPS 5s | overruns | boot s | RAM MB |")
     print("|---|---|---|---|---|---|---|---|---|---|")
 
     def fmt(t):
@@ -71,7 +76,7 @@ def main() -> int:
             # Not ranked rather than ranked last: fewer than two runs is not a
             # measurement, and putting it at the bottom would still be a claim.
             print(f"| – | {cand} | {var} | **not ranked** (one run) | — | {len(rows)} "
-                  f"| {fmt(summary(rows,'tps_5s'))} | {fmt(summary(rows,'mspt_p95_ms'))} "
+                  f"| {fmt(summary(rows,'tps_5s'))} | {fmt(summary(rows,'overruns'))} "
                   f"| {fmt(summary(rows,'boot_s'))} | {fmt(summary(rows,'load_rss_mb'))} |")
             continue
         rank_no += 1
@@ -79,7 +84,7 @@ def main() -> int:
         tied = prev is not None and lo <= prev[2] and hi >= prev[1]
         print(f"| {rank_no}{' (tied)' if tied else ''} | {cand} | {var} | **{med:.2f}** "
               f"| {lo:.2f}–{hi:.2f} | {n} | {fmt(summary(rows,'tps_5s'))} "
-              f"| {fmt(summary(rows,'mspt_p95_ms'))} | {fmt(summary(rows,'boot_s'))} "
+              f"| {fmt(summary(rows,'overruns'))} | {fmt(summary(rows,'boot_s'))} "
               f"| {fmt(summary(rows,'load_rss_mb'))} |")
         prev = (med, lo, hi)
     print()

@@ -46,7 +46,7 @@ def load(path):
             "cand": cand, "var": var, "runs": len(ok), "vals": vals,
             "median": statistics.median(vals) if vals else None,
             "lo": min(vals) if vals else None, "hi": max(vals) if vals else None,
-            "tps": _med(ok, "tps_5s"), "p95": _med(ok, "mspt_p95_ms"),
+            "tps": _med(ok, "tps_5s"), "p95": _med(ok, "overruns"),
             "boot": _med(ok, "boot_s"), "rss": _med(ok, "load_rss_mb"),
             "joined": _med(ok, "players_joined"), "stayed": _med(ok, "players_stayed"),
         })
@@ -57,6 +57,8 @@ def load(path):
 def _med(rows, field):
     vals = []
     for r in rows:
+        if field not in r:
+            continue
         try:
             vals.append(float(r[field]))
         except (TypeError, ValueError):
@@ -109,6 +111,10 @@ th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line)}
 th{background:#1a2230;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--fg2)}
 tr:last-child td{border-bottom:0}
 td.n{font-variant-numeric:tabular-nums}
+.honest{border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:34px 0;background:var(--panel)}
+.honest b{display:block;font-size:15px;margin-bottom:8px}
+.honest p{margin:0 0 12px;color:var(--fg2);font-size:14.5px}
+.honest p:last-child{margin:0}
 .note{border-left:2px solid var(--warn);padding:4px 0 4px 18px;color:var(--dim);font-size:14.5px;margin:34px 0 0}
 footer{border-top:1px solid var(--line);margin-top:60px;padding:28px 0;color:var(--dim);font-size:13px}
 @media(max-width:640px){.bar{grid-template-columns:1fr}.bar .track{order:2}.val{text-align:left}}
@@ -179,6 +185,23 @@ def page(cells, day, src):
 <main class="wrap">
   <p class="verdict">{verdict}</p>
   {''.join(lines)}
+  <div class="honest">
+    <b>Ce înseamnă (și ce nu) cifrele astea</b>
+    <p><b>Boții nu sunt jucători.</b> Un bot intră, ține conexiunea și răspunde la
+    keep-alive. Un jucător se mișcă, se uită în jur, deschide cufere și încarcă
+    chunk-uri. În prima rulare completă, 30 de boți au mutat CPU-ul serverului cu
+    <b>0,00–0,02 %</b> per jucător — adică aproape nimic. Nu înseamnă „jucătorii
+    sunt gratis”; înseamnă că testul ăsta măsoară costul de <i>a fi conectat</i>,
+    nu costul de <i>a juca</i>. Un test cu jucători care chiar joacă încă nu s-a făcut.</p>
+    <p><b>Tick time nu e măsurat.</b> spark ar fi răspunsul corect, dar nu se
+    descarcă din rețeaua runnerului, iar comenzile lui nu sunt aceleași pe fiecare
+    candidat. Ce e măsurat uniform e câte avertismente „Can't keep up” a dat
+    serverul în fereastra de încărcare — o cifră pe care toate serverele din familia
+    Forge o scriu în aceleași cuvinte.</p>
+    <p><b>Plafonul e al mașinii.</b> Două nuclee, 1 GB heap, lume plată. Pe un VPS
+    cu mai mult RAM și mai multe nuclee, toate cifrele se mișcă. Comparația dintre
+    rânduri ține; valoarea absolută nu e „cât duce serverul tău”.</p>
+  </div>
   <p class="note">
     Ce <b>nu</b> e pe grafic: serverele fără jar public pentru 1.16.5 (Mohist,
     Tenet, Magma, LoliServer, Mist). Nu sunt ascunse — sunt în
@@ -188,7 +211,7 @@ def page(cells, day, src):
   </p>
   <table>
     <thead><tr><th>Server</th><th>Varianta</th><th>Jucători</th><th>CPU %/jucător</th>
-    <th>TPS (5s)</th><th>p95 ms</th><th>Pornire s</th><th>RAM MB</th><th>Rulări</th></tr></thead>
+    <th>TPS (5s)</th><th>Overrun-uri</th><th>Pornire s</th><th>RAM MB</th><th>Rulări</th></tr></thead>
     <tbody>{rows}</tbody>
   </table>
   <p class="note">
