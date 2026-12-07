@@ -215,11 +215,35 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: wait until every cell has actually pushed its row
+        run: |
+          # A green matrix job means its step exited 0, not that its git push
+          # landed. On the run of 2026-12-07 the rank job checked out nine
+          # seconds before the last cell pushed and merged 18 empty files into
+          # an empty CSV -- a chart with no bars, from a run where all 18 cells
+          # passed. So: pull the branch until the data is there.
+          DAY=$(date -u +%Y-%m-%d)
+          for i in $(seq 1 15); do
+            git fetch -q origin "$GITHUB_REF_NAME"
+            git reset -q --hard "origin/$GITHUB_REF_NAME"
+            have=$(find "bench/lineup/$DAY" -name "*.row.csv" -size +40c 2>/dev/null | wc -l)
+            total=$(find "bench/lineup/$DAY" -name "*.row.csv" 2>/dev/null | wc -l)
+            echo "attempt $i: $have of $total row files have data"
+            [ "$have" -ge 18 ] && break
+            sleep 20
+          done
+          if [ "$have" -lt 18 ]; then
+            echo "::warning::$have of 18 cells published a row; the rest stay 'not measured'"
+          fi
       - name: merge every row into one CSV and rank
         run: |
           DAY=$(date -u +%Y-%m-%d)
           python3 bench/lineup/merge_rows.py "bench/lineup/$DAY" > "bench/lineup/$DAY/merge.log" 2>&1 || true
           cat "bench/lineup/$DAY/merge.log"
+          # An empty CSV must not produce a confident page. merge_rows warns;
+          # this makes the warning a red step.
+          test "$(wc -l < "bench/lineup/$DAY/raw.csv")" -gt 1 \
+            || { echo "no rows merged: refusing to draw an empty chart"; exit 1; }
           python3 bench/lineup/rank.py "bench/lineup/$DAY/raw.csv" | tee "bench/lineup/$DAY/ranked.md"
           python3 bench/lineup/chart.py "bench/lineup/$DAY/raw.csv" "site/rezultate.html" 2>&1 | tail -5
       - name: publish
