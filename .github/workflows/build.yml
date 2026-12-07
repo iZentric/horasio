@@ -378,7 +378,10 @@ jobs:
       - name: build the kernel
         run: python3 tools/ci/annotate.py -- cargo build --release --manifest-path native/Cargo.toml
 
-      - name: call the real .so through the real pointer contract (C, no JNI)
+      - name: the probe's vectors still match the golden test
+        run: python3 tools/ci/annotate.py -- python3 tools/ci/gen_stove_probe_vectors.py --check
+
+      - name: call the real .so through the real JNI contract (C, no JVM)
         run: python3 tools/ci/annotate.py -- python3 tools/ci/run_stove_harness.py --expect native
 
       - name: the kill switch -- OXIHYBRID_DISABLE must reach the kernel

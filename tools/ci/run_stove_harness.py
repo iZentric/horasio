@@ -39,9 +39,13 @@ ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "tools/ci/stove_so_probe.c"
 BIN = ROOT / "build/stove_so_probe"
 
-# Golden vectors in the probe: 9 lit + 5 cool + 4 contract = 18 checks, plus
-# the three symbol lookups and the ABI check that run before them.
-EXPECTED_MIN = 18
+# The probe asserts, per golden case, the return code AND the arrays that were
+# written back AND that every pin was released AND that a refused call wrote
+# nothing: 7 lit cases + 4 cool cases + contract checks, plus three symbol
+# lookups and the ABI check. 47 is the count measured on a real run; the floor
+# is one below it so a removed assertion shows up as a failure rather than as a
+# silently smaller run.
+EXPECTED_MIN = 46
 
 
 def find_so(explicit: str | None) -> Path:
