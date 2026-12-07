@@ -1,47 +1,7 @@
-== gradle jar
-exit=0
-
-Welcome to Gradle 9.9.3!
-
-Here are the highlights of this release:
- - Performance improvements for Kotlin DSL compilation
- - Test filtering for non-method JUnit Platform tests
- - Wrapper settings preserved on upgrade
- - Predefined groups in the Problems API
-
-For more details see https://docs.gradle.org/9.9.3/release-notes.html
-
-To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
-Daemon will be stopped at the end of the build 
-> Task :clean UP-TO-DATE
-> Task :compileJava
-> Task :natives NO-SOURCE
-> Task :processResources
-> Task :classes
-> Task :jar
-
-BUILD SUCCESSFUL in 8s
-4 actionable tasks: 3 executed, 1 up-to-date
-Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.3/userguide/configuration_cache_enabling.html
-
-== the jar
--rw-r--r-- 1 runner runner 8.0K Dec  7 06:16 build/libs/oxihybrid-core-0.1.0.jar
-
-== what is inside
-Archive:  build/libs/oxihybrid-core-0.1.0.jar
-  Length      Date    Time    Name
----------  ---------- -----   ----
-        0  1980-02-01 00:00   META-INF/
-      127  1980-02-01 00:00   META-INF/MANIFEST.MF
-        0  1980-02-01 00:00   ro/
-        0  1980-02-01 00:00   ro/oxihybrid/
-        0  1980-02-01 00:00   ro/oxihybrid/core/
-     1155  1980-02-01 00:00   ro/oxihybrid/core/BackendState.class
-     4492  1980-02-01 00:00   ro/oxihybrid/core/NativeProbe.class
-        0  1980-02-01 00:00   ro/oxihybrid/core/backend/
-     1256  1980-02-01 00:00   ro/oxihybrid/core/backend/Backend.class
-     1177  1980-02-01 00:00   ro/oxihybrid/core/backend/BackendSelector$Probe.class
-     3462  1980-02-01 00:00   ro/oxihybrid/core/backend/BackendSelector.class
-      950  1980-02-01 00:00   META-INF/mods.toml
----------                     -------
-    12619                     12 files
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0
+  0      0   0      0   0      0      0      0                              0100  9.49M 100  9.49M   0      0 28.50M      0                              0100  9.49M 100  9.49M   0      0 28.50M      0                              0100  9.49M 100  9.49M   0      0 28.49M      0                              0
+FML classpath: build/fml.jar
+FAILED: build/fml.jar does not contain net/minecraftforge/fml/common/Mod.class
+exit=1
