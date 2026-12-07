@@ -40,6 +40,10 @@ def main() -> int:
             if not line or line.startswith("date,"):
                 continue
             parts = next(csv.reader([line]))
+            # rows written before the versions column existed end at 'note';
+            # the mods scene is exactly the rep-0 rows, so that is decidable.
+            if len(parts) == len(HEADER) - 1 and "versions" not in line:
+                parts.append("mods" if parts[3] == "0" else "base")
             if len(parts) < len(HEADER):
                 # an older day's row has no 'versions' column: it was run before
                 # the mod set existed, so "base" is the truth, not a guess
