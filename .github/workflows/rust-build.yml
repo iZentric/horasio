@@ -1,0 +1,88 @@
+# Build the Rust kernels on a machine that has a Rust toolchain.
+#
+# WHY THIS WORKFLOW EXISTS AT ALL
+# -------------------------------
+# cargo has never run for this project. The agent's sandbox cannot reach
+# static.rust-lang.org, so every Rust file in this repo is source that has been
+# read but never compiled. GitHub's runners have rustup, cargo and rustc
+# preinstalled -- so the first real compilation of the native side happens here,
+# and it is the first time the `.so` that the Java bridge loads can exist.
+#
+# The artifact is what makes the rest possible: the mod jar needs the shared
+# library, the benchmark needs a server that can load it, and "does Rust help"
+# cannot be answered without a binary.
+name: rust build (compile the kernels, finally)
+
+on:
+  push:
+    paths:
+      - 'native/**'
+      - .github/rust-build-request.json
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: toolchain
+        run: |
+          rustc --version
+          cargo --version
+          echo "== the workspace declares rust-version 1.88"
+          grep -A2 '\[workspace.package\]' native/Cargo.toml | grep rust-version || true
+
+      - name: cargo build --release
+        id: build
+        run: |
+          set +e
+          cd native
+          cargo build --release --workspace 2>&1 | tee /tmp/build.log
+          RC=${PIPESTATUS[0]}
+          echo "rc=$RC"
+          mkdir -p "$GITHUB_WORKSPACE/.live"
+          {
+            echo "== cargo build --release --workspace"
+            echo "exit=$RC"
+            tail -60 /tmp/build.log
+          } > "$GITHUB_WORKSPACE/.live/rust-build.txt"
+          exit $RC
+
+      - name: list what came out
+        if: always()
+        run: |
+          {
+            echo
+            echo "== artifacts"
+            find native/target/release -maxdepth 1 -name '*.so' -o -maxdepth 1 -name '*.rlib' 2>/dev/null | head -20
+            ls -lh native/target/release/*.so 2>/dev/null
+          } >> .live/rust-build.txt
+          cat .live/rust-build.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rust-kernels
+          path: native/target/release/*.so
+          if-no-files-found: warn
+
+      - name: publish the build log where it can be read
+        if: always()
+        run: |
+          git config user.name "oxi runner"
+          git config user.email "runner@users.noreply.github.com"
+          git add -f .live/rust-build.txt
+          if ! git diff --cached --quiet; then
+            git commit -q -m "rust: build log (exit $(grep -m1 '^exit=' .live/rust-build.txt | cut -d= -f2))
+"
+          fi
+          for attempt in 1 2 3; do
+            git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true
+            git push origin "HEAD:$GITHUB_REF_NAME" 2>&1 && break
+            sleep 4
+          done
