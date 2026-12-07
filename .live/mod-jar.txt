@@ -4,20 +4,39 @@ runtime Forge provides the real annotation and a duplicate class in a mod
 jar is how class-loading conflicts start
 compiling 5 sources
 packed 4 native libraries
-== built mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar (713330 bytes)
-   412208  2026-12-07 06:39   natives/liboxihybrid_net_stage.so
-   419472  2026-12-07 06:39   natives/liboxihybrid_spatial_hash.so
-   413872  2026-12-07 06:39   natives/liboxihybrid_stove_cook.so
-        0  2026-12-07 06:39   ro/
-        0  2026-12-07 06:39   ro/oxihybrid/
-        0  2026-12-07 06:39   ro/oxihybrid/core/
-      982  2026-12-07 06:39   ro/oxihybrid/core/BackendState.class
-     3912  2026-12-07 06:39   ro/oxihybrid/core/NativeProbe.class
-     1356  2026-12-07 06:39   ro/oxihybrid/core/OxiHybridCore.class
-        0  2026-12-07 06:39   ro/oxihybrid/core/backend/
-     1146  2026-12-07 06:39   ro/oxihybrid/core/backend/Backend.class
-      979  2026-12-07 06:39   ro/oxihybrid/core/backend/BackendSelector$Probe.class
-     3149  2026-12-07 06:39   ro/oxihybrid/core/backend/BackendSelector.class
+wrote oxihybrid-native.properties for liboxihybrid_spatial_hash.so
+== built mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar (714833 bytes)
+Archive:  mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+        0  2026-12-07 06:45   META-INF/
+       67  2026-12-07 06:45   META-INF/MANIFEST.MF
+      950  2026-12-07 06:45   META-INF/mods.toml
+        0  2026-12-07 06:45   natives/
+   415136  2026-12-07 06:45   natives/liboxihybrid_afk_idle.so
+   412208  2026-12-07 06:45   natives/liboxihybrid_net_stage.so
+   419472  2026-12-07 06:45   natives/liboxihybrid_spatial_hash.so
+   413872  2026-12-07 06:45   natives/liboxihybrid_stove_cook.so
+      143  2026-12-07 06:45   oxihybrid-native.properties
+        0  2026-12-07 06:45   ro/
+        0  2026-12-07 06:45   ro/oxihybrid/
+        0  2026-12-07 06:45   ro/oxihybrid/core/
+      982  2026-12-07 06:45   ro/oxihybrid/core/BackendState.class
+     6172  2026-12-07 06:45   ro/oxihybrid/core/NativeProbe.class
+     1341  2026-12-07 06:45   ro/oxihybrid/core/OxiHybridCore.class
+        0  2026-12-07 06:45   ro/oxihybrid/core/backend/
+     1146  2026-12-07 06:45   ro/oxihybrid/core/backend/Backend.class
+      979  2026-12-07 06:45   ro/oxihybrid/core/backend/BackendSelector$Probe.class
+     3149  2026-12-07 06:45   ro/oxihybrid/core/backend/BackendSelector.class
 ---------                     -------
-  1673229                     18 files
+  1675617                     19 files
+== checks
+ok   META-INF/mods.toml
+ok   oxihybrid-native.properties
+ok   natives/liboxihybrid_afk_idle.so
+ok   natives/liboxihybrid_net_stage.so
+ok   natives/liboxihybrid_spatial_hash.so
+ok   natives/liboxihybrid_stove_cook.so
+ok   ro/oxihybrid/core/OxiHybridCore.class
+all required entries present
 exit=0
