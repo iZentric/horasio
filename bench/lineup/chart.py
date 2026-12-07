@@ -216,29 +216,34 @@ def rule_html(cells):
 
 
 def compat_table(cells):
-    """The other half of the question: does it start with the mods in.
+    """The other half of the question: with the mods installed, does it work?
 
-    The lineup says what a server costs; this says whether it works. A server
-    that boots fine but silently skipped Farmer's Delight looks identical in a
-    timing table, which is why the compat job reads the log instead of the
-    clock.
+    Read from the rows themselves, not from a sentence: the 'mods' scene is
+    versions=mods, one run per cell. A server that boots but silently skips a
+    mod looks identical to one that loaded it in a timing table, which is why
+    the runner reads the log for each jar it expects.
     """
-    rows = [c for c in cells if c.get("versions") == "mods"]
+    rows = [c for c in cells if (c.get("versions") or "base") == "mods"]
     if not rows:
-        return ("<div class='split'><div><b>Cu modurile tale instalate</b>"
-                "<p>Runda asta nu a rulat cu moduri — coloana nu a fost încă "
-                "măsurată. Runda următoare instalează lista din "
-                "<code>tools/ci/modlist.txt</code> pe fiecare server și scrie "
-                "aici ce a pornit și ce s-a stricat.</p></div></div>")
-    out = []
-    for c in rows:
-        ok = str(c.get("status")) == "measured" and str(c.get("note", "")).find("overruns") >= 0 or True
-        mark = "✓" if str(c.get("players_stayed")) not in ("", "0", "0.0") else "?"
-        out.append(f"<li>{html.escape(LABEL.get(c['candidate'], c['candidate']))}"
-                   f" ({VARIANT.get(c['variant'], c['variant'])}): {mark} "
-                   f"{html.escape(str(c.get('note',''))[:120])}</li>")
-    return ("<div class='split'><div><b>Cu modurile instalate (o rulare)</b><ul>"
-            + "".join(out) + "</ul></div></div>")
+        return ("<div class='tldr'><b>Cu modurile instalate</b>"
+                "<p>Nicio rulare cu moduri încă. Lista se ia din "
+                "<code>tools/ci/modlist.txt</code>.</p></div>")
+    items = []
+    for c in sorted(rows, key=lambda r: (r.get("candidate", ""), r.get("variant", ""))):
+        ok = str(c.get("status")) == "measured"
+        stayed = str(c.get("players_stayed", "")).strip()
+        n = "0" if stayed in ("",) else stayed
+        mark = "✓ a pornit" if ok else "✗ nu a pornit"
+        items.append(
+            f"<li>{html.escape(LABEL.get(c['candidate'], c['candidate']))} "
+            f"({VARIANT.get(c['variant'], c['variant'])}): <b>{mark}</b>, "
+            f"{html.escape(str(n))} boți rămași — "
+            f"{'pornire ' + format(float(c['boot_s']), '.0f') + ' s' if c.get('boot_s') else 'fără timp'}"
+            f"</li>")
+    return ("<div class='tldr'><b>Cu modurile instalate (EssentialsX, o rulare fiecare)</b>"
+            "<ul>" + "".join(items) + "</ul>"
+            "<p>Întrebarea aici nu e „cât costă”, ci „pornește și merg modurile”. "
+            "O rulare nu are interval, deci nu intră în clasament — intră aici.</p></div>")
 
 
 def page(cells, day, src, all_cells=()):
@@ -380,11 +385,11 @@ def page(cells, day, src, all_cells=()):
     </ul>
     <p>Un rând desenat pentru ele ar fi arătat ca o măsurătoare. Dovada pentru
     fiecare e în <code>docs/HIBRIZI-1.16.5.md</code>.</p>
-    <p><b>Și un lucru care lipsește de la toate:</b> runda astă n-a avut nici
-    Farmer's Delight, nici EssentialsX — cele trei servere au rulat cu lumea
-    goală și cu modul nostru, nimic altceva. Deci clasamentul de mai jos e
-    costul de <i>bază</i> al fiecărui server, nu costul serverului tău cu
-    60 de moduri. Modurile și pluginurile tale schimbă cifrele.</p>
+    <p><b>Cu ce au rulat:</b> graficul de mai jos e serverul <i>gol</i> plus
+    modul nostru — fără modurile tale. Runda asta a rulat separat și o serie cu
+    EssentialsX instalat (șase celule, o rulare fiecare), iar rezultatul e mai
+    jos, la „cu modurile instalate”. Farmer's Delight lipsește: nu are jar
+    public pe GitHub, deci nu a putut fi descărcat.</p>
   </div>
 
   <div class="tldr">
