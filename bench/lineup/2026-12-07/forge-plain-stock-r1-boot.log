@@ -1,248 +1,245 @@
-2026-12-07 15:57:02,367 main WARN Advanced terminal features are not available in this environment
-[15:57:02] [main/INFO] [cp.mo.mo.Launcher/MODLAUNCHER]: ModLauncher running: args [--gameDir, ., --launchTarget, fmlserver, --fml.forgeVersion, 36.2.34, --fml.mcpVersion, 20210115.111550, --fml.mcVersion, 1.16.5, --fml.forgeGroup, net.minecraftforge, nogui]
-[15:57:02] [main/INFO] [cp.mo.mo.Launcher/MODLAUNCHER]: ModLauncher 8.1.3+8.1.3+main-8.1.x.c94d18ec starting: java version 11.0.33.1 by Eclipse Adoptium
+2026-12-07 16:26:08,503 main WARN Advanced terminal features are not available in this environment
+[16:26:09] [main/INFO] [cp.mo.mo.Launcher/MODLAUNCHER]: ModLauncher running: args [--gameDir, ., --launchTarget, fmlserver, --fml.forgeVersion, 36.2.34, --fml.mcpVersion, 20210115.111550, --fml.mcVersion, 1.16.5, --fml.forgeGroup, net.minecraftforge, nogui]
+[16:26:09] [main/INFO] [cp.mo.mo.Launcher/MODLAUNCHER]: ModLauncher 8.1.3+8.1.3+main-8.1.x.c94d18ec starting: java version 11.0.33.1 by Eclipse Adoptium
 WARNING: An illegal reflective access operation has occurred
 WARNING: Illegal reflective access by cpw.mods.modlauncher.SecureJarHandler (file:/home/runner/work/horasio/horasio/srv-lineup/forge-plain-stock-1/libraries/cpw/mods/modlauncher/8.1.3/modlauncher-8.1.3.jar) to field java.util.jar.Manifest.jv
 WARNING: Please consider reporting this to the maintainers of cpw.mods.modlauncher.SecureJarHandler
 WARNING: Use --illegal-access=warn to enable warnings of further illegal reflective access operations
 WARNING: All illegal access operations will be denied in a future release
-[15:57:03] [main/INFO] [ne.mi.fm.lo.FixSSL/CORE]: Added Lets Encrypt root certificates as additional trust
-[15:57:03] [main/INFO] [mixin/]: SpongePowered MIXIN Subsystem Version=0.8.4 Source=file:/home/runner/work/horasio/horasio/srv-lineup/forge-plain-stock-1/libraries/org/spongepowered/mixin/0.8.4/mixin-0.8.4.jar Service=ModLauncher Env=SERVER
-[15:57:03] [main/WARN] [ne.mi.fm.lo.FMLConfig/CORE]: Configuration file /home/runner/work/horasio/horasio/srv-lineup/forge-plain-stock-1/config/fml.toml is not correct. Correcting
-[15:57:03] [main/WARN] [ne.mi.fm.lo.FMLConfig/CORE]: Incorrect key [defaultConfigPath] was corrected from null to defaultconfigs
-[15:57:03] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: com.electronwill.nightconfig.core.io.ParsingException: Invalid TOML data: entry "[maxThreads]" defined twice in its table.
-[15:57:03] [main/WARN] [ne.mi.fm.lo.FMLConfig/CORE]: Incorrect key [maxThreads] was corrected from null to -1
-[15:57:03] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.toml.TableParser.checkDuplicateKey(TableParser.java:88)
-[15:57:03] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.toml.TableParser.parseNormal(TableParser.java:59)
-[15:57:03] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.toml.TomlParser.parse(TomlParser.java:44)
-[15:57:03] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.toml.TomlParser.parse(TomlParser.java:37)
-[15:57:03] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.core.io.ConfigParser.parse(ConfigParser.java:113)
-[15:57:03] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.core.io.ConfigParser.parse(ConfigParser.java:219)
-[15:57:03] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.core.io.ConfigParser.parse(ConfigParser.java:202)
-[15:57:03] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.core.file.WriteSyncFileConfig.load(WriteSyncFileConfig.java:73)
-[15:57:03] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread.run(FileWatcher.java:181)
-[15:57:03] [main/INFO] [STDERR/]: [jdk.nashorn.api.scripting.NashornScriptEngine:<init>:143]: Warning: Nashorn engine is planned to be removed from a future JDK release
-[15:57:04] [main/INFO] [STDERR/]: [jdk.nashorn.api.scripting.NashornScriptEngine:<init>:143]: Warning: Nashorn engine is planned to be removed from a future JDK release
-[15:57:04] [main/INFO] [STDERR/]: [jdk.nashorn.api.scripting.NashornScriptEngine:<init>:143]: Warning: Nashorn engine is planned to be removed from a future JDK release
-[15:57:04] [main/INFO] [cp.mo.mo.LaunchServiceHandler/MODLAUNCHER]: Launching target 'fmlserver' with arguments [--gameDir, ., nogui]
-[15:57:09] [modloading-worker-1/INFO] [ne.mi.co.ForgeMod/FORGEMOD]: Forge mod loading, version 36.2.34, for MC 1.16.5 with MCP 20210115.111550
-[15:57:09] [modloading-worker-1/INFO] [ne.mi.co.MinecraftForge/FORGE]: MinecraftForge v36.2.34 Initialized
-[15:57:09] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Configuration file /home/runner/work/horasio/horasio/srv-lineup/forge-plain-stock-1/config/forge-common.toml is not correct. Correcting
-[15:57:09] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key general was corrected from null to its default, SimpleCommentedConfig:{}. 
-[15:57:09] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key general.defaultWorldType was corrected from null to its default, default. 
-[15:57:10] [Forge Version Check/INFO] [ne.mi.fm.VersionChecker/]: [forge] Starting version check at https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json
-[15:57:11] [Forge Version Check/INFO] [ne.mi.fm.VersionChecker/]: [forge] Found status: UP_TO_DATE Current: 36.2.34 Target: null
-[15:57:12] [main/ERROR] [minecraft/DimensionGeneratorSettings]: No key layers in MapLike[{}]; No key structures in MapLike[{}]; Not a registry ops
-[15:57:12] [main/INFO] [mojang/YggdrasilAuthenticationService]: Environment: authHost='https://authserver.mojang.com', accountsHost='https://api.mojang.com', sessionHost='https://sessionserver.mojang.com', servicesHost='https://api.minecraftservices.com', name='PROD'
-[15:57:13] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, destination] and [teleport, targets] with inputs: [Player, 0123, @e, dd12be42-52a9-4a91-a8a1-11c01849e498]
-[15:57:13] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, location] and [teleport, destination] with inputs: [0.1 -0.5 .9, 0 0 0]
-[15:57:13] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, location] and [teleport, targets] with inputs: [0.1 -0.5 .9, 0 0 0]
-[15:57:13] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, targets] and [teleport, destination] with inputs: [Player, 0123, dd12be42-52a9-4a91-a8a1-11c01849e498]
-[15:57:13] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, targets, location] and [teleport, targets, destination] with inputs: [0.1 -0.5 .9, 0 0 0]
-[15:57:13] [main/INFO] [minecraft/SimpleReloadableResourceManager]: Reloading ResourceManager: Default, forge-1.16.5-36.2.34-universal.jar
-[15:57:14] [Worker-Main-4/INFO] [minecraft/RecipeManager]: Loaded 7 recipes
-[15:57:14] [Worker-Main-4/INFO] [minecraft/AdvancementList]: Loaded 927 advancements
-[15:57:15] [Server thread/INFO] [minecraft/DedicatedServer]: Starting minecraft server version 1.16.5
-[15:57:15] [Server thread/INFO] [minecraft/DedicatedServer]: Loading properties
-[15:57:15] [Server thread/INFO] [minecraft/DedicatedServer]: Default game type: SURVIVAL
-[15:57:15] [Server thread/INFO] [minecraft/MinecraftServer]: Generating keypair
-[15:57:15] [Server thread/INFO] [minecraft/DedicatedServer]: Starting Minecraft server on *:26021
-[15:57:15] [Server thread/INFO] [minecraft/NetworkSystem]: Using epoll channel type
-[15:57:15] [Server thread/WARN] [minecraft/DedicatedServer]: **** SERVER IS RUNNING IN OFFLINE/INSECURE MODE!
-[15:57:15] [Server thread/WARN] [minecraft/DedicatedServer]: The server will make no attempt to authenticate usernames. Beware.
-[15:57:15] [Server thread/WARN] [minecraft/DedicatedServer]: While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose.
-[15:57:15] [Server thread/WARN] [minecraft/DedicatedServer]: To change this, set "online-mode" to "true" in the server.properties file.
-[15:57:15] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Configuration file ./world/serverconfig/forge-server.toml is not correct. Correcting
-[15:57:15] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server was corrected from null to its default, SimpleCommentedConfig:{}. 
-[15:57:15] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.removeErroringEntities was corrected from null to its default, false. 
-[15:57:15] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.removeErroringTileEntities was corrected from null to its default, false. 
-[15:57:15] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.fullBoundingBoxLadders was corrected from null to its default, false. 
-[15:57:15] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.zombieBaseSummonChance was corrected from null to its default, 0.1. 
-[15:57:15] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.zombieBabyChance was corrected from null to its default, 0.05. 
-[15:57:15] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.logCascadingWorldGeneration was corrected from null to its default, true. 
-[15:57:15] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.fixVanillaCascading was corrected from null to its default, false. 
-[15:57:15] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.dimensionUnloadQueueDelay was corrected from null to its default, 0. 
-[15:57:15] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.treatEmptyTagsAsAir was corrected from null to its default, false. 
-[15:57:15] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.fixAdvancementLoading was corrected from null to its default, true. 
-[15:57:15] [Server thread/INFO] [minecraft/DedicatedServer]: Preparing level "world"
-[15:57:16] [Server thread/INFO] [minecraft/MinecraftServer]: Preparing start region for dimension minecraft:overworld
-[15:57:17] [Worker-Main-5/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 0%
-[15:57:17] [Worker-Main-5/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 0%
-[15:57:18] [Worker-Main-5/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 0%
-[15:57:18] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 0%
-[15:57:18] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 3%
-[15:57:19] [Worker-Main-5/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 3%
-[15:57:20] [Worker-Main-5/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 3%
-[15:57:21] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 23%
-[15:57:21] [Worker-Main-6/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 23%
-[15:57:21] [Worker-Main-6/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 23%
-[15:57:23] [Worker-Main-6/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 49%
-[15:57:23] [Worker-Main-6/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 49%
-[15:57:23] [Worker-Main-6/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 49%
-[15:57:23] [Worker-Main-6/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 49%
-[15:57:24] [Worker-Main-6/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 95%
-[15:57:24] [Server thread/INFO] [minecraft/LoggingChunkStatusListener]: Time elapsed: 7348 ms
-[15:57:24] [Server thread/INFO] [minecraft/DedicatedServer]: Done (8.417s)! For help, type "help"
-[15:59:25] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@663e931e
-[15:59:25] [Server thread/INFO] [minecraft/PlayerList]: OxiBot00[/127.0.0.1:47752] logged in with entity id 42 at (170.5, 4.0, 17.5)
-[15:59:25] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot00 joined the game
-[15:59:25] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@4a3e6655
-[15:59:25] [Server thread/INFO] [minecraft/PlayerList]: OxiBot01[/127.0.0.1:47768] logged in with entity id 47 at (165.5, 4.0, 7.5)
-[15:59:25] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot01 joined the game
-[15:59:25] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@5e1ebe82
-[15:59:25] [Server thread/INFO] [minecraft/PlayerList]: OxiBot02[/127.0.0.1:47782] logged in with entity id 51 at (167.5, 4.0, 6.5)
-[15:59:25] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot02 joined the game
-[15:59:26] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@28e8fb0c
-[15:59:26] [Server thread/INFO] [minecraft/PlayerList]: OxiBot03[/127.0.0.1:47794] logged in with entity id 61 at (166.5, 4.0, 22.5)
-[15:59:26] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot03 joined the game
-[15:59:26] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@14158910
-[15:59:26] [Server thread/INFO] [minecraft/PlayerList]: OxiBot04[/127.0.0.1:47796] logged in with entity id 69 at (167.5, 4.0, 6.5)
-[15:59:26] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot04 joined the game
-[15:59:26] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@3caebf0d
-[15:59:26] [Server thread/INFO] [minecraft/PlayerList]: OxiBot05[/127.0.0.1:47812] logged in with entity id 79 at (169.5, 4.0, 6.5)
-[15:59:26] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot05 joined the game
-[15:59:27] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@541eb897
-[15:59:27] [Server thread/INFO] [minecraft/PlayerList]: OxiBot06[/127.0.0.1:47826] logged in with entity id 82 at (163.5, 4.0, 20.5)
-[15:59:27] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot06 joined the game
-[15:59:27] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@56431337
-[15:59:27] [Server thread/INFO] [minecraft/PlayerList]: OxiBot07[/127.0.0.1:47834] logged in with entity id 90 at (156.5, 4.0, 14.5)
-[15:59:27] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot07 joined the game
-[15:59:27] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@57771f4b
-[15:59:27] [Server thread/INFO] [minecraft/PlayerList]: OxiBot08[/127.0.0.1:47840] logged in with entity id 96 at (162.5, 4.0, 15.5)
-[15:59:27] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot08 joined the game
-[15:59:28] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@73445c70
-[15:59:28] [Server thread/INFO] [minecraft/PlayerList]: OxiBot09[/127.0.0.1:47844] logged in with entity id 103 at (157.5, 4.0, 15.5)
-[15:59:28] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot09 joined the game
-[15:59:28] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@32c1ac3
-[15:59:28] [Server thread/INFO] [minecraft/PlayerList]: OxiBot10[/127.0.0.1:47852] logged in with entity id 113 at (169.5, 4.0, 11.5)
-[15:59:28] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot10 joined the game
-[15:59:29] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@4ba141b0
-[15:59:29] [Server thread/INFO] [minecraft/PlayerList]: OxiBot11[/127.0.0.1:47862] logged in with entity id 124 at (163.5, 4.0, 14.5)
-[15:59:29] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot11 joined the game
-[15:59:29] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@7ec16cdb
-[15:59:29] [Server thread/INFO] [minecraft/PlayerList]: OxiBot12[/127.0.0.1:47878] logged in with entity id 126 at (159.5, 4.0, 26.5)
-[15:59:29] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot12 joined the game
-[15:59:29] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@277be5e4
-[15:59:29] [Server thread/INFO] [minecraft/PlayerList]: OxiBot13[/127.0.0.1:56172] logged in with entity id 132 at (156.5, 4.0, 10.5)
-[15:59:29] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot13 joined the game
-[15:59:30] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@2ae6bdc9
-[15:59:30] [Server thread/INFO] [minecraft/PlayerList]: OxiBot14[/127.0.0.1:56186] logged in with entity id 136 at (166.5, 4.0, 10.5)
-[15:59:30] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot14 joined the game
-[15:59:30] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@63624075
-[15:59:30] [Server thread/INFO] [minecraft/PlayerList]: OxiBot15[/127.0.0.1:56194] logged in with entity id 143 at (165.5, 4.0, 25.5)
-[15:59:30] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot15 joined the game
-[15:59:30] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@6c1debd3
-[15:59:30] [Server thread/INFO] [minecraft/PlayerList]: OxiBot16[/127.0.0.1:56208] logged in with entity id 149 at (159.5, 4.0, 25.5)
-[15:59:30] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot16 joined the game
-[15:59:31] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@62ebb21b
-[15:59:31] [Server thread/INFO] [minecraft/PlayerList]: OxiBot17[/127.0.0.1:56212] logged in with entity id 150 at (160.5, 4.0, 21.5)
-[15:59:31] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot17 joined the game
-[15:59:31] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@e0911ab
-[15:59:31] [Server thread/INFO] [minecraft/PlayerList]: OxiBot18[/127.0.0.1:56218] logged in with entity id 151 at (167.5, 4.0, 15.5)
-[15:59:31] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot18 joined the game
-[15:59:31] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@12e5333
-[15:59:31] [Server thread/INFO] [minecraft/PlayerList]: OxiBot19[/127.0.0.1:56226] logged in with entity id 152 at (157.5, 4.0, 10.5)
-[15:59:31] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot19 joined the game
-[15:59:32] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@75abc442
-[15:59:32] [Server thread/INFO] [minecraft/PlayerList]: OxiBot20[/127.0.0.1:56232] logged in with entity id 153 at (150.5, 4.0, 9.5)
-[15:59:32] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot20 joined the game
-[15:59:32] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@7eb8ddb6
-[15:59:32] [Server thread/INFO] [minecraft/PlayerList]: OxiBot21[/127.0.0.1:56236] logged in with entity id 156 at (163.5, 4.0, 17.5)
-[15:59:32] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot21 joined the game
-[15:59:32] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@3b9afae9
-[15:59:32] [Server thread/INFO] [minecraft/PlayerList]: OxiBot22[/127.0.0.1:56252] logged in with entity id 157 at (161.5, 4.0, 14.5)
-[15:59:32] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot22 joined the game
-[15:59:33] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@7480ea24
-[15:59:33] [Server thread/INFO] [minecraft/PlayerList]: OxiBot23[/127.0.0.1:56254] logged in with entity id 158 at (166.5, 4.0, 8.5)
-[15:59:33] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot23 joined the game
-[15:59:33] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@283d50c8
-[15:59:33] [Server thread/INFO] [minecraft/PlayerList]: OxiBot24[/127.0.0.1:56262] logged in with entity id 159 at (158.5, 4.0, 25.5)
-[15:59:33] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot24 joined the game
-[15:59:33] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@510ac120
-[15:59:33] [Server thread/INFO] [minecraft/PlayerList]: OxiBot25[/127.0.0.1:56276] logged in with entity id 160 at (150.5, 4.0, 11.5)
-[15:59:33] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot25 joined the game
-[15:59:34] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@48bb9d26
-[15:59:34] [Server thread/INFO] [minecraft/PlayerList]: OxiBot26[/127.0.0.1:56284] logged in with entity id 161 at (165.5, 4.0, 23.5)
-[15:59:34] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot26 joined the game
-[15:59:34] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@7fccdc6a
-[15:59:34] [Server thread/INFO] [minecraft/PlayerList]: OxiBot27[/127.0.0.1:56290] logged in with entity id 162 at (160.5, 4.0, 18.5)
-[15:59:34] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot27 joined the game
-[15:59:34] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@23546c83
-[15:59:34] [Server thread/INFO] [minecraft/PlayerList]: OxiBot28[/127.0.0.1:56300] logged in with entity id 163 at (150.5, 4.0, 26.5)
-[15:59:34] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot28 joined the game
-[15:59:35] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@1768be99
-[15:59:35] [Server thread/INFO] [minecraft/PlayerList]: OxiBot29[/127.0.0.1:56314] logged in with entity id 164 at (154.5, 4.0, 16.5)
-[15:59:35] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot29 joined the game
-[15:59:40] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot00 lost connection: Timed out
-[15:59:40] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot00 left the game
-[15:59:40] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot01 lost connection: Timed out
-[15:59:40] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot01 left the game
-[15:59:40] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot02 lost connection: Timed out
-[15:59:40] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot02 left the game
-[15:59:41] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot03 lost connection: Timed out
-[15:59:41] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot03 left the game
-[15:59:41] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot04 lost connection: Timed out
-[15:59:41] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot04 left the game
-[15:59:42] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot05 lost connection: Timed out
-[15:59:42] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot05 left the game
-[15:59:42] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot06 lost connection: Timed out
-[15:59:42] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot06 left the game
-[15:59:42] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot07 lost connection: Timed out
-[15:59:42] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot07 left the game
-[15:59:43] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot08 lost connection: Timed out
-[15:59:43] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot08 left the game
-[15:59:43] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot09 lost connection: Timed out
-[15:59:43] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot09 left the game
-[15:59:43] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot10 lost connection: Timed out
-[15:59:43] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot10 left the game
-[15:59:44] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot11 lost connection: Timed out
-[15:59:44] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot11 left the game
-[15:59:44] [Server thread/WARN] [minecraft/NetworkManager]: handleDisconnection() called twice
-[15:59:44] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot12 lost connection: Timed out
-[15:59:44] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot12 left the game
-[15:59:44] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot13 lost connection: Timed out
-[15:59:44] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot13 left the game
-[15:59:45] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot14 lost connection: Timed out
-[15:59:45] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot14 left the game
-[15:59:45] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot15 lost connection: Timed out
-[15:59:45] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot15 left the game
-[15:59:45] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot16 lost connection: Timed out
-[15:59:45] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot16 left the game
-[15:59:46] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot17 lost connection: Timed out
-[15:59:46] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot17 left the game
-[15:59:46] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot18 lost connection: Timed out
-[15:59:46] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot18 left the game
-[15:59:46] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot19 lost connection: Timed out
-[15:59:46] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot19 left the game
-[15:59:47] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot20 lost connection: Timed out
-[15:59:47] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot20 left the game
-[15:59:47] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot21 lost connection: Timed out
-[15:59:47] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot21 left the game
-[15:59:47] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot22 lost connection: Timed out
-[15:59:47] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot22 left the game
-[15:59:48] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot23 lost connection: Timed out
-[15:59:48] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot23 left the game
-[15:59:48] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot24 lost connection: Timed out
-[15:59:48] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot24 left the game
-[15:59:48] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot25 lost connection: Timed out
-[15:59:48] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot25 left the game
-[15:59:49] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot26 lost connection: Timed out
-[15:59:49] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot26 left the game
-[15:59:49] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot27 lost connection: Timed out
-[15:59:49] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot27 left the game
-[15:59:49] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot28 lost connection: Timed out
-[15:59:49] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot28 left the game
-[15:59:50] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot29 lost connection: Timed out
-[15:59:50] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot29 left the game
-[16:00:29] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
-[16:00:29] [Server thread/INFO] [minecraft/MinecraftServer]: Saving players
-[16:00:29] [Server thread/INFO] [minecraft/MinecraftServer]: Saving worlds
-[16:00:29] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
-[16:00:30] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (world): All chunks are saved
-[16:00:30] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
-[16:00:30] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
-[16:00:30] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
-[16:00:30] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
-[16:00:30] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (world): All chunks are saved
-[16:00:30] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
-[16:00:30] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[16:26:09] [main/INFO] [ne.mi.fm.lo.FixSSL/CORE]: Added Lets Encrypt root certificates as additional trust
+[16:26:09] [main/INFO] [mixin/]: SpongePowered MIXIN Subsystem Version=0.8.4 Source=file:/home/runner/work/horasio/horasio/srv-lineup/forge-plain-stock-1/libraries/org/spongepowered/mixin/0.8.4/mixin-0.8.4.jar Service=ModLauncher Env=SERVER
+[16:26:10] [main/WARN] [ne.mi.fm.lo.FMLConfig/CORE]: Configuration file /home/runner/work/horasio/horasio/srv-lineup/forge-plain-stock-1/config/fml.toml is not correct. Correcting
+[16:26:10] [main/WARN] [ne.mi.fm.lo.FMLConfig/CORE]: Incorrect key [defaultConfigPath] was corrected from null to defaultconfigs
+[16:26:10] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: com.electronwill.nightconfig.core.io.ParsingException: Invalid TOML data: entry "[maxThreads]" defined twice in its table.
+[16:26:10] [main/WARN] [ne.mi.fm.lo.FMLConfig/CORE]: Incorrect key [maxThreads] was corrected from null to -1
+[16:26:10] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.toml.TableParser.checkDuplicateKey(TableParser.java:88)
+[16:26:10] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.toml.TableParser.parseNormal(TableParser.java:59)
+[16:26:10] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.toml.TomlParser.parse(TomlParser.java:44)
+[16:26:10] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.toml.TomlParser.parse(TomlParser.java:37)
+[16:26:10] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.core.io.ConfigParser.parse(ConfigParser.java:113)
+[16:26:10] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.core.io.ConfigParser.parse(ConfigParser.java:219)
+[16:26:10] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.core.io.ConfigParser.parse(ConfigParser.java:202)
+[16:26:10] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.core.file.WriteSyncFileConfig.load(WriteSyncFileConfig.java:73)
+[16:26:10] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread.run(FileWatcher.java:181)
+[16:26:10] [main/INFO] [STDERR/]: [jdk.nashorn.api.scripting.NashornScriptEngine:<init>:143]: Warning: Nashorn engine is planned to be removed from a future JDK release
+[16:26:10] [main/INFO] [STDERR/]: [jdk.nashorn.api.scripting.NashornScriptEngine:<init>:143]: Warning: Nashorn engine is planned to be removed from a future JDK release
+[16:26:10] [main/INFO] [STDERR/]: [jdk.nashorn.api.scripting.NashornScriptEngine:<init>:143]: Warning: Nashorn engine is planned to be removed from a future JDK release
+[16:26:11] [main/INFO] [cp.mo.mo.LaunchServiceHandler/MODLAUNCHER]: Launching target 'fmlserver' with arguments [--gameDir, ., nogui]
+[16:26:17] [modloading-worker-3/INFO] [ne.mi.co.ForgeMod/FORGEMOD]: Forge mod loading, version 36.2.34, for MC 1.16.5 with MCP 20210115.111550
+[16:26:17] [modloading-worker-3/INFO] [ne.mi.co.MinecraftForge/FORGE]: MinecraftForge v36.2.34 Initialized
+[16:26:17] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Configuration file /home/runner/work/horasio/horasio/srv-lineup/forge-plain-stock-1/config/forge-common.toml is not correct. Correcting
+[16:26:17] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key general was corrected from null to its default, SimpleCommentedConfig:{}. 
+[16:26:17] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key general.defaultWorldType was corrected from null to its default, default. 
+[16:26:17] [Forge Version Check/INFO] [ne.mi.fm.VersionChecker/]: [forge] Starting version check at https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json
+[16:26:19] [Forge Version Check/INFO] [ne.mi.fm.VersionChecker/]: [forge] Found status: UP_TO_DATE Current: 36.2.34 Target: null
+[16:26:20] [main/ERROR] [minecraft/DimensionGeneratorSettings]: No key layers in MapLike[{}]; No key structures in MapLike[{}]; Not a registry ops
+[16:26:20] [main/INFO] [mojang/YggdrasilAuthenticationService]: Environment: authHost='https://authserver.mojang.com', accountsHost='https://api.mojang.com', sessionHost='https://sessionserver.mojang.com', servicesHost='https://api.minecraftservices.com', name='PROD'
+[16:26:21] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, destination] and [teleport, targets] with inputs: [Player, 0123, @e, dd12be42-52a9-4a91-a8a1-11c01849e498]
+[16:26:21] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, location] and [teleport, destination] with inputs: [0.1 -0.5 .9, 0 0 0]
+[16:26:21] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, location] and [teleport, targets] with inputs: [0.1 -0.5 .9, 0 0 0]
+[16:26:21] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, targets] and [teleport, destination] with inputs: [Player, 0123, dd12be42-52a9-4a91-a8a1-11c01849e498]
+[16:26:21] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, targets, location] and [teleport, targets, destination] with inputs: [0.1 -0.5 .9, 0 0 0]
+[16:26:21] [main/INFO] [minecraft/SimpleReloadableResourceManager]: Reloading ResourceManager: Default, forge-1.16.5-36.2.34-universal.jar
+[16:26:22] [Worker-Main-6/INFO] [minecraft/RecipeManager]: Loaded 7 recipes
+[16:26:23] [Worker-Main-6/INFO] [minecraft/AdvancementList]: Loaded 927 advancements
+[16:26:24] [Server thread/INFO] [minecraft/DedicatedServer]: Starting minecraft server version 1.16.5
+[16:26:24] [Server thread/INFO] [minecraft/DedicatedServer]: Loading properties
+[16:26:24] [Server thread/INFO] [minecraft/DedicatedServer]: Default game type: SURVIVAL
+[16:26:24] [Server thread/INFO] [minecraft/MinecraftServer]: Generating keypair
+[16:26:24] [Server thread/INFO] [minecraft/DedicatedServer]: Starting Minecraft server on *:26021
+[16:26:24] [Server thread/INFO] [minecraft/NetworkSystem]: Using epoll channel type
+[16:26:24] [Server thread/WARN] [minecraft/DedicatedServer]: **** SERVER IS RUNNING IN OFFLINE/INSECURE MODE!
+[16:26:24] [Server thread/WARN] [minecraft/DedicatedServer]: The server will make no attempt to authenticate usernames. Beware.
+[16:26:24] [Server thread/WARN] [minecraft/DedicatedServer]: While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose.
+[16:26:24] [Server thread/WARN] [minecraft/DedicatedServer]: To change this, set "online-mode" to "true" in the server.properties file.
+[16:26:24] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Configuration file ./world/serverconfig/forge-server.toml is not correct. Correcting
+[16:26:24] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server was corrected from null to its default, SimpleCommentedConfig:{}. 
+[16:26:24] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.removeErroringEntities was corrected from null to its default, false. 
+[16:26:24] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.removeErroringTileEntities was corrected from null to its default, false. 
+[16:26:24] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.fullBoundingBoxLadders was corrected from null to its default, false. 
+[16:26:24] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.zombieBaseSummonChance was corrected from null to its default, 0.1. 
+[16:26:24] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.zombieBabyChance was corrected from null to its default, 0.05. 
+[16:26:24] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.logCascadingWorldGeneration was corrected from null to its default, true. 
+[16:26:24] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.fixVanillaCascading was corrected from null to its default, false. 
+[16:26:24] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.dimensionUnloadQueueDelay was corrected from null to its default, 0. 
+[16:26:24] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.treatEmptyTagsAsAir was corrected from null to its default, false. 
+[16:26:24] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.fixAdvancementLoading was corrected from null to its default, true. 
+[16:26:24] [Server thread/INFO] [minecraft/DedicatedServer]: Preparing level "world"
+[16:26:25] [Server thread/INFO] [minecraft/MinecraftServer]: Preparing start region for dimension minecraft:overworld
+[16:26:26] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 0%
+[16:26:26] [Worker-Main-5/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 0%
+[16:26:26] [Worker-Main-5/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 0%
+[16:26:27] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 0%
+[16:26:28] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 0%
+[16:26:29] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 22%
+[16:26:29] [Worker-Main-6/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 22%
+[16:26:29] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 22%
+[16:26:31] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 65%
+[16:26:31] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 65%
+[16:26:31] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 65%
+[16:26:31] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 65%
+[16:26:31] [Server thread/INFO] [minecraft/LoggingChunkStatusListener]: Time elapsed: 6069 ms
+[16:26:31] [Server thread/INFO] [minecraft/DedicatedServer]: Done (7.262s)! For help, type "help"
+[16:28:32] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@151c3566
+[16:28:32] [Server thread/INFO] [minecraft/PlayerList]: OxiBot00[/127.0.0.1:41496] logged in with entity id 1 at (-230.5, 4.0, -197.5)
+[16:28:32] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot00 joined the game
+[16:28:32] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@22670f16
+[16:28:32] [Server thread/INFO] [minecraft/PlayerList]: OxiBot01[/127.0.0.1:41500] logged in with entity id 8 at (-229.5, 4.0, -212.5)
+[16:28:32] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot01 joined the game
+[16:28:33] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@6d7712ca
+[16:28:33] [Server thread/INFO] [minecraft/PlayerList]: OxiBot02[/127.0.0.1:41504] logged in with entity id 13 at (-218.5, 4.0, -213.5)
+[16:28:33] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot02 joined the game
+[16:28:33] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@76fa129b
+[16:28:33] [Server thread/INFO] [minecraft/PlayerList]: OxiBot03[/127.0.0.1:41508] logged in with entity id 19 at (-221.5, 4.0, -199.5)
+[16:28:33] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot03 joined the game
+[16:28:33] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@58585ab0
+[16:28:33] [Server thread/INFO] [minecraft/PlayerList]: OxiBot04[/127.0.0.1:41520] logged in with entity id 23 at (-219.5, 4.0, -203.5)
+[16:28:33] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot04 joined the game
+[16:28:34] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@54adfb09
+[16:28:34] [Server thread/INFO] [minecraft/PlayerList]: OxiBot05[/127.0.0.1:41526] logged in with entity id 28 at (-220.5, 4.0, -214.5)
+[16:28:34] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot05 joined the game
+[16:28:34] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@5d1264a0
+[16:28:34] [Server thread/INFO] [minecraft/PlayerList]: OxiBot06[/127.0.0.1:41536] logged in with entity id 32 at (-226.5, 4.0, -200.5)
+[16:28:34] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot06 joined the game
+[16:28:34] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@31c1b9fd
+[16:28:34] [Server thread/INFO] [minecraft/PlayerList]: OxiBot07[/127.0.0.1:41552] logged in with entity id 38 at (-218.5, 4.0, -213.5)
+[16:28:34] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot07 joined the game
+[16:28:35] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@47379209
+[16:28:35] [Server thread/INFO] [minecraft/PlayerList]: OxiBot08[/127.0.0.1:41568] logged in with entity id 45 at (-224.5, 4.0, -207.5)
+[16:28:35] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot08 joined the game
+[16:28:35] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@8052d77
+[16:28:35] [Server thread/INFO] [minecraft/PlayerList]: OxiBot09[/127.0.0.1:41584] logged in with entity id 47 at (-218.5, 4.0, -216.5)
+[16:28:35] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot09 joined the game
+[16:28:36] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@4f6c6e75
+[16:28:36] [Server thread/INFO] [minecraft/PlayerList]: OxiBot10[/127.0.0.1:41594] logged in with entity id 51 at (-229.5, 4.0, -217.5)
+[16:28:36] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot10 joined the game
+[16:28:36] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@4e3e89d8
+[16:28:36] [Server thread/INFO] [minecraft/PlayerList]: OxiBot11[/127.0.0.1:41602] logged in with entity id 59 at (-227.5, 4.0, -217.5)
+[16:28:36] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot11 joined the game
+[16:28:36] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@7cf03cb4
+[16:28:36] [Server thread/INFO] [minecraft/PlayerList]: OxiBot12[/127.0.0.1:41608] logged in with entity id 63 at (-217.5, 4.0, -210.5)
+[16:28:36] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot12 joined the game
+[16:28:37] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@139a4884
+[16:28:37] [Server thread/INFO] [minecraft/PlayerList]: OxiBot13[/127.0.0.1:41618] logged in with entity id 68 at (-233.5, 4.0, -207.5)
+[16:28:37] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot13 joined the game
+[16:28:37] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@5ae9f5a2
+[16:28:37] [Server thread/INFO] [minecraft/PlayerList]: OxiBot14[/127.0.0.1:41624] logged in with entity id 70 at (-217.5, 4.0, -207.5)
+[16:28:37] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot14 joined the game
+[16:28:37] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@23d980a7
+[16:28:37] [Server thread/INFO] [minecraft/PlayerList]: OxiBot15[/127.0.0.1:41634] logged in with entity id 75 at (-222.5, 4.0, -203.5)
+[16:28:37] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot15 joined the game
+[16:28:38] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@77e46bac
+[16:28:38] [Server thread/INFO] [minecraft/PlayerList]: OxiBot16[/127.0.0.1:41638] logged in with entity id 80 at (-233.5, 4.0, -213.5)
+[16:28:38] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot16 joined the game
+[16:28:38] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@31d83bd8
+[16:28:38] [Server thread/INFO] [minecraft/PlayerList]: OxiBot17[/127.0.0.1:41642] logged in with entity id 86 at (-213.5, 4.0, -201.5)
+[16:28:38] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot17 joined the game
+[16:28:38] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@55912dbe
+[16:28:38] [Server thread/INFO] [minecraft/PlayerList]: OxiBot18[/127.0.0.1:41648] logged in with entity id 93 at (-232.5, 4.0, -197.5)
+[16:28:38] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot18 joined the game
+[16:28:39] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@163d532
+[16:28:39] [Server thread/INFO] [minecraft/PlayerList]: OxiBot19[/127.0.0.1:41664] logged in with entity id 97 at (-233.5, 4.0, -205.5)
+[16:28:39] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot19 joined the game
+[16:28:39] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@396b8d9c
+[16:28:39] [Server thread/INFO] [minecraft/PlayerList]: OxiBot20[/127.0.0.1:41670] logged in with entity id 103 at (-227.5, 4.0, -213.5)
+[16:28:39] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot20 joined the game
+[16:28:39] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@11eba722
+[16:28:39] [Server thread/INFO] [minecraft/PlayerList]: OxiBot21[/127.0.0.1:41680] logged in with entity id 107 at (-219.5, 4.0, -197.5)
+[16:28:39] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot21 joined the game
+[16:28:40] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@6e78e2a2
+[16:28:40] [Server thread/INFO] [minecraft/PlayerList]: OxiBot22[/127.0.0.1:41688] logged in with entity id 115 at (-221.5, 4.0, -214.5)
+[16:28:40] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot22 joined the game
+[16:28:40] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@7ee8cbc
+[16:28:40] [Server thread/INFO] [minecraft/PlayerList]: OxiBot23[/127.0.0.1:41702] logged in with entity id 118 at (-225.5, 4.0, -202.5)
+[16:28:40] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot23 joined the game
+[16:28:40] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@458e6329
+[16:28:40] [Server thread/INFO] [minecraft/PlayerList]: OxiBot24[/127.0.0.1:41714] logged in with entity id 119 at (-229.5, 4.0, -202.5)
+[16:28:40] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot24 joined the game
+[16:28:41] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@64dfb89e
+[16:28:41] [Server thread/INFO] [minecraft/PlayerList]: OxiBot25[/127.0.0.1:41720] logged in with entity id 120 at (-223.5, 4.0, -213.5)
+[16:28:41] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot25 joined the game
+[16:28:41] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@186ecf64
+[16:28:41] [Server thread/INFO] [minecraft/PlayerList]: OxiBot26[/127.0.0.1:41732] logged in with entity id 121 at (-231.5, 4.0, -201.5)
+[16:28:41] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot26 joined the game
+[16:28:41] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@7327df2
+[16:28:41] [Server thread/INFO] [minecraft/PlayerList]: OxiBot27[/127.0.0.1:60212] logged in with entity id 122 at (-230.5, 4.0, -214.5)
+[16:28:41] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot27 joined the game
+[16:28:42] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@5fc7636d
+[16:28:42] [Server thread/INFO] [minecraft/PlayerList]: OxiBot28[/127.0.0.1:60218] logged in with entity id 123 at (-218.5, 4.0, -214.5)
+[16:28:42] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot28 joined the game
+[16:28:42] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@4cbc7295
+[16:28:42] [Server thread/INFO] [minecraft/PlayerList]: OxiBot29[/127.0.0.1:60224] logged in with entity id 124 at (-233.5, 4.0, -205.5)
+[16:28:42] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot29 joined the game
+[16:28:47] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot00 lost connection: Disconnected
+[16:28:47] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot00 left the game
+[16:28:47] [Server thread/WARN] [minecraft/NetworkManager]: handleDisconnection() called twice
+[16:28:47] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot01 lost connection: Timed out
+[16:28:47] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot01 left the game
+[16:28:48] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot02 lost connection: Timed out
+[16:28:48] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot02 left the game
+[16:28:48] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot03 lost connection: Timed out
+[16:28:48] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot03 left the game
+[16:28:49] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot04 lost connection: Timed out
+[16:28:49] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot04 left the game
+[16:28:49] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot05 lost connection: Timed out
+[16:28:49] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot05 left the game
+[16:28:49] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot06 lost connection: Timed out
+[16:28:49] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot06 left the game
+[16:28:50] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot07 lost connection: Timed out
+[16:28:50] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot07 left the game
+[16:28:50] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot08 lost connection: Timed out
+[16:28:50] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot08 left the game
+[16:28:50] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot09 lost connection: Timed out
+[16:28:50] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot09 left the game
+[16:28:51] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot10 lost connection: Timed out
+[16:28:51] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot10 left the game
+[16:28:51] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot11 lost connection: Timed out
+[16:28:51] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot11 left the game
+[16:28:51] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot12 lost connection: Timed out
+[16:28:51] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot12 left the game
+[16:28:52] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot13 lost connection: Timed out
+[16:28:52] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot13 left the game
+[16:28:52] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot14 lost connection: Timed out
+[16:28:52] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot14 left the game
+[16:28:52] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot15 lost connection: Timed out
+[16:28:52] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot15 left the game
+[16:28:53] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot16 lost connection: Timed out
+[16:28:53] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot16 left the game
+[16:28:53] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot17 lost connection: Timed out
+[16:28:53] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot17 left the game
+[16:28:53] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot18 lost connection: Timed out
+[16:28:53] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot18 left the game
+[16:28:54] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot19 lost connection: Timed out
+[16:28:54] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot19 left the game
+[16:28:54] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot20 lost connection: Timed out
+[16:28:54] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot20 left the game
+[16:28:54] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot21 lost connection: Timed out
+[16:28:54] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot21 left the game
+[16:28:55] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot22 lost connection: Timed out
+[16:28:55] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot22 left the game
+[16:28:55] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot23 lost connection: Timed out
+[16:28:55] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot23 left the game
+[16:28:55] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot24 lost connection: Timed out
+[16:28:55] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot24 left the game
+[16:28:56] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot25 lost connection: Timed out
+[16:28:56] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot25 left the game
+[16:28:56] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot26 lost connection: Timed out
+[16:28:56] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot26 left the game
+[16:28:56] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot27 lost connection: Timed out
+[16:28:56] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot27 left the game
+[16:28:57] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot28 lost connection: Timed out
+[16:28:57] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot28 left the game
+[16:28:57] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot29 lost connection: Timed out
+[16:28:57] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot29 left the game
+[16:29:37] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
+[16:29:37] [Server thread/INFO] [minecraft/MinecraftServer]: Saving players
+[16:29:37] [Server thread/INFO] [minecraft/MinecraftServer]: Saving worlds
+[16:29:37] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[16:29:40] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[16:29:40] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[16:29:40] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[16:29:40] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[16:29:40] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[16:29:40] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[16:29:40] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[16:29:40] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
