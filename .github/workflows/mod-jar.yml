@@ -117,17 +117,40 @@ jobs:
           printf 'server-port=25598\nserver-ip=\nonline-mode=false\nlevel-type=FLAT\nview-distance=4\nmax-players=5\n' > server.properties
           timeout 300 java -Xmx1400M -jar server.jar nogui > boot.log 2>&1
           echo "server exit: $?"
+          # The first version of this block grepped `oxihybrid|native|Loading`
+          # and then `head -40`. Arclight's own log is full of the word
+          # "Native" (netty natives, native image patches), so forty unrelated
+          # lines filled the window and the one line we care about was cut off.
+          # The file looked empty of evidence when the evidence existed.
+          #
+          # So: one grep per question, our own name first, no shared head limit.
+          # And a hard failure when our line is absent entirely -- a mod that
+          # silently does not load is the failure this job exists to catch.
           {
-            echo "== mod loading lines"
-            grep -iE 'oxihybrid|native|Loading [0-9]+ mods' boot.log | head -40
+            echo "== our line (the whole point)"
+            grep -a 'OxiHybrid backend' boot.log || echo "MISSING: no 'OxiHybrid backend' line in the log"
+            echo
+            echo "== how many mods Forge constructed"
+            grep -aE 'constructed [0-9]+ mods|Loading [0-9]+ mods|mods specified' boot.log || echo "none"
+            echo
+            echo "== any line naming us, from any logger"
+            grep -aiE 'oxihybrid' boot.log | head -20 || echo "none"
             echo
             echo "== did it reach Done"
-            grep -E 'Done \(' boot.log | tail -2
+            grep -aE 'Done \(' boot.log | tail -2
             echo
             echo "== tail"
             tail -25 boot.log
           } > ../.live/mod-load.txt
           cat ../.live/mod-load.txt
+          if ! grep -aq 'OxiHybrid backend' boot.log; then
+            echo "FAILED: the server booted but never logged our backend line"
+            exit 1
+          fi
+          if ! grep -aq 'Done (' boot.log; then
+            echo "FAILED: the server never finished starting"
+            exit 1
+          fi
 
       - name: publish what the server said
         if: always()

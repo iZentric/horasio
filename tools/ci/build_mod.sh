@@ -70,6 +70,20 @@ fi
 # META-INF does not exist in the classes dir until something creates it: javac only
 # writes package directories. The first jar shipped without mods.toml because of
 # this, and a mod jar without mods.toml has no name, no version and no dependencies.
+# 3b. the manifest the probe reads. Written by the build, next to the natives it
+#     describes, so it cannot claim a library the jar does not have:
+#     NativeProbe treats a manifest promising a missing file as a build error,
+#     which is exactly what it is.
+if [ -n "$NATIVES" ]; then
+  {
+    echo "# Written by tools/ci/build_mod.sh. Not edited by hand."
+    echo "library.name=liboxihybrid_spatial_hash.so"
+    echo "library.platform=linux-x86_64"
+    echo "native.count=$NATIVES"
+  } > "$WORK/classes/oxihybrid-native.properties"
+  echo "wrote oxihybrid-native.properties for liboxihybrid_spatial_hash.so"
+fi
+
 mkdir -p "$WORK/classes/META-INF"
 cp mods/oxihybrid-core/src/main/resources/META-INF/mods.toml "$WORK/classes/META-INF/mods.toml"
 [ -s "$WORK/classes/META-INF/mods.toml" ] || { echo "FAILED: mods.toml missing"; exit 1; }
@@ -78,4 +92,22 @@ rm -f "$JAR"
 jar --create --file "$JAR" --manifest /dev/null -C "$WORK/classes" . 2>/dev/null \
   || (cd "$WORK/classes" && jar cf "$OLDPWD/$JAR" .)
 echo "== built $JAR ($(stat -c%s "$JAR") bytes)"
-unzip -l "$JAR" | tail -15
+unzip -l "$JAR"
+
+# The listing above is the evidence: every line below must be present, and a
+# missing one is a failed build, not a warning. `unzip -l | tail` had already
+# hidden which natives were packed once; grepping for the exact names cannot.
+echo "== checks"
+for need in META-INF/mods.toml oxihybrid-native.properties \
+            natives/liboxihybrid_afk_idle.so natives/liboxihybrid_net_stage.so \
+            natives/liboxihybrid_spatial_hash.so natives/liboxihybrid_stove_cook.so \
+            ro/oxihybrid/core/OxiHybridCore.class; do
+  if unzip -l "$JAR" | grep -q " $need\$"; then
+    echo "ok   $need"
+  else
+    echo "MISS $need"
+    MISSING=1
+  fi
+done
+[ "${MISSING:-0}" = "0" ] || { echo "FAILED: jar is missing files listed above"; exit 1; }
+echo "all required entries present"

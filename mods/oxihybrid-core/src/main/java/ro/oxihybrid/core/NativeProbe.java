@@ -3,7 +3,9 @@ package ro.oxihybrid.core;
 import ro.oxihybrid.core.backend.BackendSelector;
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.Properties;
 
 /**
@@ -26,6 +28,21 @@ final class NativeProbe {
      * nativă — nu că am căutat în locul greșit.
      */
     private static final String MANIFEST = "oxihybrid-native.properties";
+
+    /**
+     * ABI-ul pe care îl încărcăm. Duplicat intenționat față de
+     * {@code BackendSelector.EXPECTED_ABI}: sonda trebuie să poată rula și
+     * singură, într-un test, fără selector. {@code BackendSelector} verifică
+     * oricum valoarea raportată de bibliotecă.
+     */
+    private static final int ABI_ON_DISK = 1;
+
+    /**
+     * O singură încărcare per proces. {@code System.load} a doua oară pentru
+     * același fișier nu e o operație idempotentă în toate JVM-urile.
+     */
+    private static final java.util.concurrent.atomic.AtomicBoolean ALREADY_LOADED =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
 
     private NativeProbe() {
     }
@@ -84,13 +101,39 @@ final class NativeProbe {
     }
 
     /**
-     * Caută fișierul lângă jar-ul modului.
+     * Aduce biblioteca dintr-un fișier de lângă jar sau din interiorul jar-ului.
      *
-     * <p>Nu în `java.library.path`: acolo ajung lucruri puse de altcineva, iar
-     * noi vrem să știm exact ce bibliotecă încărcăm. O bibliotecă cu același
-     * nume pusă de alt mod ar fi o sursă de bug-uri imposibil de urmărit.
+     * <p><b>De ce nu doar „lângă jar”.</b> Prima versiune căuta exclusiv un
+     * fișier de pe disc, iar build-ul împachetează biblioteca **în** jar, la
+     * {@code natives/liboxihybrid_spatial_hash.so}. Adică sonda căuta un lucru
+     * care nu exista nicăieri și răspundea „absent” pe un jar care chiar avea
+     * partea nativă. Un mod care raportează absent ceva ce are e mai rău decât
+     * unul care nu verifică deloc: operatorul citește log-ul și crede o minciună.
+     *
+     * <p>Deci ambele locuri, în ordinea asta: fișierul de lângă jar (util la
+     * dezvoltare, unde vrei să recompilezi .so fără să refaci jar-ul), apoi
+     * copia din jar, extrasă într-un director propriu.
+     *
+     * <p><b>De ce extragem, deși ar fi mai elegant să încărcăm din memorie.</b>
+     * Un jar e un zip, iar zip-ul e comprimat. {@code System.load} are nevoie de
+     * un fișier; calea prin memorie ar însemna scrierea unui fișier temporar
+     * oricum, doar ascunsă. Directorul e per-utilizator, per-versiune, și e
+     * curățat la oprirea JVM-ului.
+     *
+     * <p><b>Ce NU facem:</b> nu căutăm în {@code java.library.path}. Acolo ajung
+     * lucruri puse de altcineva, iar o bibliotecă cu același nume pusă de alt mod
+     * ar fi o sursă de bug-uri imposibil de urmărit.
      */
     private static File locate(String libName) {
+        File beside = besideJar(libName);
+        if (beside != null) {
+            return beside;
+        }
+        return extractFromJar(libName);
+    }
+
+    /** Fișierul de pe disc, dacă build-ul l-a lăsat acolo (modul „dezvoltare”). */
+    private static File besideJar(String libName) {
         try {
             File self = new File(NativeProbe.class.getProtectionDomain()
                     .getCodeSource().getLocation().toURI());
@@ -98,8 +141,6 @@ final class NativeProbe {
             if (dir == null) {
                 return null;
             }
-            // Căutăm direct în directorul modului; build-ul copiază acolo
-            // artefactul potrivit pentru platformă.
             File candidate = new File(dir, libName);
             return candidate.isFile() ? candidate : null;
         } catch (Exception e) {
@@ -107,7 +148,99 @@ final class NativeProbe {
         }
     }
 
+    /**
+     * Extrage biblioteca din jar, dacă jar-ul o conține.
+     *
+     * <p>Numele directorului conține versiunea ABI cerută, ca două versiuni de
+     * mod să nu se calce pe picioare în același tmp. Scrierea e atomică: scriem
+     * într-un fișier {@code .part} și îl redenumim, ca un process care moare la
+     * mijlocul extragerii să nu lase în urmă un .so trunchiat pe care următoarea
+     * pornire l-ar încărca și ar crăpa.
+     */
+    private static File extractFromJar(String libName) {
+        ClassLoader cl = NativeProbe.class.getClassLoader();
+        if (cl == null) {
+            return null;
+        }
+        String resource = "natives/" + libName;
+        InputStream in = cl.getResourceAsStream(resource);
+        if (in == null) {
+            return null;
+        }
+        try {
+            File dir = new File(System.getProperty("java.io.tmpdir", "."),
+                    "oxihybrid-native-" + ABI_ON_DISK);
+            if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) {
+                return null;
+            }
+            File target = new File(dir, libName);
+            if (target.isFile() && target.length() > 0
+                    && target.length() == sizeInJar(cl, resource)) {
+                return target; // deja extrasă de o pornire anterioară, identică
+            }
+            File part = new File(dir, libName + ".part");
+            try (OutputStream out = new FileOutputStream(part)) {
+                byte[] buf = new byte[64 * 1024];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    out.write(buf, 0, n);
+                }
+            } finally {
+                in.close();
+            }
+            if (!part.renameTo(target)) {
+                // Windows nu suprascrie la rename; ștergem și încercăm din nou.
+                if (!target.delete() || !part.renameTo(target)) {
+                    part.delete();
+                    return null;
+                }
+            }
+            target.deleteOnExit();
+            return target.isFile() ? target : null;
+        } catch (Throwable t) {
+            // Inclusiv IOException, SecurityException pe tmp, OutOfMemoryError
+            // la copiere pe un disc plin. Partea nativă e opțională prin
+            // construcție: lipsa ei coboară pe Java, nu oprește serverul.
+            return null;
+        }
+    }
+
+    /**
+     * Mărimea resursei din jar, ca să știm dacă copia de pe disc e veche.
+     *
+     * <p>Se întâmplă la upgrade: același nume de bibliotecă, conținut nou. Fără
+     * verificare, un server care a rulat versiunea veche ar încărca la nesfârșit
+     * .so-ul vechi din tmp și ar raporta ABI-ul vechi.
+     *
+     * <p>Întoarce {@code -1} când nu se poate afla, iar atunci copia de pe disc
+     * se consideră bună: preferăm o pornire care merge cu o bibliotecă puțin
+     * veche (ABI-ul e verificat separat, oricum) unei reextrageri la fiecare
+     * pornire.
+     */
+    private static long sizeInJar(ClassLoader cl, String resource) {
+        try {
+            java.net.URL url = cl.getResource(resource);
+            if (url == null) {
+                return -1L;
+            }
+            java.net.URLConnection c = url.openConnection();
+            long len = c.getContentLengthLong();
+            return len;
+        } catch (Throwable t) {
+            return -1L;
+        }
+    }
+
     private static BackendSelector.Probe load(File lib) {
+        // A doua bibliotecă încărcată în același proces e refuzată de JVM cu
+        // "Native Library ... already loaded in another classloader". Pe un
+        // server care rulează modul nostru o singură dată nu se întâmplă; pe
+        // unul cu modul în două locuri (mods/ și plugin-ul care îl aduce), ba
+        // da. Al doilea apel nu are nevoie de nimic: simbolurile sunt deja
+        // legate în proces, deci îl tratăm ca "încărcat", nu ca "eșec".
+        if (ALREADY_LOADED.get()) {
+            return probeExisting(lib);
+        }
         try {
             System.load(lib.getAbsolutePath());
         } catch (UnsatisfiedLinkError e) {
@@ -118,6 +251,7 @@ final class NativeProbe {
             return BackendSelector.Probe.failed("incarcarea a fost refuzata de SecurityManager");
         }
 
+        ALREADY_LOADED.set(true);
         int abi;
         try {
             abi = nativeAbiVersion();
@@ -133,6 +267,27 @@ final class NativeProbe {
                     "ABI " + abi + " != " + BackendSelector.EXPECTED_ABI + " asteptat");
         }
         return BackendSelector.Probe.loaded(abi);
+    }
+
+    /**
+     * Bibliotecă deja prezentă în proces: întrebăm doar ABI-ul.
+     *
+     * <p>Dacă {@code nativeAbiVersion} nu e legată, înseamnă că în proces e o
+     * altă bibliotecă, nu a noastră — și atunci răspunsul corect e "eșec", nu
+     * "încărcat".
+     */
+    private static BackendSelector.Probe probeExisting(File lib) {
+        try {
+            int abi = nativeAbiVersion();
+            if (abi != BackendSelector.EXPECTED_ABI) {
+                return new BackendSelector.Probe(true, true, abi,
+                        "ABI " + abi + " != " + BackendSelector.EXPECTED_ABI + " asteptat");
+            }
+            return BackendSelector.Probe.loaded(abi);
+        } catch (UnsatisfiedLinkError e) {
+            return BackendSelector.Probe.failed(
+                    "biblioteca e deja in proces dar nu expune nativeAbiVersion()");
+        }
     }
 
     /**

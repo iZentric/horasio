@@ -20,6 +20,13 @@ import java.util.logging.Logger;
  * is why they can be built with a bare JDK and tested without a server. They
  * answer one question: can the native side be used, and if not, why.
  *
+ * <p><b>What the log line means.</b> {@code OxiHybrid backend: ...} is read by a
+ * human, not by code. "native" means the Rust library loaded and answered with
+ * the ABI this build expects; anything else means Java runs, and the message
+ * says which of the failure modes happened -- no library in the jar, a library
+ * that would not load, or a version mismatch. There is no third state and no
+ * silent fallback: the decision is taken once and printed.
+ *
  * <p><b>Client untouched.</b> Nothing here registers packets, handlers or
  * rendering. A vanilla Forge client connects to this server exactly as it would
  * to any other.
@@ -39,11 +46,11 @@ public final class OxiHybridCore {
         // depend on who asks first), and the verdict is logged at INFO so a
         // server operator sees it in the console without enabling anything.
         //
-        // The probe is absent on purpose here: finding the .so is NativeProbe's
-        // job, and wiring it in is the next step. Until then the log says
-        // "Java" and that is the truth, not a placeholder.
+        // The probe looks for the native library beside the jar and then inside
+        // it, and asks it for its ABI version. It never throws and never stops
+        // the server: a mod whose optional half is missing must still boot.
         final BackendSelector selector =
-                BackendSelector.forCurrentProcess(BackendSelector.Probe.absent("probe not wired yet"));
+                BackendSelector.forCurrentProcess(NativeProbe.probe());
         selector.decide();
         LOG.info("OxiHybrid backend: " + selector.describe());
     }
