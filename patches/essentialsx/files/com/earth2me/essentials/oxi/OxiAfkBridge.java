@@ -232,10 +232,15 @@ public final class OxiAfkBridge {
             return -1;
         }
         ensureCapacity(count + 1);
-        lastActivity[count] = lastActivityMs;
-        notAfk[count] = (byte) (isNotAfk ? 1 : 0);
-        canAutoAfk[count] = (byte) (canAutoAfk ? 1 : 0);
-        kickExempt[count] = (byte) (kickExempt ? 1 : 0);
+        // `this.` is not style here, it is the bug: the parameters are named
+        // after the fields they fill, so `canAutoAfk[count] = ... canAutoAfk`
+        // reads as indexing a boolean. javac says "array required, but boolean
+        // found" and the file does not build -- which it had not, ever, because
+        // until now nothing compiled this file against the real plugin.
+        this.lastActivity[count] = lastActivityMs;
+        this.notAfk[count] = (byte) (isNotAfk ? 1 : 0);
+        this.canAutoAfk[count] = (byte) (canAutoAfk ? 1 : 0);
+        this.kickExempt[count] = (byte) (kickExempt ? 1 : 0);
         return count++;
     }
 
