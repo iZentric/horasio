@@ -34,10 +34,20 @@ import sys
 # the AFK provider prints "OxiHybrid afk kernel (JNI)". Anything else would be a
 # marker I made up, and a made-up marker makes this test either always-fail or
 # always-pass, both useless.
+#
+# The FIRST marker is the one the mod itself writes after a real call whose
+# answer was checked against the Java implementation (NativeSelfTest). It is the
+# only one that means "a kernel ran and returned a correct result", rather than
+# "somebody called something". The others are per-kernel lines from the kernels
+# themselves, kept because a server with EssentialsX prints them too -- but a
+# rust cell is only accepted on a line that proves an answer was right.
+PROOF = re.compile(r"OxiHybrid kernel: kernel apelat", re.I)
 MARKERS = {
+    "selftest": PROOF,
     "afk kernel": re.compile(r"OxiHybrid afk kernel \(JNI\)", re.I),
     "afk batch": re.compile(r"OxiHybrid afk: native batch", re.I),
     "stove kernel": re.compile(r"OxiHybrid stove kernel", re.I),
+    "native line": re.compile(r"\[OxiHybrid/native\] \w+: kernel apelat", re.I),
 }
 
 
@@ -53,18 +63,32 @@ def check(day: pathlib.Path) -> list[str]:
         if "-rust-" not in name:
             continue
         text = log.read_text(encoding="utf-8", errors="replace")
-        if "backend:" not in text:
+        # The backend line is written by OxiHybridCore in Romanian, so the old
+        # check for the English string "backend: native" reported "fell back to
+        # Java (no native library)" for logs that said "nativ activ (ABI 1)".
+        # A verifier that misreads its own evidence is worse than no verifier:
+        # it sent the last two rounds looking for a packaging bug that had
+        # already been fixed. Both spellings are accepted; anything else is not.
+        if "OxiHybrid backend" not in text:
             problems.append(f"{name}: no 'OxiHybrid backend:' line at all -- "
                             f"the mod did not load, or the log was not kept")
             continue
-        if "backend: native" not in text:
-            problems.append(f"{name}: the mod loaded but fell back to Java "
-                            f"(no native library) -- Rust did nothing here")
+        loaded = ("nativ activ" in text) or ("backend: native" in text)
+        if not loaded:
+            why = next((ln.strip() for ln in text.splitlines()
+                        if "OxiHybrid backend" in ln), "(backend line not readable)")
+            problems.append(f"{name}: the mod loaded but the native half is not active "
+                            f"-- Rust did nothing here. Log said: {why[-160:]}")
             continue
-        if not any(rx.search(text) for rx in MARKERS.values()):
+        if not PROOF.search(text):
+            # A per-kernel line without the checked answer is weaker evidence:
+            # the call may have been made with a wrong signature and returned an
+            # error, which the old exports did on every single call.
+            weak = [k for k, rx in MARKERS.items() if rx.search(text)]
             problems.append(
-                f"{name}: native loaded but NO kernel was ever called -- "
-                f"the Rust half is a passenger in this run")
+                f"{name}: native loaded but no kernel returned a checked answer"
+                + (f" (only weaker markers: {', '.join(weak)})" if weak else
+                   " -- the Rust half is a passenger in this run"))
     return problems
 
 

@@ -53,5 +53,23 @@ public final class OxiHybridCore {
                 BackendSelector.forCurrentProcess(NativeProbe.probe());
         selector.decide();
         LOG.info("OxiHybrid backend: " + selector.describe());
+
+        // "Loaded" and "usable" are not the same claim, and confusing them cost
+        // two rounds of measurements. One real kernel call, once, on four
+        // synthetic players, checked against the answer the Java implementation
+        // would give. Only this line means Rust actually ran.
+        if (selector.decide().usesNative()) {
+            final NativeSelfTest.Report report = NativeSelfTest.run();
+            LOG.info("OxiHybrid kernel: " + report.detail);
+            if (!report.ran) {
+                // Louder on purpose. A server that fell back is not broken --
+                // it is running Java, which is correct -- but the opposite must
+                // never be written into a log quietly.
+                LOG.warning("OxiHybrid kernel NU ruleaza; serverul foloseste Java pura."
+                        + " Orice randare 'rust' fara linia de mai sus nu e o masuratoare Rust.");
+            }
+        } else {
+            LOG.info("OxiHybrid kernel: nemasurat (partea nativa nu e activa)");
+        }
     }
 }
