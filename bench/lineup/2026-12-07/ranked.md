@@ -1,13 +1,13 @@
 | # | Candidate | Variant | CPU %/player (median) | range | runs | TPS 5s | overruns | boot s | RAM MB |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | arclight-1025 | stock | **0.06** | 0.03–0.08 | 3 | – | 0.0 | 48.0 | 1585.0 |
-| 2 (tied) | oxihybrid | stock | **0.06** | 0.04–0.14 | 3 | – | 0.0 | 54.0 | 1617.0 |
-| 3 (tied) | forge-plain | rust | **0.09** | 0.09–0.17 | 3 | – | 0.0 | 30.0 | 1412.0 |
-| 4 (tied) | oxihybrid | rust | **0.09** | 0.08–0.09 | 3 | – | 0.0 | 58.0 | 1588.0 |
-| 5 (tied) | forge-plain | stock | **0.13** | 0.08–0.22 | 3 | – | 0.0 | 26.0 | 1392.0 |
-| 6 (tied) | arclight-1025 | rust | **0.14** | 0.05–0.17 | 3 | – | 0.0 | 62.0 | 1573.0 |
-| 7 (tied) | catserver | rust | **0.20** | 0.14–0.22 | 3 | – | 0.0 | 160.0 | 1488.0 |
-| 8 (tied) | catserver | stock | **0.20** | 0.18–0.21 | 3 | – | 0.0 | 158.0 | 1506.0 |
+| 1 | oxihybrid | stock | **0.02** | 0.02–0.10 | 3 | – | 0.0 | 47.0 | 1585.0 |
+| 2 (tied) | forge-plain | rust | **0.06** | 0.05–0.11 | 4 | – | 0.0 | 29.0 | 1391.0 |
+| 3 (tied) | forge-plain | stock | **0.09** | 0.02–0.12 | 4 | – | 0.0 | 29.0 | 1399.0 |
+| 4 (tied) | arclight-1025 | stock | **0.10** | 0.06–0.15 | 4 | – | 0.0 | 57.0 | 1595.5 |
+| 5 (tied) | oxihybrid | rust | **0.11** | 0.10–0.14 | 3 | – | 0.0 | 58.0 | 1601.0 |
+| 6 (tied) | arclight-1025 | rust | **0.12** | 0.05–0.15 | 4 | – | 0.0 | 61.0 | 1609.0 |
+| 7 | catserver | stock | **0.24** | 0.16–0.32 | 4 | – | 0.0 | 262.0 | 1500.5 |
+| 8 (tied) | catserver | rust | **0.28** | 0.25–0.31 | 4 | – | 0.0 | 275.5 | 1517.0 |
 
 A cell needs two or more successful runs to be ranked. `tied` means its
 range overlaps the cell above it: the ordering between them is not supported.
