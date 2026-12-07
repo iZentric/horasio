@@ -1,44 +1,67 @@
 == cargo build --release --workspace
-exit=0
-warning: unused field `edition` in `workspace.package`
-  --> Cargo.toml:11:1
-   |
-11 | edition = "2021"
-   | ^^^^^^^
-   |
-   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
-help: consider removing the field `workspace.package.edition`
-warning: unused field `license` in `workspace.package`
-  --> Cargo.toml:12:1
-   |
-12 | license = "MIT"
-   | ^^^^^^^
-   |
-help: consider removing the field `workspace.package.license`
-warning: unused field `rust-version` in `workspace.package`
-  --> Cargo.toml:13:1
-   |
-13 | rust-version = "1.88"
-   | ^^^^^^^^^^^^
-   |
-help: consider removing the field `workspace.package.rust-version`
-warning: workspace (manifest) generated 3 warnings
-   Compiling oxihybrid-stove-cook v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/stove_cook)
-   Compiling oxihybrid-spatial-hash v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/spatial_hash)
-   Compiling oxihybrid-afk-idle v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/afk_idle)
-   Compiling oxihybrid-net-stage v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/net_stage)
-    Finished `release` profile [optimized] target(s) in 0.68s
+exit=101
+error[E0599]: no method named `is_null` found for enum `c_void` in the current scope
+   --> kernels/stove_cook/src/../../../jni_common.rs:284:20
+    |
+263 | macro_rules! array_accessor {
+...
+284 |             if get.is_null() {
+    |                    ^^^^^^^ method not found in `c_void`
+...
+314 | array_accessor!(pin_long_array, i64, idx::GET_LONG_ARRAY_ELEMENTS, idx::RELEASE_LONG_ARRAY_ELEMENTS);
+    | ---------------------------------------------------------------------------------------------------- in this macro invocation
+
+error[E0599]: no method named `is_null` found for enum `c_void` in the current scope
+   --> kernels/afk_idle/src/../../../jni_common.rs:284:20
+    |
+263 | macro_rules! array_accessor {
+...
+284 |             if get.is_null() {
+    |                    ^^^^^^^ method not found in `c_void`
+...
+314 | array_accessor!(pin_long_array, i64, idx::GET_LONG_ARRAY_ELEMENTS, idx::RELEASE_LONG_ARRAY_ELEMENTS);
+    | ---------------------------------------------------------------------------------------------------- in this macro invocation
+
+error[E0599]: no method named `is_null` found for enum `c_void` in the current scope
+   --> kernels/spatial_hash/src/../../../jni_common.rs:284:20
+    |
+263 | macro_rules! array_accessor {
+...
+284 |             if get.is_null() {
+    |                    ^^^^^^^ method not found in `c_void`
+...
+315 | array_accessor!(pin_double_array, f64, idx::GET_DOUBLE_ARRAY_ELEMENTS, idx::RELEASE_DOUBLE_ARRAY_ELEMENTS);
+    | ---------------------------------------------------------------------------------------------------------- in this macro invocation
+
+error[E0599]: no method named `is_null` found for enum `c_void` in the current scope
+   --> kernels/stove_cook/src/../../../jni_common.rs:284:20
+    |
+263 | macro_rules! array_accessor {
+...
+284 |             if get.is_null() {
+    |                    ^^^^^^^ method not found in `c_void`
+...
+315 | array_accessor!(pin_double_array, f64, idx::GET_DOUBLE_ARRAY_ELEMENTS, idx::RELEASE_DOUBLE_ARRAY_ELEMENTS);
+    | ---------------------------------------------------------------------------------------------------------- in this macro invocation
+
+error[E0599]: no method named `is_null` found for enum `c_void` in the current scope
+   --> kernels/afk_idle/src/../../../jni_common.rs:284:20
+    |
+263 | macro_rules! array_accessor {
+...
+284 |             if get.is_null() {
+    |                    ^^^^^^^ method not found in `c_void`
+...
+315 | array_accessor!(pin_double_array, f64, idx::GET_DOUBLE_ARRAY_ELEMENTS, idx::RELEASE_DOUBLE_ARRAY_ELEMENTS);
+    | ---------------------------------------------------------------------------------------------------------- in this macro invocation
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `oxihybrid-stove-cook` (lib) due to 7 previous errors
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `oxihybrid-afk-idle` (lib) due to 7 previous errors
+error: could not compile `oxihybrid-spatial-hash` (lib) due to 7 previous errors
 
 == artifacts
-native/target/release/liboxihybrid_net_stage.rlib
-native/target/release/liboxihybrid_spatial_hash.rlib
-native/target/release/liboxihybrid_afk_idle.so
-native/target/release/liboxihybrid_afk_idle.rlib
-native/target/release/liboxihybrid_stove_cook.rlib
-native/target/release/liboxihybrid_stove_cook.so
-native/target/release/liboxihybrid_spatial_hash.so
 native/target/release/liboxihybrid_net_stage.so
--rwxr-xr-x 2 runner runner 406K Dec  7 07:22 native/target/release/liboxihybrid_afk_idle.so
--rwxr-xr-x 2 runner runner 403K Dec  7 07:22 native/target/release/liboxihybrid_net_stage.so
--rwxr-xr-x 2 runner runner 410K Dec  7 07:22 native/target/release/liboxihybrid_spatial_hash.so
--rwxr-xr-x 2 runner runner 405K Dec  7 07:22 native/target/release/liboxihybrid_stove_cook.so
+native/target/release/liboxihybrid_net_stage.rlib
+-rwxr-xr-x 2 runner runner 403K Dec  7 17:00 native/target/release/liboxihybrid_net_stage.so
