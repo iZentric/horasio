@@ -386,6 +386,19 @@ def page(cells, day, src, all_cells=()):
     costul de <i>bază</i> al fiecărui server, nu costul serverului tău cu
     60 de moduri. Modurile și pluginurile tale schimbă cifrele.</p>
   </div>
+
+  <div class="tldr">
+    <b>Pe scurt, dacă nu vrei să citești nimic altceva</b>
+    <p>Am luat patru servere și le-am cronometrat pe aceeași mașină, de trei ori
+    fiecare, cu aceiași 30 de boți. Cel mai ieftin e <b>Arclight</b>, adică serverul
+    care înțelege și moduri, și pluginuri. Al nostru e la fel de bun ca el, nu mai
+    bun — deocamdată. Cea mai mare diferență dintre ele nu e viteza în joc, ci
+    <b>cât durează pornirea</b>: Forge pornește în jumătate de minut, CatServer în
+    aproape patru minute.</p>
+    <p>Un lucru care nu se vede pe grafic și e important: <b>niciunul nu a fost mai
+    rapid cu Rust</b>. Modul nostru se încarcă, dar codul Rust nu e încă pus să
+    muncească. Când va fi, cifrele de aici se schimbă.</p>
+  </div>
   {rule_html(cells)}
   {compat_table(all_cells)}
   <p class="verdict">{verdict}</p>
