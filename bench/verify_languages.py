@@ -24,7 +24,10 @@ that build the artifact, and no non-Rust file inside the native workspace.**
 
 WHAT IS CHECKED
 ---------------
-  1. mods/   contains only .java, .toml, .gradle.kts, .md, .sh, .json, .properties
+  1. mods/   contains only .java, .toml, .gradle (or .gradle.kts), .md, .sh,
+     .json, .properties -- build files count as build files whatever their
+     extension; the mod was moved off the Kotlin DSL when ForgeGradle went, and
+     the checker kept insisting on `.kts` and failing a correct tree.
   2. native/ contains only .rs, .toml, .md
   3. no binary artifacts are tracked anywhere (*.class, *.jar, *.so, *.dll,
      *.pyc) -- a .pyc was committed once; it is gone now and stays gone
@@ -120,7 +123,8 @@ def main() -> int:
     print("\n== what ships is Java and Rust, and nothing else ==")
 
     # 1/2. the two shipping trees, by extension
-    java_ok = {".java", ".toml", ".kts", ".md", ".sh", ".json", ".properties", ".txt", ".cfg"}
+    java_ok = {".java", ".toml", ".kts", ".gradle", ".md", ".sh", ".json",
+               ".properties", ".txt", ".cfg"}
     for d in (SHIP_JAVA, SHIP_HYBRID):
         bad = [f for f in files if f.startswith(d.relative_to(ROOT).as_posix() + "/")
                and Path(f).suffix not in java_ok]
