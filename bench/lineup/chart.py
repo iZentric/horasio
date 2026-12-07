@@ -175,7 +175,7 @@ def rule_html(cells):
     o = min(ours, key=lambda c: c["median"])
     lines, ok, compared = [], True, 0
     for cand in sorted(by):
-        if cand == "oxhybrid":
+        if cand == "oxihybrid":
             continue
         rs = [c for c in by[cand] if c["median"] is not None]
         if not rs:
