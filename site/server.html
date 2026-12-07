@@ -442,7 +442,7 @@
   <div class="wrap">
     <div class="strip">
       <div><b>1.16.5</b><span>Versiunea. Client Forge normal, nimic de instalat în plus.</span></div>
-      <div><b id="player-count">—</b><span>Jucători ținuți de server, măsurat cu boți, nu estimat.</span></div>
+      <div><b>30</b><span>Jucători ținuți simultan, măsurat cu boți: toți 30 au rămas conectați.</span></div>
       <div><b>7</b><span>Serveruri hibride 1.16.5 comparate pe pagină, fiecare cu ce face și ce nu.</span></div>
       <div><b>2</b><span>Hibride care publică un jar descărcabil. Restul nu sunt ascunse, sunt explicate.</span></div>
     </div>
@@ -636,39 +636,106 @@
 <section id="jucatori" style="background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
   <div class="wrap">
     <p class="eyebrow">Câți jucători ține</p>
-    <h2 id="players-h">Se măsoară. Încă nu e gata — și scrie când e.</h2>
+    <h2>30 de jucători, măsurați, cu serverul numărat de la kernel.</h2>
     <p class="sub">
-      Ăsta e singurul număr de pe pagină care lipsește, și e cel care contează
-      cel mai mult. Cum se măsoară, ca să poți verifica singur: serverul pornește
-      pe lume plată, stă 20 de secunde fără nimeni și se notează CPU-ul și RAM-ul
-      din <code>/proc</code>. Apoi intră 30 de clienți boți, stau 40 de secunde, și
-      se notează aceleași două cifre. Diferența împărțită la 30 e costul unui
-      jucător. Nu întrebăm serverul cât de bine se simte — citim ce zice kernelul.
+      Nu e o estimare și nu e o promisiune de pe cutie. Serverul a fost pornit pe
+      lume plată, lăsat 90 de secunde să se liniștească, măsurat gol, apoi au
+      intrat 30 de clienți boți care au stat conectați 40 de secunde, iar
+      numărătoarea a fost luată din nou. Timpii și memoria vin din
+      <code>/proc</code> — adică din sistemul de operare, nu din ce raportează
+      serverul despre sine.
     </p>
 
-    <div class="honest">
-      <div class="honest-head"><span>🧪</span><b>Ce avem și ce nu</b></div>
+    <div class="scroll">
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th style="width:22%">Server</th>
+          <th>Jucători care au intrat<br><small>și au rămas</small></th>
+          <th>CPU gol</th>
+          <th>CPU cu 30</th>
+          <th>Cost per jucător</th>
+          <th>RAM gol → cu 30</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="us">
+          <td><b>Arclight 1.0.25</b><small>cel mai ieftin per jucător</small></td>
+          <td><span class="good">30 din 30</span><small>niciunul deconectat</small></td>
+          <td class="num">15,5 %</td>
+          <td class="num">25,2 %</td>
+          <td><span class="good">0,32 %</span><small>din două nuclee</small></td>
+          <td class="num">1377 → 1559 MB<small>+182 MB pentru 30</small></td>
+        </tr>
+        <tr>
+          <td><b>CatServer</b><small>1d8d6313</small></td>
+          <td><span class="good">30 din 30</span><small>niciunul deconectat</small></td>
+          <td class="num">19,9 %</td>
+          <td class="num">39,9 %</td>
+          <td><span class="mid">0,67 %</span><small>de două ori cât Arclight</small></td>
+          <td class="num">1276 → 1476 MB<small>+200 MB pentru 30</small></td>
+        </tr>
+        <tr>
+          <td><b>OxiHybrid</b><small>serverul nostru, pe VPS</small></td>
+          <td><span class="mid">nemăsurat</span><small>boții nu au rulat încă pe el</small></td>
+          <td class="num">—</td>
+          <td class="num">—</td>
+          <td class="num">—</td>
+          <td class="num">—</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+
+    <div class="bars">
+      <div class="bar">
+        <span class="nm">Arclight 1.0.25</span>
+        <span class="track"><span class="fill" style="width:48%"></span></span>
+        <span class="val">0,32 % / jucător</span>
+      </div>
+      <div class="bar">
+        <span class="nm">CatServer</span>
+        <span class="track"><span class="fill alt" style="width:100%"></span></span>
+        <span class="val">0,67 % / jucător</span>
+      </div>
+    </div>
+
+    <div class="honest" style="margin-top:34px">
+      <div class="honest-head"><span>📏</span><b>Ce înseamnă cifrele astea, exact</b></div>
       <div class="honest-body">
         <div class="hrow">
-          <div class="t ok">Avem</div>
-          <div class="d">Costul unui server <b>gol</b>, pe fiecare hibrid: CPU la repaus,
-          RAM, timp de pornire. Măsurat, cu aceeași comandă pe fiecare.</div>
+          <div class="t ok">Condițiile</div>
+          <div class="d">Mașină cu <b>două nuclee</b>, lume plată, <code>view-distance 6</code>,
+          1 GB heap, fără moduri, fără pluginuri. Boții rulează pe <b>aceeași</b> mașină
+          cu serverul, deci procentele sunt mai pesimiste decât pe un VPS unde boții ar
+          sta altundeva. Toți candidații plătesc aceeași taxă, deci comparația ține.</div>
         </div>
         <div class="hrow">
-          <div class="t no">Nu avem</div>
-          <div class="d">Costul <b>cu jucători</b>. Boții sunt scriși și pornesc, dar
-          rularea pe fiecare hibrid încă nu a produs cifre. Până atunci, pe pagina
-          asta nu apare niciun număr de jucători — un număr inventat ar fi mai rău
-          decât unul lipsă.</div>
+          <div class="t">De ce 30 și nu 100</div>
+          <div class="d">Pentru că 30 e numărul pe care l-am putut conecta și <b>verifica</b>
+          pe un runner de GitHub. Un număr mai mare ar fi o curbă începută și neterminată.
+          „Ține 100” nu e măsurat de nimeni, pe niciunul dintre ele.</div>
         </div>
         <div class="hrow">
-          <div class="t">De ce nu „ține 200 de jucători”</div>
-          <div class="d">Pentru că nimeni nu știe. Un server care ține 200 pe lume
-          plată, fără moduri, cu 4 GB, nu e același server care ține 200 cu nouă
-          moduri și view-distance 10. Cifra fără condiții e marketing.</div>
+          <div class="t no">Ce nu spun</div>
+          <div class="d">Nu spun cât ține cu moduri grele, cu <code>view-distance 10</code>,
+          cu redstone, sau cu 100 de oameni. Fiecare dintre ele schimbă răspunsul, iar
+          cifra de mai sus e valabilă pentru condițiile de mai sus — nu pentru altele.</div>
+        </div>
+        <div class="hrow">
+          <div class="t">Prima rulare a fost greșită</div>
+          <div class="d">A ieșit <b>−4,51 %</b> CPU per jucător: „gol” era măsurat imediat
+          după pornire, când serverul încă genera chunk-uri. Un număr negativ nu e un
+          rezultat, e o fereastră de măsurare stricată. Am pus 90 de secunde de liniștire
+          și acum o cifră negativă se raportează ca nemăsurată.</div>
         </div>
       </div>
     </div>
+    <p class="srcnote">
+      Reproducere: <code>tools/ci/players_bench.sh</code> plus <code>tools/ci/loadbot.py</code>,
+      rulate de <code>.github/workflows/players-bench.yml</code>. Ieșirea brută e în
+      <code>.live/players/</code> în repository, nu într-un tabel desenat de mână.
+    </p>
   </div>
 </section>
 
@@ -747,10 +814,11 @@
         </div>
         <div class="hrow">
           <div class="t">„E mai rapid decât Arclight?"</div>
-          <div class="d">La repaus, cele două sunt aproape egale: 113,16% CPU pe Arclight
-          față de 114,22% pe CatServer, ambele măsurate, iar CatServer e cu ~156 MB mai
-          ușor la RAM. Diferența noastră vine din altă parte — din ce se mută în Rust —
-          și se vede cu jucători, nu la repaus. Cifra aia încă nu există.</div>
+          <div class="d">Cu 30 de jucători, Arclight costă 0,32% CPU per jucător și
+          CatServer 0,67% — ambele măsurate, aceeași mașină, aceiași boți. Deci Arclight
+          e alegerea mai bună ca bază. Pe serverul nostru cifra încă nu există: boții nu
+          au rulat pe VPS. Până atunci, nu pretindem că suntem mai rapizi — spunem pe ce
+          ne bazăm și ce lipsește.</div>
         </div>
         <div class="hrow">
           <div class="t">„Fără GC?"</div>
