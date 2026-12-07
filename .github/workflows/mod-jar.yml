@@ -48,35 +48,27 @@ jobs:
           cargo build --release --workspace 2>&1 | tail -5
           ls -lh target/release/*.so
 
-      - name: build the jar
+      - name: build the jar (javac plus a jar that contains FML)
         run: |
           set +e
           mkdir -p .live
-          cd mods/oxihybrid-core
-          chmod +x ./gradlew 2>/dev/null || true
-          if [ -x ./gradlew ]; then GRADLE=./gradlew; else GRADLE=gradle; fi
-          echo "using $GRADLE"
-          $GRADLE --no-daemon --console=plain clean jar > /tmp/gradle.log 2>&1
+          bash tools/ci/build_mod.sh > .live/mod-jar.txt 2>&1
           RC=$?
           {
-            echo "== gradle jar"
             echo "exit=$RC"
-            tail -40 /tmp/gradle.log
-            echo
-            echo "== the jar"
-            ls -lh build/libs/*.jar 2>/dev/null
-            echo
-            echo "== what is inside"
-            unzip -l build/libs/*.jar 2>/dev/null | head -30
-          } > "$GITHUB_WORKSPACE/.live/mod-jar.txt"
-          cat "$GITHUB_WORKSPACE/.live/mod-jar.txt"
+            cat .live/mod-jar.txt
+          } >> /tmp/combined.txt
+          cat .live/mod-jar.txt
+          echo "exit=$RC" >> .live/mod-jar.txt
           exit $RC
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: oxihybrid-core-jar
-          path: mods/oxihybrid-core/build/libs/*.jar
+          path: |
+            mods/oxihybrid-core/build/libs/*.jar
+            build/mod-sources.txt
           if-no-files-found: warn
 
       - name: publish the build log
