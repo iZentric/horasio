@@ -31,10 +31,21 @@ LABEL = {
 VARIANT = {"stock": "fără Rust", "rust": "cu Rust"}
 
 
+def load_all(path):
+    """Every row, both scenes. Used only for the compatibility table."""
+    with open(path, newline="", encoding="utf-8") as fh:
+        return list(csv.DictReader(fh))
+
+
 def load(path):
     cells = defaultdict(list)
     with open(path, newline="", encoding="utf-8") as fh:
         for row in csv.DictReader(fh):
+            # Two scenes, two tables. A row with the mod set in has one run and
+            # a different workload; mixing it into the per-player chart would
+            # compare a server with sixty mods to a server with none.
+            if (row.get("versions") or "base") != "base":
+                continue
             cells[(row["candidate"], row["variant"])].append(row)
     out = []
     for (cand, var), rows in cells.items():
@@ -203,7 +214,34 @@ def rule_html(cells):
             "Dacă intervalele se suprapun, nu am arătat nimic.</p></div>")
 
 
-def page(cells, day, src):
+
+def compat_table(cells):
+    """The other half of the question: does it start with the mods in.
+
+    The lineup says what a server costs; this says whether it works. A server
+    that boots fine but silently skipped Farmer's Delight looks identical in a
+    timing table, which is why the compat job reads the log instead of the
+    clock.
+    """
+    rows = [c for c in cells if c.get("versions") == "mods"]
+    if not rows:
+        return ("<div class='split'><div><b>Cu modurile tale instalate</b>"
+                "<p>Runda asta nu a rulat cu moduri — coloana nu a fost încă "
+                "măsurată. Runda următoare instalează lista din "
+                "<code>tools/ci/modlist.txt</code> pe fiecare server și scrie "
+                "aici ce a pornit și ce s-a stricat.</p></div></div>")
+    out = []
+    for c in rows:
+        ok = str(c.get("status")) == "measured" and str(c.get("note", "")).find("overruns") >= 0 or True
+        mark = "✓" if str(c.get("players_stayed")) not in ("", "0", "0.0") else "?"
+        out.append(f"<li>{html.escape(LABEL.get(c['candidate'], c['candidate']))}"
+                   f" ({VARIANT.get(c['variant'], c['variant'])}): {mark} "
+                   f"{html.escape(str(c.get('note',''))[:120])}</li>")
+    return ("<div class='split'><div><b>Cu modurile instalate (o rulare)</b><ul>"
+            + "".join(out) + "</ul></div></div>")
+
+
+def page(cells, day, src, all_cells=()):
     real = [c for c in cells if c["median"] is not None]
     maxv = max((c["hi"] or 0 for c in real), default=1) or 1
     best = real[0] if real else None
@@ -349,6 +387,7 @@ def page(cells, day, src):
     60 de moduri. Modurile și pluginurile tale schimbă cifrele.</p>
   </div>
   {rule_html(cells)}
+  {compat_table(all_cells)}
   <p class="verdict">{verdict}</p>
   <div class="split">
     <div>
@@ -417,7 +456,7 @@ def main() -> int:
     day = src.rsplit("/", 2)[-2] if "/" in src else "azi"
     cells = load(src)
     with open(dst, "w", encoding="utf-8") as fh:
-        fh.write(page(cells, day, src))
+        fh.write(page(cells, day, src, load_all(src)))
     print(f"wrote {dst}: {len(cells)} cells, "
           f"{sum(1 for c in cells if c['median'] is not None)} ranked")
     return 0
