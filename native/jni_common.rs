@@ -125,6 +125,22 @@ impl JniError {
     }
 }
 
+/// The JVM's function table, as an array of function pointers.
+///
+/// `*JNIEnv` is the address of the table, i.e. the address of its FIRST SLOT.
+/// Written as `*env` it has type `*const c_void`, and `ptr.add(n)` on that
+/// advances **n bytes**, not n slots -- a silent read 8x too small that would
+/// have called a random slot in the middle of the table. The cast to
+/// `*const *const c_void` is what makes the indices mean "slot number", which is
+/// how they were measured against `jni.h`.
+///
+/// # Safety
+/// `env` must be the environment the JVM passed in.
+#[inline]
+unsafe fn table_of(env: JniEnv) -> *const *const c_void {
+    *env as *const *const c_void
+}
+
 /// Was the JVM already throwing when we were entered?
 ///
 /// # Safety
@@ -133,7 +149,7 @@ pub unsafe fn exception_pending(env: JniEnv) -> bool {
     if env.is_null() {
         return true;
     }
-    let table = *env;
+    let table = table_of(env);
     if table.is_null() {
         return true;
     }
@@ -154,7 +170,7 @@ pub unsafe fn array_len(env: JniEnv, array: JObject) -> Option<usize> {
     if env.is_null() || array.is_null() {
         return None;
     }
-    let table = *env;
+    let table = table_of(env);
     if table.is_null() {
         return None;
     }
@@ -243,7 +259,10 @@ impl<T> PinnedArray<T> {
         // SAFETY: the pointer came from the matching Get*ArrayElements for this
         // env and this array, and `mode` is one of the JNI constants.
         unsafe {
-            let table = *self.env;
+            let table = table_of(self.env);
+            if table.is_null() {
+                return;
+            }
             let f = *table.add(self.release_index);
             if f.is_null() {
                 return;
@@ -276,7 +295,7 @@ macro_rules! array_accessor {
             if exception_pending(env) {
                 return Err(JniError::ExceptionPending);
             }
-            let table = *env;
+            let table = table_of(env);
             if table.is_null() {
                 return Err(JniError::Null);
             }
