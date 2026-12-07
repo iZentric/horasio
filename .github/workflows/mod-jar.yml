@@ -144,8 +144,10 @@ jobs:
           # And a hard failure when our line is absent entirely -- a mod that
           # silently does not load is the failure this job exists to catch.
           {
+            # cwd here is srv/ -- `srv/mods/` resolved to srv/srv/mods and
+            # printed nothing, which reads as "mods is empty" again.
             echo "== what was actually in mods/"
-            ls -l srv/mods/ || true
+            ls -l mods/ || true
             echo
             echo "== our line (the whole point)"
             grep -a 'OxiHybrid backend' boot.log || echo "MISSING: no 'OxiHybrid backend' line in the log"

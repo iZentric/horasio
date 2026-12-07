@@ -84,6 +84,9 @@ if [ -n "$NATIVES" ]; then
   echo "wrote oxihybrid-native.properties for liboxihybrid_spatial_hash.so"
 fi
 
+# 3c. the resource pack descriptor. Forge warns twice per boot without it.
+cp mods/oxihybrid-core/src/main/resources/pack.mcmeta "$WORK/classes/pack.mcmeta"
+
 mkdir -p "$WORK/classes/META-INF"
 cp mods/oxihybrid-core/src/main/resources/META-INF/mods.toml "$WORK/classes/META-INF/mods.toml"
 [ -s "$WORK/classes/META-INF/mods.toml" ] || { echo "FAILED: mods.toml missing"; exit 1; }
@@ -98,7 +101,7 @@ unzip -l "$JAR"
 # missing one is a failed build, not a warning. `unzip -l | tail` had already
 # hidden which natives were packed once; grepping for the exact names cannot.
 echo "== checks"
-for need in META-INF/mods.toml oxihybrid-native.properties \
+for need in META-INF/mods.toml pack.mcmeta oxihybrid-native.properties \
             natives/liboxihybrid_afk_idle.so natives/liboxihybrid_net_stage.so \
             natives/liboxihybrid_spatial_hash.so natives/liboxihybrid_stove_cook.so \
             ro/oxihybrid/core/OxiHybridCore.class; do
