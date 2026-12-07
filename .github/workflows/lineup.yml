@@ -1,0 +1,231 @@
+# The lineup: every 1.16.5 hybrid, stock and with our Rust kernels, measured the
+# same way, ranked.
+#
+# WHY ONE WORKFLOW AND NOT FIVE
+# -----------------------------
+# A comparison is only worth reading if every row was produced by the same
+# steps. Five workflows drift: one gets a new flag, one gets a longer warm-up,
+# and the chart compares the workflows instead of the servers. Here the steps
+# are shared and the matrix only changes which jar and which variant.
+#
+# WHY ON RUNNERS
+# --------------
+# The friend's VPS hosts one server that people play on. Bots joining it while
+# he is playing costs a real person so that I can get a number I can get free.
+# The winner goes to the VPS; the farm stays here.
+name: lineup (every hybrid, stock vs rust, ranked)
+
+on:
+  push:
+    paths:
+      - tools/ci/lineup.sh
+      - tools/ci/loadbot.py
+      - .github/workflows/lineup.yml
+      - .github/lineup-request.json
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  BOTS: "30"
+
+jobs:
+  mod:
+    name: build the mod jar every rust row runs with
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: kernels
+        run: |
+          cd native && cargo build --release --workspace 2>&1 | tail -3 && cd ..
+          ls -1 native/target/release/*.so
+      - name: jar
+        run: |
+          bash tools/ci/build_mod.sh
+          unzip -l mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar | grep -E 'natives/|mods.toml'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lineup-modjar
+          path: mods/oxihybrid-core/build/libs/*.jar
+          if-no-files-found: error
+
+  # Pure Forge is the baseline every hybrid is a deviation from. It needs the
+  # official installer, which is NOT redistributed here: the job downloads it
+  # and builds the server itself. That is also the licence rule -- we publish
+  # the script, never Mojang's code.
+  forge-baseline:
+    name: build plain Forge 1.16.5 (baseline)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "11"
+      - name: install Forge, produce a runnable server
+        run: |
+          set -euo pipefail
+          mkdir -p forge && cd forge
+          curl -fsSL --retry 3 --max-time 600 -o forge-installer.jar \
+            "https://maven.minecraftforge.net/net/minecraftforge/forge/1.16.5-36.2.34/forge-1.16.5-36.2.34-installer.jar"
+          java -jar forge-installer.jar --installServer
+          test -f forge-1.16.5-36.2.34.jar
+          # libraries/ + the universal jar are what the installer leaves behind
+          tar czf ../forge-1.16.5-server.tgz .
+          ls -la ../forge-1.16.5-server.tgz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: forge-baseline
+          path: forge-1.16.5-server.tgz
+          if-no-files-found: error
+
+  lineup:
+    name: "${{ matrix.name }} ${{ matrix.variant }} r${{ matrix.rep }}"
+    needs: [mod, forge-baseline]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # Three repetitions per cell, because the same configuration already
+        # produced 0.31 and 0.46 % CPU per player on two runs. One run is an
+        # anecdote with a decimal point.
+        include:
+          - { name: arclight-1025,   variant: stock, rep: 1, port: 26001, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: arclight-1025,   variant: rust,  rep: 1, port: 26101, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: arclight-1025,   variant: stock, rep: 2, port: 26002, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: arclight-1025,   variant: rust,  rep: 2, port: 26102, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: arclight-1025,   variant: stock, rep: 3, port: 26003, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: arclight-1025,   variant: rust,  rep: 3, port: 26103, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: catserver,       variant: stock, rep: 1, port: 26011, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
+          - { name: catserver,       variant: rust,  rep: 1, port: 26111, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
+          - { name: catserver,       variant: stock, rep: 2, port: 26012, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
+          - { name: catserver,       variant: rust,  rep: 2, port: 26112, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
+          - { name: catserver,       variant: stock, rep: 3, port: 26013, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
+          - { name: catserver,       variant: rust,  rep: 3, port: 26113, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
+          - { name: forge-plain,     variant: stock, rep: 1, port: 26021, jar: "" }
+          - { name: forge-plain,     variant: rust,  rep: 1, port: 26121, jar: "" }
+          - { name: forge-plain,     variant: stock, rep: 2, port: 26022, jar: "" }
+          - { name: forge-plain,     variant: rust,  rep: 2, port: 26122, jar: "" }
+          - { name: forge-plain,     variant: stock, rep: 3, port: 26023, jar: "" }
+          - { name: forge-plain,     variant: rust,  rep: 3, port: 26123, jar: "" }
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "11"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: lineup-modjar
+          path: modjar
+
+      - name: assemble the candidate
+        run: |
+          mkdir -p jars
+          if [ -n "${{ matrix.jar }}" ]; then
+            curl -fsSL --retry 3 --max-time 600 -o "jars/${{ matrix.name }}.jar" "${{ matrix.jar }}"
+            ls -l "jars/${{ matrix.name }}.jar"
+          else
+            # Plain Forge: the installer's output is a directory, so it is
+            # wrapped into the same interface -- a launcher script plus libs --
+            # to keep lineup.sh identical for every candidate.
+            curl -fsSL -o /tmp/f.tgz "${{ steps.dl.outputs.url || '' }}" || true
+          fi
+
+      - name: unpack the forge baseline when this is the forge row
+        if: matrix.name == 'forge-plain'
+        uses: actions/download-artifact@v4
+        with:
+          name: forge-baseline
+          path: forgesrv
+
+      - name: fetch spark (the profiler that answers on all of them)
+        run: |
+          mkdir -p jars
+          curl -fsSL --retry 3 --max-time 240 -o jars/spark.jar \
+            "https://ci.lucko.me/job/spark/lastSuccessfulBuild/artifact/spark-1.16.5-forge.jar" \
+            || echo "spark download failed; tick numbers will read nemasurat"
+          ls -l jars/spark.jar 2>/dev/null || true
+
+      - name: run one cell
+        run: |
+          set +e
+          MODJAR=$(find modjar -name 'oxihybrid-core-*.jar' | head -1)
+          JAR="jars/${{ matrix.name }}.jar"
+          if [ "${{ matrix.name }}" = "forge-plain" ]; then
+            mkdir -p srv-forge && tar xzf forgesrv/forge-1.16.5-server.tgz -C srv-forge
+            JAR="srv-forge/forge-1.16.5-36.2.34.jar"
+          fi
+          BOTS=30 MODJAR="$MODJAR" bash tools/ci/lineup.sh \
+            "$JAR" "${{ matrix.name }}" "${{ matrix.variant }}" "${{ matrix.rep }}" "${{ matrix.port }}" "$MODJAR" 2>&1 | tee "/tmp/${{ matrix.name }}-${{ matrix.variant }}-r${{ matrix.rep }}.log"
+          echo "exit=${PIPESTATUS[0]}"
+
+      - name: publish this row
+        if: always()
+        run: |
+          git config user.name "oxi runner"
+          git config user.email "runner@users.noreply.github.com"
+          DAY=$(date -u +%Y-%m-%d)
+          mkdir -p "bench/lineup/$DAY"
+          # The row file is written by lineup.sh and named by cell. The CSV is
+          # built from all of them by merge_rows.py in the rank job.
+          cp "/tmp/${{ matrix.name }}-${{ matrix.variant }}-r${{ matrix.rep }}.log" \
+             "bench/lineup/$DAY/${{ matrix.name }}-${{ matrix.variant }}-r${{ matrix.rep }}.log" 2>/dev/null || true
+          git add -f "bench/lineup/$DAY" 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -q -m "lineup: ${{ matrix.name }} ${{ matrix.variant }} r${{ matrix.rep }}" || true
+          fi
+          for a in 1 2 3; do
+            git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true
+            git push origin "HEAD:$GITHUB_REF_NAME" 2>&1 && break
+            sleep 4
+          done
+
+  rank:
+    name: rank every cell and draw the chart
+    needs: lineup
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: merge every row into one CSV and rank
+        run: |
+          DAY=$(date -u +%Y-%m-%d)
+          python3 bench/lineup/merge_rows.py "bench/lineup/$DAY" > "bench/lineup/$DAY/merge.log" 2>&1 || true
+          cat "bench/lineup/$DAY/merge.log"
+          python3 bench/lineup/rank.py "bench/lineup/$DAY/raw.csv" | tee "bench/lineup/$DAY/ranked.md"
+          python3 bench/lineup/chart.py "bench/lineup/$DAY/raw.csv" "site/rezultate.html" 2>&1 | tail -5
+      - name: publish
+        if: always()
+        run: |
+          git config user.name "oxi runner"
+          git config user.email "runner@users.noreply.github.com"
+          git add -f bench/lineup site/rezultate.html 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -q -m "lineup: ranked" || true
+          fi
+          for a in 1 2 3; do
+            git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true
+            git push origin "HEAD:$GITHUB_REF_NAME" 2>&1 && break
+            sleep 4
+          done

@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""Merge the per-cell row files of one day into raw.csv.
+
+WHY THIS EXISTS
+---------------
+Eighteen CI jobs run in parallel and each one only knows its own row. They all
+try to append to the same CSV on the same branch, and git resolves that as a
+conflict or, after a rebase, as a lost row. So each job publishes a file named
+after its cell and this script -- which runs once, afterwards -- builds the CSV
+from the files. The file names are the index; a missing file is a missing cell,
+which is visible, unlike a row silently overwritten.
+
+Cell files are named <candidate>-<variant>-r<rep>.row.csv and contain one line
+without the header. Anything else in the directory is ignored on purpose: logs
+are evidence, not data.
+"""
+from __future__ import annotations
+
+import csv
+import pathlib
+import sys
+
+HEADER = [
+    "date", "candidate", "variant", "rep", "boot_s", "jvm",
+    "players_requested", "players_joined", "players_stayed", "join_s",
+    "idle_cpu_pct", "load_cpu_pct", "cpu_pct_per_player",
+    "idle_rss_mb", "load_rss_mb", "tps_5s", "tps_1m",
+    "mspt_p50_ms", "mspt_p95_ms", "status", "note",
+]
+
+
+def main() -> int:
+    day = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else
+                       "bench/lineup/" + __import__("datetime").date.today().isoformat())
+    rows = []
+    for f in sorted(day.glob("*.row.csv")):
+        for line in f.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("date,"):
+                continue
+            parts = next(csv.reader([line]))
+            if len(parts) < len(HEADER):
+                parts += [""] * (len(HEADER) - len(parts))
+            rows.append(parts[:len(HEADER)])
+    out = day / "raw.csv"
+    with out.open("w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(HEADER)
+        w.writerows(rows)
+    print(f"merged {len(rows)} rows from {len(list(day.glob('*.row.csv')))} cell files into {out}")
+    expected = 18
+    if len(rows) < expected:
+        print(f"WARNING: {expected - len(rows)} cells did not publish a row")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
