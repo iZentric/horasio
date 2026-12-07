@@ -67,7 +67,12 @@ else
 fi
 
 # 4. jar
+# META-INF does not exist in the classes dir until something creates it: javac only
+# writes package directories. The first jar shipped without mods.toml because of
+# this, and a mod jar without mods.toml has no name, no version and no dependencies.
+mkdir -p "$WORK/classes/META-INF"
 cp mods/oxihybrid-core/src/main/resources/META-INF/mods.toml "$WORK/classes/META-INF/mods.toml"
+[ -s "$WORK/classes/META-INF/mods.toml" ] || { echo "FAILED: mods.toml missing"; exit 1; }
 JAR="$OUT/oxihybrid-core-0.1.0.jar"
 rm -f "$JAR"
 jar --create --file "$JAR" --manifest /dev/null -C "$WORK/classes" . 2>/dev/null \
