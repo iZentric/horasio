@@ -1,22 +1,19 @@
-== catserver
+== catserver-r1
 mod: none -- this run measures the hybrid alone
-boot: 127s
-settling 90s before calling anything idle
-idle: sampling 30s
-idle: cpu=14.3% rss=1272MB
-connecting 30 bots
-loaded: sampling 40s
-loaded: cpu=35.8% rss=1467MB joined=30 stayed=30
-name=catserver
-boot_seconds=127
-bots_requested=30
-bots_joined=30
-bots_stayed=30
-join_seconds=10.83
-idle_cpu_pct=14.3
-idle_rss_mb=1272
-loaded_cpu_pct=35.8
-loaded_rss_mb=1467
-cpu_pct_per_player=0.72
-ram_mb_idle_delta=195
-exit=0
+died during boot
+[08:04:36] [main/INFO]: [java.lang.ThreadGroup:uncaughtException:1059]: 	at com.electronwill.nightconfig.core.ConfigSpec.correct(ConfigSpec.java:595)
+[08:04:36] [main/INFO]: [java.lang.ThreadGroup:uncaughtException:1059]: 	at net.minecraftforge.fml.loading.FMLConfig.loadFrom(FMLConfig.java:68)
+[08:04:36] [main/INFO]: [java.lang.ThreadGroup:uncaughtException:1059]: 	at net.minecraftforge.fml.loading.FMLConfig.load(FMLConfig.java:77)
+[08:04:36] [main/INFO]: [java.lang.ThreadGroup:uncaughtException:1059]: 	at net.minecraftforge.fml.loading.FMLServiceProvider.initialize(FMLServiceProvider.java:81)
+[08:04:36] [main/INFO]: [java.lang.ThreadGroup:uncaughtException:1059]: 	at cpw.mods.modlauncher.TransformationServiceDecorator.onInitialize(TransformationServiceDecorator.java:68)
+[08:04:36] [main/INFO]: [java.lang.ThreadGroup:uncaughtException:1059]: 	at cpw.mods.modlauncher.TransformationServicesHandler.lambda$initialiseTransformationServices$7(TransformationServicesHandler.java:107)
+[08:04:36] [main/INFO]: [java.lang.ThreadGroup:uncaughtException:1059]: 	at java.base/java.util.HashMap$Values.forEach(HashMap.java:977)
+[08:04:36] [main/INFO]: [java.lang.ThreadGroup:uncaughtException:1059]: 	at cpw.mods.modlauncher.TransformationServicesHandler.initialiseTransformationServices(TransformationServicesHandler.java:107)
+[08:04:36] [main/INFO]: [java.lang.ThreadGroup:uncaughtException:1059]: 	at cpw.mods.modlauncher.TransformationServicesHandler.initializeTransformationServices(TransformationServicesHandler.java:59)
+[08:04:36] [main/INFO]: [java.lang.ThreadGroup:uncaughtException:1059]: 	at cpw.mods.modlauncher.Launcher.run(Launcher.java:76)
+[08:04:36] [main/INFO]: [java.lang.ThreadGroup:uncaughtException:1059]: 	at cpw.mods.modlauncher.Launcher.main(Launcher.java:66)
+[08:04:36] [main/INFO]: [java.lang.ThreadGroup:uncaughtException:1059]: 	at net.minecraftforge.server.ServerMain$Runner.runLauncher(ServerMain.java:63)
+[08:04:36] [main/INFO]: [java.lang.ThreadGroup:uncaughtException:1059]: 	at net.minecraftforge.server.ServerMain$Runner.access$100(ServerMain.java:60)
+[08:04:36] [main/INFO]: [java.lang.ThreadGroup:uncaughtException:1059]: 	at net.minecraftforge.server.ServerMain.main(ServerMain.java:57)
+[08:04:36] [main/INFO]: [java.lang.ThreadGroup:uncaughtException:1059]: 	... 6 more
+exit=1
