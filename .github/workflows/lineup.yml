@@ -18,8 +18,12 @@ name: lineup (every hybrid, stock vs rust, ranked)
 on:
   push:
     paths:
-      - tools/ci/lineup.sh
-      - tools/ci/loadbot.py
+      # THE WHOLE LINEUP IS EXPENSIVE (18 cells x 3 levels, hours). It must not
+      # be triggered by an edit to a tool both workflows share -- that is how a
+      # 20-cell run got queued four times in one afternoon and starved the pair
+      # runs that answer the owner's actual question. Only this workflow's own
+      # files and its explicit request file start it; tools/ci changes are
+      # covered by the pair run and by CI.
       - .github/workflows/lineup.yml
       - .github/lineup-request.json
   workflow_dispatch:
