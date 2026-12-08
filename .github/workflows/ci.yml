@@ -46,6 +46,12 @@ jobs:
       - name: the Rust tests, read without cargo
         run: python3 tools/ci/annotate.py --label rust-tests -- python3 bench/verify_rust_tests.py
 
+      - name: the published page still matches the measured CSV
+        # A page generated from a CSV is only honest while it stays generated.
+        # This fails the moment a number or a server name on site/index.html
+        # stops matching bench/lineup/<day>/raw.csv.
+        run: python3 tools/ci/annotate.py --label site -- python3 bench/verify_site_matches_csv.py
+
       - name: the boot/probe harness parses
         run: |
           python3 -m py_compile tools/ci/boot_and_probe.py tools/ci/ping.py
