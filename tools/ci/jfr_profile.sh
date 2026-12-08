@@ -8,9 +8,21 @@
 # measurement, and it is how `spatial_hash` got built before anyone knew whether
 # collision was hot.
 #
-# `fast-anything` (EL4CTEO, MIT/Apache-2.0) answers the question properly: it runs
-# the app under JFR, reads `jdk.ExecutionSample` events, and ranks methods by self
-# time. But it needs Java 17+ to build its recorder, and this server is Java 11.
+# Two profilers, and the better one runs first.
+#
+# `async-profiler` (9.2k stars, Apache-2.0): attaches to a RUNNING JVM by PID,
+# `asprof -d 30 -f flamegraph.html <PID>`, and needs nothing from the server --
+# no restart, no agent flag, no recompile. It samples with AsyncGetCallTrace
+# rather than JFR's safepoint-biased mechanism, so short methods that never
+# reach a safepoint are still seen. It also profiles heap allocations and native
+# memory, which is how you find the leak rather than the symptom.
+#
+# `fast-anything` (6.0k stars, MIT/Apache-2.0): the owner's rule, and its method
+# is sound -- record, read, rank by self time, port above 2%. Kept as the second
+# opinion, and as the record format every other project in this space uses.
+#
+# fast-anything wants Java 17+ to build its recorder and this server is Java 11,
+# which is why the JFR path below splits recording from reading.
 #
 # THE TRICK THAT MAKES IT WORK ANYWAY
 # -----------------------------------
