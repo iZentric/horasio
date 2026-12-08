@@ -108,6 +108,8 @@ run "ci: every workflow parses and has the shape it claims" \
     python3 bench/verify_workflows.py
 run "owner pack: the 9 server mods match the mrpack, renderers stay off" \
     python3 bench/verify_owner_pack.py
+run "the GC pause parser reads known log lines" \
+    python3 tools/ci/gc_parse.py --self-test
 run "bots can join a Forge server with channel mods (FML handshake)" \
     python3 bench/verify_fml_handshake.py
 run "loadbot: survives a compressed server, confirms teleports, 20 tps" \

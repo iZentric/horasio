@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import csv
 import html
+import re
 import pathlib
 import statistics
 import sys
@@ -161,6 +162,16 @@ def load(path: pathlib.Path, mods: str = ""):
             cells[key]["overruns"].append(fnum(row.get("overruns")))
             cells[key]["boot"].append(fnum(row.get("boot_s")))
             cells[key]["stayed"].append(fnum(row.get("players_stayed")))
+            # GC pauses live in the note text, because the CSV has a fixed
+            # column count and adding a column would break every older row.
+            # Parsed here so the page reads a number, not a sentence.
+            note = row.get("note") or ""
+            gm = re.search(r"gc_pauze=(\d+)", note)
+            gt = re.search(r"gc_pauze=\d+ total=([\d.]+)ms", note)
+            gx = re.search(r"total=[\d.]+ms max=([\d.]+)ms", note)
+            cells[key]["gc_pauses"].append(float(gm.group(1)) if gm else None)
+            cells[key]["gc_total"].append(float(gt.group(1)) if gt else None)
+            cells[key]["gc_max"].append(float(gx.group(1)) if gx else None)
             notes[key].append(row.get("note") or "")
     out = {}
     for key, m in cells.items():
@@ -580,6 +591,43 @@ def capacity_section(excluded) -> str:
             'de boți sau chiar nu duce — se vede în logul rândului.</p>\n'
             '  <div class="pair">\n' + "\n".join(body) + '\n  </div>')
 
+def gc_section(rows) -> str:
+    """How long the collector stopped each server. Absent data says so.
+
+    This is the owner's "GBC" made visible. A GC pause is the one stutter that
+    TPS and MSPT both hide: the tick loop catches up afterwards, so the server
+    reports 20.000 while the player felt a freeze. If the column is empty it is
+    because the run predates GC logging -- and the page says that, because an
+    empty column silently read as "no pauses" would be the exact kind of quiet
+    lie this project is built to avoid.
+    """
+    have = [(k, m) for k, m in rows if m.get("gc_max") is not None]
+    if not have:
+        return ('  <h2 id="gc">Garbage collector <span class="n">— nemăsurat</span></h2>\n'
+                '  <p class="excl">Nicio rulare de până acum nu a înregistrat logul de GC, '
+                'deci nu am cifre. Jurnalul e pornit din acest commit înainte; următoarea '
+                'rulare le aduce. Nu pun zero: zero ar însemna „nu s-a oprit niciodată”, '
+                'ceea ce nu știu.</p>\n')
+    worst = max((m["gc_max"] or 0) for _k, m in have) or 1.0
+    body = []
+    for (cand, var, lvl), m in sorted(have, key=lambda km: -(km[1]["gc_max"] or 0)):
+        name = nice(cand) + (" · cu Rust" if var == "rust" else " · fără Rust")
+        if lvl:
+            name += f" · {lvl}"
+        w = 100.0 * (m["gc_max"] or 0) / worst
+        body.append(
+            '    <div class="side' + (" rust" if var == "rust" else "") + '">\n'
+            f'      <div class="nm{(" rust" if var == "rust" else "")}">{html.escape(name)}</div>\n'
+            f'      <div class="micro"><i style="width:{w:.1f}%"></i></div>\n'
+            f'      <div class="val">max {fmt(m["gc_max"], 1)} ms · '
+            f'{fmt(m["gc_pauses"], 0)} opriri</div>\n    </div>')
+    return ('  <h2 id="gc">Garbage collector <span class="n">— cât a stat serverul ÎNGHEȚAT</span></h2>\n'
+            '  <p class="excl" style="margin-top:0">„max” = cea mai lungă pauză în care serverul nu a '
+            'răspuns deloc; jucătorul o simte ca un freeze. TPS-ul rămâne 20.000 după ea, deci nu o '
+            'vezi în ticks/s — de asta o măsurăm separat. Bara cea mai lungă e cea mai rea.</p>\n'
+            '  <div class="pair">\n' + "\n".join(body) + '\n  </div>')
+
+
 def page(ranked, excluded, day, src_rel, state=None, stock=None) -> str:
     stock = stock or {}
     items = sorted(ranked.items(), key=order_key)
@@ -702,6 +750,7 @@ def page(ranked, excluded, day, src_rel, state=None, stock=None) -> str:
 {chr(10).join(pairs_html)}
 {('  <h2>Perechi incomplete <span class="n">— măsurate pe jumătate</span></h2>' + chr(10) + '  <ul class="excl">' + missing_html + '</ul>' + chr(10)) if missing_html else ''}
 {capacity_section(excluded)}
+{gc_section([(k, m) for k, m in ranked.items()] + [(k, m) for k, m in excluded.items()])}
   <h2 id="clasament">Clasament <span class="n">— {html.escape(day)}</span></h2>
   <div class="chart">
 {chr(10).join(rows_html)}
