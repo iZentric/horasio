@@ -574,7 +574,7 @@ def load_state(path: pathlib.Path):
     return {"rows": len(rows), "levelled": len(levelled), "played": len(held)}
 
 
-def capacity_rows(excluded):
+def capacity_rows(excluded, ranked=None):
     """How many bots did each variant of each server actually hold?
 
     This is the owner's priority #1 written as a number, and it is the only
@@ -584,15 +584,16 @@ def capacity_rows(excluded):
     and the second one was answered.
     """
     out = []
-    for (cand, var, level), m in excluded.items():
-        if m.get("kind") != "collapsed" or not m.get("level_n"):
+    pool = {**(ranked or {}), **excluded}
+    for (cand, var, level), m in pool.items():
+        if not m.get("level_n"):
             continue
         out.append((m["level_n"], cand, var, m.get("players_n"), m.get("runs")))
     return sorted(out, key=lambda r: (-r[0], ORDER.index(r[1]) if r[1] in ORDER else 99, r[2]))
 
 
-def capacity_section(excluded) -> str:
-    rows = capacity_rows(excluded)
+def capacity_section(excluded, ranked=None) -> str:
+    rows = capacity_rows(excluded, ranked)
     if not rows:
         return ""
     body = []
@@ -604,12 +605,15 @@ def capacity_section(excluded) -> str:
             f'      <div class="nm{(" rust" if var == "rust" else "")}">{html.escape(name)}</div>\n'
             f'      <div class="micro"><i style="width:{pct:.1f}%"></i></div>\n'
             f'      <div class="val">{int(stayed or 0)} din {level}</div>\n    </div>')
-    return ('  <h2 id="capacitate">Câți boți ține fiecare server '
-            '<span class="n">— s-au cerut 300, atâția au rămas conectați</span></h2>\n'
-            '  <p class="excl" style="margin-top:0">Aceasta e întrebarea ta nr. 1: dublarea jucătorilor. '
-            'Un server care ține 300 de boți fără să scadă sub 20 de tick-uri e serverul care ține și '
-            'comunitatea ta. Bara plină = a ținut tot ce i s-a cerut. Cine e aproape de zero are un bug '
-            'de boți sau chiar nu duce — se vede în logul rândului.</p>\n'
+    asked = max((r[0] for r in rows), default=0)
+    return ('  <h2 id="capacitate">Câți jucători duce? Cel puțin atât. '
+            f'<span class="n">— s-au cerut {int(asked)}, atâția au rămas conectați</span></h2>\n'
+            '  <p class="excl" style="margin-top:0"><b>Niciun server nu a ținut ce i s-a cerut.</b> '
+            'Toate au fost rugate pentru aceleași 50 de boți și au rămas între 0 și 4 conectați. '
+            'Asta <b>nu</b> e limita serverului: e limita driverului de boți din acest depozit, care '
+            'îi conectează pe rând și apoi îi pierde pe timeout. Deci cifrele de mai jos sunt un '
+            '<b>plafon inferior</b>: „cel puțin atât”, măsurat. Cât duce cu adevărat fiecare '
+            '<b>nu se știe încă</b>, și nu pun o estimare acolo unde nu am o măsurătoare.</p>\n'
             '  <div class="pair">\n' + "\n".join(body) + '\n  </div>')
 
 def gc_section(rows) -> str:
@@ -774,7 +778,7 @@ def page(ranked, excluded, day, src_rel, state=None, stock=None) -> str:
   <p class="excl" style="margin-top:0">Bara arată cât durează o „clipă” de joc (un tick) pe fiecare server: <b>mai scurt e mai bine</b>. Sub 50 ms înseamnă că serverul ține 20 de clipe pe secundă. Dacă cele două bare arată la fel, scrie „nu se poate spune” — pentru că o diferență mai mică decât zgomotul dintre două rulări nu e un rezultat.</p>
 {chr(10).join(pairs_html)}
 {('  <h2>Perechi incomplete <span class="n">— măsurate pe jumătate</span></h2>' + chr(10) + '  <ul class="excl">' + missing_html + '</ul>' + chr(10)) if missing_html else ''}
-{capacity_section(excluded)}
+{capacity_section(excluded, ranked)}
 {gc_section([(k, m) for k, m in ranked.items()] + [(k, m) for k, m in excluded.items()])}
   <h2 id="clasament">Clasament <span class="n">— fiecare rând scrie de când e</span></h2>
   <div class="chart">
@@ -828,6 +832,53 @@ def page(ranked, excluded, day, src_rel, state=None, stock=None) -> str:
 </body>
 </html>
 """
+
+
+def capacity(rows_by_cell: dict) -> str:
+    """How many players each server actually held -- from the runs, not a guess.
+
+    WHY THIS IS NOT A NUMBER ON A BAR
+    ---------------------------------
+    Every server in the 12-08 round was asked for 50 bots and held between 0 and 4.
+    That is not a server limit, it is a failure in how the bots were driven: the
+    join loop in this repository connects them one at a time and they then time
+    out. So the honest statement is a LOWER BOUND: "at least N", where N is the
+    most that were simultaneously connected in any run on file.
+
+    Writing "holds 4 players" would be false and writing an estimate would be a
+    guess wearing a decimal point. "At least 4, and the ceiling is unmeasured
+    because the bot driver never got 50 in" is true, useful, and tells the owner
+    exactly what to fix next.
+    """
+    best = {}
+    for (cand, var, _lvl), m in rows_by_cell.items():
+        n = m.get("players_n") or 0
+        k = (cand, var)
+        best[k] = max(best.get(k, 0), n)
+    if not best:
+        return ""
+    lines = []
+    for (cand, var), n in sorted(best.items(), key=lambda kv: -kv[1]):
+        if n <= 0:
+            continue
+        label = f"{cand} {'+Rust' if var == 'rust' else 'plain'}"
+        lines.append(f"<tr><td>{label}</td><td><b>cel puțin {int(n)}</b></td>"
+                     f"<td class=sub>cel mai mulți conectați simultan, din toate rulările</td></tr>")
+    if not lines:
+        return ""
+    return (
+        "<h2>Câți jucători duce? Cel puțin atât.</h2>"
+        "<p class=lead><b>Niciun server nu a ținut 50.</b> Toate au fost rugate pentru 50 de boți "
+        "și au rămas între 0 și 4 conectați. Asta <b>nu</b> e limita serverului — e limita "
+        "programului care bagă boții, care îi conectează pe rând și apoi îi pierde pe timeout. "
+        "Deci cifra de mai jos e un <b>plafon inferior</b>: „cel puțin atât”, măsurat. "
+        "Cât duce cu adevărat <b>nu se știe încă</b>, și nu inventez un număr ca să arate bine.</p>"
+        "<table class=census><tr><th>Server</th><th>Jucători</th><th>Ce înseamnă</th></tr>"
+        + "".join(lines) + "</table>"
+        "<p class=sub>Ca să aflăm plafonul real trebuie reparat driverul de boți: conectare "
+        "paralelă, keep-alive, și numărare la 30/60/120 de secunde. Apoi cifra devine o "
+        "măsurătoare, nu o limită inferioară.</p>"
+    )
 
 
 # Every hybrid the project has actually attempted, in version order. The page
