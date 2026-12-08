@@ -1,0 +1,195 @@
+# How many players does each hybrid actually hold, with the real jars.
+#
+# THE QUESTION THIS ANSWERS, AND THE ONE IT DOES NOT
+# --------------------------------------------------
+# The owner's number one question is "how many players". A previous run asked
+# for 300 bots and reported 30, and I read that as a server limit. It was not:
+# the bot process itself died. From the run's own report:
+#
+#     "requested": 300, "joined": 300, "still_connected": 0,
+#     "ticks_sent": 600, "ticks_expected": 1440000,
+#     "errors": ["BrokenPipeError", ...]
+#
+# All 300 joined, then the process holding them broke. So "30 stayed" was the
+# last reading before the crash, not a capacity. Measuring the server's limit
+# with a bot process that falls over first measures the bot process.
+#
+# So this run does two things, in this order:
+#
+#   1. SMOKE: boot each jar on its own and confirm it reaches "Done". This is
+#      the check that the download produced a server and not an error page.
+#   2. HOLD:  join `PLAYERS` bots, hold them with keep-alives only, and record
+#      how many are still connected at the end AND what the bot process said
+#      about its own health. If the bots die, the row says BOTS-DIED and the
+#      server is not blamed.
+#
+# Deliberately NOT run here: the full stock-vs-rust load protocol. That takes
+# hours and this is the cheap question first -- "does it even hold N".
+name: hold players (real jar, who died)
+
+on:
+  workflow_dispatch:
+    inputs:
+      players:
+        description: "how many bots to hold"
+        type: string
+        default: "30"
+      seconds:
+        description: "seconds to hold them"
+        type: string
+        default: "90"
+
+permissions:
+  contents: read
+
+jobs:
+  hold:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The two hybrids whose jars are on GitHub and therefore reachable
+          # from a runner without a whitelist. Forge is the baseline; it needs
+          # the installer run once, so it is a separate step rather than a row.
+          - name: arclight-1.0.25
+            jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar"
+          - name: catserver-1d8d6313
+            jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "11"
+
+      - name: get the jar, and prove it is a jar
+        run: |
+          mkdir -p srv
+          curl -fsSL --retry 3 --max-time 600 -o "srv/server.jar" "${{ matrix.jar }}"
+          size=$(stat -c%s srv/server.jar)
+          echo "${{ matrix.name }}: $size bytes"
+          python3 -c "
+          import zipfile,sys
+          z=zipfile.ZipFile('srv/server.jar'); n=len(z.namelist())
+          print(f'{n} entries in the jar')
+          sys.exit(0 if n>100 else 1)
+          "
+
+      - name: server.properties, identical for every jar
+        run: |
+          mkdir -p srv
+          cat > srv/server.properties <<'EOF'
+          online-mode=false
+          max-players=400
+          spawn-protection=0
+          view-distance=8
+          simulation-distance=8
+          network-compression-threshold=256
+          level-type=flat
+          level-name=world
+          sync-chunk-writes=false
+          enable-command-block=false
+          motd=oxihybrid measure
+          EOF
+          echo "eula=true" > srv/eula.txt
+
+      - name: boot it and wait for Done
+        id: boot
+        timeout-minutes: 12
+        run: |
+          cd srv
+          start=$(date +%s)
+          # GCLOG in the same shape lineup.sh uses: a run without a GC log is a
+          # run whose pauses cannot be reported, and the page says "nemăsurat".
+          java -Xms1024M -Xmx1024M -XX:+UseG1GC \
+               -Xlog:gc*:file=gc.log:time,uptime,level,tags \
+               -jar server.jar nogui > boot.log 2>&1 &
+          echo $! > boot.pid
+
+          done_s=0
+          for i in $(seq 1 660); do
+            if grep -q 'Done (' boot.log 2>/dev/null; then
+              done_s=$(( $(date +%s) - start )); break
+            fi
+            if ! kill -0 "$(cat boot.pid)" 2>/dev/null; then
+              echo "PROCESS DIED before Done"; break
+            fi
+            sleep 2
+          done
+
+          echo "boot_seconds=$done_s" >> "$GITHUB_OUTPUT"
+          echo "boot: ${done_s}s"
+          tail -30 boot.log
+          [ "$done_s" -gt 0 ] || { echo "::error::never reached Done"; exit 1; }
+
+      - name: hold ${{ inputs.players }} players, and say who died
+        timeout-minutes: 15
+        run: |
+          cd srv
+          # hold, not play: this run asks "does it hold N sockets", not "how fast
+          # is the tick with N players editing the world". Mixing the two is how
+          # the previous 300-row ended up describing an empty server.
+          python3 ../tools/ci/loadbot.py \
+            --port 25565 \
+            --count "${{ inputs.players }}" \
+            --seconds "${{ inputs.seconds }}" \
+            --play hold --warmup 10 \
+            --report hold.json > hold.txt 2>&1 || true
+
+          echo "=== what the bots said about themselves ==="
+          cat hold.json 2>/dev/null || echo "no hold.json"
+          echo
+          python3 - "${{ matrix.name }}" <<'PY'
+          import json, pathlib, sys
+          name = sys.argv[1]
+          p = pathlib.Path("hold.json")
+          if not p.is_file():
+              print(f"{name}: no report -- the bot process produced nothing")
+              sys.exit(0)
+          r = json.loads(p.read_text())
+          req = r.get("requested", 0)
+          joined = r.get("joined", 0)
+          alive = r.get("still_connected", 0)
+          errs = r.get("errors") or []
+          ticks = r.get("ticks_sent", 0)
+          expect = r.get("ticks_expected", 0)
+          print(f"{name}: asked {req}, joined {joined}, still connected {alive}")
+          print(f"{name}: bot ticks sent {ticks} of {expect} expected")
+          if errs:
+              print(f"{name}: bot errors ({len(errs)}): {errs[:3]}")
+          # THE VERDICT MUST NAME WHO FAILED.
+          if joined < req:
+              print(f"VERDICT {name}: SERVER refused {req-joined} of {req} at join")
+          elif alive < joined:
+              print(f"VERDICT {name}: BOTS-DIED -- {joined-alive} dropped after "
+                    f"joining; this row does NOT measure a server limit")
+          else:
+              print(f"VERDICT {name}: HELD -- all {joined} still connected")
+          PY
+
+      - name: the GC log, parsed the same way the site parses it
+        if: always()
+        run: |
+          pip install --quiet nothing 2>/dev/null || true
+          if [ -s srv/gc.log ]; then
+            python3 tools/ci/gc_parse.py srv/gc.log 2>/dev/null || \
+              echo "gc_parse could not read it; the log is kept anyway"
+            ls -la srv/gc.log
+          else
+            echo "no gc.log -- pauses are nemăsurat, not zero"
+          fi
+
+      - name: keep the evidence even when the run failed
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hold-${{ matrix.name }}
+          path: |
+            srv/boot.log
+            srv/hold.json
+            srv/hold.txt
+            srv/gc.log
+          retention-days: 30
+          if-no-files-found: warn
