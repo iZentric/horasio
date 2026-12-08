@@ -164,6 +164,14 @@ jobs:
           - { name: oxihybrid, variant: rust,  rep: 2, port: 26132, versions: base, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
           - { name: oxihybrid, variant: stock, rep: 3, port: 26033, versions: base, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
           - { name: oxihybrid, variant: rust,  rep: 3, port: 26133, versions: base, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          # Magma is the one hybrid with a downloadable jar on its releases page;
+          # Mohist and Tenet only link mohistmc.com, which is why they appear on
+          # the page as untested rather than tested-and-failed. A server we could
+          # not obtain is not a server that did not work.
+          - { name: magma, variant: stock, rep: 1, port: 26041, versions: base, jar: "https://github.com/MagmaFoundation/Magma/releases/download/va549e0d-DEV/Magma-a549e0d-DEV-server.jar" }
+          - { name: magma, variant: rust,  rep: 1, port: 26141, versions: base, jar: "https://github.com/MagmaFoundation/Magma/releases/download/va549e0d-DEV/Magma-a549e0d-DEV-server.jar" }
+          - { name: magma, variant: stock, rep: 2, port: 26042, versions: base, jar: "https://github.com/MagmaFoundation/Magma/releases/download/va549e0d-DEV/Magma-a549e0d-DEV-server.jar" }
+          - { name: magma, variant: rust,  rep: 2, port: 26142, versions: base, jar: "https://github.com/MagmaFoundation/Magma/releases/download/va549e0d-DEV/Magma-a549e0d-DEV-server.jar" }
           # --- the same servers, but with the REAL mod set, one run each ---
           # rep 0 means "not for ranking": enough to answer "does it boot with
           # mods, did the mods load, is anything broken" -- a different question
