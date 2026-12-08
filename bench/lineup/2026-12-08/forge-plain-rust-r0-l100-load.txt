@@ -1,26 +1,22 @@
-connected 0/100 in 25.4s
+connected 100/100 in 35.1s
 {
   "requested": 100,
-  "joined": 0,
-  "join_seconds": 25.42,
+  "joined": 100,
+  "join_seconds": 35.13,
   "seconds_held": 240.0,
   "play": "full",
-  "ticks_sent": 0,
-  "ticks_expected": 0,
+  "ticks_sent": 100,
+  "ticks_expected": 480000,
   "still_connected": 0,
-  "teleports_confirmed": 0,
-  "bots_with_server_position": 0,
-  "reader_started_at_login": 0,
+  "teleports_confirmed": 100,
+  "bots_with_server_position": 100,
   "bad_packets": 0,
-  "fml": true,
-  "fml_mods_known": 0,
-  "fml_registries_acked": 0,
   "errors": [
-    "EOFError: connection closed",
-    "EOFError: connection closed",
-    "EOFError: connection closed",
-    "EOFError: connection closed",
-    "EOFError: connection closed"
+    "BrokenPipeError: [Errno 32] Broken pipe",
+    "BrokenPipeError: [Errno 32] Broken pipe",
+    "BrokenPipeError: [Errno 32] Broken pipe",
+    "BrokenPipeError: [Errno 32] Broken pipe",
+    "BrokenPipeError: [Errno 32] Broken pipe"
   ],
   "rtt_samples": 0,
   "rtt_p50_ms": null,
