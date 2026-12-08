@@ -54,6 +54,25 @@ public final class NativePerf {
                                              int n, int[] out, int outLen);
 
     /**
+     * Advance the tick deadline, ported from Pumpkin's {@code ticker.rs}.
+     *
+     * <p>Returns the new absolute deadline in nanoseconds since the loop base, or
+     * {@code Long.MIN_VALUE} on refusal. When the server is overloaded past
+     * vanilla's gate, {@code skipOut[0]} receives the lag in milliseconds and
+     * {@code skipOut[1]} the tick count; otherwise {@code skipOut[0]} is -1 and
+     * the caller logs nothing.
+     */
+    public static native long tickBegin(long nextTickNanos, long lastWarningNanos,
+                                        long nowNanos, long nanosPerTick,
+                                        long[] skipOut, int skipLen);
+
+    /** How long to park before the next tick. Never negative, by contract. */
+    public static native long parkNanos(long nextTickNanos, long nowNanos);
+
+    /** Nanoseconds per tick for a target rate; 0 for an invalid rate. */
+    public static native long nanosPerTick(int tps);
+
+    /**
      * Whether the performance kernels are loadable at all.
      *
      * <p>False is a normal state, not an error: the mod jar is built without
@@ -102,6 +121,47 @@ public final class NativePerf {
      *
      * @return set-bit count, or -1 when Java must walk the sections itself.
      */
+    /**
+     * The tick deadline arithmetic, with the whole schedule in one call.
+     *
+     * <p>Returns a two-element array: the new deadline, and the park duration the
+     * caller should sleep for. A {@code null} return means "run the schedule
+     * yourself" -- the caller keeps its own fixed sleep, which is slower but
+     * cannot be wrong.
+     *
+     * <p>This is the one call that changes the shape of the server's day, so it is
+     * written to fail closed: every branch that is not a clean answer returns null
+     * rather than a plausible number.
+     */
+    public static long[] tickStep(long nextTickNanos, long lastWarningNanos,
+                                  long nowNanos, long nanosPerTick, boolean[] skipped) {
+        if (!available() || skipped == null || skipped.length < 1) {
+            return null;
+        }
+        if (nanosPerTick <= 0) {
+            return null;
+        }
+        final long[] skip = new long[2];
+        try {
+            final long next = tickBegin(nextTickNanos, lastWarningNanos, nowNanos,
+                                        nanosPerTick, skip, skip.length);
+            if (next == Long.MIN_VALUE) {
+                return null;
+            }
+            final long park = parkNanos(next, nowNanos);
+            if (park < 0) {
+                // Cannot happen: parkNanos clamps at zero. If it ever does, the
+                // caller must not sleep for a negative duration, which panics.
+                return null;
+            }
+            skipped[0] = skip[0] >= 0;
+            return new long[] { next, park };
+        } catch (UnsatisfiedLinkError | RuntimeException e) {
+            NativeLibrary.notePerfFallback(e);
+            return null;
+        }
+    }
+
     public static int randomTickOrRefuse(int state, int[] origins, int mask, int[] out) {
         if (!available()) {
             return -1;
