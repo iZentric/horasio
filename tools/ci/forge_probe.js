@@ -129,16 +129,34 @@ sock.on('data', (d) => {
     buf = buf.subarray(i + len);
     const id = body[0];
     if (state === 'login') {
-      if (id === 0x00) { out.steps.push({ step: 'login', note: 'login success -- vanilla path, no mod check' }); finish(0); }
-      if (id === 0x02) {
-        // disconnect (login): a string reason
-        let sl = 0, ss = 0, j = 1;
-        for (; j < body.length && j < 6; j++) { const b = body[j]; sl |= (b & 0x7f) << ss; ss += 7; if ((b & 0x80) === 0) { j++; break; } }
-        const reason = body.subarray(j, j + sl).toString('utf8');
-        out.steps.push({ step: 'disconnect', note: reason.slice(0, 400) });
-        finish(1);
+      // 1.16.5 CLIENTBOUND LOGIN packet ids. The first version of this file had
+      // these two swapped, and every verdict it printed was inverted: a
+      // rejection was reported as "login accepted". Checked in the protocol
+      // table rather than reasoned about:
+      //   0x00 Disconnect (chat component)   <- a rejection
+      //   0x01 Encryption Request
+      //   0x02 Login Success                 <- the server said yes
+      //   0x03 Set Compression (no body verdict; keep reading)
+      //   0x04 Login Plugin Request
+      switch (id) {
+        case 0x00: {
+          let sl = 0, ss = 0, j = 1;
+          for (; j < body.length && j < 6; j++) { const b = body[j]; sl |= (b & 0x7f) << ss; ss += 7; if ((b & 0x80) === 0) { j++; break; } }
+          out.steps.push({ step: 'disconnect', note: body.subarray(j, j + sl).toString('utf8').slice(0, 400) });
+          return finish(1);
+        }
+        case 0x02:
+          out.steps.push({ step: 'login', note: 'Login Success -- the server accepted this handshake' });
+          return finish(0);
+        case 0x01:
+          out.steps.push({ step: 'encryption_request', note: 'server wants encryption; probe stops here' });
+          return finish(1);
+        case 0x03:
+          out.steps.push({ step: 'compression', note: 'Set Compression; still waiting for the login verdict' });
+          break;
+        default:
+          out.steps.push({ step: 'other', note: 'login packet 0x' + id.toString(16) });
       }
-      if (id === 0x01) { out.steps.push({ step: 'encryption_request', note: 'server wants encryption; probe stops here' }); finish(1); }
     }
   }
 });
