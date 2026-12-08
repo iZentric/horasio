@@ -70,8 +70,12 @@ jobs:
           # The manifest must name every .so in the jar, not one: an unnamed
           # library is packed and never loaded, which is Rust that does nothing.
           unzip -p mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar oxihybrid-native.properties | tee /tmp/nat.txt
-          grep -c '^library\.[0-9]*\.name=' /tmp/nat.txt | xargs -I{} test {} -eq 4 \
-            || { echo "manifest does not name all four libraries"; exit 1; }
+          # FIVE, not four, since oxi-host joined the workspace: afk_idle,
+          # entity_cull, net_stage, spatial_hash, stove_cook. The count was
+          # written when there were four and the fifth made it a lie that failed
+          # the build -- which is the check doing its job, on the check itself.
+          n=$(grep -c '^library\.[0-9]*\.name=' /tmp/nat.txt)
+          test "$n" -eq 5 || { echo "manifest names $n libraries, expected 5"; exit 1; }
           # and the FIRST one must be the ABI witness, or the probe loads a
           # library with no version symbol and the mod falls back to Java
           grep -q '^library.0.name=liboxihybrid_spatial_hash' /tmp/nat.txt \
