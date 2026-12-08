@@ -108,6 +108,8 @@ run "ci: every workflow parses and has the shape it claims" \
     python3 bench/verify_workflows.py
 run "owner pack: the 9 server mods match the mrpack, renderers stay off" \
     python3 bench/verify_owner_pack.py
+run "loadbot: survives a compressed server, confirms teleports, 20 tps" \
+    python3 bench/verify_loadbot_survives.py
 run "forge probe: reads 0x00 as disconnect and 0x02 as login, marker inside" \
     python3 bench/verify_forge_probe.py
 run "site: pages, nav, anchors, no duplicated sections" \
