@@ -582,6 +582,14 @@ footer a{color:var(--dim);text-decoration:none}footer a:hover{color:var(--fg)}
 .lvl small{font-weight:400;color:var(--dim);margin-left:8px}
 .n{color:var(--dim);font-weight:500}
 .num,.mono{font-family:var(--mono)}
+/* the banner image: a soft mask so it melts into the dark ground instead of
+   sitting on it like a screenshot */
+.hero-img{margin:6px 0 30px;border-radius:18px;overflow:hidden;
+  border:1px solid var(--line);position:relative;
+  -webkit-mask-image:linear-gradient(180deg,#000 72%,transparent 100%);
+  mask-image:linear-gradient(180deg,#000 72%,transparent 100%)}
+.hero-img img{display:block;width:100%;height:auto}
+@media(max-width:700px){.hero-img{margin:2px 0 18px;border-radius:12px}}
 h2 .n{font-size:.72em}
 """
 
@@ -1219,6 +1227,229 @@ def hybrid_census(ranked: dict, excluded: dict) -> str:
     )
 
 
+def compare_page(ranked, day) -> str:
+    """The same table twice: what the kernel does to each server, and where it loses.
+
+    This replaces a page that had the right words and the old palette. The point of
+    the page is unchanged and it is the honest one -- it shows the loss too, because
+    a comparison that only shows the winning half is an advertisement.
+    """
+    grouped = pair_rows(ranked)
+    cards = []
+    for (lvl, cand), sides in sorted(grouped.items()):
+        st, ru = sides.get("stock"), sides.get("rust")
+        a = st.get("mspt") if st else None
+        b = ru.get("mspt") if ru else None
+        if not (a and b):
+            cards.append(f"""<div class="card"><h3>{html.escape(nice(cand))}
+  <span class="v missing">pereche incompletă</span></h3>
+  <p class="sub" style="margin:0">Lipsește una din cele două rulări, deci nu se poate spune.</p></div>""")
+            continue
+        x = a / b
+        verdict = "helps" if x > 1.15 else ("hurts" if x < 0.87 else "unknown")
+        word = {"helps": f"{x:.1f}× mai rapid", "hurts": f"{1/x:.1f}× mai lent",
+                "unknown": "sub zgomot"}[verdict]
+        cards.append(f"""<div class="card"><h3>{html.escape(nice(cand))}
+  <span class="v {verdict}">{word}</span></h3>
+  <p class="sub mono" style="margin:0">{fmt2(a)} ms fără → {fmt2(b)} ms cu Rust</p></div>""")
+
+    return f"""<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cu Rust vs fără Rust — măsurat, nu promis · OxiHybrid</title>
+<meta property="og:image" content="img/hero-server.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>{CSS}</style>
+</head>
+<body>
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="index.html"><span class="dot"></span>OxiHybrid</a>
+  <a class="lnk" href="index.html">Acasă</a>
+  <a class="lnk" href="clasament.html">Clasament</a>
+  <a class="lnk" href="comparatie.html" aria-current="page">Cu/fără Rust</a>
+  <a class="lnk hide-sm" href="masurat.html">Măsurători</a>
+  <a class="lnk hide-sm" href="rust.html">Rust</a>
+  <a class="lnk hide-sm" href="catalog.html">Proiecte</a>
+</div></nav>
+<main>
+<div class="wrap"><div class="hero">
+  <h1>Aceleași date. <span class="grad">De două ori.</span></h1>
+  <p class="lede">Aceeași mașină, aceiași boți, aceleași moduri. O rulare cu kernelul Rust, una fără.
+  <b>Inclusiv acolo unde Rust iese mai lent</b> — pentru că și ăsta e un rezultat, iar un site
+  care arată doar jumătatea bună nu te ajută.</p>
+  <p style="font-size:12.5px;color:var(--dim);margin:0">{html.escape(day)}</p>
+</div></div>
+
+<div class="wrap"><div class="hero-img">
+  <img src="img/hero-server.jpg" alt="Un server construit din cuburi, jumătate verde, jumătate albastru">
+</div></div>
+
+<div class="wrap">
+  <h2>Server cu server</h2>
+  <p class="lede2">Bara verde e viteza, cea albastră e stabilitatea. Când cele două rulări sunt la fel,
+  scrie <b>„sub zgomot”</b> — o diferență mai mică decât cea dintre două rulări identice nu e un câștig.</p>
+  <div class="grid">
+{chr(10).join(cards)}
+  </div>
+
+  <div class="banner" style="margin-top:34px">
+    <span class="lbl">De ce contează</span>
+    <p>Un kernel nu e magic. La puține entități e mai lent, pentru că își construiește structura
+    de date de fiecare dată. Devine mai rapid când are destul de muncă — și asta se vede doar
+    la un server cu jucători pe el, nu într-un test gol.</p>
+  </div>
+
+  <p class="fbot"><a href="index.html" style="color:var(--accent)">acasă</a> ·
+    <a href="clasament.html" style="color:var(--accent)">clasament</a> ·
+    <a href="detalii.html" style="color:var(--accent)">toate cifrele</a></p>
+</div>
+</main>
+</body>
+</html>
+"""
+
+
+def ranking_page(ranked, excluded, day, src_rel, state=None) -> str:
+    """The ranking, in the hand-written page's design, with the numbers real.
+
+    WHY THIS REPLACES THE HAND-WRITTEN FILE
+    ---------------------------------------
+    site/clasament.html was written by hand and it looked the best of anything on
+    this site -- it is where the visual language came from. But it was static: it
+    still said 0,085 ms for OxiHybrid when the current CSV says 0,176, and it listed
+    rows from a round that no longer exists. A beautiful page with stale numbers is
+    the worst kind, because it is the one people screenshot.
+
+    So the design stays and the content becomes generated. Every figure below comes
+    from the same ranked dict as the front page, so the two cannot disagree.
+    """
+    ordered = sorted([(k, m) for k, m in ranked.items() if m.get("total") is not None],
+                     key=lambda km: -(km[1]["total"] or 0))
+    worst_p50 = max((m["mspt"] or 0) for _k, m in ordered) or 1.0
+    worst_p95 = max((m["mspt95"] or 0) for _k, m in ordered) or 1.0
+    if not any(m["mspt95"] for _k, m in ordered):
+        worst_p95 = 1.0  # nothing to scale against; the bars say "nemăsurat"
+
+    rows = []
+    for i, ((cand, var, lvl), m) in enumerate(ordered, 1):
+        is_rust = var == "rust"
+        p50 = m["mspt"] or 0
+        p95 = m["mspt95"] or 0
+        rows.append(f"""<div class="row{' top1' if i == 1 else ''}">
+  <div class="rank">{i}</div>
+  <div><div class="nm"><span class="{'rust' if is_rust else 'stock'}">{html.escape(nice(cand))}</span>
+    <span class="tag {'rust' if is_rust else 'stock'}">{'RUST' if is_rust else 'GOL'}</span></div>
+    <div class="sub">{m['runs']} rulăr{'i' if m['runs'] != 1 else 'e'}</div></div>
+  <div class="trk"><div class="seg g" style="width:{max(100.0*p50/worst_p50,2):.1f}%"></div></div>
+  <div class="trk">{('<div class="seg b" style="width:%.1f%%"></div>' % max(100.0*p95/worst_p95,2)) if p95 else '<span class="sub" style="padding-left:8px">p95 nemăsurat</span>'}</div>
+  <div class="tot"><b>{m['total']:.1f}</b>
+    <div class="sub mono">{fmt2(p50)}{(' / ' + fmt2(p95)) if p95 else ''}</div></div>
+</div>""")
+
+    # pairs: what Rust did to each server, against itself
+    grouped = pair_rows(ranked)
+    pair_cards = []
+    for (lvl, cand), sides in sorted(grouped.items()):
+        st, ru = sides.get("stock"), sides.get("rust")
+        if not (st and ru):
+            continue
+        a, b = st.get("mspt"), ru.get("mspt")
+        if not (a and b):
+            continue
+        x = a / b
+        verdict = "helps" if x > 1.15 else ("hurts" if x < 0.87 else "unknown")
+        word = {"helps": f"{x:.1f}× mai rapid", "hurts": f"{1/x:.1f}× mai lent",
+                "unknown": "nu se poate spune"}[verdict]
+        pair_cards.append(f"""<div class="card">
+  <h3>{html.escape(nice(cand))} <span class="v {verdict}">{word}</span></h3>
+  <p class="sub mono" style="margin:0">{fmt2(a)} ms gol → {fmt2(b)} ms cu Rust</p>
+</div>""")
+
+    excluded_html = ""
+    if excluded:
+        lines = "".join(
+            f"<li><b>{html.escape(nice(c))} {v}</b> — {html.escape(m.get('why_excluded','fără dovadă'))}</li>"
+            for (c, v, _l), m in sorted(excluded.items()))
+        excluded_html = f'<ul class="dim" style="font-size:14px">{lines}</ul>'
+
+    return f"""<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clasament hibrizi 1.16.5 — cu și fără Rust · OxiHybrid</title>
+<meta name="description" content="Fiecare hibrid 1.16.5, de două ori: gol și cu kernelul Rust. Sortat după timpul de tick, de la cel mai bun în jos.">
+<meta property="og:image" content="img/hero-server.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>{CSS}</style>
+</head>
+<body>
+
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="index.html"><span class="dot"></span>OxiHybrid</a>
+  <a class="lnk" href="index.html">Acasă</a>
+  <a class="lnk" href="clasament.html" aria-current="page">Clasament</a>
+  <a class="lnk" href="comparatie.html">Cu/fără Rust</a>
+  <a class="lnk hide-sm" href="masurat.html">Măsurători</a>
+  <a class="lnk hide-sm" href="rust.html">Rust</a>
+  <a class="lnk hide-sm" href="catalog.html">Proiecte</a>
+</div></nav>
+
+<main>
+
+<div class="wrap"><div class="hero">
+  <h1>Clasament hibrizi <span class="grad">1.16.5</span></h1>
+  <p class="lede">Fiecare server, de două ori: <b>gol</b> și <b>cu kernelul Rust</b>.
+  Sortat după timpul de tick — adică după ce simte jucătorul. <b>De la cel mai bun în jos.</b></p>
+  <p style="font-size:12.5px;color:var(--dim);margin:0">2 vCPU · 12 GB · 30 boți mineflayer · {html.escape(day)}</p>
+</div></div>
+
+<div class="wrap"><div class="hero-img">
+  <img src="img/hero-server.jpg" alt="Un server construit din cuburi, jumătate verde, jumătate albastru">
+</div></div>
+
+<div class="wrap">
+  <div class="banner">
+    <span class="lbl">Cum se citește</span>
+    <p><b>Verde = cât de repede gândește</b> (timp median de tick, p50 — mai mic e mai bine).
+    <b>Albastru = cât de stabil e</b> (cel mai rău 5 %, p95 — mai mic e mai bine).
+    Un server rapid dar instabil are verde scurt și albastru lung: media bună, cozile rele.</p>
+  </div>
+
+  <div class="legend">
+    <span><i class="sw" style="background:linear-gradient(90deg,var(--g1),var(--g2))"></i> Viteză (tick p50, invers)</span>
+    <span><i class="sw" style="background:linear-gradient(90deg,var(--b1),var(--b2))"></i> Stabilitate (tick p95, invers)</span>
+  </div>
+
+  <div class="board">
+{chr(10).join(rows)}
+  </div>
+
+  <h2 style="margin-top:52px">Rust ajută? <span class="dim">Pe fiecare server, față de el însuși</span></h2>
+  <p class="lede2">Aceeași mașină, aceiași boți, aceleași moduri. Diferența dintre cele două rulări e <b>doar</b> kernelul.</p>
+  <div class="grid">
+{chr(10).join(pair_cards) if pair_cards else '    <p class="dim">Nicio pereche completă încă.</p>'}
+  </div>
+
+  <h2 style="margin-top:52px">Scoase din clasament</h2>
+  <p class="lede2">Un rând fără dovadă nu e o victorie. De asta e aici, nu mai sus.</p>
+  {excluded_html or '<p class="dim">Nimic exclus.</p>'}
+
+  <p class="fbot">Sursa: <code>bench/lineup/{html.escape(day)}/raw.csv</code> ·
+    <a href="index.html" style="color:var(--accent)">acasă</a> ·
+    <a href="detalii.html" style="color:var(--accent)">toate cifrele</a></p>
+</div>
+</main>
+</body>
+</html>
+"""
+
+
 def detail_page(ranked, excluded, day, src_rel, state=None) -> str:
     """Every number, every reason, every mistake -- one click from the front page.
 
@@ -1429,6 +1660,12 @@ def main() -> int:
     # of numbers, no file with two authors.
     detail = detail_page(ranked, excluded, day_dir.name, str(day_dir / "raw.csv"), state)
     dst.with_name("detalii.html").write_text(detail, encoding="utf-8")
+    # clasament.html was hand-written and therefore static: it still showed 0,085 ms
+    # long after the CSV said 0,176. Same numbers, same run, so it cannot drift again.
+    ranking = ranking_page(ranked, excluded, day_dir.name, str(day_dir / "raw.csv"), state)
+    dst.with_name("clasament.html").write_text(ranking, encoding="utf-8")
+    comparison = compare_page(ranked, day_dir.name)
+    dst.with_name("comparatie.html").write_text(comparison, encoding="utf-8")
     missing = _check_classes(html_out)
     if missing:
         # Fail loudly rather than publish a page that renders as raw HTML. The
