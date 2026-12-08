@@ -45,7 +45,10 @@ say ""
 
 ARCLIGHT="https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar"
 CATSERVER="https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar"
-FORGE_VER="1.16.5-36.2.34"
+# The owner's pack pins 36.2.42, not the 36.2.34 every earlier row used. A
+# different Forge build is a different set of patches and a different
+# benchmark, so the two are not interchangeable and the receipts say which.
+FORGE_VER="1.16.5-36.2.42"
 
 has() { case ",$WANT," in *",$1,"*) return 0;; *) return 1;; esac; }
 

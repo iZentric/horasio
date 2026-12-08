@@ -31,4 +31,54 @@ public final class NativeBindings {
 
     /** Worst-case pair count for {@code count} boxes. Pure arithmetic, no inputs. */
     public static native long worstCasePairs(int count);
+
+    // ---------------------------------------------------------------------
+    // Packet staging. The kernel is native/kernels/net_stage; these are its
+    // symbols. A handle is an index with a generation in the high half, so a
+    // handle held past its connection's death is rejected rather than writing
+    // into whichever player reused the slot. Zero is never a valid handle.
+    //
+    // Everything here returns a negative code on failure and never throws: a
+    // staging bug must degrade to the Java path, not kill the tick loop.
+    // ---------------------------------------------------------------------
+
+    /**
+     * Reserve a sink for one connection. Returns a handle, or a negative code.
+     *
+     * <p>{@code capacity} is the most bytes one tick may stage for this player.
+     * It is allocated once, here, and never grown -- growing per tick is the
+     * allocation this kernel exists to remove, and a packet that outgrows its
+     * sink is a {@code max_packet} misconfiguration.
+     */
+    public static native long sinkCreate(int capacity);
+
+    /** Free a sink. A second call with the same handle reports a miss. */
+    public static native int sinkDestroy(long handle);
+
+    /** Sinks alive in this process. A world unload asserts this is zero. */
+    public static native int sinkCount();
+
+    /** Sinks created since process start, for the leak check. */
+    public static native long sinkCreated();
+
+    /** Clear the sink for a new tick. Returns bytes staged last tick. */
+    public static native int sinkBeginTick(long handle);
+
+    /**
+     * Append one packet. Returns the new total length, or a negative code.
+     *
+     * <p>{@code -10} means the packet did not fit, which is the failure two of
+     * the loudest tracker issues report; it is a named code so a receipt can
+     * print it instead of a bare negative.
+     */
+    public static native int sinkStage(long handle, byte[] payload, int payloadLen);
+
+    /** Copy this tick's staged bytes into a caller-owned array. Returns bytes copied. */
+    public static native int sinkDrain(long handle, byte[] out, int outLen);
+
+    /** Packets staged over the sink's life. Diagnostics, for the fallback count. */
+    public static native long sinkPackets(long handle);
+
+    /** Log once that the native staging path is live, not merely loaded. */
+    public static native void sinkAnnounce(int capacity);
 }
