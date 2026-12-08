@@ -17,10 +17,10 @@
       "note": "username VanillaProbe"
     },
     {
-      "step": "login",
-      "note": "login success -- vanilla path, no mod check"
+      "step": "disconnect",
+      "note": "{\"text\":\"This server has mods that require Forge to be installed on the client. Contact your server admin for more details.\"}"
     }
   ],
-  "verdict": "login-accepted",
+  "verdict": "disconnect-message-seen",
   "limit": "this probe has no mod registry, so it cannot finish a modded login; the next step needs a real Forge client"
 }
