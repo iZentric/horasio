@@ -189,18 +189,8 @@
       <div class="micro"><i style="width:6.7%"></i></div>
       <div class="val">2 din 30</div>
     </div>
-    <div class="side">
-      <div class="nm">Arclight · fără Rust</div>
-      <div class="micro"><i style="width:8.3%"></i></div>
-      <div class="val">2 din 30</div>
-    </div>
     <div class="side rust">
       <div class="nm rust">CatServer · cu Rust</div>
-      <div class="micro"><i style="width:6.7%"></i></div>
-      <div class="val">2 din 30</div>
-    </div>
-    <div class="side">
-      <div class="nm">CatServer · fără Rust</div>
       <div class="micro"><i style="width:6.7%"></i></div>
       <div class="val">2 din 30</div>
     </div>
@@ -208,29 +198,19 @@
   <h2 id="gc">Garbage collector <span class="n">— cât a stat serverul ÎNGHEȚAT</span></h2>
   <p class="excl" style="margin-top:0">„max” = cea mai lungă pauză în care serverul nu a răspuns deloc; jucătorul o simte ca un freeze. TPS-ul rămâne 20.000 după ea, deci nu o vezi în ticks/s — de asta o măsurăm separat. Bara cea mai lungă e cea mai rea.</p>
   <div class="pair">
-    <div class="side">
-      <div class="nm">CatServer · fără Rust · 30</div>
-      <div class="micro"><i style="width:100.0%"></i></div>
-      <div class="val">max 98.1 ms · 124 opriri</div>
-    </div>
-    <div class="side">
-      <div class="nm">Arclight · fără Rust · 30</div>
-      <div class="micro"><i style="width:85.8%"></i></div>
-      <div class="val">max 84.2 ms · 143 opriri</div>
-    </div>
     <div class="side rust">
       <div class="nm rust">CatServer · cu Rust · 30</div>
-      <div class="micro"><i style="width:79.2%"></i></div>
+      <div class="micro"><i style="width:100.0%"></i></div>
       <div class="val">max 77.7 ms · 132 opriri</div>
     </div>
     <div class="side">
       <div class="nm">OxiHybrid (serverul nostru) · fără Rust · 30</div>
-      <div class="micro"><i style="width:76.5%"></i></div>
+      <div class="micro"><i style="width:96.6%"></i></div>
       <div class="val">max 75.1 ms · 147 opriri</div>
     </div>
     <div class="side rust">
       <div class="nm rust">Arclight · cu Rust · 30</div>
-      <div class="micro"><i style="width:74.1%"></i></div>
+      <div class="micro"><i style="width:93.5%"></i></div>
       <div class="val">max 72.7 ms · 140 opriri</div>
     </div>
   </div>
@@ -281,7 +261,7 @@
   O cifră lipsă = bara punctată și <code>*</code>, adică scor <i>parțial</i>, nu zero. Ce nu s-a măsurat scrie <b>nemăsurat</b>.</p>
 
   <h2>Scoase din clasament <span class="n">(și de ce)</span></h2>
-  <ul class="excl"><li><b>Arclight · cu Rust · 30</b> — din 30 boți au rămas 2 conectați, deci rândul descrie acei jucători, nu nivelul cerut</li><li><b>Arclight · 30</b> — din 30 boți au rămas 2 conectați, deci rândul descrie acei jucători, nu nivelul cerut</li><li><b>CatServer · cu Rust · 30</b> — din 30 boți au rămas 2 conectați, deci rândul descrie acei jucători, nu nivelul cerut</li><li><b>CatServer · cu Rust · 300</b> — din 300 boți au rămas 5 conectați, deci rândul descrie acei jucători, nu nivelul cerut</li><li><b>CatServer · 30</b> — din 30 boți au rămas 2 conectați, deci rândul descrie acei jucători, nu nivelul cerut</li><li><b>Forge simplu · cu Rust · 30</b> — logul de pornire nu arată niciun kernel chemat, deci rândul e serverul simplu cu un jar în plus</li><li><b>OxiHybrid (serverul nostru) · cu Rust · 30</b> — logul de pornire nu arată niciun kernel chemat, deci rândul e serverul simplu cu un jar în plus</li><li><b>OxiHybrid (serverul nostru) · 30</b> — din 30 boți au rămas 2 conectați, deci rândul descrie acei jucători, nu nivelul cerut</li></ul>
+  <ul class="excl"><li><b>Arclight · cu Rust · 30</b> — din 30 boți au rămas 2 conectați, deci rândul descrie acei jucători, nu nivelul cerut</li><li><b>CatServer · cu Rust · 30</b> — din 30 boți au rămas 2 conectați, deci rândul descrie acei jucători, nu nivelul cerut</li><li><b>CatServer · cu Rust · 300</b> — din 300 boți au rămas 5 conectați, deci rândul descrie acei jucători, nu nivelul cerut</li><li><b>Forge simplu · cu Rust · 30</b> — logul de pornire nu arată niciun kernel chemat, deci rândul e serverul simplu cu un jar în plus</li><li><b>OxiHybrid (serverul nostru) · cu Rust · 30</b> — logul de pornire nu arată niciun kernel chemat, deci rândul e serverul simplu cu un jar în plus</li><li><b>OxiHybrid (serverul nostru) · 30</b> — din 30 boți au rămas 2 conectați, deci rândul descrie acei jucători, nu nivelul cerut</li></ul>
 
   <h2>Ce merge / ce nu merge încă</h2>
   <div class="cards">
