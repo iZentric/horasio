@@ -77,6 +77,19 @@ def read_varint(sock) -> int:
             raise ValueError("varint too long")
 
 
+def read_varint_bytes(buf: bytes, i: int = 0) -> tuple[int, int]:
+    """Decode a varint from a bytes buffer; return (value, next offset)."""
+    n = 0
+    shift = 0
+    while True:
+        b = buf[i]
+        i += 1
+        n |= (b & 0x7F) << shift
+        shift += 7
+        if not b & 0x80:
+            return n, i
+
+
 def pack_position(x: int, y: int, z: int) -> int:
     """Position as the 64-bit value 1.16.5 uses: x(26) y(12) z(26), y signed."""
     return (((x & 0x3FFFFFF) << 38)
@@ -89,9 +102,29 @@ def pack_string(s: str) -> bytes:
     return varint(len(raw)) + raw
 
 
-def packet(pid: int, payload: bytes) -> bytes:
+def packet(pid: int, payload: bytes, threshold: int | None = None) -> bytes:
+    """Frame one packet, compressing it if the connection has compression on.
+
+    THE BUG THIS FIXES: the first version framed every OUTGOING packet as if
+    compression were off, while framing every INCOMING one as if it were on. A
+    server that turned compression on therefore received garbage from the bot
+    and -- correctly -- dropped the connection. That is the "BrokenPipeError"
+    that killed all 100 bots in run 48003901226, and it survived the reader
+    thread fix because it was never about reading.
+
+    1.16.5 framing with compression enabled: varint data_length, then the data.
+    data_length == 0 means "stored uncompressed"; otherwise data_length is the
+    uncompressed size and the data is zlib.
+    """
     body = varint(pid) + payload
-    return varint(len(body)) + body
+    if threshold is None:
+        return varint(len(body)) + body
+    if len(body) >= threshold:
+        comp = zlib.compress(body)
+        out = varint(len(body)) + comp
+    else:
+        out = varint(0) + body
+    return varint(len(out)) + out
 
 
 class Client:
@@ -106,6 +139,18 @@ class Client:
         self.rtt: list = []
         self.ticks_sent = 0
         self._last_keep: bytes | None = None
+        # State the reader needs and the first version did not have.
+        self.compression = False       # set when the server sends Set Compression
+        self.threshold = 0             # the threshold that came with it
+        self.bad_packets = 0           # counted, never fatal
+        self.got_teleport = False
+        self.teleports_confirmed = 0
+        self.x = self.y = self.z = 0.0
+
+    def _send(self, pid: int, payload: bytes) -> None:
+        # One place that knows about compression, so no call site can forget.
+        thr = self.threshold if self.compression else None
+        self.sock.sendall(packet(pid, payload, thr))
 
     def connect(self, timeout: float = 30.0) -> bool:
         try:
@@ -113,8 +158,8 @@ class Client:
             # handshake: protocol, address, port, next state = login (2)
             hs = (varint(PROTOCOL_1165) + pack_string(self.host)
                   + struct.pack(">H", self.port) + varint(2))
-            self.sock.sendall(packet(0x00, hs))
-            self.sock.sendall(packet(0x00, pack_string(self.name)))
+            self._send(0x00, hs)
+            self._send(0x00, pack_string(self.name))
             self._login()
             return self.joined
         except Exception as e:  # noqa: BLE001 - a failed bot must never kill the run
@@ -153,8 +198,15 @@ class Client:
                 msg = body[1:] if body else b""
                 self.error = f"kicked during login: {msg[:120]!r}"
                 return
-            if pid == 0x03:  # set compression, then the next packet is compressed
-                self._enable_compression = True
+            if pid == 0x03:
+                # Set Compression: varint threshold. From now on EVERY packet is
+                # framed with an uncompressed-length varint in front, and is
+                # zlib-deflated when it is at or above the threshold. The first
+                # version set a typo'd attribute (`_enable_compression`) that
+                # nothing read, so every subsequent packet was read with the
+                # wrong framing: that is where the garbage ids came from.
+                self.threshold, _ = read_varint_bytes(body, 0)
+                self.compression = True
                 return self._login_compressed()
         self.error = "login timed out"
 
@@ -174,27 +226,28 @@ class Client:
                 return
 
     def _read_packet_z(self):
+        """One packet with compression enabled.
+
+        Framing: varint packet_length, then varint data_length, then the data.
+        data_length == 0 means "not compressed, read as-is". Otherwise the data
+        is zlib and inflates to data_length bytes. The old reader decompressed
+        data[1:] unconditionally and assumed a one-byte prefix, which is only
+        true for lengths under 128 -- wrong for almost every real packet.
+        """
         length = read_varint(self.sock)
         data = b""
         while len(data) < length:
             chunk = self.sock.recv(length - len(data))
             if not chunk:
-                raise EOFError("closed")
+                raise EOFError("closed mid-packet")
             data += chunk
-        # first varint is uncompressed length; 0 means the rest is raw
-        dlen, off = 0, 0
-        for i, byte in enumerate(data):
-            dlen |= (byte & 0x7F) << 0 if i == 0 else 0
-            break
-        body = zlib.decompress(data[1:]) if dlen else data[1:]
-        pid, off = 0, 0
-        shift = 0
-        for i, byte in enumerate(body):
-            pid |= (byte & 0x7F) << shift
-            shift += 7
-            off = i + 1
-            if not byte & 0x80:
-                break
+        dlen, off = read_varint_bytes(data, 0)
+        body = data[off:]
+        if dlen:
+            body = zlib.decompress(body)
+            if len(body) != dlen:
+                raise ValueError(f"inflated {len(body)} bytes, header said {dlen}")
+        pid, off = read_varint_bytes(body, 0)
         return pid, body[off:]
 
     def hold(self, seconds: float) -> None:
@@ -258,87 +311,160 @@ class Client:
     # client packets, and a server that refuses them (spawn protection, no
     # permission) simply refuses them, which is itself a real measurement.
 
-    def send_position(self, x: float, y: float, z: float, yaw: float = 0.0,
-                      pitch: float = 0.0, on_ground: bool = True) -> None:
-        body = (struct.pack(">ddd", x, y, z)
-                + struct.pack(">ff", yaw, pitch)
+    # ------------------------------------------------------------------
+    # THE 1.16.5 PACKET TABLE, TAKEN FROM A SOURCE, NOT FROM MEMORY
+    # -------------------------------------------------------------
+    # Every id and every field order below comes from PrismarineJS
+    # minecraft-data, data/pc/1.16.2/protocol.json (protocol 754, which is
+    # 1.16.4/1.16.5), read through the GitHub API and checked field by field.
+    #
+    # WHAT THE OLD TABLE HAD WRONG, and why 100 bots died in run 48003901226:
+    #   0x12 was sent with eight bytes of rotation      -> position is (x,y,z,onGround), 25 bytes
+    #   0x1B was sent with the position BEFORE the face -> correct, but
+    #   0x2C was sent as block_place                    -> 0x2E is block_place; 0x2C is arm_animation
+    #   0x2F was sent for swing                         -> 0x2F is use_item
+    #   0x21 was watched for keep_alive                 -> keep_alive is 0x1F
+    # And the packet no bot ever sent: teleport_confirm (0x00). A server that
+    # teleports a player and gets no confirmation keeps him "in teleport" and
+    # stops applying his movement; with compression on, the mis-parsed stream
+    # is what produced "BrokenPipeError" for all 100 while the server logged
+    # "lost connection: Timed out".
+    SB = {
+        "teleport_confirm": 0x00,
+        "chat": 0x03,
+        "keep_alive": 0x10,
+        "position": 0x12,
+        "position_look": 0x13,
+        "look": 0x14,
+        "block_dig": 0x1B,
+        "block_place": 0x2E,
+        "arm_animation": 0x2C,
+    }
+    CB = {
+        "keep_alive": 0x1F,
+        "position": 0x34,        # Player Position And Look
+        "chat": 0x0E,
+        "disconnect": 0x19,
+    }
+
+    def send_position(self, x: float, y: float, z: float, on_ground: bool = True) -> None:
+        # packet_position: f64 x, f64 y, f64 z, bool onGround. No rotation.
+        self._send(self.SB["position"], struct.pack(">dddB", x, y, z, 1 if on_ground else 0))
+
+    def send_position_look(self, x: float, y: float, z: float, yaw: float,
+                           pitch: float, on_ground: bool = True) -> None:
+        body = (struct.pack(">ddd", x, y, z) + struct.pack(">ff", yaw, pitch)
                 + (b"\x01" if on_ground else b"\x00"))
-        self.sock.sendall(packet(0x12, body))
+        self._send(self.SB["position_look"], body)
 
     def send_swing(self) -> None:
-        self.sock.sendall(packet(0x2F, b"\x00"))
+        # arm_animation: hand (varint), 0 = main hand
+        self._send(self.SB["arm_animation"], varint(0))
 
-    def send_dig(self, x: int, y: int, z: int, status: int = 0,
-                 face: int = 1) -> None:
-        # 1.16.5 layout: status (VarInt), position (packed long), face (byte).
-        # Status 0 = started, 2 = finished. Sending both in one tick is what a
-        # creative client does and what a survival server tolerates; a server in
-        # adventure mode ignores the packet, which is a real answer too.
+    def send_dig(self, x: int, y: int, z: int, status: int = 0, face: int = 1) -> None:
+        # block_dig: varint status, packed position, i8 face
         body = (varint(status) + struct.pack(">Q", pack_position(x, y, z))
                 + struct.pack(">b", face))
-        self.sock.sendall(packet(0x1B, body))
+        self._send(self.SB["block_dig"], body)
 
-    def send_place(self, x: int, y: int, z: int, face: int = 1,
-                   hand: int = 0) -> None:
-        # hand is a VarInt, not a byte; the three floats are the cursor position
-        # inside the block, and a real client sends the point it actually hit.
-        body = (struct.pack(">Q", pack_position(x, y, z))
-                + struct.pack(">b", face)
-                + struct.pack(">f", 0.5) + struct.pack(">f", 1.0)
-                + struct.pack(">f", 0.5)
-                + varint(hand))
-        self.sock.sendall(packet(0x2C, body))
+    def send_place(self, x: int, y: int, z: int, face: int = 1, hand: int = 0) -> None:
+        # block_place: varint hand, packed position, varint direction,
+        # f32 cursorX, f32 cursorY, f32 cursorZ, bool insideBlock
+        body = (varint(hand) + struct.pack(">Q", pack_position(x, y, z)) + varint(face)
+                + struct.pack(">f", 0.5) + struct.pack(">f", 1.0) + struct.pack(">f", 0.5)
+                + b"\x00")
+        self._send(self.SB["block_place"], body)
 
     def send_chat(self, text: str) -> None:
-        self.sock.sendall(packet(0x03, pack_string(text)))
+        # chat: String message (max 256). A server with EssentialsX will answer.
+        self._send(self.SB["chat"], pack_string(text[:256]))
+
+    def send_teleport_confirm(self, teleport_id: int) -> None:
+        # teleport_confirm: varint. THE PACKET THAT WAS NEVER SENT.
+        self._send(self.SB["teleport_confirm"], varint(teleport_id))
 
     def _reader(self, stop: threading.Event) -> None:
-        """Drain the socket forever, and answer keep-alives the instant they land.
+        """Drain the socket forever, answer keep-alives, confirm teleports.
 
-        WHY THIS IS A THREAD AND NOT PART OF THE TICK LOOP
-        -------------------------------------------------
-        First version: the play loop sent packets and then tried to read ONE
-        packet per tick. Right after login a server sends hundreds (chunk data,
-        entity spawns, position, health, the tab list), so the keep-alive sat at
-        the back of a queue the loop drained at 20 packets a second. The server
-        waits 15 s; the bot was still several hundred packets behind; the server
-        logged "lost connection: Timed out" and dropped it. All 100 bots died in
-        the same 15 s, ticks_sent stayed 0, and the row looked like a server
-        refusing players.
+        WHY THE READER IS THE WHOLE BUG
+        -------------------------------
+        Three separate failures, all in this function's first version:
 
-        A separate reader never falls behind, because its only job is the socket.
+        1. It returned on ANY exception. One malformed packet (a compressed one,
+           read as raw, because Set Compression was never applied) killed the
+           reader; the bot then sat there sending movement while never answering
+           keep-alives. The server waits 15 s, logs "lost connection: Timed out",
+           and from the inside it looks like the server refusing players. That is
+           exactly what run 48003901226 produced: 100 joined, 200 ticks sent,
+           then 100 x "Timed out" and "BrokenPipeError" on every send.
+        2. It answered keep-alive on 0x21. Keep-alive is 0x1F; 0x21 was a
+           serverbound id that never arrives, so it answered nothing.
+        3. It never sent teleport_confirm (0x00). After the server teleports a
+           player it waits for that confirmation; without it the player stays
+           "in teleport" and the movement the bot sends is not applied.
+
+        So this reader: never dies on a bad packet (it counts and keeps going),
+        decodes compression properly, and confirms every teleport.
         """
         self.sock.settimeout(1.0)
         while not stop.is_set():
             try:
-                pid, body = self._read_packet()
+                pid, body = self._read_packet_any()
             except socket.timeout:
                 continue
-            except Exception:  # noqa: BLE001
-                return                      # the writer will notice and stop
-            if pid == 0x21:
-                # Answer each keep-alive ONCE. The fake-server test answered a
-                # keep-alive every time it decoded one, which the fake server
-                # read back as another keep-alive: 4517 echoes in 2.5 s. A real
-                # server would see that as a flood. The id is what the server
-                # sent; only a different one is a new question.
+            except Exception as exc:  # noqa: BLE001
+                # A closed socket is the end; anything else is one bad packet.
+                if isinstance(exc, (EOFError, ConnectionResetError, BrokenPipeError)):
+                    self.error = f"connection lost: {type(exc).__name__}"
+                    return
+                self.bad_packets += 1
+                continue
+            if pid == self.CB["keep_alive"]:
                 keep_id = body[:8]
                 if keep_id == self._last_keep:
                     continue
                 self._last_keep = keep_id
                 t_sent = time.time()
                 try:
-                    self.sock.sendall(packet(0x10, keep_id.ljust(8, b"\x00")))
+                    self._send(self.SB["keep_alive"], keep_id)
                 except Exception:  # noqa: BLE001
                     return
                 self.rtt.append((time.time() - t_sent) * 1000.0)
+            elif pid == self.CB["position"]:
+                # Player Position And Look: f64 x, f64 y, f64 z, f32 yaw,
+                # f32 pitch, i8 flags, varint teleportId
+                if len(body) >= 33:
+                    self.x = struct.unpack(">d", body[0:8])[0]
+                    self.y = struct.unpack(">d", body[8:16])[0]
+                    self.z = struct.unpack(">d", body[16:24])[0]
+                    self.got_teleport = True
+                    tid, _ = read_varint_bytes(body, 33)
+                    try:
+                        self.send_teleport_confirm(tid)
+                        self.teleports_confirmed += 1
+                    except Exception:  # noqa: BLE001
+                        return
+            elif pid == self.CB["disconnect"]:
+                self.error = f"kicked after join: {body[:160]!r}"
+                return
+
+    def _read_packet_any(self):
+        """One packet, in whichever framing the server is currently using."""
+        if self.compression:
+            return self._read_packet_z()
+        return self._read_packet()
 
     def play(self, seconds: float, move: bool = True, dig: bool = True,
              chat: bool = True, seed: int = 0) -> None:
-        """Move, break, place, swing and chat at 20 ticks/s until the time is up.
+        """Play at 20 ticks/s the way a real client does.
 
-        One thread per bot reads, another writes. They share only the socket:
-        sends are one call per packet, so they do not interleave mid-packet.
+        THE RULE THAT CHANGED: the server owns the position, not the bot.
+        A client sends its *intent*; the server answers with the position it
+        accepts. The first version invented a circle around (0,0) and never
+        looked at the answer, so after the server's first teleport every
+        movement packet was for a place the server had already rejected. This
+        version moves relative to whatever the server last said, and only once
+        that position is known.
         """
         import math
         import random
@@ -348,41 +474,59 @@ class Client:
         reader = threading.Thread(target=self._reader, args=(stop,), daemon=True)
         reader.start()
 
-        # A different patch of ground per bot, so 300 bots are a crowd and not
-        # one shared position (which is cheaper to track than a crowd).
+        # Wait for the first server position, but never forever: a bot that
+        # never got one is a bot whose ticks are not worth counting.
+        deadline = time.time() + 20
+        while not self.got_teleport and time.time() < deadline:
+            if self.error:
+                return
+            time.sleep(0.05)
+        if not self.got_teleport:
+            self.error = "no server position in 20s"
+            stop.set()
+            return
+
+        # A different patch of ground per bot, so 300 players are a crowd.
         ox = (seed % 17) - 8
         oz = ((seed // 17) % 17) - 8
-        y = 4.0
-        x, z = ox, oz
+        base_x, base_z = self.x + ox, self.z + oz
+        y = self.y
         ticks = 0
         end = time.time() + seconds
+
+        def near():
+            """A block to hit: the ground under the bot's feet."""
+            return int(self.x), int(math.floor(self.y)) - 1, int(self.z)
+
         try:
             while time.time() < end:
                 ticks += 1
                 t = time.time()
                 try:
                     if move:
-                        ang = ticks * 0.15
-                        x = ox + 2.0 * math.cos(ang)
-                        z = oz + 2.0 * math.sin(ang)
-                        self.send_position(x, y, z,
-                                           yaw=(ang * 57.2958) % 360.0,
-                                           pitch=float(rnd.randint(-20, 20)))
-                    if dig and ticks % 4 == 0:
-                        bx, by, bz = int(x), int(y) - 1, int(z)
+                        # A slow circle around the bot's own base, 1.5 blocks.
+                        ang = ticks * 0.10
+                        nx = base_x + 1.5 * math.cos(ang)
+                        nz = base_z + 1.5 * math.sin(ang)
+                        self.send_position_look(nx, y, nz,
+                                                yaw=(ang * 57.2958) % 360.0,
+                                                pitch=float(rnd.randint(-20, 20)))
+                    if dig and ticks % 20 == 0:
+                        bx, by, bz = near()
                         self.send_dig(bx, by, bz, 0)
                         self.send_dig(bx, by, bz, 2)
-                    if dig and ticks % 8 == 0:
-                        self.send_place(int(x), int(y) - 1, int(z))
+                    if dig and ticks % 40 == 0:
+                        bx, by, bz = near()
+                        self.send_place(bx, by + 1, bz)
                     if ticks % 3 == 0:
                         self.send_swing()
-                    if chat and ticks % 40 == 0:
-                        self.send_chat(f"oxi {seed} {ticks}")
+                    if chat and ticks % 200 == 0:
+                        # Rare, like a player. One chat line every 10 s from 100
+                        # bots was a flood, not a chat.
+                        self.send_chat(f"oxi {seed}")
                 except Exception as exc:  # noqa: BLE001
                     self.error = f"{type(exc).__name__}: {exc}"
                     return
-                # 20 ticks per second, like a real client. A loop that spins as
-                # fast as it can measures this script, not the server.
                 sleep = 0.05 - (time.time() - t)
                 if sleep > 0:
                     time.sleep(sleep)
@@ -469,6 +613,10 @@ def main() -> int:
         "ticks_sent": sum(c.ticks_sent for c in clients),
         "ticks_expected": int(joined * a.seconds * 20),
         "still_connected": sum(1 for c in clients if c.joined and not c.error),
+        # Proof the reader did its job, not just that the socket opened.
+        "teleports_confirmed": sum(c.teleports_confirmed for c in clients),
+        "bots_with_server_position": sum(1 for c in clients if c.got_teleport),
+        "bad_packets": sum(c.bad_packets for c in clients),
         "errors": errors[:5],
         # Latency as the bots felt it. Not TPS: a server can hold 20 TPS and
         # still take 300 ms to answer, and that is the number a player calls
