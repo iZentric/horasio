@@ -412,7 +412,7 @@
     </p>
     <p>
       Înainte: un jar de mod care se încarcă într-un server real și raportează
-      <b>nativ activ (ABI 1)</b>. Catalogul are 36 de versiuni.
+      <b>nativ activ (ABI 1)</b>. Catalogul are 37 de versiuni.
     </p>
     <p class="cl-kicker">Cuprins</p>
     <ul class="cl-toc">
@@ -432,12 +432,17 @@
       <li><a href="#rel-301145e">v0.23 — testele se măsurau pe ele însele</a></li>
       <li><a href="#rel-586ba6d">v0.22 — prima cifră de RAM de pe un server real</a></li>
       <li><a href="#rel-dd1d540">v0.21 — RAM măsurat, nu recomandat</a></li>
-      <li class="cl-more"><a href="#toate">toate cele 36 de versiuni</a></li>
+      <li class="cl-more"><a href="#toate">toate cele 37 de versiuni</a></li>
     </ul>
   </section>
 </div>
 <section class="tight"><div class="wrap">
 <div class="cl-grid">
+      <a class="cl-card" href="#rel-60ae039">
+        <span>v0.36</span>
+        <b>Site-ul era live, butoanele lui nu</b>
+        <code>60ae039</code>
+      </a>
       <a class="cl-card" href="#rel-2e512d4">
         <span>v0.35</span>
         <b>30 de jucători, nouă rulări, un verdict</b>
@@ -630,6 +635,26 @@
       <button type="button" data-filter="ok" aria-pressed="false">verificat</button>
       <button type="button" data-filter="quote" aria-pressed="false">citat</button>
       <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
+    </div>
+
+    <div class="rel" id="rel-60ae039" data-commit="60ae039" data-date="2026-12-08">
+      <div class="rel-head">
+        <span class="rel-ver">v0.36</span>
+        <h3>Site-ul exista, dar butoanele lui „verifică” duceau în gol.</h3>
+        <code class="rel-sha">60ae039</code>
+        <time>2026-12-08</time>
+      </div>
+      <h4 class="rel-group">Pagina publicată, și de ce nu putea fi citită</h4>
+      <ul class="rel-list">
+        <li><span class="tag fix">reparat</span>site-ul nu era publicat deloc; acum e pe <b>oxihybrid-status.vercel.app</b>, construit din <code>site/</code> la fiecare deploy, nu dintr-un HTML scris de mână</li>
+        <li><span class="tag fix">reparat</span>toate cele patru butoane <b>„verifică”</b> de pe prima pagină duceau la fișiere care nu sunt pe domeniu (<code>docs/COMPAT.md</code>, <code>bench/lineup/</code>, <code>tools/ci/</code>): serverul publică doar directorul <code>site/</code>, deci erau 404. Acum trimit la sursa din depozit, unde chiar există</li>
+        <li><span class="tag fix">reparat</span>clasamentul era intitulat <b>„2026-12-08”</b> și dădea ca sursă fișierul zilei de 08, dar toate cele patru rânduri fuseseră măsurate pe <b>07</b>. Cine deschidea fișierul numit nu găsea cifrele de sub grafic. Acum fiecare rând își scrie ziua</li>
+        <li><span class="tag add">adăugat</span><code>docs/PROBLEMS.csv</code> exista doar ca link mort, deși era promis ca dovadă. Acum e generat din CSV: <b>15 probleme</b>, fiecare cu fișierul care o dovedește, zero fără dovadă</li>
+        <li><span class="tag add">adăugat</span><code>tools/ci/problems.py</code>, cu 6 verificări proprii: un rând care trimite la un fișier inexistent pică testul, nu pagina</li>
+        <li><span class="tag fix">reparat</span>celula „cel mai rău 5 %” scria <b>„nemăsurat ms”</b> — o absență cu unitate de măsură, adică o citire greșită. Unitatea stă acum în antetul coloanei, unde nu se amestecă cu absența</li>
+        <li><span class="tag ok">verificat</span>testul care apără pagina compara pagina <b>cu ea însăși</b>, deci nu putea prinde nici linkul mort, nici data mincinoasă. Acum verifică fiecare link și cere ca data din titlul graficului să fie a rândurilor de sub el — dovedit prin stricarea fiecărei reguli pe rând</li>
+      </ul>
+      <p class="rel-foot">Ce urmează: rularea completă, toate hibridele, cu GC în log — și abia apoi primele cifre care pot fi puse una lângă alta.</p>
     </div>
 
     <div class="rel" id="rel-2e512d4" data-commit="2e512d4" data-date="2026-12-07">

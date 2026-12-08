@@ -87,6 +87,65 @@ def main() -> int:
     for name in sorted(names_published - names_expected):
         problems.append(f"server on the page is not in the CSV: {name}")
 
+    # A PAGE MUST NOT DATE ITS CHART WITH A DAY THAT PRODUCED NO ROW OF IT.
+    # The chart used to be headed "Clasament — 2026-12-08" and to name
+    # 2026-12-08/raw.csv as its source, while every ranked row came from
+    # 2026-12-07: a cell keeps the day it was measured on, and the newest day
+    # had no ranked row at all. The header named a file that does not contain
+    # the numbers under it -- a reader who opened it would find nothing.
+    #
+    # So the check is inside the ranking section only, and it is about RANKED
+    # rows: a date in that heading must be the day of the rows beneath it. The
+    # excluded list may legitimately mention a newer day, which is why looking
+    # at the whole page (the first attempt) let the lie through.
+    live = page.read_text(encoding="utf-8")
+    if 'id="clasament"' in live:
+        section = live.split('id="clasament"', 1)[1].split("<h2", 1)[0]
+        ranked_days = {m.get("day") for m in ranked.values() if m.get("day")}
+        for stamp in set(re.findall(r"\b(20\d\d-\d\d-\d\d)\b", section)):
+            if ranked_days and ranked_days != {stamp}:
+                problems.append(
+                    f"the chart is headed {stamp} but its rows were measured on "
+                    f"{', '.join(sorted(ranked_days))}")
+
+    # AND EVERY RANKED ROW MUST SAY WHERE IT CAME FROM. Provenance per row is
+    # what makes the above unnecessary in normal use; if the generator stops
+    # writing it, this test fails before a single day can quietly disappear.
+    for (c, v, lvl), m in ranked.items():
+        day_of = m.get("day")
+        if not day_of:
+            problems.append(f"row {c}/{v}/{lvl} on the page has no day")
+        elif f'măsurat pe {day_of}' not in live:
+            problems.append(f"row {c}/{v}/{lvl} does not show its day "
+                            f"({day_of}) on the page")
+
+    # EVERY LINK MUST GO SOMEWHERE. The published site is `site/` and nothing
+    # else: Vercel serves that directory, so a link to `docs/COMPAT.md` is a 404
+    # on the real domain even though it is a fine relative path in the repo.
+    # That is exactly what shipped -- four "verify" buttons on the landing page,
+    # all of them dead -- and no test noticed, because the test compared the page
+    # with itself. So: a link either points inside site/ and resolves, or it is
+    # an absolute URL that leaves the site, and the two cannot be confused.
+    # A link is either a page on THIS site (="/x.html" or "x.html") or it
+    # leaves the site on purpose (https:, mailto:, minecraft:). The three are
+    # not the same and must not be guessed from the string: a bare
+    # "minecraft://..." is a handshake link, not a broken page.
+    # "data:" is the favicon, inlined so the site has no external assets at all.
+    elsewhere = ("http://", "https://", "mailto:", "tel:", "minecraft:", "data:")
+    for page_file in sorted((ROOT / "site").glob("*.html")):
+        html = page_file.read_text(encoding="utf-8")
+        for href in sorted(set(re.findall(r'href="([^"]+)"', html))):
+            if href.startswith("#") or href.startswith(elsewhere):
+                continue
+            # "/rust.html" is the site root, not the filesystem root: Vercel
+            # serves site/ as "/". Reading it as a filesystem path is what made
+            # these six pages look broken when they are not.
+            rel = href.split("#")[0].lstrip("/")
+            target = (ROOT / "site" / rel).resolve()
+            if not target.exists():
+                problems.append(f"{page_file.name} links to {href!r}, "
+                                f"which is not a page under site/")
+
     if problems:
         print(f"FAIL: site/index.html does not match bench/lineup/{day.name}/raw.csv")
         for p in problems:
@@ -96,7 +155,7 @@ def main() -> int:
 
     print(f"ok: site/index.html matches bench/lineup/{day.name}/raw.csv")
     print(f"    {len(ranked)} ranked rows, {len(excluded)} excluded, "
-          f"{len(have)} distinct score(s) on the page")
+          f"{len(have)} distinct score(s) on the page, every link resolves")
     return 0
 
 
