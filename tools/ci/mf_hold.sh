@@ -14,6 +14,12 @@
 set -uo pipefail
 
 PLAYERS="${1:-30}"
+# Argument 3, comma separated, is the list of servers to test. The loop used to
+# hardcode its own list, so `... fabric` tested all six -- and the day the list
+# grew, every run would have tested everything, which is how a 15 minute job
+# becomes a 3 hour one. An empty or missing list means all of them.
+JARS="$(echo "${3:-}" | tr ',' ' ' | tr -s ' ')"
+
 # Opt-in scaling probe: a comma list of counts to try on ONE booted server.
 # Single hold is the default because a boot costs 22-94 s and most questions do
 # not need a second one.
@@ -78,7 +84,7 @@ server_health() { # dir
   echo "  server: $lost deconectări în log"
 }
 
-for name in forge arclight catserver oxihybrid paper fabric; do
+for name in ${JARS:-forge arclight catserver oxihybrid paper fabric mohist magma arclight-1024}; do
   has "$name" || continue
   dir="$OUT/$name"
   rm -rf "$dir"; prepare_dir "$dir"
@@ -103,6 +109,59 @@ for name in forge arclight catserver oxihybrid paper fabric; do
       ;;
     catserver)
       curl -fsSL --retry 3 -o "$dir/server.jar" "$CATSERVER" || { say "  descărcare eșuată"; continue; }
+      ;;
+    mohist)
+      # MohistMC is gone: api.github.com/repos/MohistMC/Mohist answers 404 and
+      # the only release it left behind is a name with assets=0. The 1.16.5
+      # installer survives in one person's repository, committed in 2022. That
+      # is a real Mohist jar and it is the only one that exists, so it is worth
+      # a boot -- but the receipt must say where it came from, because it is
+      # not the author's artefact and a reader deserves to know that.
+      say "  jar: de la terț (luckysexyqueen), nu de la MohistMC -- org-ul a dispărut"
+      curl -fsSL --retry 3 -m 300 -o "$dir/mohist-installer.jar" \
+        "https://raw.githubusercontent.com/luckysexyqueen/mohist-1.16.5-installer/master/mohist-1.16.5-36.2.39-1040-installer.jar" \
+        || { say "  descărcare eșuată"; continue; }
+      # the installer wants a directory and writes the server there
+      ( cd "$dir" && java -jar mohist-installer.jar --installServer . >install.log 2>&1 ) \
+        || ( cd "$dir" && java -jar mohist-installer.jar >install.log 2>&1 ) || true
+      launch=$(find "$dir" -maxdepth 1 -name "*mohist*.jar" ! -name "*installer*" | head -1)
+      if [ -z "$launch" ]; then
+        # some Mohist installers write libraries/ + a launcher instead
+        launch=$(find "$dir" -maxdepth 2 -name "*mohist*.jar" ! -name "*installer*" | head -1)
+      fi
+      if [ -z "$launch" ]; then
+        say "  installerul Mohist n-a produs un launcher; ce a spus:"
+        tail -8 "$dir/install.log" 2>/dev/null | cut -c1-160 | sed 's/^/    /' | tee -a "$RECEIPT"
+        continue
+      fi
+      say "  launcher: $(basename "$launch") ($(stat -c%s "$launch") B)"
+      cp "$launch" "$dir/server.jar"
+      ;;
+    magma)
+      # Same situation: magmafoundation/Magma-Forge has one branch, 1.12.2, and
+      # its releases are 1.12.2 DEV builds. The 1.16.5 line survives only as
+      # prebuilt jars in a stranger's repository. Named as such.
+      say "  jar: prebuilt de la terț (gmailcom11e234234324), nu de la magmafoundation"
+      curl -fsSL --retry 3 -m 300 -o "$dir/magma-installer.jar" \
+        "https://raw.githubusercontent.com/gmailcom11e234234324/magma-server-prebuilt/master/magma-1.16.5-36.2.8-5faa5ec-DEV-installer.jar" \
+        || { say "  descărcare eșuată"; continue; }
+      ( cd "$dir" && java -jar magma-installer.jar --installServer . >install.log 2>&1 ) \
+        || ( cd "$dir" && java -jar magma-installer.jar >install.log 2>&1 ) || true
+      launch=$(find "$dir" -maxdepth 2 -name "*magma*.jar" ! -name "*installer*" | head -1)
+      if [ -z "$launch" ]; then
+        say "  installerul Magma n-a produs un launcher; ce a spus:"
+        tail -8 "$dir/install.log" 2>/dev/null | cut -c1-160 | sed 's/^/    /' | tee -a "$RECEIPT"
+        continue
+      fi
+      say "  launcher: $(basename "$launch") ($(stat -c%s "$launch") B)"
+      cp "$launch" "$dir/server.jar"
+      ;;
+    arclight-1024)
+      # second version of the same project: if 1.0.25 fails its own boot and
+      # 1.0.24 starts, the regression is between them and the jar is the reason
+      curl -fsSL --retry 3 -o "$dir/server.jar" \
+        "https://github.com/IzzelAliz/Arclight/releases/download/1.16%2F1.0.24/arclight-forge-1.16.5-1.0.24.jar" \
+        || { say "  descărcare eșuată"; continue; }
       ;;
     paper)
       # THE REFERENCE THE OWNER ASKED FOR. "Similar to Paper" is not a target
