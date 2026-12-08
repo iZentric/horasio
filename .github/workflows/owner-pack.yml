@@ -88,6 +88,17 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/ci/owner_pack.py prepare --dir srv-owner --pack bench/lineup/modpack/CUANTIC-FULL.json --mods-dir google_drive_pack/mods-2026-12-08-29
+          # The previous run profiled a server with ONE mod in mods/ -- ours -- and
+          # the log said so plainly: "what was actually in mods/: oxihybrid-core".
+          # The profile step used to run before this one, on an empty folder, so
+          # every sample came from a world with the owner's content absent. That is
+          # a profile of a server he does not run.
+          #
+          # The count is asserted here, before anything is measured: a profile of
+          # the wrong server is worse than no profile, because it looks like data.
+          n=$(ls -1 srv-owner/mods/*.jar 2>/dev/null | wc -l)
+          echo "mods in srv-owner/mods: $n"
+          test "$n" -ge 19 || { echo "only $n mods staged, expected 19+; refusing to profile an empty server"; exit 1; }
           # The hybrid jar, as the owner plays it today. Ours is not built yet;
           # the point of this job is the baseline everyone compares against.
           # CatServer's own launcher downloads 91 libraries from cdn.catserver.moe,
@@ -101,32 +112,6 @@ jobs:
           echo "libraries: $(find srv-owner/libraries -name '*.jar' | wc -l) jars"
           ls srv-owner/foxlaunch-data/minecraft_server.1.16.5.jar
           ls -la srv-owner/mods srv-owner/plugins
-
-      - name: record where the tick time goes (JFR, Java 11, no server change)
-        id: profile
-        continue-on-error: true
-        run: |
-          set -uo pipefail
-          # The owner's rule: use fast-anything's method. Its recorder needs Java
-          # 17+, but JFR itself is a JVM feature that Java 11 has had since 11,
-          # so the server records and a newer JVM reads. The server is not
-          # modified and does not change JVM.
-          #
-          # continue-on-error because a profile is information, not a gate: a run
-          # that boots the owner's mods and produces no recording has still proved
-          # more than one that stops here.
-          bash tools/ci/jfr_profile.sh srv-owner 90 bench/profile || echo "profiling skipped"
-
-      - name: rank the profile by self time
-        if: always()
-        continue-on-error: true
-        run: |
-          set -uo pipefail
-          f=$(ls -1 bench/profile/*.jfr 2>/dev/null | head -1)
-          if [ -z "$f" ]; then echo "no recording to rank"; exit 0; fi
-          java -version 2>&1 | head -1
-          python3 tools/ci/rank_jfr.py "$f" --json bench/profile/rank.json || \
-            echo "ranking needs a JDK 17+; the recording is kept for a later run"
 
       - name: boot it
         id: boot
@@ -172,6 +157,26 @@ jobs:
       # (2) attach a real client, which is the only thing that can finish a
       # modded login. (2) needs a display; this runner has none, so it is the
       # owner's step and the log says so instead of faking a join.
+      - name: record where the tick time goes (JFR, Java 11, no server change)
+        id: profile
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          # Now that mods/ holds the owner's 19 jars, the profile is of HIS server.
+          # async-profiler attaches by PID and is preferred; JFR is the fallback
+          # because it needs no download and Java 11 has it built in.
+          bash tools/ci/jfr_profile.sh srv-owner 90 bench/profile || echo "profiling skipped"
+
+      - name: rank the profile by self time
+        if: always()
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          f=$(ls -1 bench/profile/*.jfr 2>/dev/null | head -1)
+          if [ -z "$f" ]; then echo "no recording to rank"; exit 0; fi
+          python3 tools/ci/rank_jfr.py "$f" --json bench/profile/rank.json || \
+            echo "ranking needs a JDK 17+; the recording is kept for a later run"
+
       - name: a Forge handshake is accepted (the marker mineflayer omits)
         if: steps.boot.outputs.booted == '1'
         run: |
