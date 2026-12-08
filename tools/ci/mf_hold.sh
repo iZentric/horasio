@@ -171,13 +171,19 @@ for name in forge arclight catserver oxihybrid paper fabric; do
   esac
 
   size=$(stat -c%s "$dir/server.jar" 2>/dev/null || echo 0)
+  # A soft 404 is HTML and is not a zip at all: that is the case this check
+  # exists for. Beyond that, the only honest test of "is a server" is whether
+  # java boots it -- the boot step below decides that, and it fails loudly.
+  # Fabric's launcher is a 639-byte stub with a manifest pointing at libraries
+  # fetched at install time; a size or entry-count rule rejected it twice while
+  # the file was perfectly runnable.
   python3 - "$dir/server.jar" <<'PY' || { say "  fișierul nu e un jar"; continue; }
 import sys, zipfile
 try:
-    n = len(zipfile.ZipFile(sys.argv[1]).namelist())
+    names = zipfile.ZipFile(sys.argv[1]).namelist()
 except Exception:
     sys.exit(1)
-sys.exit(0 if n > 100 else 1)
+sys.exit(0 if "META-INF/MANIFEST.MF" in names else 1)
 PY
   say "  jar: $size bytes"
 
