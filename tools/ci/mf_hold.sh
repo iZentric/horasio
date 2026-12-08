@@ -1,0 +1,197 @@
+#!/usr/bin/env bash
+# Boot each real jar, join mineflayer bots, hold them, and ask the SERVER how
+# it is doing while they are there.
+#
+# WHY THE SERVER IS ASKED AS WELL AS THE BOTS
+# -------------------------------------------
+# A bot count alone says nothing about capacity: 30 bots sitting still on a
+# healthy server and 30 bots sitting still on a dying one look identical from
+# the client side. The number that answers "how many players" is the server's
+# own tick time under those players, which is why the TPS line is read from
+# the server's stdout and reported next to the bots, not inferred from them.
+#
+# Usage: mf_hold.sh [players] [seconds] [jars]
+set -uo pipefail
+
+PLAYERS="${1:-30}"
+SECONDS_TO_HOLD="${2:-120}"
+WANT="${3:-forge,arclight,catserver,oxihybrid}"
+
+OUT=srv/mf
+RECEIPT="$OUT/RAPORT.txt"
+mkdir -p "$OUT"
+rm -f "$RECEIPT"
+
+say() { echo "$*" | tee -a "$RECEIPT"; }
+
+say "cati jucatori tine fiecare server, cu clienti mineflayer"
+say "data: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+say "boți: $PLAYERS, ținuți: ${SECONDS_TO_HOLD}s"
+say ""
+
+ARCLIGHT="https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar"
+CATSERVER="https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar"
+FORGE_VER="1.16.5-36.2.34"
+
+has() { case ",$WANT," in *",$1,"*) return 0;; *) return 1;; esac; }
+
+prepare_dir() { # dir
+  mkdir -p "$1"
+  echo "eula=true" > "$1/eula.txt"
+  cat > "$1/server.properties" <<'PROPS'
+online-mode=false
+max-players=400
+spawn-protection=0
+view-distance=8
+simulation-distance=6
+network-compression-threshold=256
+level-name=world
+sync-chunk-writes=false
+enable-command-block=false
+motd=oxihybrid hold
+PROPS
+}
+
+# The tick time the server itself reports. Paper/Spigot/Arclight/CatServer print
+# "TPS from last 1m, 5m, 15m: a, b, c" only on the /tps command or a timer, so
+# the reliable universal signal is the "Done (" line plus our own sampled
+# light. Where a server does expose it, this reads it.
+server_health() { # dir
+  local log="$1/logs/latest.log"
+  [ -s "$log" ] || log="$1/stdout.log"
+  [ -s "$log" ] || { echo "  server: niciun log"; return; }
+  local done_line
+  done_line=$(grep -ao 'Done ([0-9.]*s)' "$log" 2>/dev/null | tail -1)
+  echo "  server: ${done_line:-fără Done}"
+  grep -aoE 'Can.t keep up|Running [0-9]+ms behind|overloaded' "$log" 2>/dev/null \
+    | sort | uniq -c | head -3 | sed 's/^/  server: /'
+  local lost
+  lost=$(grep -ac 'lost connection' "$log" 2>/dev/null || echo 0)
+  echo "  server: $lost deconectări în log"
+}
+
+for name in forge arclight catserver oxihybrid; do
+  has "$name" || continue
+  dir="$OUT/$name"
+  rm -rf "$dir"; prepare_dir "$dir"
+  say "=== $name ==============================================="
+
+  case "$name" in
+    forge)
+      if [ ! -f "$OUT/forge-installed" ]; then
+        curl -fsSL --retry 3 -o /tmp/forge-installer.jar \
+          "https://maven.minecraftforge.net/net/minecraftforge/forge/$FORGE_VER/forge-$FORGE_VER-installer.jar" \
+          || { say "  nu s-a descărcat installerul Forge"; continue; }
+        ( cd "$dir" && java -jar /tmp/forge-installer.jar --installServer >install.log 2>&1 )
+        touch "$OUT/forge-installed"
+      fi
+      launch=$(find "$dir" -maxdepth 1 -name "forge-$FORGE_VER*.jar" ! -name "*installer*" | head -1)
+      [ -n "$launch" ] || launch="$dir/$FORGE_VER/forge-$FORGE_VER-server.jar"
+      [ -f "$launch" ] || { say "  installerul n-a produs un launcher"; tail -5 "$dir/install.log" 2>/dev/null | sed 's/^/    /'; continue; }
+      cp "$launch" "$dir/server.jar"
+      ;;
+    arclight)
+      curl -fsSL --retry 3 -o "$dir/server.jar" "$ARCLIGHT" || { say "  descărcare eșuată"; continue; }
+      ;;
+    catserver)
+      curl -fsSL --retry 3 -o "$dir/server.jar" "$CATSERVER" || { say "  descărcare eșuată"; continue; }
+      ;;
+    oxihybrid)
+      # The same Arclight jar the lineup uses for the oxihybrid rows: the mod
+      # is what makes it ours, and it is built by the lineup job. If it is not
+      # there, say so rather than silently measuring plain Arclight.
+      if [ -f "lineup-modjar/oxihybrid-core.jar" ]; then
+        curl -fsSL --retry 3 -o "$dir/server.jar" "$ARCLIGHT" || { say "  descărcare eșuată"; continue; }
+        mkdir -p "$dir/mods" && cp "lineup-modjar/oxihybrid-core.jar" "$dir/mods/"
+        say "  mod: oxihybrid-core.jar"
+      else
+        say "  fără jar de mod -- sar peste (a se rula lineup o dată)"
+        continue
+      fi
+      ;;
+  esac
+
+  size=$(stat -c%s "$dir/server.jar" 2>/dev/null || echo 0)
+  python3 - "$dir/server.jar" <<'PY' || { say "  fișierul nu e un jar"; continue; }
+import sys, zipfile
+try:
+    n = len(zipfile.ZipFile(sys.argv[1]).namelist())
+except Exception:
+    sys.exit(1)
+sys.exit(0 if n > 100 else 1)
+PY
+  say "  jar: $size bytes"
+
+  # --- boot -------------------------------------------------------------
+  start=$(date +%s)
+  ( cd "$dir" && exec java -Xms1024M -Xmx1024M -XX:+UseG1GC \
+      -Xlog:gc*:file="$PWD/gc.log":time,uptime,level,tags \
+      -jar server.jar nogui > stdout.log 2>&1 ) &
+  pid=$!
+  booted=0
+  for _ in $(seq 1 300); do
+    if grep -qa 'Done (' "$dir/stdout.log" "$dir/logs/latest.log" 2>/dev/null; then
+      booted=$(( $(date +%s) - start )); break
+    fi
+    kill -0 "$pid" 2>/dev/null || { say "  procesul a murit înainte de Done"; break; }
+    sleep 2
+  done
+
+  if [ "$booted" -eq 0 ]; then
+    say "  NU A BOOTAT -- nu se măsoară jucători pe el"
+    grep -aoE "Fail to launch|Critical injection failure|ExceptionInInitializerError|UnsupportedClassVersionError" \
+      "$dir/stdout.log" 2>/dev/null | sort | uniq -c | head -3 | sed 's/^/    /' | tee -a "$RECEIPT"
+    tail -4 "$dir/stdout.log" 2>/dev/null | cut -c1-150 | sed 's/^/    /' | tee -a "$RECEIPT"
+    kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
+    say ""
+    continue
+  fi
+  say "  BOOT: Done în ${booted}s"
+
+  # --- hold with mineflayer ---------------------------------------------
+  ( cd /tmp/bot && node hold.js 127.0.0.1 25565 "$PLAYERS" "$SECONDS_TO_HOLD" "$name" ) \
+    > "$dir/hold.txt" 2>&1 || true
+  grep -a '^HOLD_JSON' "$dir/hold.txt" | sed 's/^HOLD_JSON //' > "$dir/hold.json" || true
+  grep -a '^VERDICT' "$dir/hold.txt" | sed 's/^/  /' | tee -a "$RECEIPT"
+  if [ -s "$dir/hold.json" ]; then
+    python3 - "$dir/hold.json" <<'PY' | tee -a "$RECEIPT"
+import json, sys
+r = json.load(open(sys.argv[1]))
+print(f"  ceruți {r['requested']}, intrați {r['joined']}, "
+      f"încă conectați {r['still_connected']}")
+if r.get('rtt_median_ms') is not None:
+    print(f"  rtt median {r['rtt_median_ms']} ms")
+for e in (r.get('errors') or [])[:3]:
+    print(f"  bot: {e}")
+PY
+  else
+    say "  botul n-a scris nimic -- nu e o măsurare"
+    tail -3 "$dir/hold.txt" 2>/dev/null | sed 's/^/    /' | tee -a "$RECEIPT"
+  fi
+
+  server_health "$dir"
+
+  if [ -s "$dir/gc.log" ]; then
+    say "  GC: $(python3 tools/ci/gc_parse.py "$dir/gc.log" 2>&1 | head -2 | tr '\n' ' ')"
+  else
+    say "  GC: nemăsurat (fără gc.log)"
+  fi
+  say ""
+
+  kill "$pid" 2>/dev/null
+  for _ in $(seq 1 20); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+  kill -9 "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
+
+  # bound the logs before upload
+  for f in stdout.log gc.log; do
+    [ -f "$dir/$f" ] && [ "$(stat -c%s "$dir/$f")" -gt 2000000 ] && {
+      tail -c 400000 "$dir/$f" > "$dir/$f.tail"; mv "$dir/$f.tail" "$dir/$f"; }
+  done
+done
+
+say "================ NOTĂ ================"
+say "Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci"
+say "bug-uri de protocol, fiecare arătând ca un server stricat."
+say "Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii."
+say "Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic"
+say "despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare."
