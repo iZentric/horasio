@@ -189,10 +189,10 @@ class ForgeClient:
         self.sock.settimeout(30)
         # The handshake address carries the \0FML\0 marker: without it Forge does
         # not even start the mod negotiation and disconnects as "VANILLA".
-        hs = vn(PROTOCOL) + pack_str(self.host + "\0FML\0") + struct.pack(">H", self.port) + vn(2)
+        hs = vn(PROTOCOL) + pack_str(self.host + "\0FML2\0") + struct.pack(">H", self.port) + vn(2)
         self.send(0x00, hs)
         self.send(0x00, pack_str(self.name))
-        self.note("handshake", 'address carries \\0FML\\0')
+        self.note("handshake", 'address carries \\0FML2\\0')
 
     def handle_modlist(self, body: bytes) -> None:
         r = Reader(body)
