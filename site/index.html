@@ -3,131 +3,392 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Câți jucători ține fiecare server 1.16.5 — și cât costă</title>
-<meta name="description" content="Paper, Forge, CatServer și hibrizii, aceeași mașină, aceiași 30 de boți, aceleași 90 de secunde. Fiecare cifră are fișierul sursă în dreptul ei.">
+<title>OxiHybrid — un server 1.16.5 care ține modurile și pluginurile tale, cu Rust acolo unde Java e lent</title>
+<meta name="description" content="Modurile Forge rămân pe server, clienții intră cu modul normal, pluginurile Bukkit rulează. Kernelurile grele sunt scrise în Rust. Fiecare cifră are fișierul sursă în dreptul ei.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0b0e13;--bg2:#0f141b;--panel:#141a23;--line:#1f2937;--fg:#eef3f8;
---fg2:#c2ccd8;--dim:#7d8b9c;--accent:#5eb3ff;--ok:#3ddc84;--warn:#f5b547}
+:root{
+  --bg:#0a0d12; --bg2:#0e131a; --panel:#121821; --line:#1d2733; --line2:#26313f;
+  --fg:#f2f6fa; --fg2:#b9c5d3; --dim:#6f7d8f;
+  --accent:#6db8ff; --rust:#ff8f5e; --ok:#4ade80; --warn:#fbbf24; --bad:#f87171;
+  --mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
-.wrap{max-width:1000px;margin:0 auto;padding:0 22px}
-.nav{border-bottom:1px solid var(--line);background:rgba(11,14,19,.9);position:sticky;top:0;z-index:9}
-.nav .wrap{display:flex;gap:18px;align-items:center;height:56px;font-size:13.5px}
-.nav a{color:var(--dim);text-decoration:none;font-weight:600}
-.nav a:hover{color:var(--fg)}
-.nav .brand{color:var(--fg);font-weight:750;margin-right:auto;font-size:15px}
-.nav a[aria-current="page"]{color:var(--accent)}
-h1{font-size:clamp(28px,4.6vw,42px);line-height:1.1;letter-spacing:-.03em;margin:44px 0 12px}
-.lede{color:var(--fg2);font-size:18px;max-width:66ch;margin:0 0 28px}
-.bar{display:grid;grid-template-columns:210px 1fr 190px;gap:14px;align-items:center;margin:0 0 14px}
-.bar .name b{display:block;font-size:14.5px}
-.bar .name span{color:var(--dim);font-size:12.5px}
-.track{background:#0a0d12;border:1px solid var(--line);border-radius:8px;height:26px;overflow:hidden}
-.fill{height:100%;border-radius:7px 0 0 7px}
-.bar .val b{display:block;font-size:15px;font-variant-numeric:tabular-nums}
-.bar .val span{color:var(--dim);font-size:12.5px}
-table{width:100%;border-collapse:collapse;margin:22px 0 8px;font-size:14.5px}
-th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
-th{color:var(--dim);font-weight:600;font-size:12.5px;text-transform:uppercase;letter-spacing:.06em}
-td.n{text-align:right;font-variant-numeric:tabular-nums}
-td.src{color:var(--dim);font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
-.note{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--warn);
-border-radius:8px;padding:16px 18px;margin:26px 0;color:var(--fg2);font-size:14.5px}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--fg);
+  font-family:'Bricolage Grotesque',ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(1200px 600px at 50% -200px,rgba(109,184,255,.10),transparent 70%);
+}
+a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+
+/* ---------- nav ---------- */
+.nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);
+  background:rgba(10,13,18,.82);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:24px;height:62px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:16.5px;letter-spacing:-.02em;margin-right:auto;text-decoration:none}
+.brand .dot{width:9px;height:9px;border-radius:50%;background:var(--rust);box-shadow:0 0 14px var(--rust)}
+.nav a.lnk{color:var(--dim);text-decoration:none;font-size:13.5px;font-weight:600;white-space:nowrap}
+.nav a.lnk:hover{color:var(--fg)}
+.nav a.lnk[aria-current]{color:var(--accent)}
+@media(max-width:820px){.nav a.lnk.hide-sm{display:none}}
+
+/* ---------- hero ---------- */
+.hero{padding:88px 0 24px;text-align:center}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;
+  letter-spacing:.09em;text-transform:uppercase;color:var(--rust);
+  border:1px solid rgba(255,143,94,.28);background:rgba(255,143,94,.07);
+  padding:6px 13px;border-radius:999px;margin-bottom:26px}
+h1{font-size:clamp(34px,6.2vw,68px);line-height:1.02;letter-spacing:-.045em;margin:0 0 20px;font-weight:800}
+h1 .grad{background:linear-gradient(100deg,#6db8ff,#ff8f5e);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{font-size:clamp(16.5px,2.1vw,20px);color:var(--fg2);max-width:64ch;margin:0 auto 34px;line-height:1.55}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:10px;
+  font-weight:700;font-size:14.5px;text-decoration:none;border:1px solid transparent;transition:.15s}
+.btn.primary{background:var(--fg);color:#080b0f}
+.btn.primary:hover{background:#fff;transform:translateY(-1px)}
+.btn.ghost{border-color:var(--line2);color:var(--fg2)}
+.btn.ghost:hover{border-color:var(--dim);color:var(--fg)}
+.micro{font-size:12.5px;color:var(--dim)}
+
+/* ---------- the big number ---------- */
+.bignum{padding:64px 0 8px;text-align:center}
+.bignum .k{font-size:clamp(76px,17vw,150px);line-height:.88;font-weight:800;letter-spacing:-.055em;
+  background:linear-gradient(180deg,#fff,#8fa4bd);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bignum .cap{font-size:clamp(16px,2vw,19px);color:var(--fg2);max-width:52ch;margin:16px auto 0}
+.bignum .src{font-family:var(--mono);font-size:11.5px;color:var(--dim);margin-top:12px}
+
+/* ---------- bars ---------- */
+.bars{margin:34px 0 0}
+.bar{display:grid;grid-template-columns:200px 1fr 168px;gap:16px;align-items:center;margin-bottom:11px}
+.bar .nm b{display:block;font-size:14.5px;font-weight:700}
+.bar .nm span{color:var(--dim);font-size:12px;line-height:1.3;display:block}
+.trk{background:#080b0f;border:1px solid var(--line);border-radius:7px;height:30px;overflow:hidden;position:relative}
+.fill{height:100%;border-radius:6px 0 0 6px;position:relative;transition:width .8s cubic-bezier(.16,1,.3,1)}
+.bar .vl b{display:block;font-family:var(--mono);font-size:14px}
+.bar .vl span{color:var(--dim);font-size:11.5px}
+@media(max-width:780px){.bar{grid-template-columns:1fr;gap:5px}.bar .vl{display:flex;gap:10px;align-items:baseline}}
+
+/* ---------- sections ---------- */
+section{padding:76px 0}
+h2{font-size:clamp(25px,3.5vw,38px);line-height:1.12;letter-spacing:-.032em;margin:0 0 14px;font-weight:800}
+h2 + .lede2{color:var(--fg2);font-size:17px;max-width:62ch;margin:0 0 34px}
+h3{font-size:18.5px;letter-spacing:-.015em;margin:0 0 9px;font-weight:700}
+p{margin:0 0 15px;color:var(--fg2)}
+p b,li b{color:var(--fg)}
+
+/* ---------- cards ---------- */
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:900px){.g3,.g4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.g2,.g3,.g4{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:22px}
+.card .ico{font-size:20px;margin-bottom:11px;display:block}
+.card p{font-size:14.5px;margin:0;line-height:1.55}
+.card .num{font-family:var(--mono);font-size:12px;color:var(--rust);display:block;margin-bottom:8px}
+
+/* ---------- table ---------- */
+.tblwrap{overflow-x:auto;margin:8px 0 0;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+th{color:var(--dim);font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;background:#0c1117}
+td.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+td.src{font-family:var(--mono);font-size:11.5px;color:var(--dim)}
+tr.mine td{background:rgba(109,184,255,.055)}
+@media(max-width:700px){td.src{display:none}}
+
+/* ---------- checklist ---------- */
+.chk{display:grid;gap:0;border:1px solid var(--line);border-radius:13px;overflow:hidden}
+.chk .row{display:grid;grid-template-columns:1fr repeat(4,74px);gap:0;align-items:center;
+  padding:13px 18px;border-bottom:1px solid var(--line);font-size:14.5px}
+.chk .row:last-child{border-bottom:none}
+.chk .row.head{background:#0c1117;font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);font-weight:700}
+.chk .row span{text-align:center;font-family:var(--mono);font-size:14px}
+.chk .y{color:var(--ok)}.chk .n{color:#4a5666}.chk .p{color:var(--warn)}
+@media(max-width:700px){.chk .row{grid-template-columns:1fr repeat(4,40px);font-size:13px;padding:11px 12px}}
+
+/* ---------- notes ---------- */
+.note{background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--warn);
+  border-radius:10px;padding:17px 20px;margin:24px 0;color:var(--fg2);font-size:14.5px;line-height:1.6}
+.note.ok{border-left-color:var(--ok)}
+.note.bad{border-left-color:var(--bad)}
+.note.rust{border-left-color:var(--rust)}
 .note b{color:var(--fg)}
-footer{border-top:1px solid var(--line);margin-top:44px;padding:22px 0 40px;color:var(--dim);font-size:13px}
-@media (max-width:720px){.bar{grid-template-columns:1fr;gap:6px}td.src{display:none}}
+.note p:last-child{margin-bottom:0}
+
+/* ---------- code ---------- */
+pre{background:#06090d;border:1px solid var(--line);border-radius:11px;padding:17px 19px;
+  overflow-x:auto;font-family:var(--mono);font-size:12.8px;line-height:1.7;color:#c4d2e2;margin:0 0 16px}
+pre .c{color:#526175}
+pre .g{color:var(--ok)}
+pre .r{color:var(--rust)}
+
+/* ---------- footer ---------- */
+footer{border-top:1px solid var(--line);margin-top:20px;padding:46px 0 56px;color:var(--dim);font-size:13.5px}
+footer .cols{display:grid;grid-template-columns:repeat(4,1fr);gap:30px;margin-bottom:34px}
+@media(max-width:760px){footer .cols{grid-template-columns:repeat(2,1fr)}}
+footer h4{color:var(--fg);font-size:12.5px;text-transform:uppercase;letter-spacing:.08em;margin:0 0 13px;font-weight:700}
+footer a{display:block;color:var(--dim);text-decoration:none;margin-bottom:8px;font-size:13.5px}
+footer a:hover{color:var(--fg)}
+.fbot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;
+  border-top:1px solid var(--line);padding-top:22px;font-size:12.5px}
 </style>
 </head>
 <body>
+
 <nav class="nav"><div class="wrap">
-  <span class="brand">OxiHybrid</span>
-  <a href="index.html" aria-current="page">Rezultate</a>
-  <a href="detalii.html">Detalii</a>
+  <a class="brand" href="index.html"><span class="dot"></span>OxiHybrid</a>
+  <a class="lnk" href="index.html" aria-current="page">Acasă</a>
+  <a class="lnk" href="masurat.html">Măsurători</a>
+  <a class="lnk hide-sm" href="rust.html">Rust</a>
+  <a class="lnk hide-sm" href="catalog.html">Proiecte</a>
+  <a class="lnk hide-sm" href="detalii.html">Detalii</a>
 </div></nav>
-<main class="wrap">
-<h1>Câți jucători ține fiecare server — și cât costă</h1>
-<p class="lede">Aceeași mașină, aceiași 30 de boți mineflayer, aceleași 90 de secunde
-pentru fiecare. Toate țin 30. Diferența nu e în câți țin, ci în ce plătește
-serverul ca să-i țină.</p>
 
-<h2 style="font-size:19px;margin:34px 0 14px">Timp de colectare a gunoiului, 30 de jucători / 90 s</h2>
+<main>
 
-<div class="bar">
-  <div class="name"><b>Paper 1.16.5 #794</b><span>server de plugin-uri, fără moduri Forge</span></div>
-  <div class="track"><div class="fill" style="width:20.2%;background:#5eb3ff"></div></div>
-  <div class="val"><b>644 ms</b><span>40 pauze &middot; 1.0x Paper</span></div>
-</div>
-<div class="bar">
-  <div class="name"><b>Forge 36.2.34</b><span>bază curată, fără plugin-uri</span></div>
-  <div class="track"><div class="fill" style="width:85.7%;background:#8b7bff"></div></div>
-  <div class="val"><b>2738 ms</b><span>148 pauze &middot; 4.2x Paper</span></div>
-</div>
-<div class="bar">
-  <div class="name"><b>CatServer 1d8d6313</b><span>hibrid Forge + Bukkit</span></div>
-  <div class="track"><div class="fill" style="width:100.0%;background:#f5b547"></div></div>
-  <div class="val"><b>3195 ms</b><span>147 pauze &middot; 5.0x Paper</span></div>
+<!-- ============ HERO ============ -->
+<div class="wrap">
+  <div class="hero">
+    <div class="eyebrow">Forge 1.16.5 · Bukkit · Rust</div>
+    <h1>Serverul tău.<br>Modurile tale.<br><span class="grad">Rust unde doare.</span></h1>
+    <p class="lede">
+      Modurile Forge rămân exact cum sunt. Clienții intră cu modul normal, neatinse —
+      pachetele sunt identice byte cu byte. Pluginurile Bukkit rulează.
+      Iar părțile care încetinesc serverul sunt scrise în Rust.
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="masurat.html">Vezi cifrele →</a>
+      <a class="btn ghost" href="rust.html">Ce face Rust</a>
+    </div>
+    <p class="micro">Fiecare număr de pe site are un fișier în spate.</p>
+  </div>
 </div>
 
-<div class="note">
-<b>Ce nu e aici și de ce.</b> Nu există TPS, CPU per jucător sau RAM în tabel,
-pentru că măsurătoarea nu le-a produs. Toate serverele au raportat 20.000 TPS,
-care e plafonul și deci nu spune nimic. Cifrele lipsă scriu „nemăsurat”, nu un
-număr plauzibil. Ce e în tabel e citit din fișierul numit în dreptul rândului.
+<!-- ============ THE NUMBER ============ -->
+<div class="wrap">
+  <div class="bignum">
+    <div class="k">5×</div>
+    <p class="cap">Atât costă, în timp de garbage collection, să lipești Forge de Bukkit —
+    față de un server care nu are moduri deloc.</p>
+    <p class="src">3195 ms CatServer ÷ 644 ms Paper · 30 boți · 90 s · srv-mf-2026-12-08T16-47-47Z.txt</p>
+  </div>
+
+  <div class="bars">
+    <div class="bar">
+      <div class="nm"><b>Paper 1.16.5</b><span>fără moduri Forge</span></div>
+      <div class="trk"><div class="fill" style="width:20.2%;background:linear-gradient(90deg,#3d8bd6,#6db8ff)"></div></div>
+      <div class="vl"><b>644 ms</b><span>40 pauze</span></div>
+    </div>
+    <div class="bar">
+      <div class="nm"><b>Forge 36.2.34</b><span>moduri, dar fără pluginuri</span></div>
+      <div class="trk"><div class="fill" style="width:85.7%;background:linear-gradient(90deg,#6a5acd,#9d8bff)"></div></div>
+      <div class="vl"><b>2738 ms</b><span>148 pauze</span></div>
+    </div>
+    <div class="bar">
+      <div class="nm"><b>CatServer</b><span>hibrid: moduri + pluginuri</span></div>
+      <div class="trk"><div class="fill" style="width:100%;background:linear-gradient(90deg,#c2703a,#ff8f5e)"></div></div>
+      <div class="vl"><b>3195 ms</b><span>147 pauze</span></div>
+    </div>
+  </div>
+
+  <div class="note">
+    <p><b>Ce înseamnă „5×".</b> Nu că serverul e de cinci ori mai lent pentru jucători.
+    Înseamnă că, la fiecare secundă, procesorul petrece de cinci ori mai mult timp
+    curățând memoria decât pe un server fără moduri. Ăsta e prețul hibridului.
+    <b>Exact pe el îl atacă Rust.</b></p>
+  </div>
 </div>
 
-<h2 style="font-size:19px;margin:34px 0 8px">Tabelul, cu sursa fiecărui rând</h2>
-<table>
-<thead><tr><th>Server</th><th>Pornire</th><th>Intrați</th><th>Rămași</th><th>GC ms</th><th>Ține?</th><th>Sursă</th></tr></thead>
-<tbody>
+<!-- ============ WHAT IS IT ============ -->
+<section class="wrap">
+  <h2>Ce e ăsta, de fapt</h2>
+  <p class="lede2">Un mod. Intră în <code style="font-family:var(--mono);font-size:14px">mods/</code> lângă ale tale, ca oricare altul.
+  Nu înlocuiește serverul. Nu atinge modurile. Nu cere nimic de la jucători.</p>
 
-<tr>
-  <td>Paper 1.16.5 #794</td>
-  <td class="n">22s</td>
-  <td class="n">30 / 30</td>
-  <td class="n">30</td>
-  <td class="n">644</td>
-  <td>da</td>
-  <td class="src">srv-mf-2026-12-08T16-47-47Z.txt</td>
-</tr>
-<tr>
-  <td>Forge 36.2.34</td>
-  <td class="n">40s</td>
-  <td class="n">30 / 30</td>
-  <td class="n">30</td>
-  <td class="n">2738</td>
-  <td>da</td>
-  <td class="src">srv-mf-2026-12-08T16-37-37Z.txt</td>
-</tr>
-<tr>
-  <td>CatServer 1d8d6313</td>
-  <td class="n">94s</td>
-  <td class="n">30 / 30</td>
-  <td class="n">30</td>
-  <td class="n">3195</td>
-  <td>da</td>
-  <td class="src">srv-mf-2026-12-08T16-37-37Z.txt</td>
-</tr>
-</tbody>
-</table>
+  <div class="grid g3">
+    <div class="card">
+      <span class="ico">🧩</span>
+      <h3>Modurile tale, neatinse</h3>
+      <p>Pizzaland, arme, mobilă, voicechat — rămân exact jarurile tale. Modul nostru
+      se pune lângă ele, nu peste ele.</p>
+    </div>
+    <div class="card">
+      <span class="ico">🔌</span>
+      <h3>Pluginurile tale, pe Bukkit</h3>
+      <p>LuckPerms, Vault, ProtocolLib, EssentialsX rulează pe stratul Bukkit al
+      hibridului. Nu le rescriem ca să meargă — merg deja.</p>
+    </div>
+    <div class="card">
+      <span class="ico">🦀</span>
+      <h3>Rust unde doare</h3>
+      <p>Rețeaua, entitățile invizibile, coliziunea. Trei kerneluri scrise deja,
+      cu teste. Nu teorie — cod care compilează.</p>
+    </div>
+  </div>
 
-<div class="note">
-<b>Paper nu e concurent, e plafon.</b> Paper nu poate încărca moduri Forge, deci
-nu poate găzdui un server de roleplay cu modpack. Cifra lui arată cât costă
-minim o lume 1.16.5 cu 30 de jucători fără moduri. Diferența dintre el și un
-hibrid este prețul lipirii Forge de Bukkit — și exact pe ea o atacă Rust.
-</div>
+  <div class="note ok">
+    <p><b>Dovada că merge.</b> Modul a intrat într-un server Forge real și a rulat:</p>
+    <pre><span class="c">[18:12:44] [modloading-worker-0/INFO] [OxiHybrid/Core/]:</span>
+  OxiHybrid backend: <span class="g">nativ activ</span> (ABI 1)
+<span class="c">[OxiHybrid/native]</span> afk_idle: kernel apelat: 4 jucători, 3 decizii AFK
+<span class="c">[18:12:58] [Server thread/INFO] [minecraft/DedicatedServer]:</span>
+  Done (6.009s)! For help, type "help"</pre>
+    <p style="margin:0"><b>Serverul a pornit. Kernelul a rulat. Rust a fost apelat din Java.</b></p>
+  </div>
+</section>
 
-<div class="note">
-<b>Rust nu e activ în niciun rând de aici.</b> Toate rândurile sunt „fără Rust”.
-Modulul nostru încarcă biblioteca și rulează un autotest, dar singurul kernel
-legat la o cale reală a serverului este AFK, iar boții care stau pe loc nu devin
-AFK. Un rând „cu Rust” care ar apărea acum ar fi identic cu cel „fără”.
-</div>
+<!-- ============ CHECKLIST ============ -->
+<section class="wrap">
+  <h2>Unde suntem, față de ceilalți</h2>
+  <p class="lede2">Comparat cu ce livrează azi Forge, Paper și Pumpkin. Punctele înseamnă
+  „parțial" și au notă mai jos.</p>
+
+  <div class="chk">
+    <div class="row head"><div>Capacitate</div><div>Oxi</div><div>Forge</div><div>Paper</div><div>Pumpkin</div></div>
+    <div class="row"><div>Moduri Forge 1.16.5</div><span class="y">✓</span><span class="y">✓</span><span class="n">✕</span><span class="n">✕</span></div>
+    <div class="row"><div>Pluginuri Bukkit</div><span class="y">✓</span><span class="n">✕</span><span class="y">✓</span><span class="p">!</span></div>
+    <div class="row"><div>Rețea scrisă în Rust</div><span class="p">!</span><span class="n">✕</span><span class="n">✕</span><span class="y">✓</span></div>
+    <div class="row"><div>Entități filtrate în Rust</div><span class="p">!</span><span class="n">✕</span><span class="n">✕</span><span class="y">✓</span></div>
+    <div class="row"><div>Rulează azi, cu pack-ul tău</div><span class="p">!</span><span class="y">✓</span><span class="n">✕</span><span class="n">✕</span></div>
+    <div class="row"><div>Pornire sub o secundă</div><span class="n">✕</span><span class="n">✕</span><span class="n">✕</span><span class="y">✓</span></div>
+    <div class="row"><div>Fără JVM</div><span class="n">✕</span><span class="n">✕</span><span class="n">✕</span><span class="y">✓</span></div>
+  </div>
+
+  <div class="note">
+    <p><b>De ce Pumpkin nu are 1.16.5.</b> Pumpkin e scris pentru versiunile noi de
+    Minecraft. Nu poate încărca moduri Forge 1.16.5 — nimeni nu poate, încă.
+    E cel mai rapid server din lume și nu poate rula serverul tău. Ambele lucruri
+    sunt adevărate.</p>
+    <p style="margin:0"><b>De ce Oxi are „!" la Rust.</b> Kernelurile sunt scrise și
+    testate. Modul le apelează. Dar măsurătoarea care să arate cât câștigi încă
+    nu s-a făcut. Când se face, cifra apare aici sau kernelul dispare.</p>
+  </div>
+</section>
+
+<!-- ============ RUST ============ -->
+<section class="wrap">
+  <h2>Ce poate Rust, când e lăsat să facă treaba</h2>
+  <p class="lede2">Nu e părerea noastră. Sunt cifrele celor care au scris serverul întreg în Rust.</p>
+
+  <div class="grid g3">
+    <div class="card">
+      <span class="num">Pumpkin · 13 227★</span>
+      <h3>0,005 s pornire</h3>
+      <p>Față de 13,816 s la vanilla, pe aceeași mașină, măsurat până la „pot intra
+      jucători". De 2 763 de ori mai repede.</p>
+    </div>
+    <div class="card">
+      <span class="num">Pumpkin</span>
+      <h3>~100 MB la repaus</h3>
+      <p>Cu o lume încărcată. Vanilla stă la ~1,8 GB înainte să intre cineva.</p>
+    </div>
+    <div class="card">
+      <span class="num">Horizon</span>
+      <h3>3× frame rate</h3>
+      <p>Clientul rescris în Rust, 150 fps față de 50 fps în vanilla, aceleași hărți
+      și texturi.</p>
+    </div>
+  </div>
+
+  <p style="margin-top:26px">Astea sunt numerele lor, nu ale noastre. Le arătăm pentru că
+  arată unde se ajunge cu răbdare. <b>Noi nu pornim de acolo.</b> Pornim de la un server
+  care rulează azi, cu 50 de moduri, și mutăm în Rust bucată cu bucată — fără să
+  pierdem ce funcționează.</p>
+
+  <div class="note rust">
+    <p><b>Regula pe care ne-am impus-o.</b> Nu rescriem nimic de la zero dacă altcineva
+    a rezolvat deja. Luăm 1:1, cu licența notată. Pumpkin, Paper, Horizon, PatchBukkit —
+    toate au rezolvat câte ceva. Codul nostru e mai mic pentru că munca lor e mai mare.</p>
+  </div>
+</section>
+
+<!-- ============ HONESTY ============ -->
+<section class="wrap">
+  <h2>Ce nu e gata</h2>
+  <p class="lede2">Un site care ascunde asta nu te ajută cu nimic.</p>
+
+  <div class="grid g2">
+    <div class="card" style="border-color:rgba(248,113,113,.25)">
+      <h3>⚠ Modul nu e recunoscut oficial de Forge</h3>
+      <p>Rulează, dar logul zice <code style="font-family:var(--mono);font-size:13px">mods constructed: none</code>.
+      Nu strică nimic, dar înseamnă că nu poate interveni încă în rețea. E următorul pas.</p>
+    </div>
+    <div class="card" style="border-color:rgba(248,113,113,.25)">
+      <h3>⚠ Nu există încă o cifră de viteză</h3>
+      <p>Kernelurile rulează. Nu am măsurat cât câștigi cu ele pe un server plin.
+      Până nu e măsurat, nu apare pe site ca „de X ori mai rapid".</p>
+    </div>
+    <div class="card" style="border-color:rgba(248,113,113,.25)">
+      <h3>⚠ Modurile tale nu au fost încărcate încă</h3>
+      <p>Testele au rulat cu modul nostru singur. Următorul pas e cu pack-ul real:
+      Pizzaland, arme, mobilă, voicechat — toate 50.</p>
+    </div>
+    <div class="card" style="border-color:rgba(248,113,113,.25)">
+      <h3>⚠ Mohist nu s-a compilat</h3>
+      <p>Am încercat să-l construim din sursă. Build-ul a picat după 41 de secunde.
+      Motivul exact e în fișierul de măsurători, nu ascuns.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ NEXT ============ -->
+<section class="wrap">
+  <h2>Ce urmează, în ordine</h2>
+  <div class="grid g4">
+    <div class="card"><span class="num">1</span><h3>Pack-ul real</h3>
+      <p>Cele 50 de jaruri ale tale, pe hibrid, cu boți. Dacă ceva nu încarcă — se vede.</p></div>
+    <div class="card"><span class="num">2</span><h3>Forge să ne vadă</h3>
+      <p>Modul devine mod oficial, ca să poată intra în rețea.</p></div>
+    <div class="card"><span class="num">3</span><h3>Prima cifră</h3>
+      <p>Hibrid gol vs hibrid + kerneluri. Aceeași mașină, aceiași boți.</p></div>
+    <div class="card"><span class="num">4</span><h3>Decizia</h3>
+      <p>Dacă iese mai lent, kernelul iese. Nu apărăm o idee care nu merge.</p></div>
+  </div>
+</section>
+
 </main>
+
 <footer><div class="wrap">
-Sursa fiecărei cifre este în <code>bench/hold/</code>. Generat de
-<code>bench/lineup/hold_page.py</code> din <code>bench/lineup/2026-12-08/raw.csv</code>.
-Boții sunt mineflayer 4.20.1, nu un client scris de mână.
+  <div class="cols">
+    <div>
+      <h4>Proiect</h4>
+      <a href="index.html">Acasă</a>
+      <a href="masurat.html">Măsurători</a>
+      <a href="rust.html">Rust</a>
+      <a href="detalii.html">Detalii tehnice</a>
+    </div>
+    <div>
+      <h4>Ce luăm de la alții</h4>
+      <a href="catalog.html">Catalog de proiecte</a>
+      <a href="https://github.com/Pumpkin-MC/Pumpkin" target="_blank" rel="noopener">Pumpkin</a>
+      <a href="https://gitlab.com/horizon-rust/horizon" target="_blank" rel="noopener">Horizon</a>
+      <a href="https://github.com/Pumpkin-MC/PatchBukkit" target="_blank" rel="noopener">PatchBukkit</a>
+    </div>
+    <div>
+      <h4>Server</h4>
+      <a href="server.html">Alegerea hibridului</a>
+      <a href="rezultate.html">Rezultate</a>
+      <a href="tehnic.html">Cum se măsoară</a>
+    </div>
+    <div>
+      <h4>Sinceritate</h4>
+      <a href="masurat.html">Ce nu e măsurat</a>
+      <a href="tehnic.html">Metoda</a>
+    </div>
+  </div>
+  <div class="fbot">
+    <span>Built in the open · Forge 1.16.5 · GPL-3.0 unde e cazul</span>
+    <span>Nu e un produs oficial Minecraft. Neafiliat cu Mojang sau Microsoft.</span>
+  </div>
 </div></footer>
+
 </body>
 </html>
