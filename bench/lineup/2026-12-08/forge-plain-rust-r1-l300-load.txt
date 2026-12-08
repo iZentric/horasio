@@ -1,19 +1,19 @@
-connected 300/300 in 104.7s
+connected 300/300 in 103.9s
 {
   "requested": 300,
   "joined": 300,
-  "join_seconds": 104.65,
+  "join_seconds": 103.9,
   "seconds_held": 240.0,
   "play": "full",
-  "ticks_sent": 0,
+  "ticks_sent": 600,
   "ticks_expected": 1440000,
   "still_connected": 0,
   "errors": [
-    "disconnected under load",
-    "disconnected under load",
-    "disconnected under load",
-    "disconnected under load",
-    "disconnected under load"
+    "ConnectionResetError: [Errno 104] Connection reset by peer",
+    "ConnectionResetError: [Errno 104] Connection reset by peer",
+    "ConnectionResetError: [Errno 104] Connection reset by peer",
+    "ConnectionResetError: [Errno 104] Connection reset by peer",
+    "ConnectionResetError: [Errno 104] Connection reset by peer"
   ],
   "rtt_samples": 0,
   "rtt_p50_ms": null,
