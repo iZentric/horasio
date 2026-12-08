@@ -97,3 +97,28 @@ Arclight cu 199. Și acceptă moduri.
 trimite Forge și optimizează ce poate fără să-l atingă. Mai slab, dar merge.
 
 **Trei planuri. Nu unul.** Asta e strategia.
+
+---
+
+## Corectura (2026-12-08, seara)
+
+Proprietarul a văzut strategia și a spus ce era greșit: **Arclight ca fundație e
+ca Go în loc de Rust.** Are dreptate. Un proiect care pornește pe Java ca să
+ajungă în Rust nu ajunge în Rust: fiecare an îl îndoaie mai departe de țintă.
+
+Ce se schimbă, concret:
+
+**Kernelurile nu mai sunt scrise pentru Java.** `native/kernels/host` definește un
+`trait Host` — ce poate un kernel să ceară de la serverul care îl găzduiește:
+tick-ul curent, dacă un jucător e conectat, trimiterea unui buffer, dacă un
+jucător vede o poziție. Atât. Kernelurile vorbesc cu trait-ul, nu cu JVM-ul.
+
+**Arclight devine primul host, nu fundația.** E o coajă care implementează
+`Host` peste JNI. Când apare host-ul Rust, aceeași coajă se scrie în Rust și
+kernelurile nu se ating — aceleași teste, aceleași cifre.
+
+**Diferența practică:** dacă rămânem pe JNI, mutarea la Rust înseamnă rescriere.
+Cu trait-ul, mutarea înseamnă un al doilea `Host` și ștergerea shim-ului.
+
+Arclight rămâne ce e folosit azi, pentru că e singurul lucru care ține cele 15
+moduri. Dar nu mai e direcția. E prima treaptă.
