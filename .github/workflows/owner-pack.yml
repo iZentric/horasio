@@ -125,7 +125,12 @@ jobs:
           DAY=$(date -u +%Y-%m-%d)
           OUT="bench/lineup/owner-pack/$DAY"
           mkdir -p "$OUT"
-          node tools/ci/forge_probe.js 127.0.0.1 25565 ModProbe | tee "$OUT/forge-probe.json" || true
+          # The experiment: same handshake, one difference. Without the marker
+          # Forge must reject explicitly; with it, Forge stays quiet because it
+          # is waiting for a mod list. A rejection in the first and silence in
+          # the second is the proof; either one alone is an anecdote.
+          node tools/ci/forge_probe.js 127.0.0.1 25565 ModProbe | tee "$OUT/forge-probe-with-marker.json" || true
+          node tools/ci/forge_probe.js 127.0.0.1 25565 VanillaProbe --no-fml | tee "$OUT/forge-probe-no-marker.json" || true
 
       - name: a vanilla-protocol bot, kept as the failure it is
         if: steps.boot.outputs.booted == '1'
@@ -161,8 +166,8 @@ jobs:
           JS
           # This is expected to be refused on a modded server; it is kept because
           # a recorded refusal is the evidence for the paragraph above.
-          node join.js > "$OUT/mineflayer-join.json" 2>&1 || true
-          tail -3 "$OUT/mineflayer-join.json" || true
+          node join.js > "$GITHUB_WORKSPACE/$OUT/mineflayer-join.json" 2>&1 || true
+          tail -3 "$GITHUB_WORKSPACE/$OUT/mineflayer-join.json" || true
           cd ../..
 
       - name: server side, and the trimmed log
