@@ -235,9 +235,10 @@ def cmd_prepare(a) -> int:
     # A local jar is extracted from the archive named on the command line, so
     # each such entry has to carry that path. Done here, once, rather than in
     # fetch(), which cannot know which file the caller meant.
+    pack_file = getattr(a, "pack_file", "") or a.pack
     for e in entries:
         if e.get("kind") == "local":
-            e["_pack_path"] = a.pack
+            e["_pack_path"] = pack_file
     d = Path(a.dir)
     (d / "mods").mkdir(parents=True, exist_ok=True)
     (d / "plugins").mkdir(parents=True, exist_ok=True)
@@ -380,6 +381,9 @@ def main(argv: list[str]) -> int:
     a = sub.add_parser("prepare")
     a.add_argument("--dir", required=True)
     a.add_argument("--pack", default="bench/lineup/modpack/CUANTIC-1.7.7.json")
+    # The .mrpack the manifest was built from. Needed only when the manifest
+    # names local jars -- those are extracted from it rather than downloaded.
+    a.add_argument("--pack-file", default="", help="path to the .mrpack holding the local jars")
     a.set_defaults(func=cmd_prepare)
 
     b = sub.add_parser("report")

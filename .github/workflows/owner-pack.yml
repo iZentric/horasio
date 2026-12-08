@@ -63,8 +63,26 @@ jobs:
         with:
           node-version: "20"
 
+      - name: fetch the client pack (87 MB, public link, not in git)
+        run: |
+          set -euo pipefail
+          # The pack holds 14 of the 21 server mods, including Pizzaland_v68 at
+          # 60 MB. It does not belong in git, and uploads.github.com is
+          # unreachable from the agent's sandbox at any size -- five bytes failed
+          # the same way 87 MB did. The runner has ordinary internet, so it
+          # fetches the file itself before anything tries to extract from it.
+          mkdir -p google_drive
+          curl -sSL --fail --retry 4 --retry-delay 5 \
+            "https://drive.google.com/uc?export=download&id=16eAqdqyApLUrVvULqIQC8y59zLYORjZ8" \
+            -o google_drive/CUANTIC-Client-1.7.7.mrpack
+          size=$(stat -c%s google_drive/CUANTIC-Client-1.7.7.mrpack)
+          echo "pack: $size bytes"
+          test "$size" -gt 1000000 || { echo "pack is $size bytes, too small to be the pack"; exit 1; }
+          unzip -l google_drive/CUANTIC-Client-1.7.7.mrpack > /dev/null \
+            || { echo "not a zip: Drive served a page, not the file"; exit 1; }
+
       - name: the mod list still matches the pack
-        run: python3 tools/ci/owner_pack.py check
+        run: python3 tools/ci/owner_pack.py check --pack bench/lineup/modpack/CUANTIC-FULL.json
 
       - name: the probe reads the right packet ids, proven before it is used
         run: python3 bench/verify_forge_probe.py
@@ -72,7 +90,7 @@ jobs:
       - name: assemble the server
         run: |
           set -euo pipefail
-          python3 tools/ci/owner_pack.py prepare --dir srv-owner
+          python3 tools/ci/owner_pack.py prepare --dir srv-owner --pack bench/lineup/modpack/CUANTIC-FULL.json --pack-file google_drive/CUANTIC-Client-1.7.7.mrpack
           # The hybrid jar, as the owner plays it today. Ours is not built yet;
           # the point of this job is the baseline everyone compares against.
           curl -fsSL --retry 3 --max-time 600 -o srv-owner/server.jar \
