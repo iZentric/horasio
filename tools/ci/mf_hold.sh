@@ -114,36 +114,45 @@ for name in ${JARS:-forge arclight catserver oxihybrid paper fabric mohist magma
       curl -fsSL --retry 3 -o "$dir/server.jar" "$CATSERVER" || { say "  descărcare eșuată"; continue; }
       ;;
     mohist)
-      # MohistMC is gone: api.github.com/repos/MohistMC/Mohist answers 404 and
-      # the only release it left behind is a name with assets=0. The 1.16.5
-      # installer survives in one person's repository, committed in 2022. That
-      # is a real Mohist jar and it is the only one that exists, so it is worth
-      # a boot -- but the receipt must say where it came from, because it is
-      # not the author's artefact and a reader deserves to know that.
-      say "  jar: de la terț (luckysexyqueen), nu de la MohistMC -- org-ul a dispărut"
-      curl -fsSL --retry 3 -m 300 -o "$dir/mohist-installer.jar" \
-        "https://raw.githubusercontent.com/luckysexyqueen/mohist-1.16.5-installer/master/mohist-1.16.5-36.2.39-1040-installer.jar" \
-        || { say "  descărcare eșuată"; continue; }
-      # the installer wants a directory and writes the server there
-      ( cd "$dir" && java -jar mohist-installer.jar --installServer . >install.log 2>&1 ) \
-        || ( cd "$dir" && java -jar mohist-installer.jar >install.log 2>&1 ) || true
-      launch=$(find "$dir" -maxdepth 1 -name "*mohist*.jar" ! -name "*installer*" | head -1)
-      if [ -z "$launch" ]; then
-        # some Mohist installers write libraries/ + a launcher instead
-        launch=$(find "$dir" -maxdepth 2 -name "*mohist*.jar" ! -name "*installer*" | head -1)
+      # CORRECTED 2026-12-08. The note here used to say MohistMC was gone and the
+      # 1.16.5 installer survived only in a stranger's repository. That was
+      # wrong: MohistMC/Mohist is alive, 1.5k stars, branch 1.16.5, last commit
+      # 2025-11-13. What misled it is that the project has ONE release, named
+      # "downloads", with no assets -- there is no prebuilt jar to download.
+      # It is built with gradlew and JDK 11, which this runner has.
+      #
+      # Building it rather than downloading a stranger's copy is not fussiness:
+      # the owner asked to compare Mohist against the rest, and a comparison
+      # against an unverified third-party binary measures that binary.
+      say "  sursa: MohistMC/Mohist branch 1.16.5 (se compilează, nu se descarcă)"
+      MODIR="$dir/mohist-src"
+      if [ ! -d "$MODIR" ]; then
+        git clone --depth 1 --branch 1.16.5 https://github.com/MohistMC/Mohist "$MODIR" >clone.log 2>&1 \
+          || { say "  clone eșuat"; continue; }
       fi
+      say "  commit: $(git -C "$MODIR" rev-parse --short HEAD 2>/dev/null)"
+      mstart=$(date +%s)
+      ( cd "$MODIR" && chmod +x ./gradlew && timeout 3000 ./gradlew build --no-daemon -x test >build.log 2>&1 ) || true
+      mb=$(( $(date +%s) - mstart ))
+      launch=$(find "$MODIR" -name '*mohist*.jar' -not -name '*sources*' -not -name '*installer*' 2>/dev/null | head -1)
       if [ -z "$launch" ]; then
-        say "  installerul Mohist n-a produs un launcher; ce a spus:"
-        tail -8 "$dir/install.log" 2>/dev/null | cut -c1-160 | sed 's/^/    /' | tee -a "$RECEIPT"
+        say "  build eșuat după ${mb}s; primele erori:"
+        grep -m4 -E "^\* What went wrong|error:|FAILURE" "$MODIR/build.log" 2>/dev/null | cut -c1-150 | sed 's/^/    /' | tee -a "$RECEIPT"
         continue
       fi
-      say "  launcher: $(basename "$launch") ($(stat -c%s "$launch") B)"
+      say "  launcher: $(basename "$launch") ($(stat -c%s "$launch" 2>/dev/null) B, build ${mb}s)"
       cp "$launch" "$dir/server.jar"
       ;;
     magma)
       # Same situation: magmafoundation/Magma-Forge has one branch, 1.12.2, and
       # its releases are 1.12.2 DEV builds. The 1.16.5 line survives only as
       # prebuilt jars in a stranger's repository. Named as such.
+      # CORRECTED 2026-12-08: the claim below that Magma 1.16.5 exists only as a
+      # stranger's prebuilt was never checked against the org. MagmaFoundation/
+      # Magma is alive with 78 stars. Its default branch, though, is the 1.12.2
+      # line, so a 1.16.5 build has to come from somewhere else regardless.
+      # Kept as the third-party jar until the org's own branch is confirmed --
+      # recorded as third-party, which is the part that matters to a reader.
       say "  jar: prebuilt de la terț (gmailcom11e234234324), nu de la magmafoundation"
       curl -fsSL --retry 3 -m 300 -o "$dir/magma-installer.jar" \
         "https://raw.githubusercontent.com/gmailcom11e234234324/magma-server-prebuilt/master/magma-1.16.5-36.2.8-5faa5ec-DEV-installer.jar" \
