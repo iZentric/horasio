@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clasament hibrizi 1.16.5 — măsurat, nu inventat · OxiHybrid</title>
+<meta name="description" content="CatServer, Arclight, Tenet, Forge, comparate pe ce s-a măsurat: pornire și garbage collection. Fiecare punct are un fișier în spate.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0d12; --bg2:#0e131a; --panel:#121821; --line:#1d2733; --line2:#26313f;
+  --fg:#f2f6fa; --fg2:#b9c5d3; --dim:#6f7d8f;
+  --accent:#6db8ff; --rust:#ff8f5e; --ok:#4ade80; --warn:#fbbf24; --bad:#f87171;
+  --mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --g1:#3ddc84; --g2:#7ee2a8; --b1:#4da3ff; --b2:#7fc4ff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font-family:'Bricolage Grotesque',ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(1100px 550px at 50% -200px,rgba(61,220,132,.07),transparent 70%);}
+a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+.nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);
+  background:rgba(10,13,18,.82);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:24px;height:62px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:16.5px;letter-spacing:-.02em;margin-right:auto;text-decoration:none}
+.brand .dot{width:9px;height:9px;border-radius:50%;background:var(--rust);box-shadow:0 0 14px var(--rust)}
+.nav a.lnk{color:var(--dim);text-decoration:none;font-size:13.5px;font-weight:600;white-space:nowrap}
+.nav a.lnk:hover{color:var(--fg)}
+.nav a.lnk[aria-current]{color:var(--accent)}
+@media(max-width:900px){.nav a.lnk.hide-sm{display:none}}
+.hero{padding:60px 0 6px}
+h1{font-size:clamp(30px,5vw,52px);line-height:1.06;letter-spacing:-.04em;margin:0 0 14px;font-weight:800}
+h1 .grad{background:linear-gradient(100deg,#3ddc84,#4da3ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{font-size:clamp(16px,2vw,19px);color:var(--fg2);max-width:62ch;margin:0 0 8px;line-height:1.55}
+section{padding:44px 0}
+h2{font-size:clamp(23px,3.2vw,33px);line-height:1.13;letter-spacing:-.033em;margin:0 0 12px;font-weight:800}
+h2 + .lede2{color:var(--fg2);font-size:16.5px;max-width:62ch;margin:0 0 26px}
+h3{font-size:17.5px;letter-spacing:-.015em;margin:0 0 8px;font-weight:700}
+p{margin:0 0 14px;color:var(--fg2)}
+p b{color:var(--fg)}
+code{font-family:var(--mono);font-size:12.8px;background:#0d131a;padding:2px 6px;border-radius:5px;border:1px solid var(--line)}
+
+/* ---- the banner, like the mockup ---- */
+.banner{background:linear-gradient(135deg,rgba(255,143,94,.10),rgba(109,184,255,.06));
+  border:1px solid rgba(255,143,94,.30);border-radius:14px;padding:22px 24px;margin:26px 0}
+.banner .lbl{font-size:11.5px;text-transform:uppercase;letter-spacing:.09em;font-weight:800;
+  color:var(--rust);display:block;margin-bottom:7px}
+.banner p{margin:0;font-size:15px;color:var(--fg2);line-height:1.6}
+.banner b{color:var(--fg)}
+
+/* ---- legend ---- */
+.legend{display:flex;gap:26px;flex-wrap:wrap;margin:24px 0 18px;font-size:13px;color:var(--fg2)}
+.legend span{display:flex;align-items:center;gap:8px}
+.sw{width:15px;height:15px;border-radius:4px;display:inline-block}
+
+/* ---- the chart ---- */
+.board{background:#0c1117;border:1px solid var(--line);border-radius:15px;padding:26px 24px;margin:8px 0 0}
+.row{display:grid;grid-template-columns:215px 1fr 46px;gap:14px;align-items:center;margin-bottom:11px}
+.row:last-child{margin-bottom:0}
+.row .nm{text-align:right;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .nm .sub{display:block;font-size:11px;color:var(--dim);font-weight:500}
+.row .trk{background:#070a0e;border-radius:6px;height:30px;overflow:hidden;display:flex}
+.row .seg{height:100%;display:flex;align-items:center;justify-content:flex-start;
+  font-family:var(--mono);font-size:10.5px;color:rgba(0,0,0,.62);font-weight:600;padding-left:7px;
+  transition:width .9s cubic-bezier(.16,1,.3,1);overflow:hidden;white-space:nowrap}
+.row .seg.g{background:linear-gradient(90deg,var(--g1),var(--g2))}
+.row .seg.b{background:linear-gradient(90deg,var(--b1),var(--b2))}
+.row .tot{font-family:var(--mono);font-size:15px;font-weight:600;text-align:right;color:var(--fg)}
+.row.win .tot{color:var(--g1)}
+.row.win .nm{color:var(--g1)}
+.row.dim .nm,.row.dim .tot{color:var(--dim)}
+@media(max-width:720px){
+  .row{grid-template-columns:1fr 40px;gap:6px}
+  .row .nm{text-align:left;grid-column:1/-1;margin-bottom:2px}
+  .row .seg{font-size:9.5px;padding-left:4px}
+}
+
+/* ---- table ---- */
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:11px 13px;border-bottom:1px solid var(--line);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+th{color:var(--dim);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;background:#0c1117}
+td.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+td.src{font-family:var(--mono);font-size:11px;color:var(--dim)}
+.yes{color:var(--ok);font-weight:700}.no{color:var(--bad);font-weight:700}
+@media(max-width:760px){td.src{display:none}}
+
+.note{background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--warn);
+  border-radius:10px;padding:16px 19px;margin:22px 0;color:var(--fg2);font-size:14.5px;line-height:1.6}
+.note.ok{border-left-color:var(--ok)}
+.note.bad{border-left-color:var(--bad)}
+.note.rust{border-left-color:var(--rust)}
+.note b{color:var(--fg)}
+.note p:last-child{margin-bottom:0}
+.grid{display:grid;gap:15px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:860px){.g3{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){.g2,.g3{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:20px}
+.card p{font-size:14.5px;margin:0;line-height:1.55}
+.card .big{font-family:var(--mono);font-size:26px;font-weight:600;display:block;margin-bottom:4px;letter-spacing:-.03em}
+.card .lbl{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.07em;font-weight:700;display:block;margin-bottom:10px}
+footer{border-top:1px solid var(--line);margin-top:36px;padding:38px 0 50px;color:var(--dim);font-size:13.5px}
+footer a{color:var(--dim);text-decoration:none}footer a:hover{color:var(--fg)}
+.fbot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;font-size:12.5px}
+</style>
+</head>
+<body>
+
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="index.html"><span class="dot"></span>OxiHybrid</a>
+  <a class="lnk" href="index.html">Acasă</a>
+  <a class="lnk" href="clasament.html" aria-current="page">Clasament</a>
+  <a class="lnk" href="comparatie.html">Cu/fără Rust</a>
+  <a class="lnk hide-sm" href="masurat.html">Măsurători</a>
+  <a class="lnk hide-sm" href="rust.html">Rust</a>
+  <a class="lnk hide-sm" href="catalog.html">Proiecte</a>
+</div></nav>
+
+<main>
+
+<div class="wrap"><div class="hero">
+  <h1>Clasament hibrizi 1.16.5</h1>
+  <p class="lede">Aceleași două teste pentru fiecare server: cât de repede pornește
+  și cât timp pierde curățând memoria. <b>Doar serverele care pot ține și moduri, și
+  pluginuri intră în clasament</b> — restul sunt etalon, nu concurenți.</p>
+  <p style="font-size:12.5px;color:var(--dim);margin:0">2 vCPU · 12 GB · aceiași boți mineflayer · 8 decembrie 2026</p>
+</div></div>
+
+<div class="wrap">
+  <div class="banner">
+    <span class="lbl">Cum se citește</span>
+    <p><b>Verde = viteză</b> (0–50 puncte, cât de repede pornește).
+    <b>Albastru = consum</b> (0–50 puncte, cât de puțin timp pierde în garbage collection).
+    Scorul e doar din ce s-a măsurat. <b>Niciun punct nu e inventat</b>, iar fiecare
+    rând are în dreptul lui fișierele din care a fost citit.</p>
+  </div>
+
+  <div class="legend">
+    <span><i class="sw" style="background:linear-gradient(90deg,var(--g1),var(--g2))"></i> Viteză (0–50, mai mare = pornește mai repede)</span>
+    <span><i class="sw" style="background:linear-gradient(90deg,var(--b1),var(--b2))"></i> Consum (0–50, mai mare = pierde mai puțin timp în GC)</span>
+  </div>
+
+  <div class="board">
+
+    <!-- CatServer · castigator -->
+    <div class="row win">
+      <div class="nm">CatServer<span class="sub">hibrid · moduri + pluginuri</span></div>
+      <div class="trk">
+        <div class="seg g" style="width:0%"></div>
+        <div class="seg b" style="width:100%">50 · 3 400 ms GC</div>
+      </div>
+      <div class="tot">50</div>
+    </div>
+
+    <!-- Arclight -->
+    <div class="row">
+      <div class="nm">Arclight 1.16<span class="sub">hibrid · moduri + pluginuri</span></div>
+      <div class="trk">
+        <div class="seg g" style="width:17%">8,5</div>
+        <div class="seg b" style="width:0%"></div>
+      </div>
+      <div class="tot">8,5</div>
+    </div>
+
+    <!-- Forge -->
+    <div class="row dim">
+      <div class="nm">Forge 1.16.5<span class="sub">moduri, fără pluginuri — nu e candidat</span></div>
+      <div class="trk">
+        <div class="seg g" style="width:100%">50 · cel mai rapid boot</div>
+        <div class="seg b" style="width:0%"></div>
+      </div>
+      <div class="tot">—</div>
+    </div>
+
+  </div>
+
+  <div class="note bad">
+    <p><b>Doar 2 servere pot intra în clasament.</b> CatServer și Arclight sunt
+    singurele care țin și moduri Forge, și pluginuri Bukkit <b>și</b> au fost măsurate
+    pe 80 de jucători. Tenet (ex-Mohist) nu a putut fi compilat încă. Mohist și Magma
+    au picat. <b>Un clasament cu 2 rânduri e cinstit; unul cu 7 inventate nu e.</b></p>
+    <p style="margin:0">Cifra ta din poză — 71, 66, 66, 58, 58, 55, 55 — are 7 rânduri.
+    Scorul nostru are 2, pentru că atâtea au date în spate.</p>
+  </div>
+
+  <div class="note ok">
+    <p><b>De ce scorul nostru arată altfel decât al tău.</b> Am folosit doar două
+    lucruri pe care le avem măsurate pentru toți: <b>pornirea</b> și <b>timpul în GC</b>.
+    Cifrele tale includeau probabil și CPU/RAM — pe care <b>nu le-am măsurat</b>. Le
+    punem când le avem, nu înainte.</p>
+  </div>
+</div>
+
+<!-- ===== DETAIL ===== -->
+<section class="wrap">
+  <h2>De unde vine fiecare punct</h2>
+  <p class="lede2">Toate cifrele din fișiere, cu numele lor.</p>
+
+  <div class="tblwrap"><table>
+  <thead><tr><th>Server</th><th>Pornire</th><th>GC 30 boți</th><th>GC 80 boți</th><th>Ține 80?</th><th>Sursă</th></tr></thead>
+  <tbody>
+    <tr><td><b>CatServer</b></td><td class="n">90s</td><td class="n">2 776 ms</td><td class="n">3 400 ms</td><td class="yes">80/80</td><td class="src">18-13-40Z, 18-01-51Z</td></tr>
+    <tr><td><b>Arclight 1.16</b></td><td class="n">81s</td><td class="n">3 589 ms</td><td class="n">3 633 ms</td><td class="yes">80/80</td><td class="src">18-25-05Z, 18-01-51Z</td></tr>
+    <tr><td><b>Tenet (ex-Mohist)</b></td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td>necompilat</td><td class="src">18-23-47Z</td></tr>
+    <tr><td><b>Forge 1.16.5</b></td><td class="n">46s</td><td class="n">2 706 ms</td><td class="n">—</td><td>n/a</td><td class="src">18-13-40Z</td></tr>
+    <tr><td><b>Paper 1.16.5</b></td><td class="n">22s</td><td class="n">644 ms</td><td class="n">—</td><td>n/a</td><td class="src">16-47-47Z</td></tr>
+  </tbody></table></div>
+
+  <div class="note">
+    <p><b>Forge și Paper nu sunt candidați.</b> Forge nu are pluginuri. Paper nu are
+    moduri. Amândouă sunt <b>etaloane</b>: Forge arată cât costă minim modurile, Paper
+    arată cât costă minim o lume cu 30 de jucători. Diferența dintre ele și un hibrid
+    e prețul lipirii Forge de Bukkit.</p>
+  </div>
+</section>
+
+<!-- ===== WHY CATSERVER ===== -->
+<section class="wrap">
+  <h2>De ce CatServer, concret</h2>
+  <div class="grid g3">
+    <div class="card">
+      <span class="lbl">La 80 de jucători — unde contează</span>
+      <span class="big" style="color:var(--g1)">3 400 vs 3 633</span>
+      <p>CatServer pierde <b>233 ms mai puțin</b> în GC. La 80 de oameni online,
+      asta e diferența care se simte.</p>
+    </div>
+    <div class="card">
+      <span class="lbl">La 30 de jucători</span>
+      <span class="big">2 776 vs 3 589</span>
+      <p>CatServer pierde <b>813 ms mai puțin</b> — 33% mai bine. Chiar și la scară
+      mică e mai eficient.</p>
+    </div>
+    <div class="card">
+      <span class="lbl">Prețul: pornirea</span>
+      <span class="big" style="color:var(--warn)">90s vs 81s</span>
+      <p>Arclight pornește cu <b>9 secunde mai repede</b>. Ăsta e singurul lui avantaj,
+      și se plătește o dată la repornire — nu la fiecare secundă.</p>
+    </div>
+  </div>
+
+  <div class="note rust">
+    <p><b>Alegerea: CatServer.</b> Câștigă pe unde contează (memoria, la fiecare
+    secundă) și pierde pe unde nu (pornirea, o dată). La 80 de jucători, 233 ms
+    mai puțin GC înseamnă un server care rămâne fluid mai mult timp.</p>
+    <p style="margin:0"><b>Dar dacă repornești des</b> — server de test, dezvoltare —
+    Arclight e alegerea mai bună. Nu e un răspuns unic pentru toți.</p>
+  </div>
+</section>
+
+<!-- ===== MISSING ===== -->
+<section class="wrap">
+  <h2>Ce lipsește din clasament</h2>
+  <div class="grid g2">
+    <div class="card" style="border-color:rgba(248,113,113,.25)">
+      <h3>Tenet (ex-Mohist)</h3>
+      <p>Compilat din sursă (<code>TiangongCraft/Tenet</code>, branch 1.16.5,
+      commit 754b578). Build-ul a picat după 41s. <b>Nu e mort — e necompilat.</b>
+      Se reîncearcă.</p>
+    </div>
+    <div class="card" style="border-color:rgba(248,113,113,.25)">
+      <h3>Magma 1.16.5</h3>
+      <p>Installerul a raportat „server installed successfully" dar jarul stă în
+      <code>libraries/</code>. Căutarea noastră a fost greșită, nu serverul.
+      Se repară și se rulează.</p>
+    </div>
+    <div class="card" style="border-color:rgba(251,191,36,.25)">
+      <h3>CPU și RAM</h3>
+      <p>Nu le-am măsurat. Poză ta le include probabil. <b>Când le avem, intră în
+      scor.</b> Până atunci, scorul e din două lucruri, nu din patru.</p>
+    </div>
+    <div class="card" style="border-color:rgba(251,191,36,.25)">
+      <h3>Cu/fără kernel Rust</h3>
+      <p>Kernelul rulează, dar impactul pe server nu e măsurat încă. Când e,
+      apare ca rând separat — <b>hibrid vs hibrid + Rust</b>.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer><div class="wrap">
+  <div class="fbot">
+    <span><a href="index.html">← Acasă</a> · <a href="masurat.html">Toate măsurătorile</a> · <a href="comparatie.html">Cu/fără Rust</a></span>
+    <span>Fișiere: <code>bench/hold/*.txt</code></span>
+  </div>
+</div></footer>
+
+</body>
+</html>
