@@ -26,6 +26,10 @@ on:
         description: "how many bots to hold on each jar after it boots"
         type: string
         default: "30"
+      ramp:
+        description: "comma list of bot counts to walk up on one boot, e.g. 30,60,100,150 (empty = single hold)"
+        type: string
+        default: ""
       seconds:
         description: "how long to hold them"
         type: string
@@ -176,6 +180,10 @@ jobs:
       - name: join with mineflayer, hold, and let the server say how it is
         if: always()
         timeout-minutes: 50
+        env:
+          # a ramp holds several populations against one booted server, so it
+          # costs one boot instead of one per count
+          RAMP: ${{ inputs.ramp }}
         run: bash tools/ci/mf_hold.sh "${{ inputs.players }}" "${{ inputs.seconds }}" "${{ inputs.jars }}"
 
       # NOT by default. It still runs when asked, because its receipts in

@@ -14,6 +14,10 @@
 set -uo pipefail
 
 PLAYERS="${1:-30}"
+# Opt-in scaling probe: a comma list of counts to try on ONE booted server.
+# Single hold is the default because a boot costs 22-94 s and most questions do
+# not need a second one.
+RAMP="${RAMP:-}"
 SECONDS_TO_HOLD="${2:-120}"
 WANT="${3:-forge,arclight,catserver,oxihybrid}"
 
@@ -26,7 +30,11 @@ say() { echo "$*" | tee -a "$RECEIPT"; }
 
 say "cati jucatori tine fiecare server, cu clienti mineflayer"
 say "data: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-say "boți: $PLAYERS, ținuți: ${SECONDS_TO_HOLD}s"
+if [ -n "$RAMP" ]; then
+  say "boți: ramp $RAMP, ținuți ${SECONDS_TO_HOLD}s fiecare"
+else
+  say "boți: $PLAYERS, ținuți: ${SECONDS_TO_HOLD}s"
+fi
 say ""
 
 ARCLIGHT="https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar"
@@ -250,7 +258,7 @@ PY
   # no hold.js in it. Node exited with a stack trace, the receipt said "botul
   # n-a scris nimic", and the server was blamed for a missing file.
   ( cd tools/ci/bot && NODE_PATH="${NODE_PATH:-}" node hold.js 127.0.0.1 25565 \
-      "$PLAYERS" "$SECONDS_TO_HOLD" "$name" ) > "$dir/hold.txt" 2>&1 || true
+      "$PLAYERS" "$SECONDS_TO_HOLD" "$name" "${RAMP:-}" ) > "$dir/hold.txt" 2>&1 || true
   grep -a '^HOLD_JSON' "$dir/hold.txt" | sed 's/^HOLD_JSON //' > "$dir/hold.json" || true
   grep -a '^VERDICT' "$dir/hold.txt" | sed 's/^/  /' | tee -a "$RECEIPT"
   if [ -s "$dir/hold.json" ]; then
