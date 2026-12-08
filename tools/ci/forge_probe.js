@@ -35,9 +35,15 @@
 // server is waiting for mods. Do not read it as a timeout of the network.
 const net = require('net');
 
-const [host, portArg, user] = process.argv.slice(2);
+// --no-fml sends the SAME handshake without the marker. That is exactly what
+// mineflayer sends, so running both probes against the same server in the same
+// run is a controlled experiment: one variable, two outcomes. Without it the
+// report says "nothing happened", which could mean anything.
+const args = process.argv.slice(2).filter((a) => a !== '--no-fml');
+const NO_FML = process.argv.includes('--no-fml');
+const [host, portArg, user] = args;
 const port = Number(portArg || 25565);
-const out = { host, port, user, sent_fml: true, steps: [] };
+const out = { host, port, user, sent_fml: !NO_FML, steps: [] };
 
 function varint(n) {
   const b = [];
@@ -66,9 +72,9 @@ const deadline = setTimeout(() => {
 
 function finish(code) {
   clearTimeout(deadline);
-  out.verdict = code === 0 ? 'forge-handshake-accepted'
+  out.verdict = code === 0 ? 'login-accepted'
     : code === 1 ? 'disconnect-message-seen'
-    : 'no-answer';
+    : NO_FML ? 'vanilla-silence' : 'modded-silence';
   out.limit = 'this probe has no mod registry, so it cannot finish a modded login; '
             + 'the next step needs a real Forge client';
   console.log(JSON.stringify(out, null, 2));
@@ -86,10 +92,12 @@ sock.on('connect', () => {
     str(host),
     Buffer.from([0x00, 0x00]), // port 25565, big endian
     varint(2),                 // next state: login
-    Buffer.from('\0FML\0', 'utf8'),
+    ...(NO_FML ? [] : [Buffer.from('\0FML\0', 'utf8')]),
   ]);
   sock.write(packet(0x00, hs));
-  out.steps.push({ step: 'handshake', note: 'host = "' + host + '\\0FML\\0" (the marker missing from mineflayer)' });
+  out.steps.push({ step: 'handshake',
+    note: NO_FML ? 'host = "' + host + '" with NO marker (this is mineflayer)'
+                 : 'host = "' + host + '\\0FML\\0" with the marker' });
   sock.write(packet(0x00, str(user)));
   out.steps.push({ step: 'login_start', note: 'username ' + user });
   state = 'login';
