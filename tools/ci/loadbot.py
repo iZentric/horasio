@@ -105,6 +105,7 @@ class Client:
         self.error = None
         self.rtt: list = []
         self.ticks_sent = 0
+        self._last_keep: bytes | None = None
 
     def connect(self, timeout: float = 30.0) -> bool:
         try:
@@ -215,9 +216,18 @@ class Client:
             except Exception:  # noqa: BLE001
                 return
             if pid == 0x21:
+                # Answer each keep-alive ONCE. The fake-server test answered a
+                # keep-alive every time it decoded one, which the fake server
+                # read back as another keep-alive: 4517 echoes in 2.5 s. A real
+                # server would see that as a flood. The id is what the server
+                # sent; only a different one is a new question.
+                keep_id = body[:8]
+                if keep_id == self._last_keep:
+                    continue
+                self._last_keep = keep_id
                 t_sent = time.time()
                 try:
-                    self.sock.sendall(packet(0x10, body[:8].ljust(8, b"\x00")))
+                    self.sock.sendall(packet(0x10, keep_id.ljust(8, b"\x00")))
                 except Exception:  # noqa: BLE001
                     return
                 self.rtt.append((time.time() - t_sent) * 1000.0)
@@ -282,70 +292,103 @@ class Client:
     def send_chat(self, text: str) -> None:
         self.sock.sendall(packet(0x03, pack_string(text)))
 
+    def _reader(self, stop: threading.Event) -> None:
+        """Drain the socket forever, and answer keep-alives the instant they land.
+
+        WHY THIS IS A THREAD AND NOT PART OF THE TICK LOOP
+        -------------------------------------------------
+        First version: the play loop sent packets and then tried to read ONE
+        packet per tick. Right after login a server sends hundreds (chunk data,
+        entity spawns, position, health, the tab list), so the keep-alive sat at
+        the back of a queue the loop drained at 20 packets a second. The server
+        waits 15 s; the bot was still several hundred packets behind; the server
+        logged "lost connection: Timed out" and dropped it. All 100 bots died in
+        the same 15 s, ticks_sent stayed 0, and the row looked like a server
+        refusing players.
+
+        A separate reader never falls behind, because its only job is the socket.
+        """
+        self.sock.settimeout(1.0)
+        while not stop.is_set():
+            try:
+                pid, body = self._read_packet()
+            except socket.timeout:
+                continue
+            except Exception:  # noqa: BLE001
+                return                      # the writer will notice and stop
+            if pid == 0x21:
+                # Answer each keep-alive ONCE. The fake-server test answered a
+                # keep-alive every time it decoded one, which the fake server
+                # read back as another keep-alive: 4517 echoes in 2.5 s. A real
+                # server would see that as a flood. The id is what the server
+                # sent; only a different one is a new question.
+                keep_id = body[:8]
+                if keep_id == self._last_keep:
+                    continue
+                self._last_keep = keep_id
+                t_sent = time.time()
+                try:
+                    self.sock.sendall(packet(0x10, keep_id.ljust(8, b"\x00")))
+                except Exception:  # noqa: BLE001
+                    return
+                self.rtt.append((time.time() - t_sent) * 1000.0)
+
     def play(self, seconds: float, move: bool = True, dig: bool = True,
              chat: bool = True, seed: int = 0) -> None:
-        """Move, break, place, swing and chat until the time is up.
+        """Move, break, place, swing and chat at 20 ticks/s until the time is up.
 
-        One thread per bot, and every bot walks its own small circuit around
-        spawn so they do not overlap into a single shared position: overlapping
-        entities would be cheaper to track than a crowd, which is the exact
-        opposite of what this is supposed to measure.
-
-        Every send is wrapped: a bot that gets kicked must not take the run down
-        with it, and a server that disconnects us under load is a measurement
-        too, not a crash.
+        One thread per bot reads, another writes. They share only the socket:
+        sends are one call per packet, so they do not interleave mid-packet.
         """
-        rnd = __import__("random").Random(seed)
-        end = time.time() + seconds
-        # A different start offset per bot, so 300 bots do not all stand on the
-        # same block.
+        import math
+        import random
+
+        rnd = random.Random(seed)
+        stop = threading.Event()
+        reader = threading.Thread(target=self._reader, args=(stop,), daemon=True)
+        reader.start()
+
+        # A different patch of ground per bot, so 300 bots are a crowd and not
+        # one shared position (which is cheaper to track than a crowd).
         ox = (seed % 17) - 8
         oz = ((seed // 17) % 17) - 8
         y = 4.0
+        x, z = ox, oz
         ticks = 0
-        self.sock.settimeout(2.0)
-        while time.time() < end:
-            ticks += 1
-            t = time.time()
-            try:
-                if move:
-                    # A slow circle, 2 blocks across, plus the small y jitter a
-                    # walking client produces.
-                    ang = ticks * 0.15
-                    x = ox + 2.0 * __import__("math").cos(ang)
-                    z = oz + 2.0 * __import__("math").sin(ang)
-                    self.send_position(x, y, z,
-                                       yaw=(ang * 57.2958) % 360.0,
-                                       pitch=float(rnd.randint(-20, 20)))
-                if dig and ticks % 4 == 0:
-                    # Break the block under our feet, then put one back: a world
-                    # edit in both directions, which is what light updates and
-                    # block-change broadcasts cost.
-                    bx, by, bz = int(x), int(y) - 1, int(z)
-                    self.send_dig(bx, by, bz, 0)
-                    self.send_dig(bx, by, bz, 2)
-                if dig and ticks % 8 == 0:
-                    self.send_place(int(x), int(y) - 1, int(z))
-                if ticks % 3 == 0:
-                    self.send_swing()
-                if chat and ticks % 40 == 0:
-                    self.send_chat(f"oxi {seed} {ticks}")
-                # Drain whatever the server sent, including keep-alives.
+        end = time.time() + seconds
+        try:
+            while time.time() < end:
+                ticks += 1
+                t = time.time()
                 try:
-                    pid, body = self._read_packet()
-                    if pid == 0x21:
-                        self.sock.sendall(packet(0x10, body[:8].ljust(8, b"\x00")))
-                except socket.timeout:
-                    pass
-            except Exception:  # noqa: BLE001
-                self.error = "disconnected under load"
-                return
-            # ~20 ticks per second, like a real client. A loop that spins as
-            # fast as it can would measure this script, not the server.
-            sleep = 0.05 - (time.time() - t)
-            if sleep > 0:
-                time.sleep(sleep)
-        self.ticks_sent = ticks
+                    if move:
+                        ang = ticks * 0.15
+                        x = ox + 2.0 * math.cos(ang)
+                        z = oz + 2.0 * math.sin(ang)
+                        self.send_position(x, y, z,
+                                           yaw=(ang * 57.2958) % 360.0,
+                                           pitch=float(rnd.randint(-20, 20)))
+                    if dig and ticks % 4 == 0:
+                        bx, by, bz = int(x), int(y) - 1, int(z)
+                        self.send_dig(bx, by, bz, 0)
+                        self.send_dig(bx, by, bz, 2)
+                    if dig and ticks % 8 == 0:
+                        self.send_place(int(x), int(y) - 1, int(z))
+                    if ticks % 3 == 0:
+                        self.send_swing()
+                    if chat and ticks % 40 == 0:
+                        self.send_chat(f"oxi {seed} {ticks}")
+                except Exception as exc:  # noqa: BLE001
+                    self.error = f"{type(exc).__name__}: {exc}"
+                    return
+                # 20 ticks per second, like a real client. A loop that spins as
+                # fast as it can measures this script, not the server.
+                sleep = 0.05 - (time.time() - t)
+                if sleep > 0:
+                    time.sleep(sleep)
+        finally:
+            self.ticks_sent = ticks
+            stop.set()
 
     def close(self):
         try:

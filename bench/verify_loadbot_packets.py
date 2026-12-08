@@ -20,6 +20,19 @@ It checks, per packet:
   Swing Arm      0x2F  one VarInt hand (0 or 1)
   Chat Message   0x03  a String that is exactly the whole payload
 and that a keep-alive from the server gets a matching 0x10 echo.
+
+THE REGRESSION THIS FILE GREW FOR
+---------------------------------
+A real run died like this: 100 bots logged in, ticks_sent stayed 0, and the
+server logged "lost connection: Timed out" fifteen seconds later. The bot had
+been reading one packet per tick and the login flood buried the keep-alive.
+
+So the fake server now does what a real one does after login: it sends a burst
+of unrelated packets BEFORE the keep-alive, and then it stops sending anything
+and watches. A bot that reads one packet per tick never reaches the keep-alive
+and the test fails. A bot with a reader thread answers in time.
+
+That case is below, and it is the reason the bot has two threads.
 """
 from __future__ import annotations
 
@@ -117,6 +130,12 @@ class FakeServer:
             self._read_packet(conn)                  # handshake
             self._read_packet(conn)                  # login start
             self._send(conn, 0x02, loadbot.pack_string("ok") + b"\x00")  # login ok
+            # The login flood: a real server sends hundreds of these before the
+            # first keep-alive. Unknown ids are fine -- the bot must skip them
+            # without losing its place in the stream.
+            flood = b"\x00" * 24
+            for i in range(400):
+                self._send(conn, 0x5A, flood)
             self._send(conn, 0x21, b"\x00" * 8)      # keep-alive, to force an echo
             end = time.time() + 3.0
             while time.time() < end:
@@ -125,6 +144,17 @@ class FakeServer:
                 self._decode(pid, body)
                 if pid == 0x10 and len(body) == 8:
                     self._send(conn, 0x21, b"\x01" * 8)
+            # After the flood and the first keep-alive, stop sending entirely and
+            # only listen: does the bot answer the one it was asked, and does it
+            # keep sending position packets while the socket is quiet?
+            quiet_until = time.time() + 2.0
+            while time.time() < quiet_until:
+                try:
+                    pid, body = self._read_packet(conn)
+                except socket.timeout:
+                    continue
+                self.seen.append((pid, body))
+                self._decode(pid, body)
             conn.close()
         except (ConnectionResetError, EOFError, socket.timeout):
             # The bot hanging up when its time is up is how the test ends.
@@ -208,8 +238,19 @@ def main() -> int:
         print(f"FAIL: only {kinds[0x12]} position packets in 2.5 s; the loop is "
               f"not running at 20 ticks/s")
         return 1
-    print(f"ok: every play-state packet decodes at the 1.16.5 field widths "
-          f"({bot.ticks_sent} ticks sent)")
+    # The fight the bug lost: 400 packets were queued before the keep-alive, and
+    # the echo still has to come back.
+    if kinds.get(0x10, 0) < 1:
+        print("FAIL: the bot never answered the keep-alive that arrived after "
+              "the login flood -- this is exactly the 15-second timeout that "
+              "killed 100 bots and produced zero rows")
+        return 1
+    if kinds.get(0x12, 0) < 10:
+        print(f"FAIL: only {kinds.get(0x12, 0)} position packets; the writer is "
+              f"stalled behind the reader")
+        return 1
+    print(f"ok: every play-state packet decodes at the 1.16.5 field widths; "
+          f"keep-alive answered after a 400-packet flood; {bot.ticks_sent} ticks sent")
     return 0
 
 
