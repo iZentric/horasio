@@ -1,0 +1,12 @@
+[package]
+name = "oxihybrid-tick-loop"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Pumpkin's tick schedule arithmetic: the deadline bookkeeping that lets a tick finish late without the next one being late too. Pure integer math, no sleeping."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+name = "oxihybrid_tick_loop"
+
+[dependencies]
