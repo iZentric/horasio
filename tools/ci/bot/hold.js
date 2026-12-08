@@ -70,11 +70,25 @@ function spawnOne(i) {
     // add only the difference: the bots already standing there stay standing,
     // which is what a server actually experiences as players arrive
     const need = target - bots.length
-    const results = []
-    for (let i = 0; i < need; i++) {
-      results.push(await spawnOne(bots.length))
-      await new Promise(r => setTimeout(r, 250))
-    }
+    // JOIN THEM TOGETHER, NOT ONE BY ONE.
+    //
+    // This used to be `await spawnOne(); await sleep(250)` in a loop, and it is
+    // why every server in the 12-08 round "held" 0 to 4 of 50. Fifty bots at
+    // roughly a second each, plus 250 ms of deliberate spacing, is a minute of
+    // joining -- and the hold window started counting before the last bot got
+    // in. The number being reported was not a server limit, it was this loop.
+    //
+    // Real players arrive together. They are spawned concurrently now, which is
+    // both what actually happens on a server and the only way the ladder means
+    // anything: a rung of 50 is 50 connections in flight, not 50 sequential
+    // handshakes with a queue behind them.
+    // bots.length grows inside spawnOne, so it must be read ONCE. Asking for it
+    // per iteration produced 4, 6, 8 and duplicate usernames -- and a duplicate
+    // name is a kick, which would have looked like a server limit all over again.
+    const base = bots.length
+    const results = await Promise.all(
+      Array.from({ length: need }, (_, k) => spawnOne(base + k))
+    )
     const gotIn = results.filter(r => r.startsWith('joined')).length
     joinedTotal += gotIn
 
