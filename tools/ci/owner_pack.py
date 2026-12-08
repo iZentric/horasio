@@ -38,6 +38,7 @@ import json
 import re
 import sys
 import urllib.request
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -45,6 +46,22 @@ ROOT = Path(__file__).resolve().parents[2]
 # The nine files the owner's server needs. Named by the jar as the pack ships
 # it, so a human can diff this list against the pack without a decoder.
 SERVER_MODS = [
+    # --- the 14 jars inside the pack, sorted by what the server can survive ---
+    # Pizzaland first: 60 MB, the owner's own mod, and the one that must work
+    # above all others. If it does not load there is no point measuring the rest.
+    "Pizzaland_v68.jar",
+    "Modernxl 1.16.5.jar",
+    "vehicle-mod-0.45.2-1.16.5 (1).jar",
+    "modernlife-1.16.5-1.15.jar",
+    "cfm-7.0.0pre22-1.16.3.jar",
+    "cgm-1.2.6-1.16.5.jar",
+    "additional-guns-0.7.1-1.16.5.jar",
+    "obfuscate-0.6.3-1.16.5.jar",
+    "pamhc2foodcore-1.16.3-1.0.2.jar",
+    "Clumps-6.0.0.28.jar",
+    "connectivity-2.4-1.16.5.jar",
+    "entitycollisionfpsfix-1.16-1.0.1.jar",
+    # --- the 9 the pack pulls from Modrinth, of which these are server-side ---
     "mapperbase-1.16.5-2.4.0.0.jar",
     "supplementaries-1.16.5-0.18.4b.jar",
     "modernfix-forge-5.18.0+mc1.16.5.jar",
@@ -86,10 +103,15 @@ def select(pack: dict) -> list[dict]:
     for n in SERVER_MODS:
         if n in CLIENT_ONLY:
             raise SystemExit(f"{n} is in both lists; fix the lists, not the run")
-        if not by_name[n].get("sha1"):
-            raise SystemExit(f"{n} has no sha1 in the manifest; refusing an unverified download")
-        if not by_name[n].get("download"):
-            raise SystemExit(f"{n} has no download URL in the manifest")
+        e = by_name[n]
+        if not e.get("sha1"):
+            raise SystemExit(f"{n} has no sha1 in the manifest; refusing an unverified file")
+        # A jar that ships inside the archive has no URL, and that is not an
+        # error: it is extracted from the pack. Anything that claims to be
+        # remote must still carry a URL, or there is nothing to fetch.
+        kind = e.get("kind", "modrinth" if e.get("download") else "local")
+        if kind == "modrinth" and not e.get("download"):
+            raise SystemExit(f"{n} is marked modrinth but has no download URL")
     return [by_name[n] for n in SERVER_MODS]
 
 
@@ -111,6 +133,30 @@ def fetch(entry: dict, target: Path) -> str:
         if sha1_of(target) == entry["sha1"]:
             return "have"
     target.parent.mkdir(parents=True, exist_ok=True)
+
+    # A mod that ships inside the pack is copied out of the archive. There is no
+    # network here on purpose: the bytes the owner plays with are in his file, and
+    # fetching a same-named jar from elsewhere would be measuring someone else's
+    # build of it.
+    if entry.get("kind") == "local":
+        pack_file = entry.get("_pack_path")
+        if not pack_file or not Path(pack_file).exists():
+            raise SystemExit(
+                f"{target.name} ships inside the pack but the pack is not at "
+                f"{pack_file}; set --pack to the .mrpack"
+            )
+        tmp = target.with_suffix(target.suffix + ".part")
+        with zipfile.ZipFile(pack_file) as z:
+            with z.open(entry["path"]) as src, tmp.open("wb") as dst:
+                while chunk := src.read(1 << 20):
+                    dst.write(chunk)
+        got = sha1_of(tmp)
+        if got != entry["sha1"]:
+            tmp.unlink(missing_ok=True)
+            raise SystemExit(f"{target.name}: extracted sha1 {got} != manifest {entry['sha1']}")
+        tmp.replace(target)
+        return "extracted"
+
     tmp = target.with_suffix(target.suffix + ".part")
     req = urllib.request.Request(entry["download"], headers={"User-Agent": "oxihybrid-bench"})
     try:
@@ -156,13 +202,24 @@ def cmd_check(a) -> int:
     pack = load_pack(Path(a.pack))
     entries = select(pack)
     by_name = {f["file"]: f for f in pack["files"]}
-    print(f"pack: {pack['_source']['name']} {pack['_source']['versionId']}")
-    print(f"minecraft {pack['_source']['minecraft']}  forge {pack['_source']['forge']}")
+    src = pack.get("_source")
+    if isinstance(src, dict):
+        print(f"pack: {src.get('name')} {src.get('versionId')}")
+        print(f"minecraft {src.get('minecraft')}  forge {src.get('forge')}")
+    else:
+        # CUANTIC-FULL.json records the pack it came from plus the loader the
+        # pack itself pins, so the same two lines print either way.
+        loader = pack.get("_loader", {})
+        print(f"pack: {src}")
+        print(f"minecraft {loader.get('minecraft')}  forge {loader.get('forge')}")
+    counts = pack.get("_counts")
+    if counts:
+        print(f"mods in pack: {counts['local']} local + {counts['modrinth']} modrinth")
     print(f"{'server mod':52s} {'KiB':>7}  sha1")
     total = 0
     for e in entries:
-        total += e.get("bytes") or 0
-        print(f"{e['file']:52s} {(e.get('bytes') or 0)//1024:>7}  {e['sha1'][:12]}")
+        total += e.get("size") or e.get("bytes") or 0
+        print(f"{e['file']:52s} {((e.get('size') or e.get('bytes') or 0))//1024:>7}  {e['sha1'][:12]}")
     print(f"{len(entries)} server mods, {total//1024//1024} MiB total")
     not_in_pack = [n for n in CLIENT_ONLY if n not in by_name]
     if not_in_pack:
@@ -175,6 +232,12 @@ def cmd_check(a) -> int:
 def cmd_prepare(a) -> int:
     pack = load_pack(Path(a.pack))
     entries = select(pack)
+    # A local jar is extracted from the archive named on the command line, so
+    # each such entry has to carry that path. Done here, once, rather than in
+    # fetch(), which cannot know which file the caller meant.
+    for e in entries:
+        if e.get("kind") == "local":
+            e["_pack_path"] = a.pack
     d = Path(a.dir)
     (d / "mods").mkdir(parents=True, exist_ok=True)
     (d / "plugins").mkdir(parents=True, exist_ok=True)
@@ -184,7 +247,7 @@ def cmd_prepare(a) -> int:
         action = fetch(e, d / "mods" / e["file"])
         got += action == "got"
         have += action == "have"
-        print(f"{action:4s} {e['file']}  ({(e.get('bytes') or 0)//1024} K)")
+        print(f"{action:11s} {e['file']}  ({((e.get('size') or e.get('bytes') or 0))//1024} K)")
 
     for url, name in plugins_from_modlist(ROOT / "tools/ci/modlist.txt"):
         target = d / "plugins" / name
