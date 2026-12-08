@@ -172,6 +172,7 @@ jobs:
             srv/hold/**/gc.log
             srv/hold/**/boot-head.log
             srv/hold/**/boot-tail.log
+            srv/hold/**/logs/latest.log
           retention-days: 30
           if-no-files-found: warn
 

@@ -132,8 +132,10 @@ PY
     continue
   fi
   say "  BOOT: Done în ${done_s}s"
-  tail -c 200000 "$dir/boot.log" > "$dir/boot-tail.log" 2>/dev/null || true
-  rm -f "$dir/boot.log"
+  # NOT deleted here. The server keeps writing to this file during the hold,
+  # and the reason it closes each connection lands in it *after* the hold
+  # starts. Trimming it now threw away the only witness to why 30 bots
+  # dropped. It is trimmed to a bounded tail at the very end instead.
 
   # --- hold ---------------------------------------------------------------
   python3 tools/ci/loadbot.py \
@@ -175,6 +177,33 @@ PY
   for _ in $(seq 1 15); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
   kill -9 "$pid" 2>/dev/null || true
   wait "$pid" 2>/dev/null || true
+
+  # WHY THE SERVER'S OWN LOG IS THE ONLY WITNESS THAT MATTERS
+  # --------------------------------------------------------
+  # The bot can say "EOF" and nothing else: the other end of the socket does
+  # not explain itself. The server log does. On the previous run every jar,
+  # plain Forge included, closed the connection after join, and the bot could
+  # only report that it was closed. Whatever the server wrote at that moment
+  # is the reason, and it was being deleted unread.
+  say "  ce a spus SERVERUL despre fiecare ieșire:"
+  if [ -s "$dir/logs/latest.log" ] || [ -s "$dir/boot.log" ]; then
+    srvlog="$dir/logs/latest.log"
+    [ -s "$srvlog" ] || srvlog="$dir/boot.log"
+    grep -aiE "lost connection|disconnect|kicked|overflow|lobby|Timed out|Exception|refus|denied" \
+      "$srvlog" 2>/dev/null | sed 's/^\[[^]]*\] \[//' | cut -c1-150 \
+      | sort | uniq -c | sort -rn | head -8 | sed 's/^/    /' | tee -a "$RECEIPT"
+    say "    (din $(basename "$srvlog"))"
+  else
+    say "    serverul n-a scris niciun log -- nu pot spune de ce a închis"
+  fi
+  say ""
+
+  # now that the reason has been read, bound the log before it is uploaded
+  if [ -s "$dir/boot.log" ]; then
+    tail -c 400000 "$dir/boot.log" > "$dir/boot-tail.log" 2>/dev/null || true
+    head -c 100000 "$dir/boot.log" > "$dir/boot-head.log" 2>/dev/null || true
+    rm -f "$dir/boot.log"
+  fi
 
   if [ -s "$dir/gc.log" ]; then
     say "  GC: $(python3 tools/ci/gc_parse.py "$dir/gc.log" 2>&1 | head -3 | tr '\n' ' ')"
