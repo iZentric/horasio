@@ -111,15 +111,29 @@ PY
 
   if [ "$done_s" -eq 0 ]; then
     say "  BOOT: nu a ajuns la Done -- nu se măsoară jucători pe el"
+    boot_bytes=$(stat -c%s "$dir/boot.log" 2>/dev/null || echo 0)
+    say "  boot.log: ${boot_bytes} bytes, $(wc -l < "$dir/boot.log" 2>/dev/null || echo 0) linii"
+    # A log that big is a loop. Name the loop instead of dumping a tail.
+    loud=$(grep -oE '(Exception|Error|Caused by)[^ ]*' "$dir/boot.log" 2>/dev/null \
+           | sort | uniq -c | sort -rn | head -3 | sed 's/^/    /')
+    if [ -n "$loud" ]; then
+      say "  ce se repetă cel mai des:"
+      say "$loud"
+    fi
     say "  ultimele linii:"
-    tail -8 "$dir/boot.log" 2>/dev/null | sed 's/^/    /' | tee -a "$RECEIPT"
-    tail -40 "$dir/boot.log" > "$dir/tail.log" 2>/dev/null || true
+    tail -6 "$dir/boot.log" 2>/dev/null | cut -c1-160 | sed 's/^/    /' | tee -a "$RECEIPT"
+    # keep a bounded sample, never the whole 300 MB
+    head -c 400000 "$dir/boot.log" > "$dir/boot-head.log" 2>/dev/null || true
+    tail -c 400000 "$dir/boot.log" > "$dir/boot-tail.log" 2>/dev/null || true
+    rm -f "$dir/boot.log"
     verdicts+=("$name: NU A BOOTAT (vezi $dir/boot.log)")
     kill "$pid" 2>/dev/null || true
     wait "$pid" 2>/dev/null || true
     continue
   fi
   say "  BOOT: Done în ${done_s}s"
+  tail -c 200000 "$dir/boot.log" > "$dir/boot-tail.log" 2>/dev/null || true
+  rm -f "$dir/boot.log"
 
   # --- hold ---------------------------------------------------------------
   python3 tools/ci/loadbot.py \

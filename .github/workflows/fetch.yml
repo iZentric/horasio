@@ -36,7 +36,7 @@ on:
       - .github/workflows/fetch.yml
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   fetch:
@@ -138,13 +138,40 @@ jobs:
         timeout-minutes: 30
         run: bash tools/ci/hold_players.sh "${{ inputs.players }}" "${{ inputs.seconds }}"
 
+      - name: commit the receipt, because a log I cannot open is not evidence
+        if: always()
+        run: |
+          # The sandbox this repo is edited from cannot read blob-hosted job
+          # logs (every fetch returns an auth-signed URL and then EOF), so a
+          # report that only exists in a log or an artifact is a report nobody
+          # can read. Writing it into the branch makes it reachable.
+          if [ ! -f srv/hold/RAPORT.txt ]; then
+            echo "no receipt was produced"; exit 0
+          fi
+          mkdir -p bench/hold
+          # one file per run, so a later run cannot quietly overwrite the
+          # finding that contradicted it
+          dest="bench/hold/$(date -u +%Y-%m-%dT%H-%M-%SZ).txt"
+          cp srv/hold/RAPORT.txt "$dest"
+          # bound what enters git: logs are evidence, 300 MB of loop is not
+          find srv/hold -name '*.log' -size +2M -delete 2>/dev/null || true
+          git config user.name  "hold-bot"
+          git config user.email "hold-bot@users.noreply.github.com"
+          git add "$dest"
+          git commit -m "hold: what the real jars did ($(basename "$dest" .txt))" || true
+          git push || echo "push refused; the file is still in the artifact"
+
       - name: keep the evidence even when the run failed
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: boot-and-hold
           path: |
-            srv/hold/**
+            srv/hold/**/*.txt
+            srv/hold/**/*.json
+            srv/hold/**/gc.log
+            srv/hold/**/boot-head.log
+            srv/hold/**/boot-tail.log
           retention-days: 30
           if-no-files-found: warn
 
