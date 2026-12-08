@@ -28,6 +28,14 @@ on:
       level:
         description: "players"
         default: "100"
+  # A DISPATCH THAT CANNOT BE SENT IS NOT A TRIGGER.
+  # `workflow_dispatch` is listed above and the repo publishes the workflow as
+  # active, yet the API answers "Workflow does not have 'workflow_dispatch'
+  # trigger" for it -- which is a GitHub-side mismatch I cannot fix from here.
+  # A push is the trigger I can prove works (every run this project has is a
+  # push run), so a one-line JSON in the repo is the button: edit it, push, and
+  # the pair runs with whatever it says. Keeping it a separate file means a push
+  # to it never looks like a code change.
   push:
     paths:
       - .github/workflows/pair.yml
@@ -128,7 +136,7 @@ jobs:
         run: |
           set -uo pipefail
           DAY=$(date -u +%Y-%m-%d)
-          OUT="bench/lineup/failures/$DAY-${{ matrix.name }}-${{ matrix.variant }}"
+          OUT="bench/lineup/$DAY/failures/$DAY-${{ matrix.name }}-${{ matrix.variant }}"
           mkdir -p "$OUT"
           { echo "=== cell log (tail)"; tail -60 "cell-${{ matrix.name }}-${{ matrix.variant }}.log" 2>/dev/null || echo "(no cell log)";
             echo; echo "=== boot.log (tail)";
@@ -136,6 +144,19 @@ jobs:
             echo; echo "=== mods that were installed";
             ls -la srv-lineup/*/mods/ 2>/dev/null | head -20; } > "$OUT/reason.txt" 2>&1
           cat "$OUT/reason.txt" | tail -40
+          # A reason that only exists inside an artifact cannot be read from the
+          # repo, and artifacts expired on this project before. Commit it from
+          # the job that observed it, on a retry loop, without blocking the job.
+          git add -f "$OUT/reason.txt" 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git -c user.name="oxi runner" -c user.email="runner@users.noreply.github.com" \
+              commit -q -m "failure: ${{ matrix.name }} ${{ matrix.variant }} -- reason" || true
+            for a in 1 2 3; do
+              git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true
+              git push origin "HEAD:$GITHUB_REF_NAME" 2>&1 && break
+              sleep 4
+            done
+          fi
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -155,6 +176,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}
+      # EACH MATRIX JOB UPLOADS THE SAME PATHS (bench/lineup/**, cell-*.log).
+      # download-artifact@v4 with a shared `path` lets the second job's archive
+      # overwrite the first one's files, which is how a rust row can vanish from
+      # a merge that reports success. One directory per artifact makes that
+      # impossible instead of unlikely.
       - uses: actions/download-artifact@v4
         with:
           pattern: pair-*
