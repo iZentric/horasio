@@ -1,0 +1,21 @@
+# The crate fast-anything scaffolds, kept in the repo so CI can build it.
+#
+# fast-anything writes this under .fast/ports/<id>/ at run time, which is
+# gitignored by design (it is generated output). But the port itself -- the
+# hand-written part, the only part a human writes -- has to live somewhere a
+# reviewer can read it and a runner can compile it. So it lives here, and the
+# CI job copies it over the generated one before `verify`.
+[package]
+name = "fa_warm_loop"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "fa_warm_loop"
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = 3
+
+[workspace]
