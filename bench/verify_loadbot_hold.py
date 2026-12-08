@@ -8,7 +8,13 @@ bots on each, and reported 0 still connected on all three with
 `ticks_sent` 0 of 54000. The verdict line said "BOȚII AU MURIT", which was
 right, but the cause was in this repo:
 
-  * `hold()` watched packet 0x21 for keep-alive. In the 1.16.5 play state
+  * `hold()` opened a second read loop on a socket the login-time reader
+    already owned. Two threads on one TCP stream consume bytes out of order
+    and invent frames; the server answered with
+        DecoderException ... NoSuchElementException: packet_handler
+    on all three jars, plain Forge included, which is what a bot bug looks
+    like when it is read as a server bug.
+  * (before that)` hold()` watched packet 0x21 for keep-alive. In the 1.16.5 play state
     clientbound keep-alive is 0x1F and 0x21 is chunk_data. So it answered
     chunks with a fabricated 8-byte keep-alive built from chunk coordinates,
     and the server kicked every bot with
@@ -57,26 +63,53 @@ def main() -> int:
     code = "\n".join(ast.unparse(stmt) for stmt in body)
 
     checks = {
-        # The id table, not a remembered literal. 0x21 is chunk_data.
-        "hold: keep-alive comes from the CB table":
-            "CB['keep_alive']" in code,
-        "hold: no hardcoded 0x21":
-            "0x21" not in code,
-        "hold: answers on the SB keep-alive id":
-            "SB['keep_alive']" in code,
-        # Compression is on for every real server; the raw reader misslices.
-        "hold: reads in the connection's current framing":
-            "_read_packet_any" in code,
-        # Without this the player never leaves the teleport and gets no chunks.
-        "hold: confirms player position and look":
-            "send_teleport_confirm" in code,
-        # A kick must be recorded, not silently turned into a disconnect.
-        "hold: records a kick":
-            "CB['disconnect']" in code,
-        # One malformed frame is one malformed frame.
-        "hold: survives a bad packet":
-            "bad_packets" in code,
+        # THE RULE THAT MATTERS MOST: exactly one thread reads a socket.
+        # hold() opening its own read loop alongside the login-time reader
+        # consumed bytes out of order and made the server decode frames that
+        # were never sent -- DecoderException and "NoSuchElementException:
+        # packet_handler" on all three jars, plain Forge included.
+        "hold: does not open a second reader on the socket":
+            "_read_packet_any" not in code and "_read_packet" not in code,
+        "hold: does not send packets the reader already owns":
+            "_send(" not in code,
+        "hold: stops when the reader recorded an error":
+            "self.error" in code,
+        # A hold row that prints 0 ticks for a bot that held the whole window
+        # is a lie in the harmless direction, and harmless lies still get read
+        # as measurements.
+        "hold: counts its own ticks":
+            "ticks_sent" in code,
     }
+
+    # THE STRUCTURAL RULE, checked on the whole file: once the login-time
+    # reader owns the socket, nothing else may read it. That is the precise
+    # fault -- hold() and play()'s older copy both opened a second loop
+    # *concurrently* with _reader, and two threads consuming one TCP stream
+    # out of order is what the server decoded as corrupt frames.
+    #
+    # _login and _login_compressed are not a violation: they read the login
+    # response *before* calling _start_reader(), sequentially, in the same
+    # thread. So the rule is about readers that coexist, not about the number
+    # of functions that mention a read -- and getting that distinction wrong
+    # in the check would forbid the only correct way to log in.
+    ALLOWED_BEFORE_READER = {"_login", "_login_compressed", "_read_packet",
+                             "_read_packet_z", "_read_packet_any", "_reader"}
+    readers = {n.name for n in ast.walk(tree)
+               if isinstance(n, ast.FunctionDef)
+               and ("_read_packet" in ast.unparse(n)
+                    or "read_varint(self.sock)" in ast.unparse(n))}
+    extra = readers - ALLOWED_BEFORE_READER
+    checks["no reader coexists with the login-time reader"] = not extra
+    print(f"  [..] readers beyond the login-time one: "
+          f"{', '.join(sorted(extra)) if extra else 'none'}")
+    # and the reader must actually be started at login, or nothing keeps the
+    # bot alive at all
+    checks["the reader starts at login"] = "_start_reader()" in ast.unparse(
+        next(n for n in ast.walk(tree)
+             if isinstance(n, ast.FunctionDef) and n.name == "_start_reader")) or any(
+        "_start_reader()" in ast.unparse(fn)
+        for fn in ast.walk(tree) if isinstance(fn, ast.FunctionDef)
+        and fn.name in ("_login", "_login_compressed"))
 
     bad = 0
     for name, ok in checks.items():
