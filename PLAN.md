@@ -120,7 +120,7 @@ Pumpkin are un `runtime` tokio și trimite munca grea în afara thread-ului de t
 
 Pumpkin are 13 000 de stele pentru că e **scris de la zero în Rust**. Nu pentru că a portat ceva. Serverul lui nu are Forge, nu are Bukkit, nu are 20 de moduri.
 
-**Noi avem 20 de moduri și 50 de jaruri.** Nu putem fi mai rapizi decât un server gol.
+**Noi avem 20 de moduri pe server.** Nu putem fi mai rapizi decât un server gol.
 
 **Dar putem fi mai rapizi decât orice hibrid**, și asta e altă competiție — una pe care Pumpkin nu o joacă deloc, pentru că el nu poate rula modurile tale.
 
@@ -135,6 +135,22 @@ Pumpkin are 13 000 de stele pentru că e **scris de la zero în Rust**. Nu pentr
 **Asta e visul posibil.** Un hibrid care ține modurile tale și merge de 3 ori mai repede decât cel pe care îl ai acum.
 
 ---
+
+## Cifrele, corectate
+
+O greșeală de-a mea, scrisă aici ca să nu circule:
+
+| Ce | Câte | Sursă |
+|---|---|---|
+| **Lista proprietarului, azi** | **29** | dată de el |
+| pe server | **20** | conținut + performanță |
+| client-only, scoase | **7** | rubidium, oculus & co |
+| scoase cu dovadă de crash | **2** | oculus, radon |
+| Backup vechi (2 luni) | 36+14 | **nu e lista actuală** |
+
+„50 de jaruri" a fost backup-ul vechi, nu serverul de azi. Serverul are 20 de
+moduri. Un plan care exagerează mărimea problemei e un plan care nu inspiră
+încredere în restul cifrelor.
 
 ## Ce fac chiar acum
 
