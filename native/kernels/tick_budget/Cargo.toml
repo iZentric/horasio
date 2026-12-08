@@ -1,0 +1,12 @@
+[package]
+name = "oxihybrid-tick-budget"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Per-tick section activation and entity budget: which chunks must tick this tick, and which may be skipped. Indices in, bits out. No world access."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+name = "oxihybrid_tick_budget"
+
+[dependencies]

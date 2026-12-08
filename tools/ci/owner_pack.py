@@ -90,15 +90,25 @@ SERVER_MODS = [
     "entitycollisionfpsfix-1.16-1.0.1.jar",
     # rendering: the owner wants them in the folder; whether Forge skips them on
     # a dedicated server is what the boot receipt will say, not what I assume
-    "rubidium-mc1.16.5-0.2.13.jar",
-    "rubidium-extra-0.4.18+mc1.16.5-build.107.jar",
-    "TextruesRubidiumOptions-1.0.8-mc1.16.5.jar",
-    "entityculling-forge-mc1.16.5-1.5.2.jar",
-    "out_of_sight-1.16.4-1.0.1.jar",
-    "radon-0.8.0a.jar",
-    "selene-1.16.5-1.9.0.jar",
-    "lazydfu-0.1.3.jar",
 ]
+
+# Owner's instruction, 2026-12-08: "cele de client le scoti". These render,
+# open windows, or optimise the client's own frame. A dedicated server has no
+# renderer, so each one is dead weight in the folder at best and a class-load
+# crash at worst -- oculus already proved the worst case.
+#
+# They are NOT deleted from the owner's client: his players install them as they
+# always have. They are removed from the SERVER folder, which is a different
+# machine with a different job.
+CLIENT_MODS = {
+    "rubidium-mc1.16.5-0.2.13.jar": "OpenGL renderer; no renderer on a server",
+    "rubidium-extra-0.4.18+mc1.16.5-build.107.jar": "render settings for rubidium",
+    "TextruesRubidiumOptions-1.0.8-mc1.16.5.jar": "rubidium options screen",
+    "entityculling-forge-mc1.16.5-1.5.2.jar": "decides what the client draws",
+    "out_of_sight-1.16.4-1.0.1.jar": "skips client-side rendering",
+    "selene-1.16.5-1.9.0.jar": "config UI library (screen classes)",
+    "lazydfu-0.1.3.jar": "faster client boot",
+}
 
 # Named by the owner, cannot run on a dedicated server, with the proof.
 SERVER_IMPOSSIBLE = {
@@ -106,8 +116,11 @@ SERVER_IMPOSSIBLE = {
         "loads net/minecraft/client/gui/screen/Screen; crash report "
         "crash-2026-12-08_19.12.20-fml.txt, dist DEDICATED_SERVER",
     "radon-0.8.0a.jar":
-        "mixin config radon.mixins.json lacks minVersion and its lighting "
-        "hooks assume a client renderer; removed after oculus proved the class",
+        "mixin config radon.mixins.json lacks minVersion; its lighting hooks "
+        "assume a client renderer (Phosphor family). OUT OF THE SERVER folder as "
+        "of 2026-12-08 per the owner's instruction on client mods. It stays the "
+        "best Rust candidate for lighting and is ported as a kernel, not shipped "
+        "as a jar.",
 }
 
 # In the pack on the client, never on a dedicated server. Listed so that a

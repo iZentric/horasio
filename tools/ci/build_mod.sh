@@ -135,10 +135,15 @@ unzip -l "$JAR"
 # missing one is a failed build, not a warning. `unzip -l | tail` had already
 # hidden which natives were packed once; grepping for the exact names cannot.
 echo "== checks"
-for need in META-INF/mods.toml pack.mcmeta oxihybrid-native.properties \
-            natives/liboxihybrid_afk_idle.so natives/liboxihybrid_net_stage.so \
-            natives/liboxihybrid_spatial_hash.so natives/liboxihybrid_stove_cook.so \
-            ro/oxihybrid/core/OxiHybridCore.class; do
+# Every .so the workspace built must be in the jar, and the check derives its
+# list from the build directory instead of naming four libraries by hand. The
+# hand-written list was correct for four kernels and silently wrong at five and
+# eight -- it would have passed while three kernels sat unpacked and unreachable.
+NEEDED="META-INF/mods.toml pack.mcmeta oxihybrid-native.properties ro/oxihybrid/core/OxiHybridCore.class"
+for so in native/target/release/*.so; do
+  NEEDED="$NEEDED natives/$(basename "$so")"
+done
+for need in $NEEDED; do
   if unzip -l "$JAR" | grep -q " $need\$"; then
     echo "ok   $need"
   else
