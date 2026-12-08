@@ -102,6 +102,32 @@ jobs:
           ls srv-owner/foxlaunch-data/minecraft_server.1.16.5.jar
           ls -la srv-owner/mods srv-owner/plugins
 
+      - name: record where the tick time goes (JFR, Java 11, no server change)
+        id: profile
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          # The owner's rule: use fast-anything's method. Its recorder needs Java
+          # 17+, but JFR itself is a JVM feature that Java 11 has had since 11,
+          # so the server records and a newer JVM reads. The server is not
+          # modified and does not change JVM.
+          #
+          # continue-on-error because a profile is information, not a gate: a run
+          # that boots the owner's mods and produces no recording has still proved
+          # more than one that stops here.
+          bash tools/ci/jfr_profile.sh srv-owner 90 bench/profile || echo "profiling skipped"
+
+      - name: rank the profile by self time
+        if: always()
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          f=$(ls -1 bench/profile/*.jfr 2>/dev/null | head -1)
+          if [ -z "$f" ]; then echo "no recording to rank"; exit 0; fi
+          java -version 2>&1 | head -1
+          python3 tools/ci/rank_jfr.py "$f" --json bench/profile/rank.json || \
+            echo "ranking needs a JDK 17+; the recording is kept for a later run"
+
       - name: boot it
         id: boot
         run: |
