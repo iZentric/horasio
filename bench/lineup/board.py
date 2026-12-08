@@ -651,6 +651,7 @@ def gc_section(rows) -> str:
 
 def page(ranked, excluded, day, src_rel, state=None, stock=None) -> str:
     stock = stock or {}
+    census_html = hybrid_census(ranked, excluded)
     items = sorted(ranked.items(), key=order_key)
     rows_html = [bar(label(c, v, lvl), m, v == "rust") for (c, v, lvl), m in items]
 
@@ -768,7 +769,8 @@ def page(ranked, excluded, day, src_rel, state=None, stock=None) -> str:
 {why_html}
   </div>
 
-  <h2 id="perechi">Rust ajută? <span class="n">stânga = fără Rust, dreapta = cu Rust, restul identic</span></h2>
+  {census_html}
+<h2 id="perechi">Rust ajută? <span class="n">stânga = fără Rust, dreapta = cu Rust, restul identic</span></h2>
   <p class="excl" style="margin-top:0">Bara arată cât durează o „clipă” de joc (un tick) pe fiecare server: <b>mai scurt e mai bine</b>. Sub 50 ms înseamnă că serverul ține 20 de clipe pe secundă. Dacă cele două bare arată la fel, scrie „nu se poate spune” — pentru că o diferență mai mică decât zgomotul dintre două rulări nu e un rezultat.</p>
 {chr(10).join(pairs_html)}
 {('  <h2>Perechi incomplete <span class="n">— măsurate pe jumătate</span></h2>' + chr(10) + '  <ul class="excl">' + missing_html + '</ul>' + chr(10)) if missing_html else ''}
@@ -826,6 +828,81 @@ def page(ranked, excluded, day, src_rel, state=None, stock=None) -> str:
 </body>
 </html>
 """
+
+
+# Every hybrid the project has actually attempted, in version order. The page
+# lists all of them twice -- stock and rust -- and says plainly which ones never
+# produced a number. Three different reasons appear here and they are not the
+# same thing: died during boot (tested, broken), no jar published (never tested),
+# and wrong version (tested, cannot speak 1.16.5). Collapsing them into "failed"
+# would be the same mistake as treating "unmeasured" as zero.
+HYBRIDS_TRIED = [
+    ("ponyhub",      "PonyHub",      "1.12.2", "no jar published; project archived",        "netestat"),
+    ("magma",        "Magma",        "1.12.2", "dev jar exists, 1.12.2 only -- wrong version for 1.16.5", "altă versiune"),
+    ("mohist",       "Mohist",       "1.16.5", "releases page links mohistmc.com, no jar on GitHub", "netestat"),
+    ("tenet",        "Tenet",        "1.16.5", "releases page links mohistmc.com, no jar on GitHub", "netestat"),
+    ("catserver",    "CatServer",    "1.16.5", "", "testat"),
+    ("arclight-1025","Arclight",     "1.16.5", "", "testat"),
+    ("forge-plain",  "Forge (fără plugin-uri)", "1.16.5", "the floor, not a hybrid", "testat"),
+    ("oxihybrid",    "al nostru",    "1.16.5", "", "testat"),
+]
+
+
+def hybrid_census(ranked: dict, excluded: dict) -> str:
+    """Every hybrid, twice, including the ones with nothing to measure."""
+    rows = []
+    for key, label, ver, why, kind in HYBRIDS_TRIED:
+        for variant, vname in (("stock", "fără Rust"), ("rust", "cu Rust")):
+            # Keys are (candidate, variant, level) -- a server appears once per
+            # player level. Take the level with the most players, because that
+            # is the one the owner's question is about; a single-player row and
+            # a 50-player row are not interchangeable.
+            cands = [(k, v) for k, v in ranked.items()
+                     if k[0] == key and k[1] == variant]
+            cands.sort(key=lambda kv: str(kv[0][2] or ""), reverse=True)
+            m = cands[0][1] if cands else None
+            if m is not None and m.get("total") is None:
+                # A collapsed row (asked for 50, held 1) is not the server's
+                # result; fall through to the highest level that held its crowd.
+                held = [(k, v) for k, v in cands if v.get("total") is not None]
+                if held:
+                    m = held[0][1]
+                    lvl_used = held[0][0][2]
+            if m is None:
+                exc = [(k, v) for k, v in excluded.items()
+                       if k[0] == key and k[1] == variant]
+                exc.sort(key=lambda kv: str(kv[0][2] or ""), reverse=True)
+                m = exc[0][1] if exc else None
+            if m and m.get("total") is not None:
+                state = f"<b>{m['total']:.1f}</b>"
+                _ms = m.get("mspt")
+                detail = f"mspt p50 {_ms:.3f} ms" if _ms is not None else "măsurat"
+            elif m:
+                # A row that exists but was excluded has a REASON, and that reason
+                # is the most useful sentence on the page: "50 bots requested, 1
+                # stayed" tells the owner more than any score would.
+                state = "<span class=bad>exclus din clasament</span>"
+                detail = m.get("why_excluded") or "i-a lipsit o măsurătoare"
+            elif kind == "testat":
+                # Was in the matrix and produced no row at all.
+                state = "<span class=bad>nu a pornit</span>"
+                detail = "a murit la boot -- vezi rezultate.html pentru log"
+            else:
+                state = "<span class=unk>neîncercat</span>" if kind == "netestat" else f"<span class=unk>{kind}</span>"
+                detail = why
+            rows.append(
+                f"<tr><td>{label}<div class=sub>{ver}</div></td>"
+                f"<td>{vname}</td><td>{state}</td><td class=sub>{detail}</td></tr>"
+            )
+    return (
+        "<h2>Toate hibridele, încercate. De două ori fiecare.</h2>"
+        "<p class=lead>Un server care nu pornește e tot un rezultat, și stă în tabel. "
+        "Trei motive diferite, scrise diferit: <b>a murit la boot</b> (testat, stricat), "
+        "<b>neîncercat</b> (nu există jar public), <b>altă versiune</b> (testat, nu poate vorbi 1.16.5). "
+        "A le pune pe toate sub „eșuat” ar fi aceeași greșeală ca „nemăsurat = zero”.</p>"
+        "<table class=census><tr><th>Server</th><th>Varianta</th><th>Scor</th><th>De ce</th></tr>"
+        + "".join(rows) + "</table>"
+    )
 
 
 def main() -> int:
