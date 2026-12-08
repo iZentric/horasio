@@ -70,7 +70,7 @@ server_health() { # dir
   echo "  server: $lost deconectări în log"
 }
 
-for name in forge arclight catserver oxihybrid; do
+for name in forge arclight catserver oxihybrid paper fabric; do
   has "$name" || continue
   dir="$OUT/$name"
   rm -rf "$dir"; prepare_dir "$dir"
@@ -95,6 +95,42 @@ for name in forge arclight catserver oxihybrid; do
       ;;
     catserver)
       curl -fsSL --retry 3 -o "$dir/server.jar" "$CATSERVER" || { say "  descărcare eșuată"; continue; }
+      ;;
+    paper)
+      # THE REFERENCE THE OWNER ASKED FOR. "Similar to Paper" is not a target
+      # that can be met without ever measuring Paper, and this project has
+      # spent every run comparing hybrids against each other. PaperMC's own
+      # API hands out the last 1.16.5 build; the download endpoint redirects
+      # to a CDN, so -L is required and a soft 404 has to be caught by the zip
+      # check below rather than trusted.
+      meta=$(curl -fsSL --retry 3 -m 60 "https://api.papermc.io/v2/projects/paper/versions/1.16.5" || true)
+      build=$(printf '%s' "$meta" | python3 -c "import json,sys;d=json.load(sys.stdin);print(d['builds'][-1])" 2>/dev/null)
+      if [ -z "$build" ]; then say "  Paper: API-ul nu a răspuns"; continue; fi
+      say "  Paper 1.16.5 build $build"
+      curl -fsSL --retry 3 -m 300 -o "$dir/server.jar" \
+        "https://api.papermc.io/v2/projects/paper/versions/1.16.5/builds/$build/downloads/paper-1.16.5-$build.jar" \
+        || { say "  descărcare eșuată"; continue; }
+      # Paper is a plugin server: it has no mods/ directory and no FML
+      # handshake. Bots must connect vanilla -- mf_hold passes no FML marker,
+      # which is exactly right here.
+      ;;
+    fabric)
+      # Fabric is the other reference, and the one that matters more for the
+      # owner's use case because it loads mods at all. The server launcher is a
+      # jar produced by fabric-installer; the launcher downloads the rest.
+      fi=$(curl -fsSL --retry 3 -m 60 "https://meta.fabricmc.net/v2/versions/installer" \
+           | python3 -c "import json,sys;print(json.load(sys.stdin)[0]['version'])" 2>/dev/null)
+      if [ -z "$fi" ]; then say "  Fabric: meta API nu a răspuns"; continue; fi
+      loaderv=$(curl -fsSL --retry 3 -m 60 "https://meta.fabricmc.net/v2/versions/loader/1.16.5" \
+           | python3 -c "import json,sys;print(json.load(sys.stdin)[0]['loader']['version'])" 2>/dev/null)
+      say "  Fabric loader $loaderv (installer $fi)"
+      curl -fsSL --retry 3 -m 300 -o /tmp/fabric-installer.jar \
+        "https://maven.fabricmc.net/net/fabricmc/fabric-installer/$fi/fabric-installer-$fi.jar" \
+        || { say "  installer Fabric: descărcare eșuată"; continue; }
+      ( cd "$dir" && java -jar /tmp/fabric-installer.jar server \
+          -mcversion 1.16.5 -loader "$loaderv" -downloadMinecraft >install.log 2>&1 )
+      [ -f "$dir/fabric-server-launch.jar" ] || { say "  installerul Fabric n-a produs launcherul"; tail -4 "$dir/install.log" 2>/dev/null | sed 's/^/    /'; continue; }
+      cp "$dir/fabric-server-launch.jar" "$dir/server.jar"
       ;;
     oxihybrid)
       # The same Arclight jar the lineup uses for the oxihybrid rows: the mod
