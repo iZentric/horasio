@@ -222,9 +222,34 @@ def cmd_prepare(a) -> int:
 # Reading a boot log: what loaded, what did not, how long it took
 # --------------------------------------------------------------------------
 DONE_RE = re.compile(r"Done \((?P<sec>[0-9.]+)s\)!")
-# Forge prints one line per mod at startup in this shape:
-#   [Server thread/INFO] [net.minecraftforge.fml.loading.ModList/]: Mod ... loaded
-MODID_RE = re.compile(r"^\s*\|?\s*(?P<modid>[a-z][a-z0-9_]{1,40})\s*\|\s*(?P<ver>[0-9][^\s|]*)")
+# Forge 1.16.5 does NOT print a mod table in the log; it prints the count
+# ("Mods loaded with N warnings") and then, per configuration file, a line that
+# names the mod's directory:
+#   [main/WARN]: Configuration file .../config/supplementaries-registry.toml
+# plus, for a mod that misbehaves, its own name in the message. The first
+# version of this parser looked for a table that never appears and reported
+# "0 mods" for a log that had loaded nine. A parser that silently finds nothing
+# is worse than no parser: it reads as "nothing loaded".
+#
+# What IS reliable, in this order:
+#   - "Forge mod loading, version X, for MC Y"   -> the loader ran
+#   - "Mods loaded with N warnings"             -> Forge's own count
+#   - a handful of mod-specific markers listed below, each a line that cannot
+#     appear unless that mod was constructed.
+MOD_MARKERS = {
+    "modernfix": [r"modernfix", r"ModernFix"],
+    "ferritecore": [r"ferritecore", r"FerriteCore"],
+    "voicechat": [r"[Vv]oice ?[Cc]hat", r":24454"],
+    "emotecraft": [r"emotecraft", r"Emotecraft"],
+    "playeranimator": [r"playeranimator", r"PlayerAnimator", r"player-animation"],
+    "supplementaries": [r"supplementaries"],
+    "roadstuff": [r"roadstuff"],
+    "selene": [r"selene"],
+    "mapperbase": [r"mapperbase"],
+    "forge": [r"Forge mod loading"],
+    "minecraft": [r"Done \("],
+}
+WARN_COUNT_RE = re.compile(r"Mods loaded with (\d+) warnings")
 
 
 def cmd_report(a) -> int:
@@ -235,18 +260,17 @@ def cmd_report(a) -> int:
     facts["done_seconds"] = float(m.group("sec")) if m else None
     facts["done"] = bool(m)
 
-    # Forge 1.16.5 prints a mod table with "name | version | ..." under a
-    # header that contains "Mod List" or "mods:"; collect ids from that block.
-    ids = []
-    for line in text.splitlines():
-        mm = MODID_RE.match(line)
-        if mm and mm.group("modid") not in ids:
-            ids.append(mm.group("modid"))
-    facts["mod_ids_seen"] = ids
-    expected = {"minecraft", "forge", "mapperbase", "supplementaries", "modernfix",
-                "playeranimator", "ferritecore", "emotecraft", "roadstuff", "selene", "voicechat"}
-    facts["mods_expected_present"] = sorted(i for i in expected if i in ids)
-    facts["mods_expected_missing"] = sorted(i for i in expected if i not in ids)
+    wm = WARN_COUNT_RE.search(text)
+    facts["forge_warning_count"] = int(wm.group(1)) if wm else None
+    facts["loaders"] = [l.strip() for l in text.splitlines() if "Forge mod loading, version" in l][:2]
+
+    seen, missing = [], []
+    for modid, patterns in MOD_MARKERS.items():
+        found = any(re.search(p, text) for p in patterns)
+        (seen if found else missing).append(modid)
+    facts["mods_expected_present"] = sorted(seen)
+    facts["mods_expected_missing"] = sorted(missing)
+    facts["mod_ids_seen"] = sorted(seen)
 
     facts["errors"] = [l for l in text.splitlines() if "/ERROR" in l][:40]
     facts["warns_mixin"] = [l for l in text.splitlines() if "Mixin" in l and ("WARN" in l or "ERROR" in l)][:20]
@@ -258,7 +282,8 @@ def cmd_report(a) -> int:
     out.write_text(json.dumps(facts, indent=2) + "\n")
 
     print(f"done={facts['done']} ({facts['done_seconds']}s)")
-    print(f"mods seen={len(ids)}  expected present={len(facts['mods_expected_present'])}/{len(expected)}")
+    print(f"mods seen={len(facts['mods_expected_present'])}/{len(MOD_MARKERS)}"
+          f"  forge warnings={facts.get('forge_warning_count')}")
     if facts["mods_expected_missing"]:
         print("MISSING:", ", ".join(facts["mods_expected_missing"]))
     print(f"errors={len(facts['errors'])}  mixin warnings={len(facts['warns_mixin'])}  crashed={facts['crashed']}")

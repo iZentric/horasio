@@ -106,7 +106,28 @@ jobs:
           cd ..
           python3 tools/ci/owner_pack.py report --log srv-owner/boot.log --out "$OUT/facts.json"
 
-      - name: a real 1.16.5 client joins with only the mods
+      # WHAT THIS STEP LEARNED THE HARD WAY
+      # -----------------------------------
+      # mineflayer cannot join this server, and it is not mineflayer's fault: its
+      # protocol library has no FML support, so the handshake arrives "vanilla",
+      # and Forge's NetworkFilters disconnects it because supplementaries, selene
+      # and roadstuff register channels. Confirmed in run 48014376371:
+      #   Channels [roadstuff:roadstuff_channel, selene:network,
+      #             supplementaries:network] rejected vanilla connections
+      # So the honest sequence is: (1) prove the Forge handshake is accepted,
+      # (2) attach a real client, which is the only thing that can finish a
+      # modded login. (2) needs a display; this runner has none, so it is the
+      # owner's step and the log says so instead of faking a join.
+      - name: a Forge handshake is accepted (the marker mineflayer omits)
+        if: steps.boot.outputs.booted == '1'
+        run: |
+          set -uo pipefail
+          DAY=$(date -u +%Y-%m-%d)
+          OUT="bench/lineup/owner-pack/$DAY"
+          mkdir -p "$OUT"
+          node tools/ci/forge_probe.js 127.0.0.1 25565 ModProbe | tee "$OUT/forge-probe.json" || true
+
+      - name: a vanilla-protocol bot, kept as the failure it is
         if: steps.boot.outputs.booted == '1'
         run: |
           set -uo pipefail
@@ -138,7 +159,10 @@ jobs:
           bot.on('error', (e) => done('error', String(e).slice(0, 300)));
           setTimeout(() => done('timeout', 'no spawn in 120s'), 120000);
           JS
-          node join.js | tee "$OUT/../../../../$OUT/client-join.json"
+          # This is expected to be refused on a modded server; it is kept because
+          # a recorded refusal is the evidence for the paragraph above.
+          node join.js > "$OUT/mineflayer-join.json" 2>&1 || true
+          tail -3 "$OUT/mineflayer-join.json" || true
           cd ../..
 
       - name: server side, and the trimmed log

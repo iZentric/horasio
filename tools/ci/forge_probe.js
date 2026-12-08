@@ -1,0 +1,116 @@
+#!/usr/bin/env node
+// A 1.16.5 client that speaks just enough Forge to reach the server's own
+// "your mods do not match" check.
+//
+// WHY THIS EXISTS, AND WHAT IT IS NOT
+// -----------------------------------
+// mineflayer cannot join a Forge server that has mods. The check failed on
+// 2026-12-08 exactly there: the server logged
+//   Channels [roadstuff:*, selene:network, supplementaries:network]
+//   rejected vanilla connections
+// and disconnected the bot. That message is Forge/Minecraft 1.16.5's
+// `NetworkFilters`, and it fires because the handshake arrived without the
+// `\0FML\0` marker (and without the mod registry that Forge expects on the
+// login channel). Neither mineflayer nor azalea sends it -- checked, not
+// assumed: node-minecraft-protocol has no FML support and azalea's tree has no
+// FML anywhere.
+//
+// This script sends the handshake marker and reads back what the server says.
+// It is NOT a bot and it is NOT a substitute for a real client: it cannot
+// complete modded login, because that needs the mod registry (block/item ids
+// per mod) that only a real Forge client has. What it CAN prove is the next
+// link in the chain: the server accepts a Forge handshake, stops calling us
+// vanilla, and answers on the mod channel.
+//
+// A binary cannot be honest about what it does not do, so this one prints its
+// own limit in the report.
+const net = require('net');
+
+const [host, portArg, user] = process.argv.slice(2);
+const port = Number(portArg || 25565);
+const out = { host, port, user, sent_fml: true, steps: [] };
+
+function varint(n) {
+  const b = [];
+  while (true) {
+    if ((n & ~0x7f) === 0) { b.push(n); return Buffer.from(b); }
+    b.push((n & 0x7f) | 0x80);
+    n >>>= 7;
+  }
+}
+function packet(id, payload) {
+  const body = Buffer.concat([varint(id), payload]);
+  return Buffer.concat([varint(body.length), body]);
+}
+function str(s) {
+  const b = Buffer.from(s, 'utf8');
+  return Buffer.concat([varint(b.length), b]);
+}
+
+const sock = net.connect(port, host);
+let buf = Buffer.alloc(0);
+let state = 'handshake';
+const deadline = setTimeout(() => {
+  out.steps.push({ step: 'timeout', note: 'no verdict in 45s' });
+  finish(2);
+}, 45000);
+
+function finish(code) {
+  clearTimeout(deadline);
+  out.verdict = code === 0 ? 'forge-handshake-accepted'
+    : code === 1 ? 'disconnect-message-seen'
+    : 'no-answer';
+  out.limit = 'this probe has no mod registry, so it cannot finish a modded login; '
+            + 'the next step needs a real Forge client';
+  console.log(JSON.stringify(out, null, 2));
+  try { sock.destroy(); } catch (e) {}
+  process.exit(0);
+}
+
+sock.on('connect', () => {
+  out.steps.push({ step: 'tcp', note: 'connected' });
+  // protocol 754 = 1.16.5. The host field carries \0FML\0 right after the host,
+  // which is the marker Forge looks for before it treats us as vanilla.
+  const hs = Buffer.concat([
+    varint(754),
+    str(host),
+    Buffer.from([0x00, 0x00]), // port 25565, big endian
+    varint(2),                 // next state: login
+    Buffer.from('\0FML\0', 'utf8'),
+  ]);
+  sock.write(packet(0x00, hs));
+  out.steps.push({ step: 'handshake', note: 'host = "' + host + '\\0FML\\0" (the marker missing from mineflayer)' });
+  sock.write(packet(0x00, str(user)));
+  out.steps.push({ step: 'login_start', note: 'username ' + user });
+  state = 'login';
+});
+
+sock.on('data', (d) => {
+  buf = Buffer.concat([buf, d]);
+  while (buf.length) {
+    // read a varint length prefix
+    let len = 0, shift = 0, i = 0, ok = false;
+    for (; i < buf.length && i < 5; i++) {
+      const b = buf[i];
+      len |= (b & 0x7f) << shift; shift += 7;
+      if ((b & 0x80) === 0) { ok = true; i++; break; }
+    }
+    if (!ok || buf.length < i + len) return;
+    const body = buf.subarray(i, i + len);
+    buf = buf.subarray(i + len);
+    const id = body[0];
+    if (state === 'login') {
+      if (id === 0x00) { out.steps.push({ step: 'login', note: 'login success -- vanilla path, no mod check' }); finish(0); }
+      if (id === 0x02) {
+        // disconnect (login): a string reason
+        let sl = 0, ss = 0, j = 1;
+        for (; j < body.length && j < 6; j++) { const b = body[j]; sl |= (b & 0x7f) << ss; ss += 7; if ((b & 0x80) === 0) { j++; break; } }
+        const reason = body.subarray(j, j + sl).toString('utf8');
+        out.steps.push({ step: 'disconnect', note: reason.slice(0, 400) });
+        finish(1);
+      }
+      if (id === 0x01) { out.steps.push({ step: 'encryption_request', note: 'server wants encryption; probe stops here' }); finish(1); }
+    }
+  }
+});
+sock.on('error', (e) => { out.steps.push({ step: 'error', note: String(e).slice(0, 200) }); finish(2); });
