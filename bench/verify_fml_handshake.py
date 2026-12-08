@@ -165,6 +165,31 @@ def main() -> int:
           str(b.get("fml_registries_acked")))
     check("no bot errors", not b.get("errors"), str(b.get("errors"))[:160])
 
+    # ---- 4b. 60 bots, the same density as a real 300-bot run --------------
+    # WHY THIS CASE EXISTS. 3 bots on a quiet server passed every check while
+    # 300 bots on a runner died with DecoderException: IndexOutOfBounds. The
+    # difference was two threads writing to one socket at 20 Hz: rare at 3 bots,
+    # steady state at 300. The write lock in Client._send fixes it, and this
+    # case is the one that would have caught it -- 60 bots, uncompressed, with a
+    # fake server that decodes every play packet strictly and would log the
+    # malformed one by name.
+    print("== 60 bots, every play packet decoded strictly")
+    srv, rep = start_server(25906, seconds=90, hold=30, channels="", )
+    import subprocess as _sp
+    brep3 = tmp / "bot3.json"
+    _sp.run([sys.executable, str(ROOT / "tools/ci/loadbot.py"),
+             "--port", "25906", "--count", "60", "--seconds", "15",
+             "--play", "full", "--fml", "--warmup", "2",
+             "--report", str(brep3)],
+            capture_output=True, text=True, timeout=300)
+    srv.wait(timeout=120)
+    b3 = json.loads(brep3.read_text()) if brep3.exists() else {}
+    check("60 bots joined", b3.get("joined") == 60, str(b3.get("joined")))
+    check("the bots actually sent gameplay packets",
+          (b3.get("ticks_sent") or 0) > 60 * 20 * 5, str(b3.get("ticks_sent")))
+    check("no malformed frame reached the server", (b3.get("bad_packets") or 0) == 0,
+          str(b3.get("bad_packets")))
+
     # ---- 5. and without --fml it must be refused, so the flag matters ------
     print("== without --fml the same bot is refused (the flag is not decoration)")
     srv, rep = start_server(25905, seconds=30)

@@ -156,11 +156,35 @@ class Client:
         self.fml_registries: list[str] = []
         self.fml_pending: list[tuple[int, bytes]] = []
         self.fml_acked = 0
+        # One writer at a time. See _send for the measurement that forced this.
+        self._wlock = threading.Lock()
 
     def _send(self, pid: int, payload: bytes) -> None:
-        # One place that knows about compression, so no call site can forget.
+        """One place that knows about compression AND about the write lock.
+
+        THE BUG THIS FIXES -- the one that survived every earlier fix.
+        Two threads write to this socket: the reader thread answers keep-alives
+        and confirms teleports, and play() sends movement/dig/place at 20 Hz.
+        `socket.sendall` is atomic only with respect to the GIL's bytecode, not
+        with respect to the BYTES: two threads calling it can interleave the
+        chunks, and the server then receives half of one packet followed by half
+        of another. Its decoder reads a length it believes, runs off the end,
+        and throws exactly what CatServer and Arclight threw at 11:05:
+
+            DecoderException: IndexOutOfBoundsException: Index 5 out of bounds
+
+        With 3 bots on a quiet fake server the two writes rarely collide, which
+        is why 21/21 checks passed locally and 300 bots died on a runner. With
+        300 bots the collision is not a race, it is the steady state.
+
+        The lock is per client, taken for one whole frame, so a frame is never
+        split. Cost: a mutex per packet at 20 Hz per bot -- irrelevant next to
+        the syscall it protects.
+        """
         thr = self.threshold if self.compression else None
-        self.sock.sendall(packet(pid, payload, thr))
+        frame = packet(pid, payload, thr)
+        with self._wlock:
+            self.sock.sendall(frame)
 
     def connect(self, timeout: float = 30.0) -> bool:
         try:
