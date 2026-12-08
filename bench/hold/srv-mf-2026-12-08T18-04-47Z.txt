@@ -1,0 +1,33 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-08T17:54:16Z
+boți: 30, ținuți: 120s
+
+=== forge ===============================================
+  jar: 212563 bytes
+  BOOT: Done în 38s
+  VERDICT forge: HELD all 30 for 120s
+  ceruți 30, intrați 30, încă conectați 30
+  GC: pauses     146 total      2183.753 ms 
+
+=== arclight ===============================================
+  jar: 9954594 bytes
+  BOOT: Done în 62s
+  VERDICT arclight: HELD all 30 for 120s
+  ceruți 30, intrați 30, încă conectați 30
+  GC: pauses     155 total      2429.382 ms 
+
+=== catserver ===============================================
+  jar: 8009491 bytes
+  BOOT: Done în 78s
+  VERDICT catserver: HELD all 30 for 120s
+  ceruți 30, intrați 30, încă conectați 30
+  GC: pauses     149 total      2349.011 ms 
+
+=== oxihybrid ===============================================
+  fără jar de mod -- sar peste (a se rula lineup o dată)
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.
