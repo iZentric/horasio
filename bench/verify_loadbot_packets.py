@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+"""Do the load bots send packets a 1.16.5 server would accept?
+
+WHY A FAKE SERVER AND NOT A REAL ONE
+------------------------------------
+A bot that sends a malformed Player Digging packet is disconnected by the server,
+the run reports fewer players, and the table blames the server. That is the worst
+kind of wrong number: it looks like a measurement.
+
+So this test stands up a socket that does the login dance, then decodes every
+play-state packet the bots send, with the field widths of protocol 754 written
+out independently of loadbot.py. If loadbot writes a byte where the protocol has
+a VarInt, the parse lands on the wrong offset and the test fails here, in a
+second, instead of on a rented runner after forty minutes.
+
+It checks, per packet:
+  Position Look  0x12  three doubles, two floats, one bool, nothing left over
+  Player Digging 0x1B  VarInt status, packed long position, byte face
+  Block Place    0x2C  packed long, byte face, three floats, VarInt hand
+  Swing Arm      0x2F  one VarInt hand (0 or 1)
+  Chat Message   0x03  a String that is exactly the whole payload
+and that a keep-alive from the server gets a matching 0x10 echo.
+"""
+from __future__ import annotations
+
+import io
+import socket
+import struct
+import sys
+import threading
+import time
+
+sys.path.insert(0, "tools/ci")
+import loadbot  # noqa: E402
+
+
+def read_varint(buf: io.BytesIO) -> int:
+    num = shift = 0
+    while True:
+        b = buf.read(1)
+        if not b:
+            raise EOFError("truncated varint")
+        byte = b[0]
+        num |= (byte & 0x7F) << shift
+        if not byte & 0x80:
+            return num
+        shift += 7
+        if shift > 35:
+            raise ValueError("varint too long")
+
+
+def unpack_position(value: int) -> tuple[int, int, int]:
+    x = value >> 38
+    z = value & 0x3FFFFFF
+    y = (value >> 26) & 0xFFF
+    if x >= 1 << 25:
+        x -= 1 << 26
+    if y >= 1 << 11:
+        y -= 1 << 12
+    if z >= 1 << 25:
+        z -= 1 << 26
+    return x, y, z
+
+
+class FakeServer:
+    """Accepts one bot, answers login, then decodes what the bot sends."""
+
+    def __init__(self):
+        self.sock = socket.socket()
+        self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        self.sock.bind(("127.0.0.1", 0))
+        self.port = self.sock.getsockname()[1]
+        self.sock.listen(4)
+        self.seen: list[tuple[int, bytes]] = []
+        self.error: str | None = None
+        self.thread = threading.Thread(target=self._serve, daemon=True)
+
+    def start(self):
+        self.thread.start()
+
+    # -- wire helpers ------------------------------------------------------
+    @staticmethod
+    def _recv_exact(conn, n: int) -> bytes:
+        out = b""
+        while len(out) < n:
+            chunk = conn.recv(n - len(out))
+            if not chunk:
+                raise EOFError("client went away")
+            out += chunk
+        return out
+
+    def _read_varint(self, conn) -> int:
+        num = shift = 0
+        while True:
+            byte = self._recv_exact(conn, 1)[0]
+            num |= (byte & 0x7F) << shift
+            if not byte & 0x80:
+                return num
+            shift += 7
+
+    def _read_packet(self, conn) -> tuple[int, bytes]:
+        length = self._read_varint(conn)
+        body = self._recv_exact(conn, length)
+        buf = io.BytesIO(body)
+        pid = read_varint(buf)
+        return pid, buf.read()
+
+    def _send(self, conn, pid: int, payload: bytes):
+        body = loadbot.varint(pid) + payload
+        conn.sendall(loadbot.varint(len(body)) + body)
+
+    # -- the server --------------------------------------------------------
+    def _serve(self):
+        try:
+            conn, _ = self.sock.accept()
+            conn.settimeout(10)
+            self._read_packet(conn)                  # handshake
+            self._read_packet(conn)                  # login start
+            self._send(conn, 0x02, loadbot.pack_string("ok") + b"\x00")  # login ok
+            self._send(conn, 0x21, b"\x00" * 8)      # keep-alive, to force an echo
+            end = time.time() + 3.0
+            while time.time() < end:
+                pid, body = self._read_packet(conn)
+                self.seen.append((pid, body))
+                self._decode(pid, body)
+                if pid == 0x10 and len(body) == 8:
+                    self._send(conn, 0x21, b"\x01" * 8)
+            conn.close()
+        except (ConnectionResetError, EOFError, socket.timeout):
+            # The bot hanging up when its time is up is how the test ends.
+            # Anything else is a decode failure and must be loud.
+            pass
+        except Exception as exc:  # noqa: BLE001
+            self.error = f"{type(exc).__name__}: {exc}"
+
+    def _decode(self, pid: int, body: bytes):
+        buf = io.BytesIO(body)
+        if pid == 0x12:                              # Position Look
+            x, y, z = struct.unpack(">ddd", buf.read(24))
+            yaw, pitch = struct.unpack(">ff", buf.read(8))
+            ground = buf.read(1)
+            assert ground in (b"\x00", b"\x01"), "on_ground is not a bool byte"
+            assert buf.read() == b"", f"0x12 has {len(body)} bytes, {len(body)-33} extra"
+            assert -3.0e7 < x < 3.0e7 and -3.0e7 < z < 3.0e7, f"position out of range: {x},{z}"
+        elif pid == 0x1B:                            # Player Digging
+            status = read_varint(buf)
+            pos = struct.unpack(">Q", buf.read(8))[0]
+            face = buf.read(1)[0]
+            assert buf.read() == b"", "0x1B trailing bytes"
+            assert status in (0, 1, 2, 3, 4, 5), f"bad dig status {status}"
+            assert 0 <= face <= 5, f"bad face {face}"
+            unpack_position(pos)
+        elif pid == 0x2C:                            # Block Place
+            pos = struct.unpack(">Q", buf.read(8))[0]
+            face = buf.read(1)[0]
+            struct.unpack(">fff", buf.read(12))
+            hand = read_varint(buf)
+            assert buf.read() == b"", "0x2C trailing bytes"
+            assert 0 <= face <= 5, f"bad face {face}"
+            assert hand in (0, 1), f"bad hand {hand}"
+            unpack_position(pos)
+        elif pid == 0x2F:                            # Swing Arm
+            # 1.16.5 Animation (serverbound) is Hand as a VarInt, not nothing.
+            hand = read_varint(buf)
+            assert hand in (0, 1), f"bad swing hand {hand}"
+            assert buf.read() == b"", f"0x2F trailing bytes: {body!r}"
+        elif pid == 0x03:                            # Chat Message
+            n = read_varint(buf)
+            text = buf.read(n)
+            assert len(text) == n, "chat string shorter than its length"
+            assert buf.read() == b"", "0x03 trailing bytes"
+            text.decode("utf-8")
+        elif pid == 0x10:                            # keep-alive echo
+            assert len(body) == 8, f"keep-alive echo is {len(body)} bytes, not 8"
+
+
+def main() -> int:
+    srv = FakeServer()
+    srv.start()
+    bot = loadbot.Client("127.0.0.1", srv.port, "OxiBot00")
+    assert bot.connect(), "bot could not log in to the fake server"
+
+    # play() for a short while, then stop, so the test is quick but the loop
+    # still runs its timed branches (dig every 4, place every 8, chat every 40).
+    t = threading.Thread(target=bot.play, args=(2.5, True, True, True, 0), daemon=True)
+    t.start()
+    t.join(timeout=8)
+    bot.close()
+    time.sleep(0.2)
+
+    if srv.error:
+        print(f"FAIL: fake server could not decode: {srv.error}")
+        return 1
+
+    kinds = {}
+    for pid, _ in srv.seen:
+        kinds[pid] = kinds.get(pid, 0) + 1
+    named = {0x12: "position", 0x1B: "dig", 0x2C: "place", 0x2F: "swing",
+             0x03: "chat", 0x10: "keepalive-echo"}
+    print("decoded " + ", ".join(f"{named.get(p, hex(p))}x{n}" for p, n in sorted(kinds.items())))
+
+    required = [0x12, 0x1B, 0x2C, 0x2F, 0x03, 0x10]
+    missing = [named[p] for p in required if p not in kinds]
+    if missing:
+        print(f"FAIL: bot never sent {', '.join(missing)}")
+        return 1
+    if kinds[0x12] < 10:
+        print(f"FAIL: only {kinds[0x12]} position packets in 2.5 s; the loop is "
+              f"not running at 20 ticks/s")
+        return 1
+    print(f"ok: every play-state packet decodes at the 1.16.5 field widths "
+          f"({bot.ticks_sent} ticks sent)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

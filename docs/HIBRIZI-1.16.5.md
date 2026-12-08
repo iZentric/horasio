@@ -1,7 +1,7 @@
 # Every Minecraft 1.16.5 hybrid server, with evidence
 
 Checked 2026-12-07 against the GitHub API, one repository at a time. Each row
-says whether a jar for **1.16.5** can actually be downloaded today, and how that
+says whether a jar for **1.16.5** can be downloaded today, and how that
 was checked. "No" is not an opinion about the project; it is what the API
 returned.
 
