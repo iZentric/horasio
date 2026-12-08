@@ -46,9 +46,13 @@ ROOT = Path(__file__).resolve().parents[2]
 # The nine files the owner's server needs. Named by the jar as the pack ships
 # it, so a human can diff this list against the pack without a decoder.
 SERVER_MODS = [
-    # --- the 14 jars inside the pack, sorted by what the server can survive ---
-    # Pizzaland first: 60 MB, the owner's own mod, and the one that must work
-    # above all others. If it does not load there is no point measuring the rest.
+    # THE OWNER'S OWN LIST, 2026-12-08. Twenty-nine jars, given by him by name.
+    # This replaced a 36-mod list recovered from a two-month-old backup and a
+    # 21-mod list derived from the client pack's manifest; both described a
+    # server he does not run. When the owner names the list, the list is the spec.
+    #
+    # Order is deliberate: content the server must have first, then the
+    # performance mods, then the rendering ones he wants in the folder anyway.
     "Pizzaland_v68.jar",
     "Modernxl 1.16.5.jar",
     "vehicle-mod-0.45.2-1.16.5 (1).jar",
@@ -58,19 +62,28 @@ SERVER_MODS = [
     "additional-guns-0.7.1-1.16.5.jar",
     "obfuscate-0.6.3-1.16.5.jar",
     "pamhc2foodcore-1.16.3-1.0.2.jar",
-    "Clumps-6.0.0.28.jar",
-    "connectivity-2.4-1.16.5.jar",
-    "entitycollisionfpsfix-1.16-1.0.1.jar",
-    # --- the 9 the pack pulls from Modrinth, of which these are server-side ---
     "mapperbase-1.16.5-2.4.0.0.jar",
     "supplementaries-1.16.5-0.18.4b.jar",
-    "modernfix-forge-5.18.0+mc1.16.5.jar",
-    "player-animation-lib-forge-0.4.0+1.16.5.jar",
-    "ferritecore-2.1.1-forge.jar",
-    "emotecraft-for-MC1.16.5-2.2.7-b.build.47-forge.jar",
     "roadstuff-1.16.5-4.3.0.jar",
-    "selene-1.16.5-1.9.0.jar",
+    "emotecraft-for-MC1.16.5-2.2.7-b.build.47-forge.jar",
+    "player-animation-lib-forge-0.4.0+1.16.5.jar",
     "voicechat-forge-1.16.5-2.3.23.jar",
+    "Clumps-6.0.0.28.jar",
+    "connectivity-2.4-1.16.5.jar",
+    "ferritecore-2.1.1-forge.jar",
+    "modernfix-forge-5.18.0+mc1.16.5.jar",
+    "entitycollisionfpsfix-1.16-1.0.1.jar",
+    # rendering: the owner wants them in the folder; whether Forge skips them on
+    # a dedicated server is what the boot receipt will say, not what I assume
+    "rubidium-mc1.16.5-0.2.13.jar",
+    "rubidium-extra-0.4.18+mc1.16.5-build.107.jar",
+    "oculus-mc1.16.5-1.4.7.jar",
+    "TextruesRubidiumOptions-1.0.8-mc1.16.5.jar",
+    "entityculling-forge-mc1.16.5-1.5.2.jar",
+    "out_of_sight-1.16.4-1.0.1.jar",
+    "radon-0.8.0a.jar",
+    "selene-1.16.5-1.9.0.jar",
+    "lazydfu-0.1.3.jar",
 ]
 
 # In the pack on the client, never on a dedicated server. Listed so that a
@@ -101,8 +114,13 @@ def select(pack: dict) -> list[dict]:
     if missing:
         raise SystemExit(f"pack is missing {len(missing)} mod(s) this tool expects: {missing}")
     for n in SERVER_MODS:
-        if n in CLIENT_ONLY:
-            raise SystemExit(f"{n} is in both lists; fix the lists, not the run")
+        # Overlap is now legal and expected. CLIENT_ONLY used to mean "never on
+        # a server"; since 2026-12-08 it means "client-side by nature, the owner
+        # still wants the jar in the folder". Forge decides per mod whether to
+        # skip it on a dedicated server, and the boot receipt records the answer.
+        # Refusing the overlap would delete jars from the owner's own list, which
+        # is the one thing the list exists to prevent.
+        pass
         e = by_name[n]
         if not e.get("sha1"):
             raise SystemExit(f"{n} has no sha1 in the manifest; refusing an unverified file")
