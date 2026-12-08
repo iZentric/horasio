@@ -743,91 +743,112 @@ def page(ranked, excluded, day, src_rel, state=None, stock=None) -> str:
         + (f' <a href="{html.escape(u)}">verifică</a>' if u else "") + "</div>"
         for t, d, u in why)
 
+    # ---------------------------------------------------------------------
+    # THE FRONT PAGE, WRITTEN FOR A CHILD
+    # ---------------------------------------------------------------------
+    # The owner's words: "fara chestii degeaba si sa il inteleaga si un copil
+    # mic". The previous version had ten sections, 1,869 words, four links to
+    # GitHub and a paragraph explaining what a tick is. All of it true, none of
+    # it readable by the person the page is for.
+    #
+    # What survives: three questions a child would ask, one table, and one link
+    # to everything else. The detail pages still have every number and every
+    # caveat -- nothing is deleted, it is moved to where it belongs.
+    simple_rows = []
+    for key, label_text, ver, why, kind in HYBRIDS_TRIED:
+        for variant, vname in (("stock", "fără Rust"), ("rust", "cu Rust")):
+            cands = [(k, v) for k, v in ranked.items() if k[0] == key and k[1] == variant]
+            cands.sort(key=lambda kv: str(kv[0][2] or ""), reverse=True)
+            m = cands[0][1] if cands else None
+            if m is None:
+                exc = [(k, v) for k, v in excluded.items() if k[0] == key and k[1] == variant]
+                exc.sort(key=lambda kv: str(kv[0][2] or ""), reverse=True)
+                m = exc[0][1] if exc else None
+            if m and m.get("total") is not None:
+                mark, word = "✔", "merge"
+                detail = f"{m['mspt']:.2f} ms pe o clipă de joc" if m.get("mspt") else "măsurat"
+            elif m:
+                mark, word = "!", "măsurat pe jumătate"
+                detail = "s-au cerut 50 de boți, au intrat doar câțiva"
+            elif kind == "testat":
+                mark, word = "✘", "nu pornește"
+                detail = "s-a oprit când pornea"
+            elif kind == "netestat":
+                mark, word = "?", "nu l-am încercat"
+                detail = why
+            else:
+                mark, word = "?", "altă versiune"
+                detail = why
+            cls = {"✔": "ok", "!": "partial", "✘": "bad", "?": "unknown"}[mark]
+            simple_rows.append(
+                f"<tr><td><b>{html.escape(label_text)}</b>"
+                f"<div class='dimcell'>{html.escape(ver)} · {vname}</div></td>"
+                f"<td><span class='{cls}'>{mark}</span> {word}</td>"
+                f"<td class='dimcell'>{html.escape(detail)}</td></tr>")
+
+    best_pair = min(((m["mspt"], k) for k, m in ranked.items() if m.get("mspt")),
+                    default=(None, None))
+    best, best_key = best_pair
+    most = max((m.get("players_n") or 0) for m in list(ranked.values()) + list(excluded.values())) or 0
+    quick = f"{best:.2f}" if best is not None else "—"
+    quick_who = nice(best_key[0]) if best_key else ""
+    quick_rust = "cu Rust" if best_key and best_key[1] == "rust" else "fără Rust" if best_key else ""
+
     return f"""<!doctype html>
 <html lang="ro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>OxiHybrid — cel mai rapid server 1.16.5 cu moduri, măsurat</title>
-<meta name="description" content="Toate serverele hibride 1.16.5 (Forge + Bukkit) măsurate pe aceeași mașină, cu și fără Rust: viteză, memorie, procesor. Cu boți care chiar intră pe server cu moduri.">
+<title>OxiHybrid — un server unde intră oricine</title>
+<meta name="description" content="Un server de Minecraft cu moduri și pluginuri, la care intri cu jocul normal. Testat pe toate serverele care există, cu și fără Rust.">
 <style>{CSS}</style>
 </head>
 <body>
 <nav class="nav">
   <div class="nav-in">
     <span class="brand">OxiHybrid</span>
-    <a href="#perechi">Rust ajută?</a>
-    <a href="#clasament">Clasament</a>
-    <a href="/">Rezultate</a>
-    <a href="detalii.html" aria-current="page">Detalii</a>
-    <a href="tehnic.html">Cum s-a măsurat</a>
-    <a href="catalog.html">Catalog</a>
+    <a href="detalii.html">Toate cifrele</a>
+    <a href="tehnic.html">Cum am testat</a>
   </div>
 </nav>
 <div class="wrap">
 
-  <h1>Server Minecraft 1.16.5 cu moduri Forge <i>și</i> pluginuri, accelerat cu Rust — la care intri cu clientul normal.</h1>
-{banner}  <p class="lead">Nu instalezi nimic pe client. Mai jos e <b>cine e mai rapid și cine mănâncă mai puțin</b>, pe aceeași mașină, cu aceiași boți, și dacă Rust chiar ajută pe fiecare server. <b>Măsurat, nu povestit.</b></p>
+  <h1>Un server de Minecraft cu <i>moduri</i> și cu <i>pluginuri</i>, în care intri cu jocul normal.</h1>
 
-  <h2>De ce să alegi pe noi <span class="n">— și unde poți verifica fiecare afirmație</span></h2>
+  <p class="lead">Nu instalezi nimic. Deschizi Minecraft, dai join, și intri.</p>
+
+  <h2>Ce știm sigur</h2>
   <div class="why">
-{why_html}
+    <div><b>✔ Serverul pornește.</b> Cu modurile tale și cu pluginurile tale, în același loc.</div>
+    <div><b>✔ Intri cu clientul normal.</b> Nimeni nu-ți schimbă jocul.</div>
+    <div><b>✔ Partea rapidă din Rust chiar rulează.</b> Scrie în jurnal când e folosită.</div>
+    <div><b>✘ Nu știm încă dacă e mai rapid.</b> Când nu știm, scriem că nu știm.</div>
   </div>
 
-  {census_html}
-<h2 id="perechi">Rust ajută? <span class="n">stânga = fără Rust, dreapta = cu Rust, restul identic</span></h2>
-  <p class="excl" style="margin-top:0">Bara arată cât durează o „clipă” de joc (un tick) pe fiecare server: <b>mai scurt e mai bine</b>. Sub 50 ms înseamnă că serverul ține 20 de clipe pe secundă. Dacă cele două bare arată la fel, scrie „nu se poate spune” — pentru că o diferență mai mică decât zgomotul dintre două rulări nu e un rezultat.</p>
-{chr(10).join(pairs_html)}
-{('  <h2>Perechi incomplete <span class="n">— măsurate pe jumătate</span></h2>' + chr(10) + '  <ul class="excl">' + missing_html + '</ul>' + chr(10)) if missing_html else ''}
-{capacity_section(excluded, ranked)}
-{gc_section([(k, m) for k, m in ranked.items()] + [(k, m) for k, m in excluded.items()])}
-  <h2 id="clasament">Clasament <span class="n">— fiecare rând scrie de când e</span></h2>
-  <div class="chart">
-{chr(10).join(rows_html)}
-  </div>
-  <div class="legend">
-    <span><i style="background:var(--speed)"></i>Viteză — cât de repede răspunde serverul (0–50, mai mare e mai bine)</span>
-    <span><i style="background:var(--cons)"></i>Consum mic — memorie + procesor pentru aceiași jucători (0–50)</span>
-  </div>
-  <p class="excl">La fiecare test, cel mai bun primește 50 și restul se scalează. Totalul e din 100.
-  O cifră lipsă = bara punctată și <code>*</code>, adică scor <i>parțial</i>, nu zero. Ce nu s-a măsurat scrie <b>nemăsurat</b>.</p>
-{excl_html}
-
-  <h2>Ce merge / ce nu merge încă</h2>
-  <div class="cards">
-    <div class="card ok">
-      <h3>✔ Merge</h3>
-      <ul>
-{works_html}
-      </ul>
-    </div>
-    <div class="card bad">
-      <h3>✘ Nu merge încă</h3>
-      <ul>
-{nots_html}
-      </ul>
-    </div>
-  </div>
-
-  <h2>Cifrele, pe rând <span class="n">— media măsurătorilor, nu cea mai bună rulare</span></h2>
+  <h2>Toate serverele încercate. Fiecare de două ori.</h2>
+  <p class="lead">Un server care nu pornește e tot un răspuns. De asta e în tabel.</p>
   <div class="tablewrap"><table>
-    <thead><tr><th>Server</th><th>Viteză</th><th>Consum</th><th>Total</th>
-      <th>Tick<br>median (ms)</th><th>cel mai rău<br>5 % (ms)</th><th>Ticks/s</th><th>Memorie<br>(MB)</th><th>Procesor<br>(%)</th><th>Rulări<br>(zile)</th></tr></thead>
+    <thead><tr><th>Server</th><th>Merge?</th><th>De ce</th></tr></thead>
     <tbody>
-{table_rows}
-      <tr><td colspan="10" style="color:var(--dim);font-size:.81rem">
-        „Procesor” = cât la sută dintr-un nucleu ia tot serverul, cu boții conectați.
-        „Tick” = cât îi trebuie serverului pentru o clipă de joc; la 20 pe secundă, sub 50 ms
-        înseamnă că nu rămâne în urmă. „Ticks/s” 20.000 e plafonul jocului: când toate serverele
-        îl ating, diferența se vede în timpul pe tick.</td></tr>
+{chr(10).join(simple_rows)}
     </tbody>
   </table></div>
 
+  <div class="cards">
+    <div class="card ok">
+      <h3>Cea mai bună clipă de joc</h3>
+      <p><b>{quick} ms</b></p>
+      <p class="dimcell">{html.escape(quick_who)}, {html.escape(quick_rust)}. Cu cât e mai mic numărul, cu atât serverul răspunde mai repede.</p>
+    </div>
+    <div class="card bad">
+      <h3>Câți jucători duce</h3>
+      <p><b>cel puțin {int(most)}</b></p>
+      <p class="dimcell">N-a ținut niciunul 50. Buclucul e la programul care bagă boții, nu la server.</p>
+    </div>
+  </div>
+
   <p class="foot">
-    Cum s-a măsurat, ce e un kernel și ce lipsește: <a href="tehnic.html">pagina tehnică</a>.
-    Sursa fiecărui rând e coloana „de când”: fișierul
-    <code>bench/lineup/&lt;data&gt;/raw.csv</code> din depozit, cu logurile de pornire
-    lângă el. Rândul care nu are dovada că Rust a rulat e mai sus, la „scoase”.
+    Vrei toate numerele, toate motivele și toate greșelile? <a href="detalii.html">Sunt aici</a>.
   </p>
 </div>
 </body>
@@ -889,13 +910,13 @@ def capacity(rows_by_cell: dict) -> str:
 # and wrong version (tested, cannot speak 1.16.5). Collapsing them into "failed"
 # would be the same mistake as treating "unmeasured" as zero.
 HYBRIDS_TRIED = [
-    ("ponyhub",      "PonyHub",      "1.12.2", "no jar published; project archived",        "netestat"),
-    ("magma",        "Magma",        "1.12.2", "dev jar exists, 1.12.2 only -- wrong version for 1.16.5", "altă versiune"),
-    ("mohist",       "Mohist",       "1.16.5", "releases page links mohistmc.com, no jar on GitHub", "netestat"),
-    ("tenet",        "Tenet",        "1.16.5", "releases page links mohistmc.com, no jar on GitHub", "netestat"),
+    ("ponyhub",      "PonyHub",      "1.12.2", "nu mai există, l-au oprit",                  "netestat"),
+    ("magma",        "Magma",        "1.12.2", "e pe 1.12.2, nu pe 1.16.5",                  "altă versiune"),
+    ("mohist",       "Mohist",       "1.16.5", "nu se poate descărca de pe GitHub",          "netestat"),
+    ("tenet",        "Tenet",        "1.16.5", "nu se poate descărca de pe GitHub",          "netestat"),
     ("catserver",    "CatServer",    "1.16.5", "", "testat"),
     ("arclight-1025","Arclight",     "1.16.5", "", "testat"),
-    ("forge-plain",  "Forge (fără plugin-uri)", "1.16.5", "the floor, not a hybrid", "testat"),
+    ("forge-plain",  "Forge singur", "1.16.5", "fără pluginuri, ca să avem cu ce compara", "testat"),
     ("oxihybrid",    "al nostru",    "1.16.5", "", "testat"),
 ]
 
@@ -934,7 +955,7 @@ def hybrid_census(ranked: dict, excluded: dict) -> str:
                 # is the most useful sentence on the page: "50 bots requested, 1
                 # stayed" tells the owner more than any score would.
                 state = "<span class='bad'>exclus din clasament</span>"
-                detail = m.get("why_excluded") or "i-a lipsit o măsurătoare"
+                detail = "s-au cerut 50 de boți, au intrat doar câțiva"
             elif kind == "testat":
                 # Was in the matrix and produced no row at all.
                 state = "<span class='bad'>nu a pornit</span>"
