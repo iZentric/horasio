@@ -27,6 +27,12 @@ LABEL = {
     "arclight-1025": "Arclight 1.0.25",
     "catserver": "CatServer 1d8d6313",
     "forge-plain": "Forge 36.2.34 (baseline)",
+    # The two servers the owner asked to be compared to. Paper is the plugin
+    # ceiling: it cannot load Forge mods at all, so its number is a floor on
+    # how cheap a 1.16.5 world tick can be, not a competitor. Fabric loads
+    # mods and is the fairer comparison for a modded roleplay server.
+    "paper": "Paper 1.16.5 #794 (fără moduri)",
+    "fabric": "Fabric 1.16.5",
 }
 VARIANT = {"stock": "fără Rust", "rust": "cu Rust"}
 
