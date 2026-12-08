@@ -68,4 +68,59 @@ public final class NativeLibrary {
     /** @deprecated not on any hot path yet; see {@link #stoveCookStep}. */
     @Deprecated
     public static native int stoveCountReady(byte[] ready, int n);
+
+    // ---------------------------------------------------------------------
+    // State the performance kernels need. Deliberately not a getter chain:
+    // three fields and one counter, because a fallback that is never counted is
+    // a fallback nobody notices, and the whole point of the counter is that the
+    // server can say "the native path declined 40 times" instead of quietly
+    // being slow and looking fine.
+    // ---------------------------------------------------------------------
+
+    private static volatile boolean loaded;
+    private static volatile long perfFallbacks;
+    private static volatile String lastPerfFailure;
+
+    /**
+     * Whether the native libraries are present and passed their contract check.
+     *
+     * <p>Set by whatever loads the libraries. Defaults to false, which is the
+     * safe direction: a mod jar with no natives behaves like the stock server.
+     */
+    public static boolean isLoaded() {
+        return loaded;
+    }
+
+    /** Called by the loader once {@link NativeProbe} has vouched for the ABI. */
+    public static void markLoaded() {
+        loaded = true;
+    }
+
+    /**
+     * Record a refusal from the performance path.
+     *
+     * <p>Not an exception and not a stack trace per call: the first one logs, the
+     * rest increment. A per-call stack trace on a path that runs every tick would
+     * turn a fallback into an outage.
+     */
+    public static void notePerfFallback(Throwable cause) {
+        perfFallbacks++;
+        if (lastPerfFailure == null) {
+            lastPerfFailure = cause.getClass().getSimpleName()
+                    + (cause.getMessage() == null ? "" : ": " + cause.getMessage());
+            java.util.logging.Logger.getLogger("OxiHybrid")
+                    .warning("performance kernel declined, Java decides from now on: "
+                             + lastPerfFailure);
+        }
+    }
+
+    /** How many times a performance kernel refused since boot. */
+    public static long perfFallbackCount() {
+        return perfFallbacks;
+    }
+
+    /** The first refusal's cause, or null. */
+    public static String lastPerfFailure() {
+        return lastPerfFailure;
+    }
 }
