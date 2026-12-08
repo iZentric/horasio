@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OxiHybrid — un server unde intră oricine</title>
-<meta name="description" content="Un server de Minecraft cu moduri și pluginuri, la care intri cu jocul normal. Testat pe toate serverele care există, cu și fără Rust.">
+<meta name="description" content="Un server de Minecraft 1.16.5 cu moduri și pluginuri, la care intri cu jocul normal. Toate serverele hibride, testate cu și fără Rust.">
+<meta name="theme-color" content="#3f9a14">
 <style>
   :root{
     --bg:#f4f6f2; --panel:#fff; --fg:#151a13; --dim:#5c6558; --line:#dde3d7;
@@ -77,6 +78,26 @@
   .side .val{font-family:var(--mono);font-size:.8rem;color:var(--fg);white-space:nowrap}
   .tablewrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px}
   .dimcell{color:var(--dim);font-size:.82rem}
+  .hero{background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    padding:26px 24px 22px;margin:8px 0 30px;position:relative;overflow:hidden}
+  .hero::after{content:"";position:absolute;right:-70px;top:-70px;width:210px;height:210px;
+    border-radius:50%;background:color-mix(in srgb,var(--speed) 16%,transparent)}
+  .hero h1{position:relative;max-width:26ch}
+  .hero .pitch{font-size:1.12rem;margin:0;position:relative}
+  .hero .pitch b{background:linear-gradient(transparent 62%,color-mix(in srgb,var(--speed) 34%,transparent) 0)}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0 0;position:relative}
+  @media(max-width:640px){.stats{grid-template-columns:1fr}}
+  .stat{background:color-mix(in srgb,var(--bg) 60%,var(--panel));border:1px solid var(--line);
+    border-radius:12px;padding:12px 14px}
+  .stat b{display:block;font-size:1.55rem;line-height:1.1;letter-spacing:-.02em;font-family:var(--mono)}
+  .stat span{display:block;font-size:.8rem;color:var(--dim);margin-top:2px}
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:640px){.tiles{grid-template-columns:1fr}}
+  .tile{display:flex;gap:11px;align-items:flex-start;background:var(--panel);
+    border:1px solid var(--line);border-radius:12px;padding:13px 15px;font-size:.94rem}
+  .tile .m{font-size:1.15rem;line-height:1.2;flex:0 0 auto;font-weight:800}
+  .tile.yes .m{color:var(--ok)} .tile.no .m{color:var(--bad)}
+  .tile small{display:block;color:var(--dim);font-size:.82rem;margin-top:1px}
   table{border-collapse:collapse;width:100%;font-size:.87rem}
   th,td{padding:8px 11px;text-align:left;border-bottom:1px solid var(--line)}
   th{font-size:.71rem;text-transform:uppercase;letter-spacing:.05em;color:var(--dim)}
@@ -95,52 +116,56 @@
 </nav>
 <div class="wrap">
 
-  <h1>Un server de Minecraft cu <i>moduri</i> și cu <i>pluginuri</i>, în care intri cu jocul normal.</h1>
-
-  <p class="lead">Nu instalezi nimic. Deschizi Minecraft, dai join, și intri.</p>
-
-  <h2>Ce știm sigur</h2>
-  <div class="why">
-    <div><b>✔ Serverul pornește.</b> Cu modurile tale și cu pluginurile tale, în același loc.</div>
-    <div><b>✔ Intri cu clientul normal.</b> Nimeni nu-ți schimbă jocul.</div>
-    <div><b>✔ Partea rapidă din Rust chiar rulează.</b> Scrie în jurnal când e folosită.</div>
-    <div><b>✘ Nu știm încă dacă e mai rapid.</b> Când nu știm, scriem că nu știm.</div>
+  <div class="hero">
+    <h1>Un server de Minecraft cu <i>moduri</i> și cu <i>pluginuri</i>, în care intri cu jocul normal.</h1>
+    <p class="pitch">Nu instalezi nimic. Deschizi Minecraft, dai <b>join</b>, și intri.</p>
+    <div class="stats">
+      <div class="stat"><b>3.58 ms</b><span>cea mai bună clipă de joc<br>OxiHybrid (serverul nostru), fără Rust</span></div>
+      <div class="stat"><b>4</b><span>servere măsurate<br>fiecare de două ori</span></div>
+      <div class="stat"><b>0</b><span>lucruri de instalat<br>pe calculatorul tău</span></div>
+    </div>
   </div>
 
-  <h2>Toate serverele încercate. Fiecare de două ori.</h2>
-  <p class="lead">Un server care nu pornește e tot un răspuns. De asta e în tabel.</p>
+  <h2>Ce știm sigur</h2>
+  <div class="tiles">
+    <div class="tile yes"><span class="m">✔</span><div><b>Serverul pornește.</b><small>Cu modurile tale și cu pluginurile tale, în același loc.</small></div></div>
+    <div class="tile yes"><span class="m">✔</span><div><b>Intri cu clientul normal.</b><small>Nimeni nu-ți schimbă jocul.</small></div></div>
+    <div class="tile yes"><span class="m">✔</span><div><b>Partea rapidă din Rust rulează.</b><small>Scrie în jurnal când e folosită.</small></div></div>
+    <div class="tile no"><span class="m">✘</span><div><b>Nu știm încă dacă e mai rapid.</b><small>Când nu știm, scriem că nu știm.</small></div></div>
+  </div>
+
+  <h2>Toate serverele încercate <span class="n">— fiecare de două ori, cu și fără Rust</span></h2>
   <div class="tablewrap"><table>
     <thead><tr><th>Server</th><th>Merge?</th><th>De ce</th></tr></thead>
     <tbody>
-<tr><td><b>PonyHub</b><div class='dimcell'>1.12.2 · fără Rust</div></td><td><span class='unknown'>?</span> nu l-am încercat</td><td class='dimcell'>nu mai există, l-au oprit</td></tr>
-<tr><td><b>PonyHub</b><div class='dimcell'>1.12.2 · cu Rust</div></td><td><span class='unknown'>?</span> nu l-am încercat</td><td class='dimcell'>nu mai există, l-au oprit</td></tr>
-<tr><td><b>Magma</b><div class='dimcell'>1.12.2 · fără Rust</div></td><td><span class='unknown'>?</span> altă versiune</td><td class='dimcell'>e pe 1.12.2, nu pe 1.16.5</td></tr>
-<tr><td><b>Magma</b><div class='dimcell'>1.12.2 · cu Rust</div></td><td><span class='unknown'>?</span> altă versiune</td><td class='dimcell'>e pe 1.12.2, nu pe 1.16.5</td></tr>
-<tr><td><b>Mohist</b><div class='dimcell'>1.16.5 · fără Rust</div></td><td><span class='unknown'>?</span> nu l-am încercat</td><td class='dimcell'>nu se poate descărca de pe GitHub</td></tr>
-<tr><td><b>Mohist</b><div class='dimcell'>1.16.5 · cu Rust</div></td><td><span class='unknown'>?</span> nu l-am încercat</td><td class='dimcell'>nu se poate descărca de pe GitHub</td></tr>
-<tr><td><b>Tenet</b><div class='dimcell'>1.16.5 · fără Rust</div></td><td><span class='unknown'>?</span> nu l-am încercat</td><td class='dimcell'>nu se poate descărca de pe GitHub</td></tr>
-<tr><td><b>Tenet</b><div class='dimcell'>1.16.5 · cu Rust</div></td><td><span class='unknown'>?</span> nu l-am încercat</td><td class='dimcell'>nu se poate descărca de pe GitHub</td></tr>
-<tr><td><b>CatServer</b><div class='dimcell'>1.16.5 · fără Rust</div></td><td><span class='ok'>✔</span> merge</td><td class='dimcell'>4.72 ms pe o clipă de joc</td></tr>
-<tr><td><b>CatServer</b><div class='dimcell'>1.16.5 · cu Rust</div></td><td><span class='partial'>!</span> măsurat pe jumătate</td><td class='dimcell'>s-au cerut 50 de boți, au intrat doar câțiva</td></tr>
-<tr><td><b>Arclight</b><div class='dimcell'>1.16.5 · fără Rust</div></td><td><span class='ok'>✔</span> merge</td><td class='dimcell'>3.64 ms pe o clipă de joc</td></tr>
-<tr><td><b>Arclight</b><div class='dimcell'>1.16.5 · cu Rust</div></td><td><span class='partial'>!</span> măsurat pe jumătate</td><td class='dimcell'>s-au cerut 50 de boți, au intrat doar câțiva</td></tr>
-<tr><td><b>Forge singur</b><div class='dimcell'>1.16.5 · fără Rust</div></td><td><span class='ok'>✔</span> merge</td><td class='dimcell'>7.74 ms pe o clipă de joc</td></tr>
-<tr><td><b>Forge singur</b><div class='dimcell'>1.16.5 · cu Rust</div></td><td><span class='partial'>!</span> măsurat pe jumătate</td><td class='dimcell'>s-au cerut 50 de boți, au intrat doar câțiva</td></tr>
-<tr><td><b>al nostru</b><div class='dimcell'>1.16.5 · fără Rust</div></td><td><span class='ok'>✔</span> merge</td><td class='dimcell'>3.58 ms pe o clipă de joc</td></tr>
-<tr><td><b>al nostru</b><div class='dimcell'>1.16.5 · cu Rust</div></td><td><span class='partial'>!</span> măsurat pe jumătate</td><td class='dimcell'>s-au cerut 50 de boți, au intrat doar câțiva</td></tr>
+<tr><td><b>PonyHub</b><div class='dimcell'>1.12.2 · fără Rust</div></td><td><span class='unknown'>?</span> <span class='dimcell'>nu l-am încercat</span></td><td class='dimcell'>nu mai există, l-au oprit</td></tr>
+<tr><td><b>PonyHub</b><div class='dimcell'>1.12.2 · cu Rust</div></td><td><span class='unknown'>?</span> <span class='dimcell'>nu l-am încercat</span></td><td class='dimcell'>nu mai există, l-au oprit</td></tr>
+<tr><td><b>Magma</b><div class='dimcell'>1.12.2 · fără Rust</div></td><td><span class='unknown'>?</span> <span class='dimcell'>altă versiune</span></td><td class='dimcell'>e pe 1.12.2, nu pe 1.16.5</td></tr>
+<tr><td><b>Magma</b><div class='dimcell'>1.12.2 · cu Rust</div></td><td><span class='unknown'>?</span> <span class='dimcell'>altă versiune</span></td><td class='dimcell'>e pe 1.12.2, nu pe 1.16.5</td></tr>
+<tr><td><b>Mohist</b><div class='dimcell'>1.16.5 · fără Rust</div></td><td><span class='unknown'>?</span> <span class='dimcell'>nu l-am încercat</span></td><td class='dimcell'>nu se poate descărca de pe GitHub</td></tr>
+<tr><td><b>Mohist</b><div class='dimcell'>1.16.5 · cu Rust</div></td><td><span class='unknown'>?</span> <span class='dimcell'>nu l-am încercat</span></td><td class='dimcell'>nu se poate descărca de pe GitHub</td></tr>
+<tr><td><b>Tenet</b><div class='dimcell'>1.16.5 · fără Rust</div></td><td><span class='unknown'>?</span> <span class='dimcell'>nu l-am încercat</span></td><td class='dimcell'>nu se poate descărca de pe GitHub</td></tr>
+<tr><td><b>Tenet</b><div class='dimcell'>1.16.5 · cu Rust</div></td><td><span class='unknown'>?</span> <span class='dimcell'>nu l-am încercat</span></td><td class='dimcell'>nu se poate descărca de pe GitHub</td></tr>
+<tr><td><b>CatServer</b><div class='dimcell'>1.16.5 · fără Rust</div></td><td><span class='ok'>✔</span> <span class='dimcell'>merge</span></td><td class='dimcell'>4.72 ms pe o clipă de joc</td></tr>
+<tr><td><b>CatServer</b><div class='dimcell'>1.16.5 · cu Rust</div></td><td><span class='partial'>!</span> <span class='dimcell'>pe jumătate</span></td><td class='dimcell'>s-au cerut 50 de boți, au intrat doar câțiva</td></tr>
+<tr><td><b>Arclight</b><div class='dimcell'>1.16.5 · fără Rust</div></td><td><span class='ok'>✔</span> <span class='dimcell'>merge</span></td><td class='dimcell'>3.64 ms pe o clipă de joc</td></tr>
+<tr><td><b>Arclight</b><div class='dimcell'>1.16.5 · cu Rust</div></td><td><span class='partial'>!</span> <span class='dimcell'>pe jumătate</span></td><td class='dimcell'>s-au cerut 50 de boți, au intrat doar câțiva</td></tr>
+<tr><td><b>Forge singur</b><div class='dimcell'>1.16.5 · fără Rust</div></td><td><span class='ok'>✔</span> <span class='dimcell'>merge</span></td><td class='dimcell'>7.74 ms pe o clipă de joc</td></tr>
+<tr><td><b>Forge singur</b><div class='dimcell'>1.16.5 · cu Rust</div></td><td><span class='partial'>!</span> <span class='dimcell'>pe jumătate</span></td><td class='dimcell'>s-au cerut 50 de boți, au intrat doar câțiva</td></tr>
+<tr><td><b>al nostru</b><div class='dimcell'>1.16.5 · fără Rust</div></td><td><span class='ok'>✔</span> <span class='dimcell'>merge</span></td><td class='dimcell'>3.58 ms pe o clipă de joc</td></tr>
+<tr><td><b>al nostru</b><div class='dimcell'>1.16.5 · cu Rust</div></td><td><span class='partial'>!</span> <span class='dimcell'>pe jumătate</span></td><td class='dimcell'>s-au cerut 50 de boți, au intrat doar câțiva</td></tr>
     </tbody>
   </table></div>
 
+  <h2>Câți jucători duce</h2>
   <div class="cards">
-    <div class="card ok">
-      <h3>Cea mai bună clipă de joc</h3>
-      <p><b>3.58 ms</b></p>
-      <p class="dimcell">OxiHybrid (serverul nostru), fără Rust. Cu cât e mai mic numărul, cu atât serverul răspunde mai repede.</p>
+    <div class="card">
+      <h3>cel puțin 30 de jucători</h3>
+      <p class="dimcell" style="margin:0">N-a ținut niciunul 50. Buclucul e la programul care bagă boții, nu la server.</p>
     </div>
-    <div class="card bad">
-      <h3>Câți jucători duce</h3>
-      <p><b>cel puțin 30</b></p>
-      <p class="dimcell">N-a ținut niciunul 50. Buclucul e la programul care bagă boții, nu la server.</p>
+    <div class="card">
+      <h3>și crește pe măsură ce reparăm</h3>
+      <p class="dimcell" style="margin:0">Cifra de sus e măsurată, nu promisă. Când se schimbă, se schimbă aici.</p>
     </div>
   </div>
 

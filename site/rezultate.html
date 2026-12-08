@@ -6,85 +6,114 @@
 <title>Rezultate — toate hibridele 1.16.5, cu și fără Rust</title>
 <meta name="description" content="Clasamentul serverelor hibride Minecraft 1.16.5: cost CPU per jucător, TPS, timp de tick, RAM, timp de pornire. Fiecare rând are rulări repetate și intervalul, nu o singură cifră.">
 <style>
-:root{--bg:#0b0e13;--bg2:#0f141b;--panel:#141a23;--line:#1f2937;--fg:#eef3f8;
---fg2:#c2ccd8;--dim:#7d8b9c;--accent:#5eb3ff;--accent2:#8b7bff;--ok:#3ddc84;--warn:#f5b547}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
-.wrap{max-width:1000px;margin:0 auto;padding:0 22px}
-.nav{border-bottom:1px solid var(--line);background:rgba(11,14,19,.9);position:sticky;top:0;z-index:9}
-.nav .wrap{display:flex;gap:18px;align-items:center;height:56px;font-size:13.5px}
-.nav a{color:var(--dim);text-decoration:none;font-weight:600}
-.nav a:hover{color:var(--fg)}
-.nav .brand{color:var(--fg);font-weight:750;margin-right:auto;font-size:15px}
-.nav a[aria-current="page"]{color:var(--accent)}
-h1{font-size:clamp(28px,4.6vw,44px);line-height:1.1;letter-spacing:-.03em;margin:46px 0 14px}
-.stamp{display:inline-block;font-size:12.5px;color:var(--dim);background:var(--bg2);
-border:1px solid var(--line);border-radius:999px;padding:5px 13px;margin:0 0 16px;
-font-variant-numeric:tabular-nums}
-.lede{color:var(--fg2);font-size:17.5px;max-width:680px;margin:0 0 34px}
-.grp{margin:0 0 22px}
-.grp+.grp{border-top:1px solid var(--line);padding-top:22px}
-.gnm{font-size:15px;font-weight:700;margin:0 0 10px;color:var(--fg)}
-.bar{display:grid;grid-template-columns:210px 1fr 190px;gap:14px;align-items:center;margin:0 0 14px}
-.bar .nm{font-size:14px;color:var(--fg2);font-weight:650;line-height:1.3}
-.bar .nm small{display:block;color:var(--dim);font-weight:500;font-size:12px}
-.track{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:999px;height:16px}
-.fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#4b5563,#6b7280)}
-.fill.rust{background:linear-gradient(90deg,var(--accent),var(--accent2))}
-.fill.miss{background:repeating-linear-gradient(45deg,#2b3648,#2b3648 6px,#1f2937 6px,#1f2937 12px)}
-.range{position:absolute;top:-3px;height:22px;border-left:2px solid rgba(255,255,255,.5);
-border-right:2px solid rgba(255,255,255,.5);border-radius:3px;pointer-events:none}
-.val{font-size:13.5px;color:var(--fg2);font-variant-numeric:tabular-nums}
-.val b{color:var(--fg)}
-.val span{display:block;color:var(--dim);font-size:12px}
-/* A nine-column table cannot fit a phone. Without this it either overflows the
-   page (and the whole page scrolls sideways) or the numbers wrap into a column
-   one digit wide. Scrolling only the table keeps the page itself intact. */
-.tblwrap{margin-top:14px;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px}
-table{width:100%;min-width:640px;border-collapse:collapse;font-size:14px}
-@media(max-width:640px){table{font-size:13px}th,td{padding:9px 10px}}
-th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line)}
-th{background:#1a2230;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--fg2)}
-tr:last-child td{border-bottom:0}
-td.n{font-variant-numeric:tabular-nums}
-.honest{border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:34px 0;background:var(--panel)}
-.honest b{display:block;font-size:15px;margin-bottom:8px}
-.honest p{margin:0 0 12px;color:var(--fg2);font-size:14.5px}
-.honest p:last-child{margin:0}
-.split{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:0 0 30px}
-@media (max-width:720px){.split{grid-template-columns:1fr}}
-.split>div{border:1px solid var(--line);border-radius:14px;padding:16px 20px;background:var(--panel)}
-.split b{display:block;font-size:14px;margin-bottom:6px;color:var(--fg)}
-.split p{margin:0;color:var(--fg2);font-size:14px}
-.nothere{border:1px solid var(--line);border-radius:14px;padding:16px 22px;margin:0 0 30px;background:var(--bg2)}
-.nothere b{display:block;font-size:14px;margin-bottom:8px;color:var(--warn)}
-.nothere ul{margin:0 0 10px;padding-left:20px;color:var(--fg2);font-size:14px}
-.nothere li{margin:0 0 5px}
-.nothere p{margin:0;color:var(--dim);font-size:13px}
-.note{border-left:2px solid var(--warn);padding:4px 0 4px 18px;color:var(--dim);font-size:14.5px;margin:34px 0 0}
-footer{border-top:1px solid var(--line);margin-top:60px;padding:28px 0;color:var(--dim);font-size:13px}
-@media(max-width:640px){
-  .bar{grid-template-columns:1fr;gap:6px}
-  .bar .track{order:2;height:14px}
-  .val{text-align:left;grid-column:1}
-  .val b{font-size:15px}
-  h1{font-size:clamp(26px,7vw,34px);margin-top:34px}
-  .lede{font-size:16px}
-  .nothere,.honest,.split>div{padding:14px 16px}
-  .wrap{padding:0 16px}
-}
+  :root{
+    --bg:#f4f6f2; --panel:#fff; --fg:#151a13; --dim:#5c6558; --line:#dde3d7;
+    --speed:#3f9a14; --cons:#1f6fb8; --warn:#8a5a00; --warnbg:#fff4d9;
+    --ok:#1f7a3f; --bad:#a33a1f; --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{ --bg:#0e110c; --panel:#171b14; --fg:#eef3e8; --dim:#97a28f; --line:#2a3125;
+      --speed:#8be32d; --cons:#4aa3ff; --warn:#ffd36b; --warnbg:#2e2608;
+      --ok:#63d38b; --bad:#ff8b6b; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.65 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  .nav{position:sticky;top:0;background:color-mix(in srgb,var(--bg) 88%,transparent);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:5}
+  .nav-in{max-width:900px;margin:0 auto;display:flex;gap:18px;align-items:center;
+    height:52px;padding:0 20px;font-size:.9rem}
+  .brand{font-weight:800;letter-spacing:-.02em;margin-right:auto}
+  .nav a{color:var(--dim);text-decoration:none} .nav a:hover{color:var(--fg)}
+  .wrap{max-width:900px;margin:0 auto;padding:26px 20px 70px}
+  h1{font-size:clamp(1.5rem,4.4vw,2.25rem);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px}
+  p.lead{font-size:1.06rem;margin:0 0 22px}
+  p.lead b{background:linear-gradient(transparent 62%, color-mix(in srgb,var(--speed) 32%,transparent) 0)}
+  h2{font-size:1.06rem;margin:38px 0 12px;letter-spacing:.01em}
+  h2 span.n{color:var(--dim);font-weight:500}
+  .why{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:640px){.why{grid-template-columns:1fr}}
+  .why div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 15px;font-size:.93rem}
+  .why b{display:block;margin-bottom:3px}
+  .why a{font-size:.82rem}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.cards{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .card h3{margin:0 0 8px;font-size:.95rem}
+  .card ul{margin:0;padding-left:1.1em} .card li{margin:.35em 0;font-size:.92rem}
+  .card.ok h3{color:var(--ok)} .card.bad h3{color:var(--bad)}
+  .chart{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:16px 14px;display:flex;flex-direction:column;gap:7px}
+  .crow{display:grid;grid-template-columns:minmax(120px,220px) 1fr;gap:10px;align-items:center}
+  .cname{font-size:.85rem;font-weight:650;text-align:right;overflow-wrap:anywhere}
+  .rust .cname::after{content:" ⟵ cu Rust";color:var(--speed);font-weight:800}
+  .ctrack{display:flex;align-items:center;gap:8px;min-width:0}
+  .bar{height:24px;display:flex;border-radius:5px;overflow:hidden;min-width:3px}
+  .bar.partial{outline:2px dashed var(--warn);outline-offset:1px}
+  .bar .s{background:var(--speed)} .bar .c{background:var(--cons)}
+  .ctot{font-family:var(--mono);font-size:.83rem;color:var(--dim);white-space:nowrap}
+  .nobar{font-size:.82rem;color:var(--warn);background:var(--warnbg);border-radius:5px;padding:3px 9px}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.83rem;color:var(--dim);margin:10px 0 0}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px}
+  .excl{font-size:.86rem;color:var(--dim);margin:12px 0 0}
+  .lvl{margin:26px 0 8px;font-size:.92rem;font-weight:700}
+  .lvl small{font-weight:400;color:var(--dim);margin-left:6px}
+  .pair{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:14px 16px;margin-bottom:12px}
+  .pair h4{margin:0 0 4px;font-size:.98rem;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+  .pair .v{font-size:.8rem;border-radius:20px;padding:1px 10px;font-weight:700;white-space:nowrap}
+  .v.helps{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+  .v.hurts{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+  .v.unknown{background:var(--warnbg);color:var(--warn)}
+  .v.missing{background:color-mix(in srgb,var(--dim) 18%,transparent);color:var(--dim)}
+  .pair .why2{font-size:.84rem;color:var(--dim);margin:0 0 10px}
+  .side{display:grid;grid-template-columns:86px 1fr;gap:8px;align-items:center;
+    font-size:.85rem;margin:4px 0}
+  .side .nm{color:var(--dim)} .side .nm.rust{color:var(--speed);font-weight:700}
+  .micro{height:16px;border-radius:4px;background:color-mix(in srgb,var(--dim) 22%,transparent);
+    position:relative;overflow:hidden}
+  .micro i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--cons)}
+  .side.rust .micro i{background:var(--speed)}
+  .side .val{font-family:var(--mono);font-size:.8rem;color:var(--fg);white-space:nowrap}
+  .tablewrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+  .dimcell{color:var(--dim);font-size:.82rem}
+  .hero{background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    padding:26px 24px 22px;margin:8px 0 30px;position:relative;overflow:hidden}
+  .hero::after{content:"";position:absolute;right:-70px;top:-70px;width:210px;height:210px;
+    border-radius:50%;background:color-mix(in srgb,var(--speed) 16%,transparent)}
+  .hero h1{position:relative;max-width:26ch}
+  .hero .pitch{font-size:1.12rem;margin:0;position:relative}
+  .hero .pitch b{background:linear-gradient(transparent 62%,color-mix(in srgb,var(--speed) 34%,transparent) 0)}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0 0;position:relative}
+  @media(max-width:640px){.stats{grid-template-columns:1fr}}
+  .stat{background:color-mix(in srgb,var(--bg) 60%,var(--panel));border:1px solid var(--line);
+    border-radius:12px;padding:12px 14px}
+  .stat b{display:block;font-size:1.55rem;line-height:1.1;letter-spacing:-.02em;font-family:var(--mono)}
+  .stat span{display:block;font-size:.8rem;color:var(--dim);margin-top:2px}
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:640px){.tiles{grid-template-columns:1fr}}
+  .tile{display:flex;gap:11px;align-items:flex-start;background:var(--panel);
+    border:1px solid var(--line);border-radius:12px;padding:13px 15px;font-size:.94rem}
+  .tile .m{font-size:1.15rem;line-height:1.2;flex:0 0 auto;font-weight:800}
+  .tile.yes .m{color:var(--ok)} .tile.no .m{color:var(--bad)}
+  .tile small{display:block;color:var(--dim);font-size:.82rem;margin-top:1px}
+  table{border-collapse:collapse;width:100%;font-size:.87rem}
+  th,td{padding:8px 11px;text-align:left;border-bottom:1px solid var(--line)}
+  th{font-size:.71rem;text-transform:uppercase;letter-spacing:.05em;color:var(--dim)}
+  td.num{font-family:var(--mono)}
+  .foot{margin-top:34px;font-size:.84rem;color:var(--dim)}
+  a{color:var(--cons)}
 </style>
 </head>
 <body>
 <nav class="nav"><div class="wrap">
-  <a class="brand" href="index.html"><span class="dot"></span>OxiHybrid</a>
-  <a class="lnk" href="index.html">Acasă</a>
-  <a class="lnk" href="clasament.html">Clasament</a>
-  <a class="lnk" href="masurat.html">Măsurători</a>
-  <a class="lnk" href="comparatie.html">Cu/fără Rust</a>
-  <a class="lnk hide-sm" href="rust.html">Rust</a>
-  <a class="lnk hide-sm" href="catalog.html">Proiecte</a>
-  <a class="lnk hide-sm" href="detalii.html">Detalii</a>
+  <a class="brand" href="/">⛏ OxiHybrid</a>
+  <a href="/server.html">Serverul</a>
+  <a href="/" aria-current="page">Rezultate</a>
+  <a href="/detalii.html">Detalii</a>
+  <a href="/masurat.html">Măsurat</a>
+  <a href="/rust.html">Rust vs moduri</a>
+  <a href="/catalog.html">Catalog</a>
 </div></nav>
 <header class="wrap">
   <h1>Toate hibridele 1.16.5,<br>cu și fără Rust, pe aceeași masă.</h1>
@@ -129,9 +158,9 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:28px 0;color:var
     rapid cu Rust</b>. Modul nostru se încarcă, dar codul Rust nu e încă pus să
     muncească. Când va fi, cifrele de aici se schimbă.</p>
   </div>
-  <div class='rule bad'><b>Regula: OxiHybrid trebuie să fie mai bun decât orice hibrid și decât Forge simplu — regula NU e îndeplinită încă</b><ul><li>Arclight 1.0.25 (cu Rust): noi 0.02 % vs 0.02 % — <b>nearătat</b> (intervalele se suprapun)</li><li>CatServer 1d8d6313 (cu Rust): noi 0.02 % vs 0.03 % — <b>nearătat</b> (intervalele se suprapun)</li><li>Forge 36.2.34 (baseline) (cu Rust): noi 0.02 % vs 0.04 % — <b>nearătat</b> (intervalele se suprapun)</li></ul><p>«Mai bun» înseamnă strict: intervalul nostru e sub intervalul lor. Dacă intervalele se suprapun, nu am arătat nimic.</p></div>
+  <div class='rule bad'><b>Regula: OxiHybrid trebuie să fie mai bun decât orice hibrid și decât Forge simplu — regula NU e îndeplinită încă</b><ul><li>Arclight 1.0.25 (fără Rust): noi 0.04 % vs 0.01 % — <b>nearătat</b> (intervalele se suprapun)</li><li>CatServer 1d8d6313 (fără Rust): noi 0.04 % vs 0.05 % — <b>nearătat</b> (intervalele se suprapun)</li><li>Forge 36.2.34 (baseline) (cu Rust): noi 0.04 % vs 0.02 % — <b>nearătat</b> (intervalele se suprapun)</li></ul><p>«Mai bun» înseamnă strict: intervalul nostru e sub intervalul lor. Dacă intervalele se suprapun, nu am arătat nimic.</p></div>
   <div class='tldr'><b>Cu modurile instalate</b><p>Nicio rulare cu moduri încă. Lista se ia din <code>tools/ci/modlist.txt</code>.</p></div>
-  <p class="verdict">Cel mai ieftin per jucător, din datele de azi: <b>Arclight 1.0.25 cu Rust</b> cu 0.02 % CPU per jucător (interval 0.02–0.05, 3 rulări). Barele gri deschis arată intervalul, nu doar mediana: dacă intervalele a două rânduri se suprapun, ordinea dintre ele nu e susținută de date.<br><b>Atenție:</b> primul loc se suprapune cu rândul de sub el, deci locul 1 nu e câștigat, doar primul în sortare. Diferența dintre 0.02 și 0.02 e sub zgomotul rulărilor.<br><b>Ce a schimbat Rust</b>, per server: Arclight 1.0.25: 0.02 → 0.02 % (+0 % CPU mai scump, intervale suprapuse); CatServer 1d8d6313: 0.05 → 0.03 % (-40 % CPU mai ieftin, intervale suprapuse); Forge 36.2.34 (baseline): 0.93 → 0.04 % (-96 % CPU mai ieftin, intervale separate); OxiHybrid (Arclight + modul nostru): 0.02 → 0.05 % (+150 % CPU mai scump, intervale suprapuse).</p>
+  <p class="verdict">Cel mai ieftin per jucător, din datele de azi: <b>Arclight 1.0.25 fără Rust</b> cu 0.01 % CPU per jucător (interval 0.01–0.02, 3 rulări). Barele gri deschis arată intervalul, nu doar mediana: dacă intervalele a două rânduri se suprapun, ordinea dintre ele nu e susținută de date.<br><b>Atenție:</b> primul loc se suprapune cu rândul de sub el, deci locul 1 nu e câștigat, doar primul în sortare. Diferența dintre 0.01 și 0.02 e sub zgomotul rulărilor.<br><b>Ce a schimbat Rust</b>, per server: Arclight 1.0.25: 0.01 → 0.08 % (+433 % CPU mai scump, intervale suprapuse); CatServer 1d8d6313: 0.05 → 0.16 % (+220 % CPU mai scump, intervale suprapuse); Forge 36.2.34 (baseline): 0.07 → 0.02 % (-71 % CPU mai ieftin, intervale suprapuse); OxiHybrid (Arclight + modul nostru): 0.04 → 0.04 % (+14 % CPU mai scump, intervale suprapuse).<br><b>Niciun server nu a devenit măsurabil mai ieftin cu Rust.</b> Nici măcar unde mediana a scăzut: diferența e mai mică decât împrăștierea dintre rulările aceleiași configurări, deci nu se poate spune că vine de la Rust. În runda asta modul nu a intrat în calea fierbinte — vezi <code>/rust.html</code> pentru ce ar trebui să facă.</p>
   <div class="split">
     <div>
       <b>Timp până la „Done” (mediană, 3 rulări)</b>
@@ -146,7 +175,7 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:28px 0;color:var
       e de 0,2 GB, adică sub o rundă de GC.</p>
     </div>
   </div>
-  <div class="grp"><div class="gnm">Arclight 1.0.25</div><div class="bar"><div class="nm">cu Rust<small>+mod Rust</small></div><div class="track"><div class="fill fill rust" style="width:2.0%"></div><div class="range" style="left:1.1%;width:1.7%"></div></div><div class="val"><b>0.02 %</b><span>0.02–0.05 · 3 rulări</span></div></div><div class="bar"><div class="nm">fără Rust<small>fără mod</small></div><div class="track"><div class="fill fill" style="width:2.0%"></div><div class="range" style="left:1.1%;width:0.6%"></div></div><div class="val"><b>0.02 %</b><span>0.02–0.03 · 3 rulări</span></div></div></div><div class="grp"><div class="gnm">OxiHybrid (Arclight + modul nostru)</div><div class="bar"><div class="nm">cu Rust<small>+mod Rust</small></div><div class="track"><div class="fill fill rust" style="width:2.8%"></div><div class="range" style="left:0.6%;width:3.9%"></div></div><div class="val"><b>0.05 %</b><span>0.01–0.08 · 3 rulări</span></div></div><div class="bar"><div class="nm">fără Rust<small>fără mod</small></div><div class="track"><div class="fill fill" style="width:2.0%"></div><div class="range" style="left:1.1%;width:1.1%"></div></div><div class="val"><b>0.02 %</b><span>0.02–0.04 · 3 rulări</span></div></div></div><div class="grp"><div class="gnm">CatServer 1d8d6313</div><div class="bar"><div class="nm">cu Rust<small>+mod Rust</small></div><div class="track"><div class="fill fill rust" style="width:2.0%"></div><div class="range" style="left:1.1%;width:1.7%"></div></div><div class="val"><b>0.03 %</b><span>0.02–0.05 · 3 rulări</span></div></div><div class="bar"><div class="nm">fără Rust<small>fără mod</small></div><div class="track"><div class="fill fill" style="width:2.8%"></div><div class="range" style="left:1.7%;width:1.7%"></div></div><div class="val"><b>0.05 %</b><span>0.03–0.06 · 3 rulări</span></div></div></div><div class="grp"><div class="gnm">Forge 36.2.34 (baseline)</div><div class="bar"><div class="nm">cu Rust<small>+mod Rust</small></div><div class="track"><div class="fill fill rust" style="width:2.0%"></div><div class="range" style="left:1.1%;width:1.7%"></div></div><div class="val"><b>0.04 %</b><span>0.02–0.05 · 2 rulări</span></div></div><div class="bar"><div class="nm">fără Rust<small>fără mod</small></div><div class="track"><div class="fill fill" style="width:52.0%"></div><div class="range" style="left:3.9%;width:96.1%"></div></div><div class="val"><b>0.93 %</b><span>0.07–1.79 · 2 rulări</span></div></div></div>
+  <div class="grp"><div class="gnm">Arclight 1.0.25</div><div class="bar"><div class="nm">cu Rust<small>+mod Rust</small></div><div class="track"><div class="fill fill rust" style="width:32.0%"></div><div class="range" style="left:8.0%;width:92.0%"></div></div><div class="val"><b>0.08 %</b><span>0.02–0.25 · 3 rulări</span></div></div><div class="bar"><div class="nm">fără Rust<small>fără mod</small></div><div class="track"><div class="fill fill" style="width:6.0%"></div><div class="range" style="left:4.0%;width:4.0%"></div></div><div class="val"><b>0.01 %</b><span>0.01–0.02 · 3 rulări</span></div></div></div><div class="grp"><div class="gnm">Forge 36.2.34 (baseline)</div><div class="bar"><div class="nm">cu Rust<small>+mod Rust</small></div><div class="track"><div class="fill fill rust" style="width:8.0%"></div><div class="range" style="left:4.0%;width:84.0%"></div></div><div class="val"><b>0.02 %</b><span>0.01–0.22 · 3 rulări</span></div></div><div class="bar"><div class="nm">fără Rust<small>fără mod</small></div><div class="track"><div class="fill fill" style="width:28.0%"></div><div class="range" style="left:28.0%;width:0.6%"></div></div><div class="val"><b>0.07 %</b><span>0.07–0.07 · 3 rulări</span></div></div></div><div class="grp"><div class="gnm">OxiHybrid (Arclight + modul nostru)</div><div class="bar"><div class="nm">cu Rust<small>+mod Rust</small></div><div class="track"><div class="fill fill rust" style="width:16.0%"></div><div class="range" style="left:12.0%;width:20.0%"></div></div><div class="val"><b>0.04 %</b><span>0.03–0.08 · 3 rulări</span></div></div><div class="bar"><div class="nm">fără Rust<small>fără mod</small></div><div class="track"><div class="fill fill" style="width:14.0%"></div><div class="range" style="left:8.0%;width:12.0%"></div></div><div class="val"><b>0.04 %</b><span>0.02–0.05 · 3 rulări</span></div></div></div><div class="grp"><div class="gnm">CatServer 1d8d6313</div><div class="bar"><div class="nm">cu Rust<small>+mod Rust</small></div><div class="track"><div class="fill fill rust" style="width:64.0%"></div><div class="range" style="left:4.0%;width:92.0%"></div></div><div class="val"><b>0.16 %</b><span>0.01–0.24 · 3 rulări</span></div></div><div class="bar"><div class="nm">fără Rust<small>fără mod</small></div><div class="track"><div class="fill fill" style="width:20.0%"></div><div class="range" style="left:12.0%;width:68.0%"></div></div><div class="val"><b>0.05 %</b><span>0.03–0.20 · 3 rulări</span></div></div></div>
   <div class="honest">
     <b>Ce înseamnă (și ce nu) cifrele astea</b>
     <p><b>Boții nu sunt jucători.</b> Un bot intră, ține conexiunea și răspunde la
@@ -176,7 +205,7 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:28px 0;color:var
   <table>
     <thead><tr><th>Server</th><th>Varianta</th><th>Jucători</th><th>CPU %/jucător</th>
     <th>TPS (5s)</th><th>Overrun-uri</th><th>Pornire s</th><th>RAM MB</th><th>Rulări</th></tr></thead>
-    <tbody><tr><td>Arclight 1.0.25</td><td>cu Rust</td><td class='n'>300 / 2</td><td class='n'>0.02</td><td class='n'>20.0</td><td class='n'>0</td><td class='n'>26</td><td class='n'>1592</td><td class='n'>3</td></tr><tr><td>Arclight 1.0.25</td><td>fără Rust</td><td class='n'>300 / 3</td><td class='n'>0.02</td><td class='n'>20.0</td><td class='n'>0</td><td class='n'>28</td><td class='n'>1577</td><td class='n'>3</td></tr><tr><td>OxiHybrid (Arclight + modul nostru)</td><td>fără Rust</td><td class='n'>300 / 4</td><td class='n'>0.02</td><td class='n'>20.0</td><td class='n'>0</td><td class='n'>28</td><td class='n'>1578</td><td class='n'>3</td></tr><tr><td>CatServer 1d8d6313</td><td>cu Rust</td><td class='n'>300 / 4</td><td class='n'>0.03</td><td class='n'>20.0</td><td class='n'>0</td><td class='n'>20</td><td class='n'>1434</td><td class='n'>3</td></tr><tr><td>Forge 36.2.34 (baseline)</td><td>cu Rust</td><td class='n'>300 / 3</td><td class='n'>0.04</td><td class='n'>20.0</td><td class='n'>0</td><td class='n'>24</td><td class='n'>1442</td><td class='n'>2</td></tr><tr><td>CatServer 1d8d6313</td><td>fără Rust</td><td class='n'>300 / 3</td><td class='n'>0.05</td><td class='n'>20.0</td><td class='n'>0</td><td class='n'>18</td><td class='n'>1449</td><td class='n'>3</td></tr><tr><td>OxiHybrid (Arclight + modul nostru)</td><td>cu Rust</td><td class='n'>300 / 2</td><td class='n'>0.05</td><td class='n'>20.0</td><td class='n'>0</td><td class='n'>27</td><td class='n'>1576</td><td class='n'>3</td></tr><tr><td>Forge 36.2.34 (baseline)</td><td>fără Rust</td><td class='n'>165 / 16</td><td class='n'>0.93</td><td class='n'>20.0</td><td class='n'>0</td><td class='n'>22</td><td class='n'>1423</td><td class='n'>2</td></tr></tbody>
+    <tbody><tr><td>Arclight 1.0.25</td><td>fără Rust</td><td class='n'>50 / 0</td><td class='n'>0.01</td><td class='n'>20.0</td><td class='n'>0</td><td class='n'>32</td><td class='n'>1561</td><td class='n'>3</td></tr><tr><td>Forge 36.2.34 (baseline)</td><td>cu Rust</td><td class='n'>50 / 1</td><td class='n'>0.02</td><td class='n'>20.0</td><td class='n'>0</td><td class='n'>20</td><td class='n'>1361</td><td class='n'>3</td></tr><tr><td>OxiHybrid (Arclight + modul nostru)</td><td>fără Rust</td><td class='n'>50 / 1</td><td class='n'>0.04</td><td class='n'>20.0</td><td class='n'>0</td><td class='n'>29</td><td class='n'>1574</td><td class='n'>3</td></tr><tr><td>OxiHybrid (Arclight + modul nostru)</td><td>cu Rust</td><td class='n'>50 / 1</td><td class='n'>0.04</td><td class='n'>20.0</td><td class='n'>0</td><td class='n'>24</td><td class='n'>1570</td><td class='n'>3</td></tr><tr><td>CatServer 1d8d6313</td><td>fără Rust</td><td class='n'>50 / 2</td><td class='n'>0.05</td><td class='n'>20.0</td><td class='n'>0</td><td class='n'>24</td><td class='n'>1426</td><td class='n'>3</td></tr><tr><td>Forge 36.2.34 (baseline)</td><td>fără Rust</td><td class='n'>50 / 0</td><td class='n'>0.07</td><td class='n'>20.0</td><td class='n'>0</td><td class='n'>18</td><td class='n'>1340</td><td class='n'>3</td></tr><tr><td>Arclight 1.0.25</td><td>cu Rust</td><td class='n'>50 / 1</td><td class='n'>0.08</td><td class='n'>20.0</td><td class='n'>0</td><td class='n'>28</td><td class='n'>1577</td><td class='n'>3</td></tr><tr><td>CatServer 1d8d6313</td><td>cu Rust</td><td class='n'>50 / 1</td><td class='n'>0.16</td><td class='n'>20.0</td><td class='n'>0</td><td class='n'>20</td><td class='n'>1392</td><td class='n'>3</td></tr></tbody>
   </table>
   </div>
   <p class="note">
