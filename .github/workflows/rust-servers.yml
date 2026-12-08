@@ -1,0 +1,163 @@
+# Clone and build the Rust Minecraft servers at their own source, unmodified.
+#
+# WHY
+# ---
+# Every claim about Pumpkin, Horizon, FerrumC, SteelMC and Coral so far has come
+# from reading their README on api.github.com. That is not a build. The owner
+# asked for a 1:1 compile -- their source, their toolchain, their flags -- and
+# this workflow is that, with the resulting commit hash and binary size recorded
+# in a receipt so the number can be checked later.
+#
+# WHAT IT DELIBERATELY DOES NOT DO
+# --------------------------------
+# It does not patch, vendor or modify anything. A build that needed a patch to
+# succeed would be a finding, and patching it here would hide the finding. If a
+# project does not build from a clean clone, the receipt says so and that is the
+# answer.
+#
+# It also does not run them. Booting is a separate question with a separate
+# receipt: a server that compiles has proven its toolchain, not its correctness.
+name: rust servers, compiled from their own source
+
+on:
+  workflow_dispatch:
+    inputs:
+      projects:
+        description: "comma list: pumpkin,ferrumc,steelmc,coral,valence"
+        type: string
+        default: "pumpkin,ferrumc,steelmc,coral"
+      horizon:
+        description: "also try Horizon (may not be public)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: rust toolchain
+        run: |
+          rustc --version
+          cargo --version
+
+      - name: build each project from a clean clone
+        run: |
+          set -u
+          OUT="bench/rust-servers"
+          mkdir -p "$OUT"
+          RECEIPT="$OUT/BUILD.txt"
+          : > "$RECEIPT"
+          {
+            echo "rust servers built from their own source"
+            echo "data: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "rustc: $(rustc --version)"
+            echo "cargo: $(cargo --version)"
+            echo
+          } >> "$RECEIPT"
+
+          build_one() {
+            local name="$1" url="$2"
+            echo "=== $name ===============================================" | tee -a "$RECEIPT"
+            local dir="/tmp/src/$name"
+            rm -rf "$dir"
+            if ! git clone --depth 1 "$url" "$dir" >/dev/null 2>&1; then
+              echo "  clone a eșuat: repo privat, redenumit, sau fără acces" | tee -a "$RECEIPT"
+              echo "" >> "$RECEIPT"
+              return
+            fi
+            local sha
+            sha=$(git -C "$dir" rev-parse --short HEAD)
+            local subject
+            subject=$(git -C "$dir" log -1 --format=%s | cut -c1-90)
+            echo "  commit: $sha -- $subject" | tee -a "$RECEIPT"
+
+            # their toolchain, if they pin one
+            if [ -f "$dir/rust-toolchain.toml" ]; then
+              echo "  toolchain pinat de proiect:" | tee -a "$RECEIPT"
+              sed -n '1,6p' "$dir/rust-toolchain.toml" | sed 's/^/    /' | tee -a "$RECEIPT"
+            fi
+
+            local start
+            start=$(date +%s)
+            # A clean `cargo build --release` in their root. No features are
+            # added or removed; the project's own default is the thing being
+            # measured. Stderr is kept whole because a compile error's first
+            # line names the cause and the last line is the summary.
+            if ( cd "$dir" && cargo build --release >build.out 2>&1 ); then
+              local secs=$(( $(date +%s) - start ))
+              local bin
+              bin=$(find "$dir/target/release" -maxdepth 1 -type f -executable 2>/dev/null | head -1)
+              echo "  COMPILAT în ${secs}s" | tee -a "$RECEIPT"
+              if [ -n "$bin" ]; then
+                echo "  binar: $(basename "$bin") ($(stat -c%s "$bin") B)" | tee -a "$RECEIPT"
+                cp "$bin" "$OUT/$name" 2>/dev/null || true
+              else
+                echo "  binar: nu s-a găsit în target/release (poate e un workspace cu mai multe)" | tee -a "$RECEIPT"
+              fi
+            else
+              local secs=$(( $(date +%s) - start ))
+              echo "  NU COMPILEAZĂ (${secs}s)" | tee -a "$RECEIPT"
+              echo "  primele erori:" | tee -a "$RECEIPT"
+              grep -m4 -E "^error(\[|:)" "$dir/build.out" 2>/dev/null | cut -c1-160 | sed 's/^/    /' | tee -a "$RECEIPT" || true
+              echo "  ultimele linii:" | tee -a "$RECEIPT"
+              tail -5 "$dir/build.out" 2>/dev/null | cut -c1-160 | sed 's/^/    /' | tee -a "$RECEIPT" || true
+            fi
+            echo "" >> "$RECEIPT"
+          }
+
+          IFS=',' read -ra LIST <<< "${{ inputs.projects }}"
+          for p in "${LIST[@]}"; do
+            case "$p" in
+              pumpkin)  build_one pumpkin  https://github.com/Pumpkin-MC/Pumpkin ;;
+              ferrumc)  build_one ferrumc  https://github.com/ferrumc-rs/ferrumc ;;
+              steelmc)  build_one steelmc  https://github.com/Steel-Foundation/SteelMC ;;
+              coral)    build_one coral    https://github.com/Rinny-Inc/Coral ;;
+              valence)  build_one valence  https://github.com/valence-rs/valence ;;
+              *)        echo "  necunoscut: $p" | tee -a "$RECEIPT" ;;
+            esac
+          done
+
+          if [ "${{ inputs.horizon }}" = "true" ]; then
+            build_one horizon https://github.com/horizon-rust/horizon
+          fi
+
+          {
+            echo "================ NOTĂ ================"
+            echo "Compilarea dovedește lanțul de unelte, nu corectitudinea. Un server"
+            echo "care compilează nu a dovedit încă nimic despre joc. Bootul e"
+            echo "întrebarea următoare, cu dovada lui separată."
+          } >> "$RECEIPT"
+
+      - name: receipt into the job summary
+        if: always()
+        run: cat bench/rust-servers/BUILD.txt >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+
+      - name: receipt into the branch
+        if: always()
+        run: |
+          mkdir -p bench/rust-servers
+          git config user.name  "rust-build-bot"
+          git config user.email "rust-build-bot@users.noreply.github.com"
+          git add bench/rust-servers/BUILD.txt 2>/dev/null || true
+          git diff --cached --quiet && exit 0
+          git commit -m "rust servers: build receipt $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do
+            git pull --rebase --autostash origin "${{ github.ref_name }}" >/dev/null 2>&1 || true
+            git push origin "HEAD:${{ github.ref_name }}" && break
+            sleep 5
+          done
+
+      - name: keep the binaries, they are the point
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rust-servers
+          path: bench/rust-servers/
+          if-no-files-found: warn
+          retention-days: 14
