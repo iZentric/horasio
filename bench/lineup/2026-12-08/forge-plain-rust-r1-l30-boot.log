@@ -1,96 +1,94 @@
-2026-12-08 14:48:34,682 main WARN Advanced terminal features are not available in this environment
-[14:48:36] [main/INFO] [cp.mo.mo.Launcher/MODLAUNCHER]: ModLauncher running: args [--gameDir, ., --launchTarget, fmlserver, --fml.forgeVersion, 36.2.34, --fml.mcpVersion, 20210115.111550, --fml.mcVersion, 1.16.5, --fml.forgeGroup, net.minecraftforge, nogui]
-[14:48:36] [main/INFO] [cp.mo.mo.Launcher/MODLAUNCHER]: ModLauncher 8.1.3+8.1.3+main-8.1.x.c94d18ec starting: java version 11.0.33.1 by Eclipse Adoptium
+2026-12-08 15:03:58,116 main WARN Advanced terminal features are not available in this environment
+[15:03:58] [main/INFO] [cp.mo.mo.Launcher/MODLAUNCHER]: ModLauncher running: args [--gameDir, ., --launchTarget, fmlserver, --fml.forgeVersion, 36.2.34, --fml.mcpVersion, 20210115.111550, --fml.mcVersion, 1.16.5, --fml.forgeGroup, net.minecraftforge, nogui]
+[15:03:58] [main/INFO] [cp.mo.mo.Launcher/MODLAUNCHER]: ModLauncher 8.1.3+8.1.3+main-8.1.x.c94d18ec starting: java version 11.0.33.1 by Eclipse Adoptium
 WARNING: An illegal reflective access operation has occurred
 WARNING: Illegal reflective access by cpw.mods.modlauncher.SecureJarHandler (file:/home/runner/work/horasio/horasio/srv-lineup/forge-plain-rust-1/libraries/cpw/mods/modlauncher/8.1.3/modlauncher-8.1.3.jar) to field java.util.jar.Manifest.jv
 WARNING: Please consider reporting this to the maintainers of cpw.mods.modlauncher.SecureJarHandler
 WARNING: Use --illegal-access=warn to enable warnings of further illegal reflective access operations
 WARNING: All illegal access operations will be denied in a future release
-[14:48:37] [main/INFO] [ne.mi.fm.lo.FixSSL/CORE]: Added Lets Encrypt root certificates as additional trust
-[14:48:37] [main/INFO] [mixin/]: SpongePowered MIXIN Subsystem Version=0.8.4 Source=file:/home/runner/work/horasio/horasio/srv-lineup/forge-plain-rust-1/libraries/org/spongepowered/mixin/0.8.4/mixin-0.8.4.jar Service=ModLauncher Env=SERVER
-[14:48:37] [main/WARN] [ne.mi.fm.lo.FMLConfig/CORE]: Configuration file /home/runner/work/horasio/horasio/srv-lineup/forge-plain-rust-1/config/fml.toml is not correct. Correcting
-[14:48:37] [main/WARN] [ne.mi.fm.lo.FMLConfig/CORE]: Incorrect key [defaultConfigPath] was corrected from null to defaultconfigs
-[14:48:37] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: com.electronwill.nightconfig.core.io.ParsingException: Invalid TOML data: entry "[maxThreads]" defined twice in its table.
-[14:48:37] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.toml.TableParser.checkDuplicateKey(TableParser.java:88)
-[14:48:37] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.toml.TableParser.parseNormal(TableParser.java:59)
-[14:48:37] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.toml.TomlParser.parse(TomlParser.java:44)
-[14:48:37] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.toml.TomlParser.parse(TomlParser.java:37)
-[14:48:37] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.core.io.ConfigParser.parse(ConfigParser.java:113)
-[14:48:37] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.core.io.ConfigParser.parse(ConfigParser.java:219)
-[14:48:37] [main/WARN] [ne.mi.fm.lo.FMLConfig/CORE]: Incorrect key [maxThreads] was corrected from null to -1
-[14:48:37] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.core.io.ConfigParser.parse(ConfigParser.java:202)
-[14:48:37] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.core.file.WriteSyncFileConfig.load(WriteSyncFileConfig.java:73)
-[14:48:37] [Thread-0/INFO] [STDERR/]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread.run(FileWatcher.java:181)
-[14:48:39] [main/INFO] [STDERR/]: [jdk.nashorn.api.scripting.NashornScriptEngine:<init>:143]: Warning: Nashorn engine is planned to be removed from a future JDK release
-[14:48:39] [main/INFO] [STDERR/]: [jdk.nashorn.api.scripting.NashornScriptEngine:<init>:143]: Warning: Nashorn engine is planned to be removed from a future JDK release
-[14:48:39] [main/INFO] [STDERR/]: [jdk.nashorn.api.scripting.NashornScriptEngine:<init>:143]: Warning: Nashorn engine is planned to be removed from a future JDK release
-[14:48:40] [main/INFO] [cp.mo.mo.LaunchServiceHandler/MODLAUNCHER]: Launching target 'fmlserver' with arguments [--gameDir, ., nogui]
-[14:48:45] [modloading-worker-2/INFO] [ne.mi.co.ForgeMod/FORGEMOD]: Forge mod loading, version 36.2.34, for MC 1.16.5 with MCP 20210115.111550
-[14:48:45] [modloading-worker-2/INFO] [ne.mi.co.MinecraftForge/FORGE]: MinecraftForge v36.2.34 Initialized
-Dec 08, 2026 2:48:45 PM ro.oxihybrid.core.OxiHybridCore <init>
+[15:03:59] [main/INFO] [ne.mi.fm.lo.FixSSL/CORE]: Added Lets Encrypt root certificates as additional trust
+[15:03:59] [main/INFO] [mixin/]: SpongePowered MIXIN Subsystem Version=0.8.4 Source=file:/home/runner/work/horasio/horasio/srv-lineup/forge-plain-rust-1/libraries/org/spongepowered/mixin/0.8.4/mixin-0.8.4.jar Service=ModLauncher Env=SERVER
+[15:03:59] [main/WARN] [ne.mi.fm.lo.FMLConfig/CORE]: Configuration file /home/runner/work/horasio/horasio/srv-lineup/forge-plain-rust-1/config/fml.toml is not correct. Correcting
+[15:03:59] [main/WARN] [ne.mi.fm.lo.FMLConfig/CORE]: Incorrect key [defaultConfigPath] was corrected from null to defaultconfigs
+[15:03:59] [main/INFO] [STDERR/]: [jdk.nashorn.api.scripting.NashornScriptEngine:<init>:143]: Warning: Nashorn engine is planned to be removed from a future JDK release
+[15:04:00] [main/INFO] [STDERR/]: [jdk.nashorn.api.scripting.NashornScriptEngine:<init>:143]: Warning: Nashorn engine is planned to be removed from a future JDK release
+[15:04:00] [main/INFO] [STDERR/]: [jdk.nashorn.api.scripting.NashornScriptEngine:<init>:143]: Warning: Nashorn engine is planned to be removed from a future JDK release
+[15:04:01] [main/INFO] [cp.mo.mo.LaunchServiceHandler/MODLAUNCHER]: Launching target 'fmlserver' with arguments [--gameDir, ., nogui]
+[15:04:08] [modloading-worker-2/INFO] [ne.mi.co.ForgeMod/FORGEMOD]: Forge mod loading, version 36.2.34, for MC 1.16.5 with MCP 20210115.111550
+[15:04:08] [modloading-worker-2/INFO] [ne.mi.co.MinecraftForge/FORGE]: MinecraftForge v36.2.34 Initialized
+Dec 08, 2026 3:04:08 PM ro.oxihybrid.core.OxiHybridCore <init>
 INFO: OxiHybrid backend: nativ activ (ABI 1)
 [OxiHybrid/native] afk_idle: kernel apelat: decizie AFK pe tot lotul, o singura intrare JNI pe tick
 [OxiHybrid/native] afk_idle: 1
-Dec 08, 2026 2:48:45 PM ro.oxihybrid.core.OxiHybridCore <init>
+Dec 08, 2026 3:04:08 PM ro.oxihybrid.core.OxiHybridCore <init>
 INFO: OxiHybrid kernel: kernel apelat: 4 jucatori de proba, 3 decizii AFK si 1 in gratie
-[14:48:45] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Configuration file /home/runner/work/horasio/horasio/srv-lineup/forge-plain-rust-1/config/forge-common.toml is not correct. Correcting
-[14:48:45] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key general was corrected from null to its default, SimpleCommentedConfig:{}. 
-[14:48:45] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key general.defaultWorldType was corrected from null to its default, default. 
-[14:48:45] [Forge Version Check/INFO] [ne.mi.fm.VersionChecker/]: [forge] Starting version check at https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json
-[14:48:47] [Forge Version Check/INFO] [ne.mi.fm.VersionChecker/]: [forge] Found status: UP_TO_DATE Current: 36.2.34 Target: null
-[14:48:48] [main/ERROR] [minecraft/DimensionGeneratorSettings]: No key layers in MapLike[{}]; No key structures in MapLike[{}]; Not a registry ops
-[14:48:48] [main/INFO] [mojang/YggdrasilAuthenticationService]: Environment: authHost='https://authserver.mojang.com', accountsHost='https://api.mojang.com', sessionHost='https://sessionserver.mojang.com', servicesHost='https://api.minecraftservices.com', name='PROD'
-[14:48:48] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, destination] and [teleport, targets] with inputs: [Player, 0123, @e, dd12be42-52a9-4a91-a8a1-11c01849e498]
-[14:48:48] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, location] and [teleport, destination] with inputs: [0.1 -0.5 .9, 0 0 0]
-[14:48:48] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, location] and [teleport, targets] with inputs: [0.1 -0.5 .9, 0 0 0]
-[14:48:48] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, targets] and [teleport, destination] with inputs: [Player, 0123, dd12be42-52a9-4a91-a8a1-11c01849e498]
-[14:48:48] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, targets, location] and [teleport, targets, destination] with inputs: [0.1 -0.5 .9, 0 0 0]
-[14:48:48] [main/INFO] [minecraft/SimpleReloadableResourceManager]: Reloading ResourceManager: Default, forge-1.16.5-36.2.34-universal.jar, oxihybrid-core-0.1.0.jar
-[14:48:49] [Worker-Main-4/INFO] [minecraft/RecipeManager]: Loaded 7 recipes
-[14:48:50] [Worker-Main-4/INFO] [minecraft/AdvancementList]: Loaded 927 advancements
-[14:48:51] [Server thread/INFO] [minecraft/DedicatedServer]: Starting minecraft server version 1.16.5
-[14:48:51] [Server thread/INFO] [minecraft/DedicatedServer]: Loading properties
-[14:48:51] [Server thread/INFO] [minecraft/DedicatedServer]: Default game type: SURVIVAL
-[14:48:51] [Server thread/INFO] [minecraft/MinecraftServer]: Generating keypair
-[14:48:51] [Server thread/INFO] [minecraft/DedicatedServer]: Starting Minecraft server on *:26121
-[14:48:51] [Server thread/INFO] [minecraft/NetworkSystem]: Using epoll channel type
-[14:48:51] [Server thread/WARN] [minecraft/DedicatedServer]: **** SERVER IS RUNNING IN OFFLINE/INSECURE MODE!
-[14:48:51] [Server thread/WARN] [minecraft/DedicatedServer]: The server will make no attempt to authenticate usernames. Beware.
-[14:48:51] [Server thread/WARN] [minecraft/DedicatedServer]: While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose.
-[14:48:51] [Server thread/WARN] [minecraft/DedicatedServer]: To change this, set "online-mode" to "true" in the server.properties file.
-[14:48:51] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Configuration file ./world/serverconfig/forge-server.toml is not correct. Correcting
-[14:48:51] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server was corrected from null to its default, SimpleCommentedConfig:{}. 
-[14:48:51] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.removeErroringEntities was corrected from null to its default, false. 
-[14:48:51] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.removeErroringTileEntities was corrected from null to its default, false. 
-[14:48:51] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.fullBoundingBoxLadders was corrected from null to its default, false. 
-[14:48:51] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.zombieBaseSummonChance was corrected from null to its default, 0.1. 
-[14:48:51] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.zombieBabyChance was corrected from null to its default, 0.05. 
-[14:48:51] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.logCascadingWorldGeneration was corrected from null to its default, true. 
-[14:48:51] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.fixVanillaCascading was corrected from null to its default, false. 
-[14:48:51] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.dimensionUnloadQueueDelay was corrected from null to its default, 0. 
-[14:48:51] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.treatEmptyTagsAsAir was corrected from null to its default, false. 
-[14:48:51] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.fixAdvancementLoading was corrected from null to its default, true. 
-[14:48:52] [Server thread/INFO] [minecraft/DedicatedServer]: Preparing level "world"
-[14:48:53] [Server thread/INFO] [minecraft/MinecraftServer]: Preparing start region for dimension minecraft:overworld
-[14:48:53] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 0%
-[14:48:53] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 0%
-[14:48:54] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 0%
-[14:48:54] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 0%
-[14:48:55] [Worker-Main-6/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 9%
-[14:48:56] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 9%
-[14:48:56] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 9%
-[14:48:56] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 9%
-[14:48:59] [Worker-Main-6/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 40%
-[14:48:59] [Worker-Main-6/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 40%
-[14:48:59] [Worker-Main-6/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 40%
-[14:48:59] [Worker-Main-6/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 40%
-[14:49:00] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 87%
-[14:49:00] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 87%
-[14:49:00] [Server thread/INFO] [minecraft/LoggingChunkStatusListener]: Time elapsed: 6964 ms
-[14:49:00] [Server thread/INFO] [minecraft/DedicatedServer]: Done (8.312s)! For help, type "help"
-[14:51:02] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@2f8012c6
-[14:51:02] [Server thread/INFO] [minecraft/PlayerList]: OxiBot00[/127.0.0.1:57892] logged in with entity id 15 at (0.5, 4.0, -155.5)
-[14:51:02] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:57892
+[15:04:09] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Configuration file /home/runner/work/horasio/horasio/srv-lineup/forge-plain-rust-1/config/forge-common.toml is not correct. Correcting
+[15:04:09] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key general was corrected from null to its default, SimpleCommentedConfig:{}. 
+[15:04:09] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key general.defaultWorldType was corrected from null to its default, default. 
+[15:04:09] [Forge Version Check/INFO] [ne.mi.fm.VersionChecker/]: [forge] Starting version check at https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json
+[15:04:10] [Forge Version Check/INFO] [ne.mi.fm.VersionChecker/]: [forge] Found status: UP_TO_DATE Current: 36.2.34 Target: null
+[15:04:13] [main/ERROR] [minecraft/DimensionGeneratorSettings]: No key layers in MapLike[{}]; No key structures in MapLike[{}]; Not a registry ops
+[15:04:13] [main/INFO] [mojang/YggdrasilAuthenticationService]: Environment: authHost='https://authserver.mojang.com', accountsHost='https://api.mojang.com', sessionHost='https://sessionserver.mojang.com', servicesHost='https://api.minecraftservices.com', name='PROD'
+[15:04:14] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, destination] and [teleport, targets] with inputs: [Player, 0123, @e, dd12be42-52a9-4a91-a8a1-11c01849e498]
+[15:04:14] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, location] and [teleport, destination] with inputs: [0.1 -0.5 .9, 0 0 0]
+[15:04:14] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, location] and [teleport, targets] with inputs: [0.1 -0.5 .9, 0 0 0]
+[15:04:14] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, targets] and [teleport, destination] with inputs: [Player, 0123, dd12be42-52a9-4a91-a8a1-11c01849e498]
+[15:04:14] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, targets, location] and [teleport, targets, destination] with inputs: [0.1 -0.5 .9, 0 0 0]
+[15:04:14] [main/INFO] [minecraft/SimpleReloadableResourceManager]: Reloading ResourceManager: Default, forge-1.16.5-36.2.34-universal.jar, oxihybrid-core-0.1.0.jar
+[15:04:15] [Worker-Main-4/INFO] [minecraft/RecipeManager]: Loaded 7 recipes
+[15:04:16] [Worker-Main-4/INFO] [minecraft/AdvancementList]: Loaded 927 advancements
+[15:04:18] [Server thread/INFO] [minecraft/DedicatedServer]: Starting minecraft server version 1.16.5
+[15:04:18] [Server thread/INFO] [minecraft/DedicatedServer]: Loading properties
+[15:04:18] [Server thread/INFO] [minecraft/DedicatedServer]: Default game type: SURVIVAL
+[15:04:18] [Server thread/INFO] [minecraft/MinecraftServer]: Generating keypair
+[15:04:18] [Server thread/INFO] [minecraft/DedicatedServer]: Starting Minecraft server on *:26121
+[15:04:18] [Server thread/INFO] [minecraft/NetworkSystem]: Using epoll channel type
+[15:04:18] [Server thread/WARN] [minecraft/DedicatedServer]: **** SERVER IS RUNNING IN OFFLINE/INSECURE MODE!
+[15:04:18] [Server thread/WARN] [minecraft/DedicatedServer]: The server will make no attempt to authenticate usernames. Beware.
+[15:04:18] [Server thread/WARN] [minecraft/DedicatedServer]: While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose.
+[15:04:18] [Server thread/WARN] [minecraft/DedicatedServer]: To change this, set "online-mode" to "true" in the server.properties file.
+[15:04:18] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Configuration file ./world/serverconfig/forge-server.toml is not correct. Correcting
+[15:04:18] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server was corrected from null to its default, SimpleCommentedConfig:{}. 
+[15:04:18] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.removeErroringEntities was corrected from null to its default, false. 
+[15:04:18] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.removeErroringTileEntities was corrected from null to its default, false. 
+[15:04:18] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.fullBoundingBoxLadders was corrected from null to its default, false. 
+[15:04:18] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.zombieBaseSummonChance was corrected from null to its default, 0.1. 
+[15:04:18] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.zombieBabyChance was corrected from null to its default, 0.05. 
+[15:04:18] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.logCascadingWorldGeneration was corrected from null to its default, true. 
+[15:04:18] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.fixVanillaCascading was corrected from null to its default, false. 
+[15:04:18] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.dimensionUnloadQueueDelay was corrected from null to its default, 0. 
+[15:04:18] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.treatEmptyTagsAsAir was corrected from null to its default, false. 
+[15:04:18] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.fixAdvancementLoading was corrected from null to its default, true. 
+[15:04:18] [Server thread/INFO] [minecraft/DedicatedServer]: Preparing level "world"
+[15:04:21] [Server thread/INFO] [minecraft/MinecraftServer]: Preparing start region for dimension minecraft:overworld
+[15:04:21] [Worker-Main-5/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 0%
+[15:04:21] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 0%
+[15:04:22] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 0%
+[15:04:22] [Worker-Main-5/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 0%
+[15:04:23] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 2%
+[15:04:23] [Worker-Main-5/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 4%
+[15:04:26] [Worker-Main-5/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 5%
+[15:04:26] [Worker-Main-5/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 5%
+[15:04:26] [Worker-Main-5/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 5%
+[15:04:26] [Worker-Main-5/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 5%
+[15:04:26] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 5%
+[15:04:29] [Worker-Main-6/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 30%
+[15:04:29] [Worker-Main-6/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 30%
+[15:04:29] [Worker-Main-6/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 30%
+[15:04:29] [Worker-Main-6/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 30%
+[15:04:29] [Worker-Main-6/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 30%
+[15:04:29] [Worker-Main-6/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 30%
+[15:04:29] [Worker-Main-6/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 30%
+[15:04:32] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 77%
+[15:04:32] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 77%
+[15:04:32] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 77%
+[15:04:32] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 77%
+[15:04:32] [Worker-Main-4/INFO] [minecraft/LoggingChunkStatusListener]: Preparing spawn area: 77%
+[15:04:32] [Server thread/INFO] [minecraft/LoggingChunkStatusListener]: Time elapsed: 11113 ms
+[15:04:32] [Server thread/INFO] [minecraft/DedicatedServer]: Done (13.589s)! For help, type "help"
+[15:06:34] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@511d31f0
+[15:06:34] [Server thread/INFO] [minecraft/PlayerList]: OxiBot00[/127.0.0.1:35144] logged in with entity id 33 at (-197.5, 4.0, 36.5)
+[15:06:34] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:35144
 java.util.NoSuchElementException: packet_handler
 	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
 	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
@@ -110,11 +108,11 @@ java.util.NoSuchElementException: packet_handler
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[14:51:02] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot00 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:02] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot00 left the game
-[14:51:02] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@765ef074
-[14:51:02] [Server thread/INFO] [minecraft/PlayerList]: OxiBot01[/127.0.0.1:57898] logged in with entity id 16 at (7.5, 4.0, -159.5)
-[14:51:02] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:57898
+[15:06:34] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot00 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:34] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot00 left the game
+[15:06:34] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@6af7259c
+[15:06:34] [Server thread/INFO] [minecraft/PlayerList]: OxiBot01[/127.0.0.1:35158] logged in with entity id 34 at (-186.5, 4.0, 27.5)
+[15:06:34] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:35158
 java.util.NoSuchElementException: packet_handler
 	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
 	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
@@ -134,11 +132,11 @@ java.util.NoSuchElementException: packet_handler
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[14:51:02] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot01 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:02] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot01 left the game
-[14:51:02] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@2a587c7b
-[14:51:02] [Server thread/INFO] [minecraft/PlayerList]: OxiBot02[/127.0.0.1:57900] logged in with entity id 17 at (-7.5, 4.0, -162.5)
-[14:51:02] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:57900
+[15:06:34] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot01 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:34] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot01 left the game
+[15:06:34] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@48b5e6b
+[15:06:34] [Server thread/INFO] [minecraft/PlayerList]: OxiBot02[/127.0.0.1:35160] logged in with entity id 35 at (-184.5, 4.0, 32.5)
+[15:06:34] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:35160
 java.util.NoSuchElementException: packet_handler
 	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
 	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
@@ -158,11 +156,11 @@ java.util.NoSuchElementException: packet_handler
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[14:51:02] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot02 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:02] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot02 left the game
-[14:51:03] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@76820cd2
-[14:51:03] [Server thread/INFO] [minecraft/PlayerList]: OxiBot03[/127.0.0.1:57910] logged in with entity id 18 at (5.5, 4.0, -168.5)
-[14:51:03] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:57910
+[15:06:34] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot02 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:34] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot02 left the game
+[15:06:35] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@64848102
+[15:06:35] [Server thread/INFO] [minecraft/PlayerList]: OxiBot03[/127.0.0.1:35174] logged in with entity id 36 at (-200.5, 4.0, 40.5)
+[15:06:35] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:35174
 java.util.NoSuchElementException: packet_handler
 	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
 	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
@@ -182,11 +180,11 @@ java.util.NoSuchElementException: packet_handler
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[14:51:03] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot03 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:03] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot03 left the game
-[14:51:03] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@63e9007e
-[14:51:03] [Server thread/INFO] [minecraft/PlayerList]: OxiBot04[/127.0.0.1:57914] logged in with entity id 19 at (-8.5, 4.0, -169.5)
-[14:51:03] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:57914
+[15:06:35] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot03 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:35] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot03 left the game
+[15:06:35] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@7fecad8d
+[15:06:35] [Server thread/INFO] [minecraft/PlayerList]: OxiBot04[/127.0.0.1:35180] logged in with entity id 37 at (-196.5, 4.0, 41.5)
+[15:06:35] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:35180
 java.util.NoSuchElementException: packet_handler
 	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
 	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
@@ -206,11 +204,11 @@ java.util.NoSuchElementException: packet_handler
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[14:51:03] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot04 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:03] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot04 left the game
-[14:51:03] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@62358127
-[14:51:03] [Server thread/INFO] [minecraft/PlayerList]: OxiBot05[/127.0.0.1:57920] logged in with entity id 20 at (7.5, 4.0, -167.5)
-[14:51:03] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:57920
+[15:06:35] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot04 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:35] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot04 left the game
+[15:06:35] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@2c64bc29
+[15:06:35] [Server thread/INFO] [minecraft/PlayerList]: OxiBot05[/127.0.0.1:35188] logged in with entity id 38 at (-189.5, 4.0, 39.5)
+[15:06:35] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:35188
 java.util.NoSuchElementException: packet_handler
 	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
 	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
@@ -230,11 +228,11 @@ java.util.NoSuchElementException: packet_handler
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[14:51:03] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot05 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:03] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot05 left the game
-[14:51:04] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@be792be
-[14:51:04] [Server thread/INFO] [minecraft/PlayerList]: OxiBot06[/127.0.0.1:57936] logged in with entity id 21 at (7.5, 4.0, -152.5)
-[14:51:04] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:57936
+[15:06:35] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot05 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:35] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot05 left the game
+[15:06:36] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@7242c7c8
+[15:06:36] [Server thread/INFO] [minecraft/PlayerList]: OxiBot06[/127.0.0.1:35204] logged in with entity id 39 at (-191.5, 4.0, 35.5)
+[15:06:36] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:35204
 java.util.NoSuchElementException: packet_handler
 	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
 	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
@@ -254,11 +252,11 @@ java.util.NoSuchElementException: packet_handler
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[14:51:04] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot06 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:04] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot06 left the game
-[14:51:04] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@6de5eb8c
-[14:51:04] [Server thread/INFO] [minecraft/PlayerList]: OxiBot07[/127.0.0.1:57952] logged in with entity id 22 at (-8.5, 4.0, -166.5)
-[14:51:04] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:57952
+[15:06:36] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot06 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:36] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot06 left the game
+[15:06:36] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@320ed413
+[15:06:36] [Server thread/INFO] [minecraft/PlayerList]: OxiBot07[/127.0.0.1:35208] logged in with entity id 40 at (-187.5, 4.0, 25.5)
+[15:06:36] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:35208
 java.util.NoSuchElementException: packet_handler
 	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
 	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
@@ -278,11 +276,11 @@ java.util.NoSuchElementException: packet_handler
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[14:51:04] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot07 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:04] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot07 left the game
-[14:51:04] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@4624ecbe
-[14:51:04] [Server thread/INFO] [minecraft/PlayerList]: OxiBot08[/127.0.0.1:57962] logged in with entity id 23 at (6.5, 4.0, -169.5)
-[14:51:04] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:57962
+[15:06:36] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot07 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:36] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot07 left the game
+[15:06:36] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@2894871a
+[15:06:36] [Server thread/INFO] [minecraft/PlayerList]: OxiBot08[/127.0.0.1:35220] logged in with entity id 41 at (-191.5, 4.0, 27.5)
+[15:06:36] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:35220
 java.util.NoSuchElementException: packet_handler
 	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
 	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
@@ -302,11 +300,11 @@ java.util.NoSuchElementException: packet_handler
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[14:51:04] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot08 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:04] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot08 left the game
-[14:51:05] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@8d671e4
-[14:51:05] [Server thread/INFO] [minecraft/PlayerList]: OxiBot09[/127.0.0.1:57968] logged in with entity id 24 at (-7.5, 4.0, -155.5)
-[14:51:05] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:57968
+[15:06:36] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot08 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:36] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot08 left the game
+[15:06:37] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@2118e3d5
+[15:06:37] [Server thread/INFO] [minecraft/PlayerList]: OxiBot09[/127.0.0.1:35236] logged in with entity id 42 at (-194.5, 4.0, 35.5)
+[15:06:37] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:35236
 java.util.NoSuchElementException: packet_handler
 	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
 	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
@@ -326,11 +324,11 @@ java.util.NoSuchElementException: packet_handler
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[14:51:05] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot09 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:05] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot09 left the game
-[14:51:05] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@3f936022
-[14:51:05] [Server thread/INFO] [minecraft/PlayerList]: OxiBot10[/127.0.0.1:57984] logged in with entity id 25 at (3.5, 4.0, -164.5)
-[14:51:05] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:57984
+[15:06:37] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot09 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:37] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot09 left the game
+[15:06:37] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@45000cb9
+[15:06:37] [Server thread/INFO] [minecraft/PlayerList]: OxiBot10[/127.0.0.1:35246] logged in with entity id 43 at (-190.5, 4.0, 28.5)
+[15:06:37] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:35246
 java.util.NoSuchElementException: packet_handler
 	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
 	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
@@ -350,11 +348,11 @@ java.util.NoSuchElementException: packet_handler
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[14:51:05] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot10 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:05] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot10 left the game
-[14:51:05] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@7de855d7
-[14:51:05] [Server thread/INFO] [minecraft/PlayerList]: OxiBot11[/127.0.0.1:57998] logged in with entity id 26 at (-9.5, 4.0, -156.5)
-[14:51:05] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:57998
+[15:06:37] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot10 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:37] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot10 left the game
+[15:06:37] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@16af646
+[15:06:37] [Server thread/INFO] [minecraft/PlayerList]: OxiBot11[/127.0.0.1:35260] logged in with entity id 44 at (-196.5, 4.0, 29.5)
+[15:06:37] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:35260
 java.util.NoSuchElementException: packet_handler
 	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
 	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
@@ -374,11 +372,11 @@ java.util.NoSuchElementException: packet_handler
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[14:51:05] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot11 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:05] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot11 left the game
-[14:51:06] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@1c4817c8
-[14:51:06] [Server thread/INFO] [minecraft/PlayerList]: OxiBot12[/127.0.0.1:58014] logged in with entity id 27 at (-2.5, 4.0, -165.5)
-[14:51:06] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:58014
+[15:06:37] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot11 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:37] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot11 left the game
+[15:06:38] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@dca0d26
+[15:06:38] [Server thread/INFO] [minecraft/PlayerList]: OxiBot12[/127.0.0.1:35268] logged in with entity id 45 at (-200.5, 4.0, 25.5)
+[15:06:38] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:35268
 java.util.NoSuchElementException: packet_handler
 	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
 	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
@@ -398,11 +396,11 @@ java.util.NoSuchElementException: packet_handler
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[14:51:06] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot12 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:06] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot12 left the game
-[14:51:06] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@27aa1cf4
-[14:51:06] [Server thread/INFO] [minecraft/PlayerList]: OxiBot13[/127.0.0.1:58022] logged in with entity id 28 at (-1.5, 4.0, -155.5)
-[14:51:06] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:58022
+[15:06:38] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot12 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:38] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot12 left the game
+[15:06:38] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@6baa4101
+[15:06:38] [Server thread/INFO] [minecraft/PlayerList]: OxiBot13[/127.0.0.1:35284] logged in with entity id 46 at (-189.5, 4.0, 23.5)
+[15:06:38] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:35284
 java.util.NoSuchElementException: packet_handler
 	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
 	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
@@ -422,11 +420,11 @@ java.util.NoSuchElementException: packet_handler
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[14:51:06] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot13 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:06] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot13 left the game
-[14:51:06] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@39cea53
-[14:51:06] [Server thread/INFO] [minecraft/PlayerList]: OxiBot14[/127.0.0.1:35436] logged in with entity id 29 at (1.5, 4.0, -164.5)
-[14:51:06] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:35436
+[15:06:38] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot13 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:38] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot13 left the game
+[15:06:38] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@2e0aed09
+[15:06:38] [Server thread/INFO] [minecraft/PlayerList]: OxiBot14[/127.0.0.1:47980] logged in with entity id 47 at (-186.5, 4.0, 28.5)
+[15:06:38] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:47980
 java.util.NoSuchElementException: packet_handler
 	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
 	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
@@ -446,11 +444,11 @@ java.util.NoSuchElementException: packet_handler
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[14:51:06] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot14 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:06] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot14 left the game
-[14:51:07] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@17751a58
-[14:51:07] [Server thread/INFO] [minecraft/PlayerList]: OxiBot15[/127.0.0.1:35446] logged in with entity id 30 at (-7.5, 4.0, -158.5)
-[14:51:07] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:35446
+[15:06:38] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot14 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:38] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot14 left the game
+[15:06:39] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@1ce198a4
+[15:06:39] [Server thread/INFO] [minecraft/PlayerList]: OxiBot15[/127.0.0.1:47994] logged in with entity id 48 at (-197.5, 4.0, 34.5)
+[15:06:39] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:47994
 java.util.NoSuchElementException: packet_handler
 	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
 	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
@@ -470,11 +468,11 @@ java.util.NoSuchElementException: packet_handler
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[14:51:07] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot15 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:07] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot15 left the game
-[14:51:07] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@735fa497
-[14:51:07] [Server thread/INFO] [minecraft/PlayerList]: OxiBot16[/127.0.0.1:35452] logged in with entity id 31 at (-7.5, 4.0, -151.5)
-[14:51:07] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:35452
+[15:06:39] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot15 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:39] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot15 left the game
+[15:06:39] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@657a4c94
+[15:06:39] [Server thread/INFO] [minecraft/PlayerList]: OxiBot16[/127.0.0.1:48008] logged in with entity id 49 at (-190.5, 4.0, 26.5)
+[15:06:39] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:48008
 java.util.NoSuchElementException: packet_handler
 	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
 	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
@@ -494,11 +492,11 @@ java.util.NoSuchElementException: packet_handler
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[14:51:07] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot16 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:07] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot16 left the game
-[14:51:07] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@65a44677
-[14:51:07] [Server thread/INFO] [minecraft/PlayerList]: OxiBot17[/127.0.0.1:35460] logged in with entity id 32 at (-2.5, 4.0, -169.5)
-[14:51:07] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:35460
+[15:06:39] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot16 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:39] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot16 left the game
+[15:06:39] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@3a1350d5
+[15:06:39] [Server thread/INFO] [minecraft/PlayerList]: OxiBot17[/127.0.0.1:48018] logged in with entity id 50 at (-183.5, 4.0, 36.5)
+[15:06:39] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:48018
 java.util.NoSuchElementException: packet_handler
 	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
 	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
@@ -518,11 +516,11 @@ java.util.NoSuchElementException: packet_handler
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[14:51:08] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot17 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:08] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot17 left the game
-[14:51:08] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@7a4c8275
-[14:51:08] [Server thread/INFO] [minecraft/PlayerList]: OxiBot18[/127.0.0.1:35468] logged in with entity id 33 at (6.5, 4.0, -158.5)
-[14:51:08] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:35468
+[15:06:39] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot17 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:39] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot17 left the game
+[15:06:40] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@4c2578ab
+[15:06:40] [Server thread/INFO] [minecraft/PlayerList]: OxiBot18[/127.0.0.1:48024] logged in with entity id 51 at (-198.5, 4.0, 39.5)
+[15:06:40] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:48024
 java.util.NoSuchElementException: packet_handler
 	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
 	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
@@ -542,11 +540,11 @@ java.util.NoSuchElementException: packet_handler
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[14:51:08] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot18 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:08] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot18 left the game
-[14:51:08] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@4554e0be
-[14:51:08] [Server thread/INFO] [minecraft/PlayerList]: OxiBot19[/127.0.0.1:35480] logged in with entity id 34 at (-7.5, 4.0, -160.5)
-[14:51:08] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:35480
+[15:06:40] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot18 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:40] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot18 left the game
+[15:06:40] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@5c91fd33
+[15:06:40] [Server thread/INFO] [minecraft/PlayerList]: OxiBot19[/127.0.0.1:48034] logged in with entity id 52 at (-188.5, 4.0, 27.5)
+[15:06:40] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:48034
 java.util.NoSuchElementException: packet_handler
 	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
 	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
@@ -566,11 +564,11 @@ java.util.NoSuchElementException: packet_handler
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[14:51:08] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot19 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:08] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot19 left the game
-[14:51:09] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@4b218f9f
-[14:51:09] [Server thread/INFO] [minecraft/PlayerList]: OxiBot20[/127.0.0.1:35492] logged in with entity id 35 at (-3.5, 4.0, -168.5)
-[14:51:09] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:35492
+[15:06:40] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot19 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:40] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot19 left the game
+[15:06:40] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@6b3804d9
+[15:06:41] [Server thread/INFO] [minecraft/PlayerList]: OxiBot20[/127.0.0.1:48036] logged in with entity id 53 at (-188.5, 4.0, 32.5)
+[15:06:41] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:48036
 java.util.NoSuchElementException: packet_handler
 	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
 	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
@@ -590,16 +588,11 @@ java.util.NoSuchElementException: packet_handler
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[14:51:09] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot20 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:09] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot20 left the game
-[14:51:09] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@cf1ef72
-[14:51:09] [Server thread/INFO] [minecraft/PlayerList]: OxiBot21[/127.0.0.1:35500] logged in with entity id 36 at (3.5, 4.0, -158.5)
-[14:51:09] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot21 joined the game
-[14:51:09] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot21 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:09] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot21 left the game
-[14:51:09] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@7707195a
-[14:51:09] [Server thread/INFO] [minecraft/PlayerList]: OxiBot22[/127.0.0.1:35510] logged in with entity id 40 at (-0.5, 4.0, -162.5)
-[14:51:09] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:35510
+[15:06:41] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot20 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:41] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot20 left the game
+[15:06:41] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@4b8d7493
+[15:06:41] [Server thread/INFO] [minecraft/PlayerList]: OxiBot21[/127.0.0.1:48040] logged in with entity id 54 at (-191.5, 4.0, 40.5)
+[15:06:41] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:48040
 java.util.NoSuchElementException: packet_handler
 	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
 	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
@@ -619,11 +612,11 @@ java.util.NoSuchElementException: packet_handler
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[14:51:09] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot22 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:09] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot22 left the game
-[14:51:10] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@45322f24
-[14:51:10] [Server thread/INFO] [minecraft/PlayerList]: OxiBot23[/127.0.0.1:35512] logged in with entity id 41 at (6.5, 4.0, -160.5)
-[14:51:10] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:35512
+[15:06:41] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot21 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:41] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot21 left the game
+[15:06:41] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@2c8aad69
+[15:06:41] [Server thread/INFO] [minecraft/PlayerList]: OxiBot22[/127.0.0.1:48054] logged in with entity id 55 at (-201.5, 4.0, 34.5)
+[15:06:41] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:48054
 java.util.NoSuchElementException: packet_handler
 	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
 	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
@@ -643,11 +636,11 @@ java.util.NoSuchElementException: packet_handler
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[14:51:10] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot23 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:10] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot23 left the game
-[14:51:10] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@6c9dbd17
-[14:51:10] [Server thread/INFO] [minecraft/PlayerList]: OxiBot24[/127.0.0.1:35522] logged in with entity id 42 at (1.5, 4.0, -150.5)
-[14:51:10] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:35522
+[15:06:41] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot22 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:41] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot22 left the game
+[15:06:42] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@7f21b5ae
+[15:06:42] [Server thread/INFO] [minecraft/PlayerList]: OxiBot23[/127.0.0.1:48062] logged in with entity id 56 at (-199.5, 4.0, 36.5)
+[15:06:42] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:48062
 java.util.NoSuchElementException: packet_handler
 	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
 	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
@@ -667,11 +660,11 @@ java.util.NoSuchElementException: packet_handler
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[14:51:10] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot24 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:10] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot24 left the game
-[14:51:10] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@70d99657
-[14:51:10] [Server thread/INFO] [minecraft/PlayerList]: OxiBot25[/127.0.0.1:35538] logged in with entity id 43 at (-6.5, 4.0, -161.5)
-[14:51:10] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:35538
+[15:06:42] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot23 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:42] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot23 left the game
+[15:06:42] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@5414785f
+[15:06:42] [Server thread/INFO] [minecraft/PlayerList]: OxiBot24[/127.0.0.1:48078] logged in with entity id 57 at (-187.5, 4.0, 37.5)
+[15:06:42] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:48078
 java.util.NoSuchElementException: packet_handler
 	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
 	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
@@ -691,11 +684,11 @@ java.util.NoSuchElementException: packet_handler
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[14:51:10] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot25 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:10] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot25 left the game
-[14:51:11] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@6b44cf0f
-[14:51:11] [Server thread/INFO] [minecraft/PlayerList]: OxiBot26[/127.0.0.1:35544] logged in with entity id 44 at (-5.5, 4.0, -155.5)
-[14:51:11] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:35544
+[15:06:42] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot24 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:42] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot24 left the game
+[15:06:42] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@749da7a2
+[15:06:42] [Server thread/INFO] [minecraft/PlayerList]: OxiBot25[/127.0.0.1:48090] logged in with entity id 58 at (-185.5, 4.0, 29.5)
+[15:06:42] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:48090
 java.util.NoSuchElementException: packet_handler
 	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
 	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
@@ -715,11 +708,11 @@ java.util.NoSuchElementException: packet_handler
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[14:51:11] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot26 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:11] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot26 left the game
-[14:51:11] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@6ab0b275
-[14:51:11] [Server thread/INFO] [minecraft/PlayerList]: OxiBot27[/127.0.0.1:35554] logged in with entity id 45 at (-1.5, 4.0, -162.5)
-[14:51:11] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:35554
+[15:06:42] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot25 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:42] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot25 left the game
+[15:06:43] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@d05adbd
+[15:06:43] [Server thread/INFO] [minecraft/PlayerList]: OxiBot26[/127.0.0.1:48096] logged in with entity id 59 at (-181.5, 4.0, 40.5)
+[15:06:43] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:48096
 java.util.NoSuchElementException: packet_handler
 	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
 	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
@@ -739,11 +732,11 @@ java.util.NoSuchElementException: packet_handler
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[14:51:11] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot27 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:11] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot27 left the game
-[14:51:11] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@5667ea5a
-[14:51:11] [Server thread/INFO] [minecraft/PlayerList]: OxiBot28[/127.0.0.1:35568] logged in with entity id 46 at (-9.5, 4.0, -159.5)
-[14:51:11] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:35568
+[15:06:43] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot26 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:43] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot26 left the game
+[15:06:43] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@7f7be576
+[15:06:43] [Server thread/INFO] [minecraft/PlayerList]: OxiBot27[/127.0.0.1:48102] logged in with entity id 60 at (-195.5, 4.0, 34.5)
+[15:06:43] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:48102
 java.util.NoSuchElementException: packet_handler
 	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
 	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
@@ -763,11 +756,11 @@ java.util.NoSuchElementException: packet_handler
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[14:51:11] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot28 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:11] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot28 left the game
-[14:51:12] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@17040254
-[14:51:12] [Server thread/INFO] [minecraft/PlayerList]: OxiBot29[/127.0.0.1:35584] logged in with entity id 47 at (4.5, 4.0, -163.5)
-[14:51:12] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:35584
+[15:06:43] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot27 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:43] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot27 left the game
+[15:06:43] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@8daac46
+[15:06:43] [Server thread/INFO] [minecraft/PlayerList]: OxiBot28[/127.0.0.1:48108] logged in with entity id 61 at (-188.5, 4.0, 39.5)
+[15:06:43] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:48108
 java.util.NoSuchElementException: packet_handler
 	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
 	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
@@ -787,57 +780,81 @@ java.util.NoSuchElementException: packet_handler
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[14:51:12] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot29 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[14:51:12] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot29 left the game
-[14:51:31] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.362 ms. Mean TPS: 20.000
-[14:51:31] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.005 ms. Mean TPS: 20.000
-[14:51:31] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
-[14:51:31] [Server thread/INFO] [minecraft/DedicatedServer]: Overall: Mean tick time: 0.373 ms. Mean TPS: 20.000
-[14:51:36] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.376 ms. Mean TPS: 20.000
-[14:51:36] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.006 ms. Mean TPS: 20.000
-[14:51:36] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
-[14:51:36] [Server thread/INFO] [minecraft/DedicatedServer]: Overall: Mean tick time: 0.391 ms. Mean TPS: 20.000
-[14:51:41] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.362 ms. Mean TPS: 20.000
-[14:51:41] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.005 ms. Mean TPS: 20.000
-[14:51:41] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
-[14:51:41] [Server thread/INFO] [minecraft/DedicatedServer]: Overall: Mean tick time: 0.385 ms. Mean TPS: 20.000
-[14:51:46] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.379 ms. Mean TPS: 20.000
-[14:51:46] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.006 ms. Mean TPS: 20.000
-[14:51:46] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
-[14:51:46] [Server thread/INFO] [minecraft/DedicatedServer]: Overall: Mean tick time: 0.401 ms. Mean TPS: 20.000
-[14:51:51] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.361 ms. Mean TPS: 20.000
-[14:51:51] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.005 ms. Mean TPS: 20.000
-[14:51:51] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
-[14:51:51] [Server thread/INFO] [minecraft/DedicatedServer]: Overall: Mean tick time: 0.384 ms. Mean TPS: 20.000
-[14:51:56] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.374 ms. Mean TPS: 20.000
-[14:51:56] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.005 ms. Mean TPS: 20.000
-[14:51:56] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
-[14:51:56] [Server thread/INFO] [minecraft/DedicatedServer]: Overall: Mean tick time: 0.398 ms. Mean TPS: 20.000
-[14:52:01] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.358 ms. Mean TPS: 20.000
-[14:52:01] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.005 ms. Mean TPS: 20.000
-[14:52:01] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
-[14:52:01] [Server thread/INFO] [minecraft/DedicatedServer]: Overall: Mean tick time: 0.382 ms. Mean TPS: 20.000
-[14:52:06] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.377 ms. Mean TPS: 20.000
-[14:52:06] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.006 ms. Mean TPS: 20.000
-[14:52:06] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
-[14:52:06] [Server thread/INFO] [minecraft/DedicatedServer]: Overall: Mean tick time: 0.403 ms. Mean TPS: 20.000
-[14:52:11] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.372 ms. Mean TPS: 20.000
-[14:52:11] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.005 ms. Mean TPS: 20.000
-[14:52:11] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
-[14:52:11] [Server thread/INFO] [minecraft/DedicatedServer]: Overall: Mean tick time: 0.394 ms. Mean TPS: 20.000
-[14:52:16] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.364 ms. Mean TPS: 20.000
-[14:52:16] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.005 ms. Mean TPS: 20.000
-[14:52:16] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
-[14:52:16] [Server thread/INFO] [minecraft/DedicatedServer]: Overall: Mean tick time: 0.387 ms. Mean TPS: 20.000
-[14:52:31] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
-[14:52:31] [Server thread/INFO] [minecraft/MinecraftServer]: Saving players
-[14:52:31] [Server thread/INFO] [minecraft/MinecraftServer]: Saving worlds
-[14:52:31] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
-[14:52:32] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (world): All chunks are saved
-[14:52:32] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
-[14:52:32] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
-[14:52:32] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
-[14:52:32] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
-[14:52:32] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (world): All chunks are saved
-[14:52:32] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
-[14:52:32] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[15:06:43] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot28 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:43] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot28 left the game
+[15:06:44] [Server thread/INFO] [ne.mi.co.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@11e3aa48
+[15:06:44] [Server thread/INFO] [minecraft/PlayerList]: OxiBot29[/127.0.0.1:48124] logged in with entity id 62 at (-193.5, 4.0, 32.5)
+[15:06:44] [Server thread/WARN] [minecraft/NetworkSystem]: Failed to handle packet for /127.0.0.1:48124
+java.util.NoSuchElementException: packet_handler
+	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
+	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
+	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:249) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
+	at net.minecraftforge.network.NetworkFilters.lambda$injectIfNecessary$1(NetworkFilters.java:48) ~[forge:?] {re:classloading}
+	at com.google.common.collect.RegularImmutableMap.forEach(RegularImmutableMap.java:146) ~[server-1.16.5-20210115.111550-extra.jar:?] {}
+	at net.minecraftforge.network.NetworkFilters.injectIfNecessary(NetworkFilters.java:44) ~[forge:?] {re:classloading}
+	at net.minecraftforge.fml.network.NetworkHooks.sendMCRegistryPackets(NetworkHooks.java:121) ~[forge:?] {re:classloading}
+	at net.minecraft.server.management.PlayerList.func_72355_a(PlayerList.java:150) ~[?:?] {re:classloading,pl:runtimedistcleaner:A}
+	at net.minecraft.network.login.ServerLoginNetHandler.func_147326_c(ServerLoginNetHandler.java:118) ~[?:?] {re:classloading}
+	at net.minecraft.network.login.ServerLoginNetHandler.func_73660_a(ServerLoginNetHandler.java:65) ~[?:?] {re:classloading}
+	at net.minecraft.network.NetworkManager.func_74428_b(NetworkManager.java:222) ~[?:?] {re:classloading,pl:runtimedistcleaner:A}
+	at net.minecraft.network.NetworkSystem.func_151269_c(NetworkSystem.java:134) ~[?:?] {re:classloading,pl:runtimedistcleaner:A}
+	at net.minecraft.server.MinecraftServer.func_71190_q(MinecraftServer.java:865) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
+	at net.minecraft.server.dedicated.DedicatedServer.func_71190_q(DedicatedServer.java:291) ~[?:?] {re:classloading,pl:accesstransformer:B}
+	at net.minecraft.server.MinecraftServer.func_71217_p(MinecraftServer.java:787) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
+	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:642) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
+	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:232) ~[?:?] {re:classloading,pl:accesstransformer:B,pl:runtimedistcleaner:A}
+	at java.lang.Thread.run(Thread.java:829) [?:?] {}
+[15:06:44] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot29 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[15:06:44] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot29 left the game
+[15:07:03] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.457 ms. Mean TPS: 20.000
+[15:07:03] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.005 ms. Mean TPS: 20.000
+[15:07:03] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
+[15:07:03] [Server thread/INFO] [minecraft/DedicatedServer]: Overall: Mean tick time: 0.477 ms. Mean TPS: 20.000
+[15:07:08] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.472 ms. Mean TPS: 20.000
+[15:07:08] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.005 ms. Mean TPS: 20.000
+[15:07:08] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
+[15:07:08] [Server thread/INFO] [minecraft/DedicatedServer]: Overall: Mean tick time: 0.545 ms. Mean TPS: 20.000
+[15:07:13] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.458 ms. Mean TPS: 20.000
+[15:07:13] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.005 ms. Mean TPS: 20.000
+[15:07:13] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
+[15:07:13] [Server thread/INFO] [minecraft/DedicatedServer]: Overall: Mean tick time: 0.489 ms. Mean TPS: 20.000
+[15:07:18] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.466 ms. Mean TPS: 20.000
+[15:07:18] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.005 ms. Mean TPS: 20.000
+[15:07:18] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
+[15:07:18] [Server thread/INFO] [minecraft/DedicatedServer]: Overall: Mean tick time: 0.497 ms. Mean TPS: 20.000
+[15:07:23] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.487 ms. Mean TPS: 20.000
+[15:07:23] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.005 ms. Mean TPS: 20.000
+[15:07:23] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
+[15:07:23] [Server thread/INFO] [minecraft/DedicatedServer]: Overall: Mean tick time: 0.519 ms. Mean TPS: 20.000
+[15:07:28] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.470 ms. Mean TPS: 20.000
+[15:07:28] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.005 ms. Mean TPS: 20.000
+[15:07:28] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
+[15:07:28] [Server thread/INFO] [minecraft/DedicatedServer]: Overall: Mean tick time: 0.503 ms. Mean TPS: 20.000
+[15:07:33] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.473 ms. Mean TPS: 20.000
+[15:07:33] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.005 ms. Mean TPS: 20.000
+[15:07:33] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
+[15:07:33] [Server thread/INFO] [minecraft/DedicatedServer]: Overall: Mean tick time: 0.503 ms. Mean TPS: 20.000
+[15:07:38] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.486 ms. Mean TPS: 20.000
+[15:07:38] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.005 ms. Mean TPS: 20.000
+[15:07:38] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
+[15:07:38] [Server thread/INFO] [minecraft/DedicatedServer]: Overall: Mean tick time: 0.506 ms. Mean TPS: 20.000
+[15:07:43] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.468 ms. Mean TPS: 20.000
+[15:07:43] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.005 ms. Mean TPS: 20.000
+[15:07:43] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
+[15:07:43] [Server thread/INFO] [minecraft/DedicatedServer]: Overall: Mean tick time: 0.499 ms. Mean TPS: 20.000
+[15:07:48] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.455 ms. Mean TPS: 20.000
+[15:07:48] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.005 ms. Mean TPS: 20.000
+[15:07:48] [Server thread/INFO] [minecraft/DedicatedServer]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
+[15:07:48] [Server thread/INFO] [minecraft/DedicatedServer]: Overall: Mean tick time: 0.483 ms. Mean TPS: 20.000
+[15:08:03] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
+[15:08:03] [Server thread/INFO] [minecraft/MinecraftServer]: Saving players
+[15:08:03] [Server thread/INFO] [minecraft/MinecraftServer]: Saving worlds
+[15:08:03] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[15:08:04] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[15:08:04] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[15:08:04] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[15:08:04] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[15:08:04] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[15:08:04] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[15:08:04] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[15:08:04] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
