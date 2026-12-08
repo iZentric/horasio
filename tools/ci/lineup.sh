@@ -174,11 +174,19 @@ JVMNAME="G1-jdk11"   # no comma: this field lands in a CSV line
 # Console through a FIFO, so spark can be asked a question mid-run and the
 # answer lands in the same log as everything else.
 mkfifo "$DIR/cmd" 2>/dev/null || true
+
+# GC LOGGING, because "plec de la GC" is a requirement and an unmeasured
+# requirement is a slogan.
+# -Xlog:gc* is JDK 9+ unified logging; every stop-the-world pause line ends in
+# "<n>.<m>ms", which tools/ci/gc_parse.py turns into a count, a total and a
+# worst case. Without it the project could boast about memory while never once
+# reporting how long the collector actually stopped the server.
+GCLOG="-Xlog:gc*:file=$DIR/gc.log:time,uptime,level,tags"
 if [ -n "${FORGE_HOME:-}" ]; then
-  ( cd "$DIR" && exec java -Xms1024M -Xmx1024M -XX:+UseG1GC -jar "$LAUNCH" nogui \
+  ( cd "$DIR" && exec java -Xms1024M -Xmx1024M -XX:+UseG1GC $GCLOG -jar "$LAUNCH" nogui \
       < cmd > boot.log 2>&1 ) &
 else
-  ( cd "$DIR" && exec java -Xms1024M -Xmx1024M -XX:+UseG1GC -jar server.jar nogui \
+  ( cd "$DIR" && exec java -Xms1024M -Xmx1024M -XX:+UseG1GC $GCLOG -jar server.jar nogui \
       < cmd > boot.log 2>&1 ) &
 fi
 JPID=$!
@@ -294,6 +302,17 @@ except Exception:
 PY
 )"
 
+# THE COLLECTOR'S BILL, read after the bots have finished.
+# gc_parse.py prints "-" when there is no log at all, so "we did not record"
+# can never be mistaken for "it never paused".
+if [ -f "$DIR/gc.log" ]; then
+  read -r GC_PAUSES GC_TOTAL GC_MAX <<<"$(python3 tools/ci/gc_parse.py "$DIR/gc.log" --json 2>/dev/null | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("pauses","-"), d.get("total_ms","-"), d.get("max_ms","-"))' 2>/dev/null || echo "- - -")"
+else
+  GC_PAUSES="-"; GC_TOTAL="-"; GC_MAX="-"
+fi
+echo "gc: pauses=${GC_PAUSES} total=${GC_TOTAL}ms worst=${GC_MAX}ms"
+cp "$DIR/gc.log" "$OUT/$NAME-$VARIANT-r$REP-l$LEVEL-gc.log" 2>/dev/null || true
+
 CANNOT_KEEPUP_AFTER=$(grep -ac "Can.t keep up" "$DIR/boot.log" 2>/dev/null); CANNOT_KEEPUP_AFTER=${CANNOT_KEEPUP_AFTER:-0}
 OVERRUNS=$(( CANNOT_KEEPUP_AFTER - CANNOT_KEEPUP_BEFORE ))
 # WHAT THE SERVER SAID, NOT WHAT WE HOPED
@@ -386,7 +405,7 @@ if [ "$VARIANT" = "rust" ]; then
   fi
 fi
 
-NOTE="tick_p50=${P50:-nemasurat}ms p95=${P95:-nemasurat}ms din ${NSAMP:-0} ferestre de 5s; ${OVERRUNS} overruns; tps=${TPS5:-nemasurat}; rtt_p50=${RTT50:-nemasurat}ms; nivel=${LEVEL:-?}; ${KERNEL_STATE}"
+NOTE="tick_p50=${P50:-nemasurat}ms p95=${P95:-nemasurat}ms din ${NSAMP:-0} ferestre de 5s; ${OVERRUNS} overruns; tps=${TPS5:-nemasurat}; rtt_p50=${RTT50:-nemasurat}ms; nivel=${LEVEL:-?}; ${KERNEL_STATE}; gc_pauze=${GC_PAUSES:-?} total=${GC_TOTAL:-?}ms max=${GC_MAX:-?}ms"
 # The boot log is evidence: the kernel-in-path check reads it to see whether the
 # native library loaded AND whether a kernel was ever called. Without it the
 # check could only say "no evidence", which is not the same as "ok".
