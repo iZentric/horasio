@@ -1,0 +1,172 @@
+cine tine cati jucatori, pe jarurile reale
+data: 2026-12-08T14:12:25Z
+boți ceruți: 30, ținuți: 90s
+
+=== arclight-1.0.25 ===============================================
+  BOOT: Done în 69s
+arclight-1.0.25: ceruți 30, intrați 30, încă conectați 3, tick-uri bot 5394/54000
+arclight-1.0.25: erori bot (5): ['kicked after join: b\'\\xb8\\x01{"translate":"disconnect.genericReason","with":["Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out\'', 'kicked after join: b\'\\xb8\\x01{"translate":"disconnect.genericReason","with":["Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out\'', 'kicked after join: b\'\\xb8\\x01{"translate":"disconnect.genericReason","with":["Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out\'']
+arclight-1.0.25: BOȚII AU MURIT -- 27 au căzut după ce au intrat; rândul NU măsoară un plafon al serverului
+
+  ce a spus SERVERUL despre fiecare ieșire:
+          1 Server thread/INFO] [net.minecraft.network.play.ServerPlayNetHandler/]: OxiBot29 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+          1 Server thread/INFO] [net.minecraft.network.play.ServerPlayNetHandler/]: OxiBot28 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+          1 Server thread/INFO] [net.minecraft.network.play.ServerPlayNetHandler/]: OxiBot27 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+          1 Server thread/INFO] [net.minecraft.network.play.ServerPlayNetHandler/]: OxiBot26 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+    --- stack trace-ul din spatele lui packet_handler ---
+    java.util.NoSuchElementException: packet_handler
+    	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?]
+    	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?]
+    	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:249) ~[server-1.16.5-20210115.111550-extra.jar:?]
+    	at net.minecraftforge.network.NetworkFilters.lambda$injectIfNecessary$1(NetworkFilters.java:34) ~[forge:?]
+    	at com.google.common.collect.RegularImmutableMap.forEach(RegularImmutableMap.java:146) ~[server.jar:arclight-1.16.5-1.0.25-7cf92be3]
+    	at net.minecraftforge.network.NetworkFilters.injectIfNecessary(NetworkFilters.java:30) ~[forge:?]
+    	at net.minecraftforge.fml.network.NetworkHooks.sendMCRegistryPackets(NetworkHooksMixin.java:107) ~[forge:?]
+    	at net.minecraft.server.management.PlayerList.func_72355_a(PlayerListMixin.java:150) ~[?:?]
+    	at net.minecraft.network.login.ServerLoginNetHandler.func_147326_c(ServerLoginNetHandlerMixin.java:621) ~[?:?]
+    	at net.minecraft.network.login.ServerLoginNetHandler.func_73660_a(ServerLoginNetHandlerMixin.java:65) ~[?:?]
+    	at net.minecraft.network.NetworkManager.func_74428_b(NetworkManagerMixin.java:222) ~[?:?]
+    	at net.minecraft.network.NetworkSystem.func_151269_c(NetworkSystem.java:134) ~[?:?]
+    	at net.minecraft.server.MinecraftServer.func_71190_q(MinecraftServerMixin.java:865) ~[?:?]
+    	at net.minecraft.server.dedicated.DedicatedServer.func_71190_q(DedicatedServerMixin.java:291) ~[?:?]
+    --
+    java.util.NoSuchElementException: packet_handler
+    	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?]
+    	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?]
+    	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:249) ~[server-1.16.5-20210115.111550-extra.jar:?]
+    	at net.minecraftforge.network.NetworkFilters.lambda$injectIfNecessary$1(NetworkFilters.java:34) ~[forge:?]
+    	at com.google.common.collect.RegularImmutableMap.forEach(RegularImmutableMap.java:146) ~[server.jar:arclight-1.16.5-1.0.25-7cf92be3]
+    --- ce a refuzat decoderul ---
+    [08Dec2026 14:13:34.839] [Server thread/INFO] [net.minecraft.network.play.ServerPlayNetHandler/]: OxiBot00 lost connection: Internal Exception: io.netty.handler.codec.Dec
+    [08Dec2026 14:13:34.858] [Server thread/INFO] [net.minecraft.server.dedicated.DedicatedServer/]: OxiBot00 left the game
+    [08Dec2026 14:13:35.052] [User Authenticator #2/INFO] [net.minecraft.network.login.ServerLoginNetHandler/]: UUID of player OxiBot01 is dd26c132-2d6b-3598-90d0-2dd9706e3d0
+    [08Dec2026 14:13:35.110] [Server thread/INFO] [net.minecraftforge.common.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancem
+    [08Dec2026 14:13:35.114] [Server thread/INFO] [net.minecraft.server.management.PlayerList/]: OxiBot01[/127.0.0.1:48164] logged in with entity id 151 at (-50.5, 63.0, -232
+    [08Dec2026 14:13:35.157] [Server thread/INFO] [net.minecraft.network.play.ServerPlayNetHandler/]: OxiBot01 lost connection: Internal Exception: io.netty.handler.codec.Dec
+    [08Dec2026 14:13:35.160] [Server thread/INFO] [net.minecraft.server.dedicated.DedicatedServer/]: OxiBot01 left the game
+    [08Dec2026 14:13:35.375] [User Authenticator #3/INFO] [net.minecraft.network.login.ServerLoginNetHandler/]: UUID of player OxiBot02 is 3d2d33a0-99c2-3f8d-87b8-e583ac13985
+    [08Dec2026 14:13:35.475] [Server thread/INFO] [net.minecraftforge.common.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancem
+    [08Dec2026 14:13:35.479] [Server thread/INFO] [net.minecraft.server.management.PlayerList/]: OxiBot02[/127.0.0.1:48168] logged in with entity id 172 at (-53.5, 64.0, -221
+    [08Dec2026 14:13:35.508] [Server thread/INFO] [net.minecraft.network.play.ServerPlayNetHandler/]: OxiBot02 lost connection: Internal Exception: io.netty.handler.codec.Dec
+    [08Dec2026 14:13:35.511] [Server thread/INFO] [net.minecraft.server.dedicated.DedicatedServer/]: OxiBot02 left the game
+    (din latest.log)
+
+  GC: nemăsurat (fără gc.log) -- nu zero
+
+=== catserver-1d8d6313 ===============================================
+  BOOT: Done în 92s
+catserver-1d8d6313: ceruți 30, intrați 30, încă conectați 4, tick-uri bot 7192/54000
+catserver-1d8d6313: erori bot (5): ['kicked after join: b\'\\xb8\\x01{"translate":"disconnect.genericReason","with":["Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out\'', 'kicked after join: b\'\\xb8\\x01{"translate":"disconnect.genericReason","with":["Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out\'', 'kicked after join: b\'\\xb8\\x01{"translate":"disconnect.genericReason","with":["Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out\'']
+catserver-1d8d6313: BOȚII AU MURIT -- 26 au căzut după ce au intrat; rândul NU măsoară un plafon al serverului
+
+  ce a spus SERVERUL despre fiecare ieșire:
+          1 Server thread/INFO] [net.minecraft.network.play.ServerPlayNetHandler]: OxiBot29 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+          1 Server thread/INFO] [net.minecraft.network.play.ServerPlayNetHandler]: OxiBot28 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+          1 Server thread/INFO] [net.minecraft.network.play.ServerPlayNetHandler]: OxiBot27 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+          1 Server thread/INFO] [net.minecraft.network.play.ServerPlayNetHandler]: OxiBot26 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+    --- stack trace-ul din spatele lui packet_handler ---
+    java.util.NoSuchElementException: packet_handler
+    	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?]
+    	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?]
+    	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:249) ~[server-1.16.5-20210115.111550-extra.jar:?]
+    	at net.minecraftforge.network.NetworkFilters.lambda$injectIfNecessary$1(NetworkFilters.java:48) ~[forge:?]
+    	at com.google.common.collect.RegularImmutableMap.forEach(RegularImmutableMap.java:146) ~[server-1.16.5-20210115.111550-extra.jar:?]
+    	at net.minecraftforge.network.NetworkFilters.injectIfNecessary(NetworkFilters.java:44) ~[forge:?]
+    	at net.minecraftforge.fml.network.NetworkHooks.sendMCRegistryPackets(NetworkHooks.java:121) ~[forge:?]
+    	at net.minecraft.server.management.PlayerList.func_72355_a(PlayerList.java:221) ~[?:?]
+    	at net.minecraft.network.login.ServerLoginNetHandler.func_147326_c(ServerLoginNetHandler.java:171) ~[?:?]
+    	at net.minecraft.network.login.ServerLoginNetHandler.func_73660_a(ServerLoginNetHandler.java:73) ~[?:?]
+    	at net.minecraft.network.NetworkManager.func_74428_b(NetworkManager.java:234) ~[?:?]
+    	at net.minecraft.network.NetworkSystem.func_151269_c(NetworkSystem.java:141) ~[?:?]
+    	at net.minecraft.server.MinecraftServer.func_71190_q(MinecraftServer.java:1074) ~[?:?]
+    	at net.minecraft.server.dedicated.DedicatedServer.func_71190_q(DedicatedServer.java:336) ~[?:?]
+    --
+    java.util.NoSuchElementException: packet_handler
+    	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?]
+    	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?]
+    	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:249) ~[server-1.16.5-20210115.111550-extra.jar:?]
+    	at net.minecraftforge.network.NetworkFilters.lambda$injectIfNecessary$1(NetworkFilters.java:48) ~[forge:?]
+    	at com.google.common.collect.RegularImmutableMap.forEach(RegularImmutableMap.java:146) ~[server-1.16.5-20210115.111550-extra.jar:?]
+    --- ce a refuzat decoderul ---
+    [14:17:00] [Server thread/INFO] [net.minecraft.network.play.ServerPlayNetHandler]: OxiBot00 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: 
+    [14:17:00] [Server thread/INFO] [net.minecraft.server.dedicated.DedicatedServer]: OxiBot00 left the game
+    [14:17:00] [User Authenticator #2/INFO] [net.minecraft.network.login.ServerLoginNetHandler]: UUID of player OxiBot01 is dd26c132-2d6b-3598-90d0-2dd9706e3d05
+    [14:17:00] [Server thread/INFO] [net.minecraftforge.common.AdvancementLoadFix]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@74c14a71
+    [14:17:00] [Server thread/INFO] [net.minecraft.server.management.PlayerList]: OxiBot01[/127.0.0.1:44666] logged in with entity id 217 at (-200.5, 66.0, 238.5)
+    [14:17:00] [Server thread/INFO] [net.minecraft.network.play.ServerPlayNetHandler]: OxiBot01 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: 
+    [14:17:00] [Server thread/INFO] [net.minecraft.server.dedicated.DedicatedServer]: OxiBot01 left the game
+    [14:17:00] [User Authenticator #3/INFO] [net.minecraft.network.login.ServerLoginNetHandler]: UUID of player OxiBot02 is 3d2d33a0-99c2-3f8d-87b8-e583ac139857
+    [14:17:00] [Server thread/INFO] [net.minecraftforge.common.AdvancementLoadFix]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@127b317b
+    [14:17:00] [Server thread/INFO] [net.minecraft.server.management.PlayerList]: OxiBot02[/127.0.0.1:44678] logged in with entity id 220 at (-199.5, 66.0, 237.5)
+    [14:17:01] [User Authenticator #4/INFO] [net.minecraft.network.login.ServerLoginNetHandler]: UUID of player OxiBot03 is 935f5013-8eb5-38bb-8ecc-f9b5ca048233
+    [14:17:01] [Server thread/INFO] [net.minecraftforge.common.AdvancementLoadFix]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@2b27fb76
+    (din latest.log)
+
+  GC: nemăsurat (fără gc.log) -- nu zero
+
+=== forge-36.2.34 ===============================================
+  nu pare a avea o clasă principală -- încerc installerul Forge
+  installerul a produs forge-1.16.5-36.2.34.jar
+  BOOT: Done în 38s
+forge-36.2.34: ceruți 30, intrați 30, încă conectați 0, tick-uri bot 0/54000
+forge-36.2.34: erori bot (5): ['kicked after join: b\'\\xb8\\x01{"translate":"disconnect.genericReason","with":["Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out\'', 'kicked after join: b\'\\xb8\\x01{"translate":"disconnect.genericReason","with":["Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out\'', 'kicked after join: b\'\\xb8\\x01{"translate":"disconnect.genericReason","with":["Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out\'']
+forge-36.2.34: BOȚII AU MURIT -- 30 au căzut după ce au intrat; rândul NU măsoară un plafon al serverului
+
+  ce a spus SERVERUL despre fiecare ieșire:
+          1 Server thread/INFO] [net.minecraft.network.play.ServerPlayNetHandler/]: OxiBot29 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+          1 Server thread/INFO] [net.minecraft.network.play.ServerPlayNetHandler/]: OxiBot28 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+          1 Server thread/INFO] [net.minecraft.network.play.ServerPlayNetHandler/]: OxiBot27 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+          1 Server thread/INFO] [net.minecraft.network.play.ServerPlayNetHandler/]: OxiBot26 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+    --- stack trace-ul din spatele lui packet_handler ---
+    java.util.NoSuchElementException: packet_handler
+    	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?]
+    	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?]
+    	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:249) ~[server-1.16.5-20210115.111550-extra.jar:?]
+    	at net.minecraftforge.network.NetworkFilters.lambda$injectIfNecessary$1(NetworkFilters.java:48) ~[forge:?]
+    	at com.google.common.collect.RegularImmutableMap.forEach(RegularImmutableMap.java:146) ~[server-1.16.5-20210115.111550-extra.jar:?]
+    	at net.minecraftforge.network.NetworkFilters.injectIfNecessary(NetworkFilters.java:44) ~[forge:?]
+    	at net.minecraftforge.fml.network.NetworkHooks.sendMCRegistryPackets(NetworkHooks.java:121) ~[forge:?]
+    	at net.minecraft.server.management.PlayerList.func_72355_a(PlayerList.java:150) ~[?:?]
+    	at net.minecraft.network.login.ServerLoginNetHandler.func_147326_c(ServerLoginNetHandler.java:118) ~[?:?]
+    	at net.minecraft.network.login.ServerLoginNetHandler.func_73660_a(ServerLoginNetHandler.java:65) ~[?:?]
+    	at net.minecraft.network.NetworkManager.func_74428_b(NetworkManager.java:222) ~[?:?]
+    	at net.minecraft.network.NetworkSystem.func_151269_c(NetworkSystem.java:134) ~[?:?]
+    	at net.minecraft.server.MinecraftServer.func_71190_q(MinecraftServer.java:865) ~[?:?]
+    	at net.minecraft.server.dedicated.DedicatedServer.func_71190_q(DedicatedServer.java:291) ~[?:?]
+    --
+    java.util.NoSuchElementException: packet_handler
+    	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?]
+    	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:260) ~[server-1.16.5-20210115.111550-extra.jar:?]
+    	at io.netty.channel.DefaultChannelPipeline.addBefore(DefaultChannelPipeline.java:249) ~[server-1.16.5-20210115.111550-extra.jar:?]
+    	at net.minecraftforge.network.NetworkFilters.lambda$injectIfNecessary$1(NetworkFilters.java:48) ~[forge:?]
+    	at com.google.common.collect.RegularImmutableMap.forEach(RegularImmutableMap.java:146) ~[server-1.16.5-20210115.111550-extra.jar:?]
+    --- ce a refuzat decoderul ---
+    [08Dec2026 14:19:46.639] [Server thread/INFO] [net.minecraft.network.play.ServerPlayNetHandler/]: OxiBot00 lost connection: Internal Exception: io.netty.handler.codec.Dec
+    [08Dec2026 14:19:46.641] [Server thread/INFO] [net.minecraft.server.dedicated.DedicatedServer/]: OxiBot00 left the game
+    [08Dec2026 14:19:46.940] [Server thread/INFO] [net.minecraftforge.common.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancem
+    [08Dec2026 14:19:47.002] [Server thread/INFO] [net.minecraft.server.management.PlayerList/]: OxiBot01[/127.0.0.1:43684] logged in with entity id 274 at (-259.5, 68.0, 215
+    [08Dec2026 14:19:47.003] [Server thread/WARN] [net.minecraft.network.NetworkSystem/]: Failed to handle packet for /127.0.0.1:43684
+    java.util.NoSuchElementException: packet_handler
+    	at io.netty.channel.DefaultChannelPipeline.getContextOrDie(DefaultChannelPipeline.java:1119) ~[server-1.16.5-20210115.111550-extra.jar:?]
+    --
+    [08Dec2026 14:19:47.016] [Server thread/INFO] [net.minecraft.network.play.ServerPlayNetHandler/]: OxiBot01 lost connection: Internal Exception: io.netty.handler.codec.Dec
+    [08Dec2026 14:19:47.016] [Server thread/INFO] [net.minecraft.server.dedicated.DedicatedServer/]: OxiBot01 left the game
+    [08Dec2026 14:19:47.304] [Server thread/INFO] [net.minecraftforge.common.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancem
+    [08Dec2026 14:19:47.308] [Server thread/INFO] [net.minecraft.server.management.PlayerList/]: OxiBot02[/127.0.0.1:43694] logged in with entity id 282 at (-262.5, 67.0, 232
+    (din latest.log)
+
+  GC: nemăsurat (fără gc.log) -- nu zero
+
+================ REZUMAT ================
+  arclight-1.0.25: ceruți 30, intrați 30, încă conectați 3, tick-uri bot 5394/54000
+arclight-1.0.25: erori bot (5): ['kicked after join: b\'\\xb8\\x01{"translate":"disconnect.genericReason","with":["Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out\'', 'kicked after join: b\'\\xb8\\x01{"translate":"disconnect.genericReason","with":["Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out\'', 'kicked after join: b\'\\xb8\\x01{"translate":"disconnect.genericReason","with":["Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out\'']
+arclight-1.0.25: BOȚII AU MURIT -- 27 au căzut după ce au intrat; rândul NU măsoară un plafon al serverului
+  catserver-1d8d6313: ceruți 30, intrați 30, încă conectați 4, tick-uri bot 7192/54000
+catserver-1d8d6313: erori bot (5): ['kicked after join: b\'\\xb8\\x01{"translate":"disconnect.genericReason","with":["Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out\'', 'kicked after join: b\'\\xb8\\x01{"translate":"disconnect.genericReason","with":["Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out\'', 'kicked after join: b\'\\xb8\\x01{"translate":"disconnect.genericReason","with":["Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out\'']
+catserver-1d8d6313: BOȚII AU MURIT -- 26 au căzut după ce au intrat; rândul NU măsoară un plafon al serverului
+  forge-36.2.34: ceruți 30, intrați 30, încă conectați 0, tick-uri bot 0/54000
+forge-36.2.34: erori bot (5): ['kicked after join: b\'\\xb8\\x01{"translate":"disconnect.genericReason","with":["Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out\'', 'kicked after join: b\'\\xb8\\x01{"translate":"disconnect.genericReason","with":["Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out\'', 'kicked after join: b\'\\xb8\\x01{"translate":"disconnect.genericReason","with":["Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out\'']
+forge-36.2.34: BOȚII AU MURIT -- 30 au căzut după ce au intrat; rândul NU măsoară un plafon al serverului
+
+Fișierele fiecărui jar sunt în srv/hold/<nume>/ (boot.log, hold.json, gc.log).
+Un rând BOTS-DIED nu spune nimic despre server: spune despre procesul de boți.
