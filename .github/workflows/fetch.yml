@@ -43,7 +43,7 @@ on:
         type: boolean
         default: false
       rustsrc:
-        description: "also compile these Rust servers from their own source: pumpkin,ferrumc,steelmc,coral (empty = skip)"
+        description: "also compile from their own source: pumpkin,ferrumc,steelmc,coral,valence,translator (empty = skip)"
         type: string
         default: ""
   push:
@@ -200,6 +200,18 @@ jobs:
         timeout-minutes: 30
         run: bash tools/ci/hold_players.sh "${{ inputs.players }}" "${{ inputs.seconds }}"
 
+      # Horizon-Translator is the one that matters most: it converts Java
+      # mods into Rust for Horizon. It is Java + a Rust half and its own
+      # build.sh wants JDK 21, so the JDK has to be here before it builds.
+      # setup-java is already used further down for the server holds, and this
+      # step is idempotent.
+      - name: JDK 21 for the translator, if asked
+        if: inputs.rustsrc != '' && contains(inputs.rustsrc, 'translator')
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
       # Compile the Rust servers at their own source, clean clone, their
       # toolchain, their default features. This lives here rather than in its
       # own workflow because a workflow file that is newly added to a branch is
@@ -257,6 +269,48 @@ jobs:
               steelmc) build_one steelmc https://github.com/Steel-Foundation/SteelMC ;;
               coral)   build_one coral   https://github.com/Rinny-Inc/Coral ;;
               valence) build_one valence https://github.com/valence-rs/valence ;;
+              translator)
+                # Horizon-Translator: Java mods -> Rust, for Horizon. Not cargo:
+                # its own build.sh drives javac. Built exactly as its script
+                # says, in its mod-converter directory.
+                echo "=== horizon-translator ==================================" | tee -a "$RECEIPT"
+                tdir=/tmp/rsrc/translator
+                rm -rf "$tdir"
+                if ! git clone --depth 1 https://github.com/merenotnoonereal/Horizon-Translator "$tdir" >/dev/null 2>&1; then
+                  echo "  clone eșuat" | tee -a "$RECEIPT"
+                else
+                  echo "  commit: $(git -C "$tdir" rev-parse --short HEAD)" | tee -a "$RECEIPT"
+                  tstart=$(date +%s)
+                  if ( cd "$tdir/mod-converter" && bash build.sh >build.out 2>&1 ); then
+                    echo "  COMPILAT în $(( $(date +%s) - tstart ))s" | tee -a "$RECEIPT"
+                    [ -f "$tdir/mod-converter/build/horizon-port.jar" ] && \
+                      echo "  jar: $(stat -c%s "$tdir/mod-converter/build/horizon-port.jar") B" | tee -a "$RECEIPT"
+                  else
+                    echo "  NU COMPILEAZĂ ($(( $(date +%s) - tstart ))s)" | tee -a "$RECEIPT"
+                    grep -m3 -E "error:" "$tdir/mod-converter/build.out" 2>/dev/null | cut -c1-150 | sed 's/^/    /' | tee -a "$RECEIPT" || true
+                    tail -4 "$tdir/mod-converter/build.out" 2>/dev/null | cut -c1-150 | sed 's/^/    /' | tee -a "$RECEIPT" || true
+                  fi
+                fi
+                echo "" >> "$RECEIPT"
+                ;;
+              j2rust)
+                # Snowiiii/j2rust: Java -> Rust converter. Small, and the only
+                # one of the five with any stars; the rest are one-file
+                # experiments and their build is worth knowing but not
+                # trusting.
+                echo "=== j2rust ==============================================" | tee -a "$RECEIPT"
+                jdir=/tmp/rsrc/j2rust
+                rm -rf "$jdir"
+                if ! git clone --depth 1 https://github.com/Snowiiii/j2rust "$jdir" >/dev/null 2>&1; then
+                  echo "  clone eșuat" | tee -a "$RECEIPT"
+                elif ( cd "$jdir" && cargo build --release >b.out 2>&1 ); then
+                  echo "  COMPILAT" | tee -a "$RECEIPT"
+                else
+                  echo "  NU COMPILEAZĂ" | tee -a "$RECEIPT"
+                  grep -m3 -E "^error" "$jdir/b.out" 2>/dev/null | cut -c1-140 | sed 's/^/    /' | tee -a "$RECEIPT" || true
+                fi
+                echo "" >> "$RECEIPT"
+                ;;
               *) echo "  necunoscut: $p" | tee -a "$RECEIPT" ;;
             esac
           done
