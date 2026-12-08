@@ -193,7 +193,18 @@ class Client:
             # A Forge server with channel mods refuses a handshake whose address
             # has no \0FML\0 marker. That single string is the difference between
             # "VANILLA connection attempt" and a mod negotiation.
-            addr = self.host + ("\0FML\0" if self.fml else "")
+            # THE MARKER IS \0FML2\0, NOT \0FML\0.
+            # FMLNetworkConstants.NETVERSION = FMLNETMARKER + FMLNETVERSION, and
+            # FMLNETVERSION is 2. NetworkHooks.getFMLVersion splits the address on
+            # \0 and compares the second field with NETVERSION; anything else
+            # becomes "the version the client claims", which for a bare FML is
+            # invalid, so the server treats the connection as a vanilla one that
+            # happens to be confused: it SKIPS the handshake, does not send
+            # S2CModList, and the client then logs in by the vanilla path.
+            # That is exactly the measured symptom -- fml=True, mods_known=0,
+            # and a login that succeeds but dies in the play phase, because the
+            # server's channel registry was never negotiated.
+            addr = self.host + ("\0FML2\0" if self.fml else "")
             hs = (varint(PROTOCOL_1165) + pack_string(addr)
                   + struct.pack(">H", self.port) + varint(2))
             self._send(0x00, hs)

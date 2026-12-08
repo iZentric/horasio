@@ -12,7 +12,7 @@ sentence instead.
 It reproduces the two decisions Forge makes, both read from the 1.16.x source:
 
   * `NetworkFilters` / `NetworkRegistry.listRejectedVanillaMods`: a connection
-    whose handshake address has no \\0FML\\0 marker is a VANILLA connection. With
+    whose handshake address has no \\0FML2\\0 marker is a VANILLA connection. With
     channel mods present it is rejected with the exact message Forge prints.
   * `FMLHandshakeHandler.handleClientModListOnServer`:
     `NetworkRegistry.validateServerChannels(clientChannels)` -- every channel the
@@ -163,7 +163,21 @@ class Conn:
             addr = body[i:i + alen]
             i += alen
             nxt = body[i + 2]
-            self.vanilla = b"FML" not in addr
+            # MATCH THE REAL SERVER'S RULE, NOT A LOOSER ONE.
+            # NetworkHooks.getFMLVersion splits the address on \0 and compares
+            # the SECOND field with NETVERSION ("FML2"). A marker of "FML" alone
+            # is NOT a Forge client to a 1.16.5 server -- it is a connection
+            # claiming an unknown version, and the server skips the handshake.
+            # When this check was `b"FML" in addr`, the fake server accepted a
+            # marker the real one ignores, so the bot passed locally and logged
+            # in un-negotiated in CI. A test that is looser than the thing it
+            # stands in for is worse than no test.
+            # addr is BYTES here (decoded later), so split on bytes and compare
+            # with bytes. Comparing bytes to str is how this check silently threw
+            # TypeError and made every connection vanish instead of failing a
+            # named assertion.
+            parts = addr.split(b"\0")
+            self.vanilla = not (len(parts) >= 2 and parts[1] == b"FML2")
             if nxt != 2:
                 self.sock.close()
                 return
