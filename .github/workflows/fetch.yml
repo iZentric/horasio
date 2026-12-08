@@ -348,6 +348,35 @@ jobs:
                 fi
                 echo "" >> "$RECEIPT"
                 ;;
+              modjar)
+                # The strategy, built. The mod compiles with nothing but a JDK --
+                # its build.gradle excludes the one Forge-touching file and
+                # targets --release 8, so a 1.16.5 server on JDK 8 can load it.
+                # Producing the jar here, on a machine with a JDK, is the whole
+                # point: the sandbox that wrote it never had one.
+                echo "=== modjar ===============================================" | tee -a "$RECEIPT"
+                if [ ! -d mods/oxihybrid-core ]; then
+                  echo "  mods/oxihybrid-core lipsește" | tee -a "$RECEIPT"
+                else
+                  echo "  java: $(java -version 2>&1 | head -1)" | tee -a "$RECEIPT"
+                  if ( cd mods/oxihybrid-core && timeout 1200 bash build.sh >mj.out 2>&1 ); then
+                    jar=$(find mods/oxihybrid-core/build -name '*.jar' 2>/dev/null | head -1)
+                    if [ -n "$jar" ]; then
+                      echo "  JAR: $jar ($(stat -c%s "$jar" 2>/dev/null || echo '?') bytes)" | tee -a "$RECEIPT"
+                      echo "  conținut:" | tee -a "$RECEIPT"
+                      unzip -l "$jar" 2>/dev/null | awk 'NR>3 && $4!="" {print "    "$4}' | head -20 | tee -a "$RECEIPT"
+                      mkdir -p bench/rust-servers
+                      cp "$jar" bench/rust-servers/ 2>/dev/null || true
+                    else
+                      echo "  build.sh a trecut dar n-a produs jar" | tee -a "$RECEIPT"
+                    fi
+                  else
+                    echo "  build eșuat; primele erori:" | tee -a "$RECEIPT"
+                    grep -m6 -E "error|EROARE|FAIL" mods/oxihybrid-core/mj.out 2>/dev/null | cut -c1-140 | sed 's/^/    /' | tee -a "$RECEIPT" || true
+                  fi
+                fi
+                echo "" >> "$RECEIPT"
+                ;;
               patchbukkit) build_one patchbukkit https://github.com/Pumpkin-MC/PatchBukkit ;;
               chunkedge) build_one chunkedge https://github.com/ChunkEdge/ChunkEdge ;;
               *) echo "  necunoscut: $p" | tee -a "$RECEIPT" ;;
