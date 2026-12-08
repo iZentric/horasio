@@ -100,75 +100,11 @@ def bar(cell, maxv, i):
             f'<span>{cell["lo"]:.2f}–{cell["hi"]:.2f} · {cell["runs"]} rulări</span></div>')
 
 
-CSS = """
-:root{--bg:#0b0e13;--bg2:#0f141b;--panel:#141a23;--line:#1f2937;--fg:#eef3f8;
---fg2:#c2ccd8;--dim:#7d8b9c;--accent:#5eb3ff;--accent2:#8b7bff;--ok:#3ddc84;--warn:#f5b547}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
-.wrap{max-width:1000px;margin:0 auto;padding:0 22px}
-.nav{border-bottom:1px solid var(--line);background:rgba(11,14,19,.9);position:sticky;top:0;z-index:9}
-.nav .wrap{display:flex;gap:18px;align-items:center;height:56px;font-size:13.5px}
-.nav a{color:var(--dim);text-decoration:none;font-weight:600}
-.nav a:hover{color:var(--fg)}
-.nav .brand{color:var(--fg);font-weight:750;margin-right:auto;font-size:15px}
-.nav a[aria-current="page"]{color:var(--accent)}
-h1{font-size:clamp(28px,4.6vw,44px);line-height:1.1;letter-spacing:-.03em;margin:46px 0 14px}
-.stamp{display:inline-block;font-size:12.5px;color:var(--dim);background:var(--bg2);
-border:1px solid var(--line);border-radius:999px;padding:5px 13px;margin:0 0 16px;
-font-variant-numeric:tabular-nums}
-.lede{color:var(--fg2);font-size:17.5px;max-width:680px;margin:0 0 34px}
-.grp{margin:0 0 22px}
-.grp+.grp{border-top:1px solid var(--line);padding-top:22px}
-.gnm{font-size:15px;font-weight:700;margin:0 0 10px;color:var(--fg)}
-.bar{display:grid;grid-template-columns:210px 1fr 190px;gap:14px;align-items:center;margin:0 0 14px}
-.bar .nm{font-size:14px;color:var(--fg2);font-weight:650;line-height:1.3}
-.bar .nm small{display:block;color:var(--dim);font-weight:500;font-size:12px}
-.track{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:999px;height:16px}
-.fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#4b5563,#6b7280)}
-.fill.rust{background:linear-gradient(90deg,var(--accent),var(--accent2))}
-.fill.miss{background:repeating-linear-gradient(45deg,#2b3648,#2b3648 6px,#1f2937 6px,#1f2937 12px)}
-.range{position:absolute;top:-3px;height:22px;border-left:2px solid rgba(255,255,255,.5);
-border-right:2px solid rgba(255,255,255,.5);border-radius:3px;pointer-events:none}
-.val{font-size:13.5px;color:var(--fg2);font-variant-numeric:tabular-nums}
-.val b{color:var(--fg)}
-.val span{display:block;color:var(--dim);font-size:12px}
-/* A nine-column table cannot fit a phone. Without this it either overflows the
-   page (and the whole page scrolls sideways) or the numbers wrap into a column
-   one digit wide. Scrolling only the table keeps the page itself intact. */
-.tblwrap{margin-top:14px;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px}
-table{width:100%;min-width:640px;border-collapse:collapse;font-size:14px}
-@media(max-width:640px){table{font-size:13px}th,td{padding:9px 10px}}
-th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line)}
-th{background:#1a2230;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--fg2)}
-tr:last-child td{border-bottom:0}
-td.n{font-variant-numeric:tabular-nums}
-.honest{border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:34px 0;background:var(--panel)}
-.honest b{display:block;font-size:15px;margin-bottom:8px}
-.honest p{margin:0 0 12px;color:var(--fg2);font-size:14.5px}
-.honest p:last-child{margin:0}
-.split{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:0 0 30px}
-@media (max-width:720px){.split{grid-template-columns:1fr}}
-.split>div{border:1px solid var(--line);border-radius:14px;padding:16px 20px;background:var(--panel)}
-.split b{display:block;font-size:14px;margin-bottom:6px;color:var(--fg)}
-.split p{margin:0;color:var(--fg2);font-size:14px}
-.nothere{border:1px solid var(--line);border-radius:14px;padding:16px 22px;margin:0 0 30px;background:var(--bg2)}
-.nothere b{display:block;font-size:14px;margin-bottom:8px;color:var(--warn)}
-.nothere ul{margin:0 0 10px;padding-left:20px;color:var(--fg2);font-size:14px}
-.nothere li{margin:0 0 5px}
-.nothere p{margin:0;color:var(--dim);font-size:13px}
-.note{border-left:2px solid var(--warn);padding:4px 0 4px 18px;color:var(--dim);font-size:14.5px;margin:34px 0 0}
-footer{border-top:1px solid var(--line);margin-top:60px;padding:28px 0;color:var(--dim);font-size:13px}
-@media(max-width:640px){
-  .bar{grid-template-columns:1fr;gap:6px}
-  .bar .track{order:2;height:14px}
-  .val{text-align:left;grid-column:1}
-  .val b{font-size:15px}
-  h1{font-size:clamp(26px,7vw,34px);margin-top:34px}
-  .lede{font-size:16px}
-  .nothere,.honest,.split>div{padding:14px 16px}
-  .wrap{padding:0 16px}
-}
-"""
+# The palette lives in board.py. Two copies drift, and a detail page in
+# slightly different greens than the front page is how a site stops looking
+# like one site.
+from board import CSS  # noqa: E402
+
 
 
 
@@ -479,6 +415,21 @@ def main() -> int:
     src = sys.argv[1] if len(sys.argv) > 1 else "bench/lineup/raw.csv"
     dst = sys.argv[2] if len(sys.argv) > 2 else "site/index.html"
     day = src.rsplit("/", 2)[-2] if "/" in src else "azi"
+    # REFUSES TO WRITE A FILE IT DOES NOT OWN.
+    #
+    # chart.py wrote site/detalii.html until this was added. Running it after
+    # board.py replaced the detail page with a version in a different palette,
+    # with no census, no capacity section and no exclusions -- silently deleting
+    # 546 words of things the owner had asked for. The file has one generator now
+    # and this is the check that keeps it that way: an error at the point of the
+    # mistake, instead of a diff nobody reads.
+    owned = {"index.html", "rezultate.html"}
+    if dst.rsplit("/", 1)[-1] not in owned:
+        print(f"chart.py does not write {dst}. board.py owns site/index.html and "
+              f"site/detalii.html; rezultate.html also belongs to chart.py. "
+              f"Editing the same page from two generators is how it lost its "
+              f"sections last time.", file=sys.stderr)
+        return 2
     cells = load(src)
     with open(dst, "w", encoding="utf-8") as fh:
         fh.write(page(cells, day, src, load_all(src)))

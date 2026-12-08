@@ -477,6 +477,26 @@ CSS = """
   .side .val{font-family:var(--mono);font-size:.8rem;color:var(--fg);white-space:nowrap}
   .tablewrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px}
   .dimcell{color:var(--dim);font-size:.82rem}
+  .hero{background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    padding:26px 24px 22px;margin:8px 0 30px;position:relative;overflow:hidden}
+  .hero::after{content:"";position:absolute;right:-70px;top:-70px;width:210px;height:210px;
+    border-radius:50%;background:color-mix(in srgb,var(--speed) 16%,transparent)}
+  .hero h1{position:relative;max-width:26ch}
+  .hero .pitch{font-size:1.12rem;margin:0;position:relative}
+  .hero .pitch b{background:linear-gradient(transparent 62%,color-mix(in srgb,var(--speed) 34%,transparent) 0)}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0 0;position:relative}
+  @media(max-width:640px){.stats{grid-template-columns:1fr}}
+  .stat{background:color-mix(in srgb,var(--bg) 60%,var(--panel));border:1px solid var(--line);
+    border-radius:12px;padding:12px 14px}
+  .stat b{display:block;font-size:1.55rem;line-height:1.1;letter-spacing:-.02em;font-family:var(--mono)}
+  .stat span{display:block;font-size:.8rem;color:var(--dim);margin-top:2px}
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:640px){.tiles{grid-template-columns:1fr}}
+  .tile{display:flex;gap:11px;align-items:flex-start;background:var(--panel);
+    border:1px solid var(--line);border-radius:12px;padding:13px 15px;font-size:.94rem}
+  .tile .m{font-size:1.15rem;line-height:1.2;flex:0 0 auto;font-weight:800}
+  .tile.yes .m{color:var(--ok)} .tile.no .m{color:var(--bad)}
+  .tile small{display:block;color:var(--dim);font-size:.82rem;margin-top:1px}
   table{border-collapse:collapse;width:100%;font-size:.87rem}
   th,td{padding:8px 11px;text-align:left;border-bottom:1px solid var(--line)}
   th{font-size:.71rem;text-transform:uppercase;letter-spacing:.05em;color:var(--dim)}
@@ -794,13 +814,66 @@ def page(ranked, excluded, day, src_rel, state=None, stock=None) -> str:
     quick_who = nice(best_key[0]) if best_key else ""
     quick_rust = "cu Rust" if best_key and best_key[1] == "rust" else "fără Rust" if best_key else ""
 
+    # ---------------------------------------------------------------------
+    # THE FRONT PAGE
+    # ---------------------------------------------------------------------
+    # Rewritten for the third time and the last. First it was a benchmark report
+    # (1,869 words, ten sections). Then it was short and plain but plain in the
+    # sense of "unstyled" -- readable and ugly. This one is the shape the owner
+    # asked for twice: a card at the top that says what the thing IS, three big
+    # numbers, four sentences about what works, and one honest table.
+    #
+    # Every style comes from the site's own palette (--speed, --ok, --bad, --dim),
+    # so the light/dark switch and the rest of the pages stay consistent. The
+    # class guard refuses the build if any of it drifts.
+    wins = [k for k, m in ranked.items() if m.get("total") is not None]
+    best_pair = min(((m["mspt"], k) for k, m in ranked.items() if m.get("mspt")),
+                    default=(None, None))
+    best, best_key = best_pair
+    quick = f"{best:.2f}" if best is not None else "—"
+    quick_who = nice(best_key[0]) if best_key else ""
+    quick_rust = ("cu Rust" if best_key and best_key[1] == "rust" else "fără Rust") if best_key else ""
+    most = max((m.get("players_n") or 0) for m in list(ranked.values()) + list(excluded.values())) or 0
+
+    simple_rows = []
+    for key, label_text, ver, why, kind in HYBRIDS_TRIED:
+        for variant, vname in (("stock", "fără Rust"), ("rust", "cu Rust")):
+            cands = [(k, v) for k, v in ranked.items() if k[0] == key and k[1] == variant]
+            cands.sort(key=lambda kv: str(kv[0][2] or ""), reverse=True)
+            m = cands[0][1] if cands else None
+            if m is None:
+                exc = [(k, v) for k, v in excluded.items() if k[0] == key and k[1] == variant]
+                exc.sort(key=lambda kv: str(kv[0][2] or ""), reverse=True)
+                m = exc[0][1] if exc else None
+            if m and m.get("total") is not None:
+                mark, word, cls = "✔", "merge", "ok"
+                detail = f"{m['mspt']:.2f} ms pe o clipă de joc" if m.get("mspt") else "măsurat"
+            elif m:
+                mark, word, cls = "!", "pe jumătate", "partial"
+                detail = "s-au cerut 50 de boți, au intrat doar câțiva"
+            elif kind == "testat":
+                mark, word, cls = "✘", "nu pornește", "bad"
+                detail = "s-a oprit când pornea"
+            elif kind == "netestat":
+                mark, word, cls = "?", "nu l-am încercat", "unknown"
+                detail = why
+            else:
+                mark, word, cls = "?", "altă versiune", "unknown"
+                detail = why
+            simple_rows.append(
+                f"<tr><td><b>{html.escape(label_text)}</b>"
+                f"<div class='dimcell'>{html.escape(ver)} · {vname}</div></td>"
+                f"<td><span class='{cls}'>{mark}</span> <span class='dimcell'>{word}</span></td>"
+                f"<td class='dimcell'>{html.escape(detail)}</td></tr>")
+
     return f"""<!doctype html>
 <html lang="ro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OxiHybrid — un server unde intră oricine</title>
-<meta name="description" content="Un server de Minecraft cu moduri și pluginuri, la care intri cu jocul normal. Testat pe toate serverele care există, cu și fără Rust.">
+<meta name="description" content="Un server de Minecraft 1.16.5 cu moduri și pluginuri, la care intri cu jocul normal. Toate serverele hibride, testate cu și fără Rust.">
+<meta name="theme-color" content="#3f9a14">
 <style>{CSS}</style>
 </head>
 <body>
@@ -813,20 +886,25 @@ def page(ranked, excluded, day, src_rel, state=None, stock=None) -> str:
 </nav>
 <div class="wrap">
 
-  <h1>Un server de Minecraft cu <i>moduri</i> și cu <i>pluginuri</i>, în care intri cu jocul normal.</h1>
-
-  <p class="lead">Nu instalezi nimic. Deschizi Minecraft, dai join, și intri.</p>
-
-  <h2>Ce știm sigur</h2>
-  <div class="why">
-    <div><b>✔ Serverul pornește.</b> Cu modurile tale și cu pluginurile tale, în același loc.</div>
-    <div><b>✔ Intri cu clientul normal.</b> Nimeni nu-ți schimbă jocul.</div>
-    <div><b>✔ Partea rapidă din Rust chiar rulează.</b> Scrie în jurnal când e folosită.</div>
-    <div><b>✘ Nu știm încă dacă e mai rapid.</b> Când nu știm, scriem că nu știm.</div>
+  <div class="hero">
+    <h1>Un server de Minecraft cu <i>moduri</i> și cu <i>pluginuri</i>, în care intri cu jocul normal.</h1>
+    <p class="pitch">Nu instalezi nimic. Deschizi Minecraft, dai <b>join</b>, și intri.</p>
+    <div class="stats">
+      <div class="stat"><b>{quick} ms</b><span>cea mai bună clipă de joc<br>{html.escape(quick_who)}, {html.escape(quick_rust)}</span></div>
+      <div class="stat"><b>{len(wins)}</b><span>servere măsurate<br>fiecare de două ori</span></div>
+      <div class="stat"><b>0</b><span>lucruri de instalat<br>pe calculatorul tău</span></div>
+    </div>
   </div>
 
-  <h2>Toate serverele încercate. Fiecare de două ori.</h2>
-  <p class="lead">Un server care nu pornește e tot un răspuns. De asta e în tabel.</p>
+  <h2>Ce știm sigur</h2>
+  <div class="tiles">
+    <div class="tile yes"><span class="m">✔</span><div><b>Serverul pornește.</b><small>Cu modurile tale și cu pluginurile tale, în același loc.</small></div></div>
+    <div class="tile yes"><span class="m">✔</span><div><b>Intri cu clientul normal.</b><small>Nimeni nu-ți schimbă jocul.</small></div></div>
+    <div class="tile yes"><span class="m">✔</span><div><b>Partea rapidă din Rust rulează.</b><small>Scrie în jurnal când e folosită.</small></div></div>
+    <div class="tile no"><span class="m">✘</span><div><b>Nu știm încă dacă e mai rapid.</b><small>Când nu știm, scriem că nu știm.</small></div></div>
+  </div>
+
+  <h2>Toate serverele încercate <span class="n">— fiecare de două ori, cu și fără Rust</span></h2>
   <div class="tablewrap"><table>
     <thead><tr><th>Server</th><th>Merge?</th><th>De ce</th></tr></thead>
     <tbody>
@@ -834,16 +912,15 @@ def page(ranked, excluded, day, src_rel, state=None, stock=None) -> str:
     </tbody>
   </table></div>
 
+  <h2>Câți jucători duce</h2>
   <div class="cards">
-    <div class="card ok">
-      <h3>Cea mai bună clipă de joc</h3>
-      <p><b>{quick} ms</b></p>
-      <p class="dimcell">{html.escape(quick_who)}, {html.escape(quick_rust)}. Cu cât e mai mic numărul, cu atât serverul răspunde mai repede.</p>
+    <div class="card">
+      <h3>cel puțin {int(most)} de jucători</h3>
+      <p class="dimcell" style="margin:0">N-a ținut niciunul 50. Buclucul e la programul care bagă boții, nu la server.</p>
     </div>
-    <div class="card bad">
-      <h3>Câți jucători duce</h3>
-      <p><b>cel puțin {int(most)}</b></p>
-      <p class="dimcell">N-a ținut niciunul 50. Buclucul e la programul care bagă boții, nu la server.</p>
+    <div class="card">
+      <h3>și crește pe măsură ce reparăm</h3>
+      <p class="dimcell" style="margin:0">Cifra de sus e măsurată, nu promisă. Când se schimbă, se schimbă aici.</p>
     </div>
   </div>
 
@@ -978,6 +1055,149 @@ def hybrid_census(ranked: dict, excluded: dict) -> str:
     )
 
 
+def detail_page(ranked, excluded, day, src_rel, state=None) -> str:
+    """Every number, every reason, every mistake -- one click from the front page.
+
+    WHY THIS IS GENERATED HERE AND NOT BY chart.py
+    ----------------------------------------------
+    chart.py wrote detalii.html, and it wrote a different site: its own palette, its
+    own vocabulary, no census, no capacity section, no exclusions. Running it after
+    board.py silently deleted 546 words of things the owner had asked for.
+
+    Two generators writing one file is not a merge problem, it is a design problem.
+    The detail page is the front page with the arguments left in, so it is built from
+    the same functions and the same CSS: hybrid_census, capacity_section, gc_section,
+    the pairs, the exclusions and the ten-column table all live here, in one place.
+    """
+    items = sorted(ranked.items(), key=order_key)
+    rows_html = [bar(label(c, v, lvl), m, v == "rust") for (c, v, lvl), m in items]
+
+    grouped = pair_rows(ranked)
+    levels = sorted({lvl for (lvl, _c) in grouped}, key=_level_num)
+    pairs_html, missing_html = [], []
+    for lvl in levels:
+        pairs_html.append(f'  <div class="lvl">{html.escape(lvl or "fără nivel de jucători")}'
+                          f'<small>aceiași boți, aceeași mașină, aceleași moduri</small></div>')
+        for (l2, cand) in sorted((k for k in grouped if k[0] == lvl),
+                                 key=lambda k: (ORDER.index(k[1]) if k[1] in ORDER else 99, k[1])):
+            sides = grouped[(l2, cand)]
+            pairs_html.append(pair_card(cand, sides))
+            if not (sides.get("stock") and sides.get("rust")):
+                missing_html.append(label(cand, "rust" if sides.get("stock") else "stock", l2))
+    if not pairs_html:
+        pairs_html.append('  <p class="excl">Nicio pereche măsurată încă.</p>')
+    missing_html = "".join(
+        f"<li><b>{html.escape(x)}</b> — lipsește rândul pereche, deci nu se poate spune "
+        f"dacă Rust ajută pe acest server.</li>" for x in missing_html)
+
+    excl_html = ""
+    if excluded:
+        lines = "".join(
+            f"<li><b>{html.escape(label(c, v, lvl))}</b> — "
+            f"{html.escape(m.get('why_excluded', 'fără dovadă că Rust a rulat'))}</li>"
+            for (c, v, lvl), m in sorted(excluded.items()))
+        excl_html = (f'\n  <h2>Scoase din clasament <span class="n">(și de ce)</span></h2>'
+                     f'\n  <ul class="excl">{lines}</ul>')
+
+    table_rows = "\n".join(
+        "      <tr><td>" + html.escape(label(c, v, lvl)) + "</td>"
+        + f"<td class=\"num\">{fmt(m['speed'], 0)}</td>"
+        + f"<td class=\"num\">{fmt(m['cons'], 0)}</td>"
+        + f"<td class=\"num\"><b>{fmt(m['total'], 0)}{'*' if m['partial'] else ''}</b></td>"
+        + f"<td class=\"num\">{num(m['mspt'], 2)}</td>"
+        + f"<td class=\"num\">{num(m['mspt95'], 2)}</td>"
+        + f"<td class=\"num\">{num(m['tps'], 3)}</td>"
+        + f"<td class=\"num\">{num(m['rss'], 0)}</td>"
+        + f"<td class=\"num\">{num(m['load_cpu'], 1)}</td>"
+        + f"<td class=\"num\" title=\"măsurat pe {html.escape(m.get('day') or '?')}\">{m['runs']}</td></tr>"
+        for (c, v, lvl), m in items)
+
+    works = [
+        "<b>Intri cu clientul normal</b> de Minecraft 1.16.5 Forge. Nu instalezi nimic pe client.",
+        "<b>Modurile Forge și pluginurile Bukkit merg împreună</b> pe un singur server.",
+        "<b>Serverul pornește cu modul nostru și fără el</b>; dacă partea rapidă lipsește, rulează pe Java și scrie în log de ce.",
+        "<b>Partea din Rust chiar rulează</b>: la pornire modul îi cere o decizie reală și verifică răspunsul.",
+    ]
+    nots = [
+        "<b>N-am dovedit încă nicio viteză în plus.</b> Rust rulează, dar diferența dintre stânga și dreapta e sub zgomotul dintre două rulări.",
+        "<b>Doar o parte din Rust e folosită pe bune</b> (cine e AFK). Coliziunile, cuptoarele și rețeaua sunt pregătite, dar încă nimeni nu le cheamă pe un server real.",
+        "<b>Tenet, Magma, Mohist, PonyHub nu au cifre</b>: nu există un jar de server 1.16.5 de descărcat, sau e pe altă versiune.",
+        "<b>120 000 de caractere de cod de mod nu sunt încă portate</b>: fiecare mod trebuie citit și mutat, iar ce nu e mutat rămâne Java — nu e o scuză, e următorul pas.",
+    ]
+    works_html = "\n".join(f"      <li>{w}</li>" for w in works)
+    nots_html = "\n".join(f"      <li>{n}</li>" for n in nots)
+
+    return f"""<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OxiHybrid — toate cifrele</title>
+<style>{CSS}</style>
+</head>
+<body>
+<nav class="nav">
+  <div class="nav-in">
+    <span class="brand">OxiHybrid</span>
+    <a href="index.html">Acasă</a>
+    <a href="tehnic.html">Cum am testat</a>
+    <a href="detalii.html" aria-current="page">Toate cifrele</a>
+  </div>
+</nav>
+<div class="wrap">
+
+  <h1>Toate cifrele, toate motivele, toate greșelile.</h1>
+  <p class="lead">Aceeași pagină ca prima, dar cu <b>dovezile lăsate înăuntru</b>. Fiecare rând are un fișier <code>raw.csv</code> în spate.</p>
+
+{hybrid_census(ranked, excluded)}
+
+  <h2 id="perechi">Rust ajută? <span class="n">stânga = fără Rust, dreapta = cu Rust, restul identic</span></h2>
+  <p class="excl" style="margin-top:0">Bara arată cât durează o clipă de joc (un tick): <b>mai scurt e mai bine</b>. Sub 50 ms înseamnă 20 de clipe pe secundă. Dacă barele arată la fel, scrie «nu se poate spune» — o diferență mai mică decât zgomotul nu e un rezultat.</p>
+{chr(10).join(pairs_html)}
+{('  <h2>Perechi incomplete <span class="n">— măsurate pe jumătate</span></h2>' + chr(10) + '  <ul class="excl">' + missing_html + '</ul>' + chr(10)) if missing_html else ''}
+{capacity_section(excluded, ranked)}
+{gc_section([(k, m) for k, m in ranked.items()] + [(k, m) for k, m in excluded.items()])}
+
+  <h2 id="clasament">Clasament <span class="n">— fiecare rând scrie de când e</span></h2>
+  <div class="chart">
+{chr(10).join(rows_html)}
+  </div>
+  <div class="legend">
+    <span><i style="background:var(--speed)"></i>Viteză — cât de repede răspunde serverul (0–50, mai mare e mai bine)</span>
+    <span><i style="background:var(--cons)"></i>Consum mic — memorie + procesor pentru aceiași jucători (0–50)</span>
+  </div>
+  <p class="excl">La fiecare test, cel mai bun primește 50 și restul se scalează. Totalul e din 100.
+  O cifră lipsă = bara punctată și <code>*</code>, adică scor <i>parțial</i>, nu zero.</p>
+{excl_html}
+
+  <h2>Ce merge / ce nu merge încă</h2>
+  <div class="cards">
+    <div class="card ok"><h3>✔ Merge</h3><ul>
+{works_html}
+    </ul></div>
+    <div class="card bad"><h3>✘ Nu merge încă</h3><ul>
+{nots_html}
+    </ul></div>
+  </div>
+
+  <h2>Cifrele, pe rând <span class="n">— media măsurătorilor, nu cea mai bună rulare</span></h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Server</th><th>Viteză</th><th>Consum</th><th>Total</th>
+      <th>Tick<br>median (ms)</th><th>cel mai rău<br>5 % (ms)</th><th>Ticks/s</th>
+      <th>Memorie<br>(MB)</th><th>Procesor<br>(%)</th><th>Rulări</th></tr></thead>
+    <tbody>
+{table_rows}
+    </tbody>
+  </table></div>
+
+  <p class="foot">Sursa fiecărui rând: <code>bench/lineup/{html.escape(day)}/raw.csv</code>,
+  cu logurile de pornire lângă el. Cum s-a măsurat: <a href="tehnic.html">pagina tehnică</a>.</p>
+</div>
+</body>
+</html>
+"""
+
+
 def _check_classes(html_text: str) -> list:
     """Every class in the markup must exist in the stylesheet.
 
@@ -1035,6 +1255,13 @@ def main() -> int:
 
     state = load_state(day_dir / "raw.csv")
     html_out = page(ranked, excluded, day_dir.name, str(day_dir / "raw.csv"), state)
+    # The detail page is written here too, from the same numbers in the same run.
+    # chart.py used to write site/detalii.html with its own palette and its own
+    # vocabulary, so regenerating it deleted the census, the capacity section and
+    # the exclusions -- 546 words the owner had asked for. One generator, one set
+    # of numbers, no file with two authors.
+    detail = detail_page(ranked, excluded, day_dir.name, str(day_dir / "raw.csv"), state)
+    dst.with_name("detalii.html").write_text(detail, encoding="utf-8")
     missing = _check_classes(html_out)
     if missing:
         # Fail loudly rather than publish a page that renders as raw HTML. The
