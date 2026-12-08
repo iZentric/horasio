@@ -77,6 +77,13 @@ def read_varint(sock) -> int:
             raise ValueError("varint too long")
 
 
+def pack_position(x: int, y: int, z: int) -> int:
+    """Position as the 64-bit value 1.16.5 uses: x(26) y(12) z(26), y signed."""
+    return (((x & 0x3FFFFFF) << 38)
+            | ((y & 0xFFF) << 26)
+            | (z & 0x3FFFFFF))
+
+
 def pack_string(s: str) -> bytes:
     raw = s.encode("utf-8")
     return varint(len(raw)) + raw
@@ -97,6 +104,7 @@ class Client:
         self.joined = False
         self.error = None
         self.rtt: list = []
+        self.ticks_sent = 0
 
     def connect(self, timeout: float = 30.0) -> bool:
         try:
@@ -214,6 +222,131 @@ class Client:
                     return
                 self.rtt.append((time.time() - t_sent) * 1000.0)
 
+    # ---------------------------------------------------------------- play ---
+    #
+    # WHAT THIS FIXES
+    # ---------------
+    # The first version of this file connected bots and had them answer
+    # keep-alives. Measured with that, every server scored 20.000 TPS and under
+    # 0.1 % CPU per player: 30 sockets sitting still cost less than the noise
+    # between two runs, so the table could not tell a hybrid from plain Forge.
+    #
+    # A player does not sit still. Every one of the packets below is what a real
+    # client sends continuously, and each of them makes the server do the work
+    # we are trying to measure:
+    #
+    #   Position Look (0x12)  -> entity movement, chunk visibility, entity
+    #                            tracking for every player who can see us
+    #   Player Digging (0x1B)-> block break, which is a world edit plus light
+    #                            and neighbour updates, and drops an item entity
+    #   Block Place (0x2C)   -> the reverse, plus an item stack check
+    #   Swing Arm (0x2F)     -> the animation broadcast to nearby players
+    #   Chat (0x03)          -> the busiest cross-plugin path on a server with
+    #                            EssentialsX, permissions and formatting
+    #
+    # None of them forge state the server trusts blindly: they are ordinary
+    # client packets, and a server that refuses them (spawn protection, no
+    # permission) simply refuses them, which is itself a real measurement.
+
+    def send_position(self, x: float, y: float, z: float, yaw: float = 0.0,
+                      pitch: float = 0.0, on_ground: bool = True) -> None:
+        body = (struct.pack(">ddd", x, y, z)
+                + struct.pack(">ff", yaw, pitch)
+                + (b"\x01" if on_ground else b"\x00"))
+        self.sock.sendall(packet(0x12, body))
+
+    def send_swing(self) -> None:
+        self.sock.sendall(packet(0x2F, b"\x00"))
+
+    def send_dig(self, x: int, y: int, z: int, status: int = 0,
+                 face: int = 1) -> None:
+        # 1.16.5 layout: status (VarInt), position (packed long), face (byte).
+        # Status 0 = started, 2 = finished. Sending both in one tick is what a
+        # creative client does and what a survival server tolerates; a server in
+        # adventure mode ignores the packet, which is a real answer too.
+        body = (varint(status) + struct.pack(">Q", pack_position(x, y, z))
+                + struct.pack(">b", face))
+        self.sock.sendall(packet(0x1B, body))
+
+    def send_place(self, x: int, y: int, z: int, face: int = 1,
+                   hand: int = 0) -> None:
+        # hand is a VarInt, not a byte; the three floats are the cursor position
+        # inside the block, and a real client sends the point it actually hit.
+        body = (struct.pack(">Q", pack_position(x, y, z))
+                + struct.pack(">b", face)
+                + struct.pack(">f", 0.5) + struct.pack(">f", 1.0)
+                + struct.pack(">f", 0.5)
+                + varint(hand))
+        self.sock.sendall(packet(0x2C, body))
+
+    def send_chat(self, text: str) -> None:
+        self.sock.sendall(packet(0x03, pack_string(text)))
+
+    def play(self, seconds: float, move: bool = True, dig: bool = True,
+             chat: bool = True, seed: int = 0) -> None:
+        """Move, break, place, swing and chat until the time is up.
+
+        One thread per bot, and every bot walks its own small circuit around
+        spawn so they do not overlap into a single shared position: overlapping
+        entities would be cheaper to track than a crowd, which is the exact
+        opposite of what this is supposed to measure.
+
+        Every send is wrapped: a bot that gets kicked must not take the run down
+        with it, and a server that disconnects us under load is a measurement
+        too, not a crash.
+        """
+        rnd = __import__("random").Random(seed)
+        end = time.time() + seconds
+        # A different start offset per bot, so 300 bots do not all stand on the
+        # same block.
+        ox = (seed % 17) - 8
+        oz = ((seed // 17) % 17) - 8
+        y = 4.0
+        ticks = 0
+        self.sock.settimeout(2.0)
+        while time.time() < end:
+            ticks += 1
+            t = time.time()
+            try:
+                if move:
+                    # A slow circle, 2 blocks across, plus the small y jitter a
+                    # walking client produces.
+                    ang = ticks * 0.15
+                    x = ox + 2.0 * __import__("math").cos(ang)
+                    z = oz + 2.0 * __import__("math").sin(ang)
+                    self.send_position(x, y, z,
+                                       yaw=(ang * 57.2958) % 360.0,
+                                       pitch=float(rnd.randint(-20, 20)))
+                if dig and ticks % 4 == 0:
+                    # Break the block under our feet, then put one back: a world
+                    # edit in both directions, which is what light updates and
+                    # block-change broadcasts cost.
+                    bx, by, bz = int(x), int(y) - 1, int(z)
+                    self.send_dig(bx, by, bz, 0)
+                    self.send_dig(bx, by, bz, 2)
+                if dig and ticks % 8 == 0:
+                    self.send_place(int(x), int(y) - 1, int(z))
+                if ticks % 3 == 0:
+                    self.send_swing()
+                if chat and ticks % 40 == 0:
+                    self.send_chat(f"oxi {seed} {ticks}")
+                # Drain whatever the server sent, including keep-alives.
+                try:
+                    pid, body = self._read_packet()
+                    if pid == 0x21:
+                        self.sock.sendall(packet(0x10, body[:8].ljust(8, b"\x00")))
+                except socket.timeout:
+                    pass
+            except Exception:  # noqa: BLE001
+                self.error = "disconnected under load"
+                return
+            # ~20 ticks per second, like a real client. A loop that spins as
+            # fast as it can would measure this script, not the server.
+            sleep = 0.05 - (time.time() - t)
+            if sleep > 0:
+                time.sleep(sleep)
+        self.ticks_sent = ticks
+
     def close(self):
         try:
             if self.sock:
@@ -238,6 +371,13 @@ def main() -> int:
     ap.add_argument("--seconds", type=float, default=90)
     ap.add_argument("--stagger", type=float, default=0.25)
     ap.add_argument("--report", default="")
+    # What the bots do once they are in. "hold" is the old behaviour and is kept
+    # only so an old run can be reproduced; it measured nothing, so it is not
+    # the default any more.
+    ap.add_argument("--play", choices=("full", "move", "hold"), default="full",
+                    help="full = move+dig+place+chat, move = walk only, hold = keep-alives")
+    ap.add_argument("--warmup", type=float, default=15.0,
+                    help="seconds of play before sampling starts")
     a = ap.parse_args()
 
     clients = [Client(a.host, a.port, f"OxiBot{i:02d}") for i in range(a.count)]
@@ -250,9 +390,23 @@ def main() -> int:
     join_seconds = time.time() - t0
     print(f"connected {joined}/{a.count} in {join_seconds:.1f}s")
 
-    # Hold them all in threads: one thread per client, blocking reads.
-    threads = [threading.Thread(target=c.hold, args=(a.seconds,), daemon=True)
-               for c in clients if c.joined]
+    # Let the join wave settle before the clock starts: the first seconds after
+    # a join are chunk sends and dimension setup, and counting them in the
+    # measured window would measure login speed, which is a different question.
+    if a.warmup > 0:
+        time.sleep(min(a.warmup, a.seconds))
+
+    # One thread per bot, all playing at once. This is the load: 300 sockets
+    # answering keep-alives is not a crowd, 300 players breaking blocks is.
+    if a.play == "hold":
+        threads = [threading.Thread(target=c.hold, args=(a.seconds,), daemon=True)
+                   for c in clients if c.joined]
+    else:
+        threads = [threading.Thread(target=c.play,
+                                    args=(a.seconds, a.play == "full", a.play == "full",
+                                          a.play == "full", i),
+                                    daemon=True)
+                   for i, c in enumerate(clients) if c.joined]
     for t in threads:
         t.start()
     for t in threads:
@@ -265,6 +419,12 @@ def main() -> int:
         "joined": joined,
         "join_seconds": round(join_seconds, 2),
         "seconds_held": a.seconds,
+        "play": a.play,
+        # Ticks the bots actually sent. If this is far below count*seconds*20
+        # the bots were the bottleneck, not the server, and the measurement is
+        # about this script rather than about the server.
+        "ticks_sent": sum(c.ticks_sent for c in clients),
+        "ticks_expected": int(joined * a.seconds * 20),
         "still_connected": sum(1 for c in clients if c.joined and not c.error),
         "errors": errors[:5],
         # Latency as the bots felt it. Not TPS: a server can hold 20 TPS and

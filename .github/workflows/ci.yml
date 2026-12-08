@@ -46,6 +46,15 @@ jobs:
       - name: the Rust tests, read without cargo
         run: python3 tools/ci/annotate.py --label rust-tests -- python3 bench/verify_rust_tests.py
 
+      - name: the chart's arithmetic, on numbers with a known answer
+        run: python3 tools/ci/annotate.py --label scoring -- python3 bench/verify_board_scoring.py
+
+      - name: the load bots speak protocol 754
+        # A malformed packet gets the bot disconnected, the run reports fewer
+        # players and the table blames the server. This decodes every play-state
+        # packet on a fake socket, in about a second.
+        run: python3 tools/ci/annotate.py --label loadbot -- python3 bench/verify_loadbot_packets.py
+
       - name: the published page still matches the measured CSV
         # A page generated from a CSV is only honest while it stays generated.
         # This fails the moment a number or a server name on site/index.html

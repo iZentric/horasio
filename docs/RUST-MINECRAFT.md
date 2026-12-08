@@ -18,7 +18,7 @@ the brief. Stars and licences as returned by the API on 2026-12-07.
 | `chunkwake/core` ★3 | GPL-3.0 | Rust server claiming Paper/Folia compatibility | Same category: idea, not code |
 | `JoaoVictorCoder/horizon-server-plugins` ★2 | MIT | Paper-style plugin API for a Rust 26.3 server | Not 1.16.5 |
 
-## What we actually take from this survey
+## What we take from this survey
 
 **Nothing was copied.** The kernels here (`afk_idle`, `net_stage`,
 `spatial_hash`, `stove_cook`) are written against Java code we can read:

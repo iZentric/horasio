@@ -25,6 +25,19 @@ HEADER = [
     "players_requested", "players_joined", "players_stayed", "join_s",
     "idle_cpu_pct", "load_cpu_pct", "cpu_pct_per_player",
     "idle_rss_mb", "load_rss_mb", "tps_5s", "tps_1m",
+    "mspt_p50_ms", "mspt_p95_ms", "overruns", "players_level",
+    "status", "note", "versions",
+]
+
+# Days measured before the p95 column and the load levels existed have 22
+# columns. Those are real measurements and must not be thrown away or padded
+# into the wrong slots; they are simply older. The insertion happens at the
+# index where each new column belongs, not at the end.
+LEGACY_22 = [
+    "date", "candidate", "variant", "rep", "boot_s", "jvm",
+    "players_requested", "players_joined", "players_stayed", "join_s",
+    "idle_cpu_pct", "load_cpu_pct", "cpu_pct_per_player",
+    "idle_rss_mb", "load_rss_mb", "tps_5s", "tps_1m",
     "mspt_p50_ms", "overruns", "status", "note", "versions",
 ]
 
@@ -44,7 +57,16 @@ def main() -> int:
             # the mods scene is exactly the rep-0 rows, so that is decidable.
             if len(parts) == len(HEADER) - 1 and "versions" not in line:
                 parts.append("mods" if parts[3] == "0" else "base")
-            if len(parts) < len(HEADER):
+            if len(parts) == len(LEGACY_22) and len(HEADER) > len(LEGACY_22):
+                # A row from before the p95 and players_level columns existed.
+                # Rebuild it by name, leaving the two new cells empty: empty
+                # means "this was never measured in that run", which is the
+                # truth, and the page renders it as nemăsurat.
+                by_name = dict(zip(LEGACY_22, parts))
+                parts = [by_name.get(col, "") for col in HEADER]
+                if not parts[-1]:
+                    parts[-1] = "base"
+            elif len(parts) < len(HEADER):
                 # an older day's row has no 'versions' column: it was run before
                 # the mod set existed, so "base" is the truth, not a guess
                 parts += [""] * (len(HEADER) - len(parts))

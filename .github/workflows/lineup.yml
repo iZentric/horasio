@@ -28,7 +28,6 @@ permissions:
   contents: write
 
 env:
-  BOTS: "30"
 
 jobs:
   mod:
@@ -105,7 +104,8 @@ jobs:
     name: "${{ matrix.name }} ${{ matrix.variant }} r${{ matrix.rep }}"
     needs: [mod, forge-baseline]
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # three levels x (boot + settle + 4 min of load + cooldown) with headroom
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -212,12 +212,20 @@ jobs:
             JAR="srv-forge/forge-1.16.5-36.2.34.jar"
             ls -l srv-forge | head
           fi
-          BOTS=30 MODJAR="$MODJAR" REGISTRY="$REGISTRY" FORGE_HOME="$FORGE_HOME" \
-            VERSIONS="${{ matrix.versions }}" \
-            bash tools/ci/lineup.sh "$JAR" "${{ matrix.name }}" "${{ matrix.variant }}" \
-              "${{ matrix.rep }}" "${{ matrix.port }}" "$MODJAR" 2>&1 \
-            | tee "/tmp/${{ matrix.name }}-${{ matrix.variant }}-r${{ matrix.rep }}.log"
-          echo "exit=${PIPESTATUS[0]}"
+          # Three levels, one after the other, each with its own boot and its own
+          # row. A cell that is fine at 100 players and dies at 300 has to show
+          # both; averaging the levels into one number would hide exactly the
+          # thing the levels exist to find.
+          for LVL in 100 200 300; do
+            echo "=== level $LVL ==="
+            LEVEL=$LVL RUN_SECONDS=240 \
+              MODJAR="$MODJAR" REGISTRY="$REGISTRY" FORGE_HOME="$FORGE_HOME" \
+              VERSIONS="${{ matrix.versions }}" \
+              bash tools/ci/lineup.sh "$JAR" "${{ matrix.name }}" "${{ matrix.variant }}" \
+                "${{ matrix.rep }}" "${{ matrix.port }}" "$MODJAR" 2>&1 \
+              | tee "/tmp/${{ matrix.name }}-${{ matrix.variant }}-r${{ matrix.rep }}-l$LVL.log"
+            echo "exit=${PIPESTATUS[0]}"
+          done
 
       - name: publish this row
         if: always()

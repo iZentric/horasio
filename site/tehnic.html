@@ -87,7 +87,8 @@ poate pica — nu un comentariu.</p>
 <h2>Cum se măsoară</h2>
 <table>
 <tr><th>Ce</th><th>De unde</th></tr>
-<tr><td>Timp pe tick (ms)</td><td>răspunsul serverului la comanda din consolă <code>forge tps</code>, citit sub încărcare</td></tr>
+<tr><td>Timp pe tick, median</td><td><code>forge tps</code> citit de 10 ori la 5 secunde sub încărcare; medianul celor 10 ferestre</td></tr>
+<tr><td>Timp pe tick, cel mai rău 5 %</td><td>percentila 95 a acelorași ferestre (rangul cel mai apropiat). Sub 4 ferestre nu se raportează deloc</td></tr>
 <tr><td>Ticks pe secundă</td><td>aceeași comandă; 20.000 e plafonul jocului</td></tr>
 <tr><td>Procesor</td><td><code>/proc/&lt;pid&gt;/stat</code>, adică numărul nucleului, nu părerea serverului</td></tr>
 <tr><td>Memorie</td><td><code>/proc/&lt;pid&gt;/status</code>, câmpul VmRSS</td></tr>
@@ -97,7 +98,39 @@ poate pica — nu un comentariu.</p>
 aceiași boți, aceeași durată de încălzire și aceeași fereastră de măsurare. Ce
 diferă e scris în rând, ca cititorul să vadă, nu să presupună.</p>
 
+<h3>Ce fac boții</h3>
+<p>Un socket care răspunde la keep-alive nu e un jucător: la runda din decembrie
+30 de boți astfel au mișcat CPU-ul serverului cu sub 0,02 %, toate serverele au
+stat la 20,000 tick-uri pe secundă, iar clasamentul ordona zgomot. Acum fiecare
+bot trimite, 20 de ori pe secundă, exact ce trimite un client:</p>
+<ul>
+  <li>poziție și direcție (0x12) — mișcare, încărcare de chunk-uri, tracking de
+  entități pentru toți jucătorii care ne văd;</li>
+  <li>spargere de bloc (0x1B) și punere de bloc (0x2C) — editare de lume, lumină,
+  update-uri la vecini, entități de item;</li>
+  <li>swing (0x2F) și chat (0x03) — animația difuzată vecinilor, respectiv calea
+  cea mai aglomerată pe un server cu EssentialsX și permisiuni.</li>
+</ul>
+<p>Boții se împart pe poziții diferite, ca 300 de jucători să fie o mulțime, nu
+un singur punct. Testul <code>bench/verify_loadbot_packets.py</code> decodează
+fiecare pachet pe un socket fals, cu lățimile de câmp din protocolul 754: un
+pachet greșit ar deconecta botul și rândul ar da vina pe server.</p>
+
+<h3>De ce 100 / 200 / 300 de jucători</h3>
+<p>Un server poate fi perfect la 100 și poate cădea la 300. Dacă cele trei
+niveluri s-ar media într-o singură cifră, căderea ar dispărea exact când e
+interesantă. De aceea fiecare nivel e un rând separat, cu propria pornire, propria
+fereastră și propriul log, iar „cel mai bun primește 50” se calculează în
+interiorul nivelului, nu între niveluri.</p>
+<p>Tot din același motiv, un rând de 100 de jucători nu e comparat cu unul de 300:
+pe pagină nivelurile apar unul după altul, fiecare cu clasamentul lui.</p>
+
 <h2>Cum se calculează scorul</h2>
+<p>Regulile sunt verificate de <code>bench/verify_board_scoring.py</code> pe date
+sintetice cu răspuns cunoscut: 28 de reguli, între care „cel mai bun primește
+exact 50”, „o cifră lipsă nu devine zero”, „un rând fără dovadă nu e clasat” și
+„nivelurile nu se mediază”. Testul a fost verificat prin stricarea fiecărei reguli
+pe rând: toate cele patru stricări au picat testul.</p>
 <p>Două axe, fiecare 0–50, total 0–100:</p>
 <ul>
   <li><b>Viteză</b> — din timpul pe tick median. Cel mai mic primește 50, restul se
@@ -111,10 +144,13 @@ zero ar fi o afirmație („e cel mai prost”), absența nu e o afirmație.</p>
 
 <h2>Ce lipsește, concret</h2>
 <ul>
-  <li><b>Testul e prea blând.</b> Boții stau pe loc și răspund la keep-alive. Un
-  jucător adevărat se mișcă, sparge blocuri, luptă. Până când boții fac asta, toate
-  serverele ating 20 de tick-uri pe secundă și diferența se vede doar în timpul pe
-  tick.</li>
+  <li><b>Cifrele de pe prima pagină sunt încă din runda veche</b>, cu boți
+  nemișcați. Boții noi sunt gata și verificați, dar rularea care le folosește
+  trebuie să treacă prin CI; până atunci, rândurile măsurate arată exact ce arătau
+  și înainte, iar noi nu suprascriem o măsurătoare cu o presupunere.</li>
+  <li><b>Lupta nu e încă simulată</b> ca pachete separate: botul sparge și pune
+  blocuri, ceea ce atinge aceleași căi (entități, update-uri de lume), dar nu
+  atacă alți boți.</li>
   <li><b>Un singur kernel are apelant real</b> — decizia AFK din EssentialsX.
   Coliziunile (AABB), cuptoarele și rețeaua sunt compilate, legate corect și
   nefolosite pe calea caldă.</li>

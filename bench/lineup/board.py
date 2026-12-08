@@ -68,22 +68,52 @@ def fnum(v, nd=1):
         return None
 
 
+def fmt(v, digits: int = 0) -> str:
+    """A number, or the word for "nobody measured this".
+
+    Never a dash, and never 0.0: a zero in a table of measurements reads as a
+    measurement of zero."""
+    if v is None:
+        return "nemăsurat"
+    return f"{v:,.{digits}f}".replace(",", " ")
+
+
 def median(vals):
     vals = [v for v in vals if v is not None]
     return statistics.median(vals) if vals else None
 
 
 def load(path: pathlib.Path):
-    """-> {(candidate, variant): {metric: median}} plus the number of runs."""
+    """-> {(candidate, variant, level): {metric: median}} plus the number of runs.
+
+    The key has a third part now. Rows measured with 100, 200 and 300 players
+    are three different questions, and averaging them into one "server score"
+    would produce a number no configuration ever had: a server that is flat at
+    100 and falls over at 300 is not "medium". Each level is its own row, and
+    the page says which one it is looking at.
+    """
     cells = defaultdict(lambda: defaultdict(list))
     notes = defaultdict(list)
+    logs = defaultdict(list)
     with open(path, newline="", encoding="utf-8") as fh:
         for row in csv.DictReader(fh):
             if (row.get("versions") or "base") != "base":
                 continue
             if row.get("status") != "measured":
                 continue
-            key = (row["candidate"], row["variant"])
+            # An old row has no level column; it was measured at whatever the
+            # run used, and saying "0" would draw a row nobody can interpret.
+            # It keeps the empty level and the page labels it as such.
+            level = (row.get("players_level") or "").strip()
+            key = (row["candidate"], row["variant"], level)
+            # The boot log is named after the same cell. Older runs named it
+            # without a level, so both spellings are tried.
+            for stem in (f"{row['candidate']}-{row['variant']}-r{row['rep']}-l{level}",
+                         f"{row['candidate']}-{row['variant']}-r{row['rep']}"):
+                log = path.parent / f"{stem}-boot.log"
+                if log.is_file():
+                    logs[key].append(log)
+                    break
             cells[key]["mspt"].append(fnum(row.get("mspt_p50_ms")))
             cells[key]["mspt95"].append(fnum(row.get("mspt_p95_ms")))
             cells[key]["tps"].append(fnum(row.get("tps_5s")))
@@ -100,20 +130,48 @@ def load(path: pathlib.Path):
                         or m["load_cpu"]),
             **{k: median(v) for k, v in m.items()},
             "notes": notes[key],
+            "logs": logs[key],
         }
     return out
 
 
-def kernel_proven(notes) -> bool:
+# The exact line the mod writes after a kernel answers a real call whose result
+# was compared with the Java implementation. Same string as
+# bench/lineup/verify_kernels_in_path.py; two different ideas of what "proof" is
+# would let one of them pass a row the other rejects.
+PROOF_MARKERS = (
+    "OxiHybrid kernel: kernel apelat",   # the checked self-test at boot
+    "[OxiHybrid/native]",                # a kernel line from a real call
+)
+
+# A note that says it was NOT proven wins over a log that happens to contain the
+# word: lineup.sh writes "nativ neconfirmat" only after looking at the log.
+UNPROVEN = "nativ neconfirmat"
+
+
+def kernel_proven(notes, logs=()) -> bool:
     """Did the boot log show a kernel actually returning a checked answer?
 
-    lineup.sh appends that finding to the row's note. Absent, the row is a Rust
-    row that ran on Java, and it is not ranked -- it is listed as excluded, with
-    the reason, because silently dropping it would look like we had nothing to
-    hide.
+    Evidence, in order of strength:
+      1. the boot log for this cell, kept in the same day directory;
+      2. the row's note, where lineup.sh writes the same verdict.
+    Absent both, the row is a Rust row that ran on Java, and it is not ranked --
+    it is listed as excluded, with the reason, because silently dropping it
+    would look like we had nothing to hide.
     """
     blob = " ".join(notes or []).lower()
-    return "kernel apelat" in blob or "native kernel called" in blob
+    if UNPROVEN in blob:
+        return False
+    if any(m.lower() in blob for m in PROOF_MARKERS):
+        return True
+    for log in logs:
+        try:
+            text = log.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        if any(m in text for m in PROOF_MARKERS):
+            return True
+    return False
 
 
 # ---------------------------------------------------------------- scoring ----
@@ -137,40 +195,50 @@ def score_axis(rows, key, higher_is_better: bool):
 
 
 def build(csv_path: pathlib.Path):
+    """Score each load level separately, then return one flat dict of rows.
+
+    Two servers with 100 players and 300 players are not on the same axis: the
+    server that wins at 100 can be the one that falls over at 300, and that is
+    the interesting result, not a nuisance. So "best = 50" is computed inside a
+    level, and the page shows the levels one after another.
+    """
     cells = load(csv_path)
-    ranked, excluded = {}, {}
+    ranked: dict = {}
+    excluded: dict = {}
+
     for key, m in cells.items():
-        cand, var = key
-        if var == "rust" and not kernel_proven(m["notes"]):
+        cand, var, level = key
+        if var == "rust" and not kernel_proven(m["notes"], m.get("logs", ())):
             excluded[key] = m
         else:
             ranked[key] = m
 
-    speed = score_axis(ranked, "mspt", higher_is_better=False)
-    # Consumption is RAM and CPU together: two ways of saying "machine for the
-    # same players". Scored on the sum so a server cannot win by being cheap in
-    # one and expensive in the other.
-    combined = {}
-    for k, m in ranked.items():
-        parts = [m["rss"], m["load_cpu"]]
-        combined[k] = sum(p for p in parts if p is not None) if all(
-            p is not None for p in parts) else None
-    cons = score_axis({k: {"mixed": v} for k, v in combined.items()}, "mixed",
-                      higher_is_better=False)
-    for k in ranked:
-        ranked[k]["speed"] = speed.get(k)
-        ranked[k]["cons"] = cons.get(k)
-        parts = [p for p in (ranked[k]["speed"], ranked[k]["cons"]) if p is not None]
-        ranked[k]["total"] = sum(parts) if parts else None
-        ranked[k]["partial"] = len(parts) < 2
+    for level in sorted({k[2] for k in ranked}, key=lambda x: int(x) if str(x).isdigit() else 0):
+        at_level = {k: v for k, v in ranked.items() if k[2] == level}
+        speed = score_axis(at_level, "mspt", higher_is_better=False)
+        # Consumption is RAM and CPU together: two ways of saying "machine for
+        # the same players". Scored on the sum so a server cannot win by being
+        # cheap in one and expensive in the other.
+        combined = {}
+        for k, m in at_level.items():
+            parts = [m["rss"], m["load_cpu"]]
+            combined[k] = (sum(parts) if all(p is not None for p in parts) else None)
+        cons = score_axis({k: {"mixed": v} for k, v in combined.items()},
+                          "mixed", higher_is_better=False)
+        for k in at_level:
+            at_level[k]["speed"] = speed.get(k)
+            at_level[k]["cons"] = cons.get(k)
+            parts = [p for p in (at_level[k]["speed"], at_level[k]["cons"])
+                     if p is not None]
+            at_level[k]["total"] = sum(parts) if parts else None
+            at_level[k]["partial"] = len(parts) < 2
+
+    for k, m in excluded.items():
+        m.setdefault("speed", None)
+        m.setdefault("cons", None)
+        m.setdefault("total", None)
+        m.setdefault("partial", True)
     return ranked, excluded
-
-
-# ------------------------------------------------------------------ page -----
-def fmt(v, nd=1, unit=""):
-    if v is None:
-        return '<span class="nr">nemăsurat</span>'
-    return f"{v:,.{nd}f}{unit}".replace(",", ".")
 
 
 def bar(label, m, is_rust):
@@ -201,18 +269,32 @@ def bar(label, m, is_rust):
   </div>"""
 
 
+def label(cand, var, level) -> str:
+    """The name a person sees, including how many players were on the server.
+
+    Without the level, "OxiHybrid 94" and "OxiHybrid 61" would be two bars with
+    the same name and a reader would have no way to tell which crowd they
+    describe."""
+    name = nice(cand) + (" · cu Rust" if var == "rust" else "")
+    if level:
+        name += f" · {level} jucători"
+    return name
+
+
 def order_key(item):
-    (cand, var), m = item
+    (cand, var, level), m = item
     idx = ORDER.index(cand) if cand in ORDER else 99
-    return (-(m["total"] if m["total"] is not None else -1), idx, var)
+    lvl = int(level) if str(level).isdigit() else 0
+    # Ranking is within a level: comparing 300 players against 100 is not a
+    # comparison. Levels ascending, then best score first.
+    return (lvl, -(m["total"] if m["total"] is not None else -1), idx, var)
 
 
 def page(ranked, excluded, day, src_rel) -> str:
     items = sorted(ranked.items(), key=order_key)
     rows_html = []
-    for (cand, var), m in items:
-        rows_html.append(bar(nice(cand) + (" · cu Rust" if var == "rust" else ""),
-                             m, var == "rust"))
+    for (cand, var, level), m in items:
+        rows_html.append(bar(label(cand, var, level), m, var == "rust"))
 
     # The plain "what works / what does not" list. Hand-written, because a
     # generated sentence about Rust's own progress would be a claim about the
@@ -228,30 +310,31 @@ def page(ranked, excluded, day, src_rel) -> str:
         "<b>N-am dovedit încă nicio viteză în plus.</b> Rust rulează, dar niciun rând de mai jos nu arată o diferență mai mare decât zgomotul dintre două rulări.",
         "<b>Doar o parte din Rust e folosită pe bune</b> (cine e AFK). Coliziunile, cuptoarele și rețeaua sunt pregătite, dar încă nimeni nu le cheamă pe un server real.",
         "<b>Tenet nu e măsurat</b>: nu există un jar de server 1.16.5 de descărcat.",
-        "<b>Testul e încă blând.</b> Boții stau pe loc; un jucător adevărat mișcă, sparge și luptă. Se repară la pasul următor.",
+        "<b>Testul s-a schimbat, cifrele vechi nu.</b> Rândurile de mai jos sunt încă din runda cu boți nemișcați; la următoarea rulare boții mișcă, sparg și pun blocuri.",
     ]
     works_html = "\n".join(f"      <li>{w}</li>" for w in works)
     nots_html = "\n".join(f"      <li>{n}</li>" for n in nots)
 
     excl_html = ""
     if excluded:
-        names = sorted({f"{nice(c)} · cu Rust" for (c, v) in excluded})
+        names = sorted({label(c, v, lvl) for (c, v, lvl) in excluded})
         excl_html = f"""
   <p class="excl"><b>Scoase din clasament:</b> {html.escape(", ".join(names))} —
   pe acel server biblioteca nativă nu s-a dovedit activă, deci rândul e același
   server cu un jar în plus. Un astfel de rând nu e o măsurătoare despre Rust.</p>"""
 
     table_rows = "\n".join(
-        "      <tr><td>" + html.escape(nice(c) + (" · cu Rust" if v == "rust" else "")) + "</td>"
+        "      <tr><td>" + html.escape(label(c, v, lvl)) + "</td>"
         + f"<td class=\"num\">{fmt(m['speed'], 0)}</td>"
         + f"<td class=\"num\">{fmt(m['cons'], 0)}</td>"
         + f"<td class=\"num\"><b>{fmt(m['total'], 0)}{'*' if m['partial'] else ''}</b></td>"
         + f"<td class=\"num\">{fmt(m['mspt'], 2)} ms</td>"
+        + f"<td class=\"num\">{fmt(m['mspt95'], 2)} ms</td>"
         + f"<td class=\"num\">{fmt(m['tps'], 2)}</td>"
         + f"<td class=\"num\">{fmt(m['rss'], 0)} MB</td>"
         + f"<td class=\"num\">{fmt(m['load_cpu'], 1)} %</td>"
         + f"<td class=\"num\">{m['runs']}</td></tr>"
-        for (c, v), m in items
+        for (c, v, lvl), m in items
     )
 
     return f"""<!doctype html>
@@ -358,10 +441,10 @@ def page(ranked, excluded, day, src_rel) -> str:
   <p class="excl" style="margin-top:-4px">Media măsurătorilor, nu cea mai bună rulare. „nemăsurat” înseamnă că serverul nu a răspuns la întrebare — nu că a răspuns prost.</p>
   <div class="tablewrap"><table>
     <thead><tr><th>Server</th><th>Viteză</th><th>Consum</th><th>Total</th>
-      <th>Timp pe tick</th><th>Ticks/s</th><th>Memorie</th><th>Procesor</th><th>Măsurători</th></tr></thead>
+      <th>Timp pe tick<br>median</th><th>cel mai rău<br>5 %</th><th>Ticks/s</th><th>Memorie</th><th>Procesor</th><th>Măsurători</th></tr></thead>
     <tbody>
 {table_rows}
-      <tr><td colspan="9" style="color:var(--dim);font-size:.82rem">
+      <tr><td colspan="10" style="color:var(--dim);font-size:.82rem">
         „Procesor” e cât la sută dintr-un nucleu ia tot serverul, cu boții conectați.
         „Timp pe tick” spune cât îi trebuie serverului pentru o „clipă” de joc; la 20 de
         clipe pe secundă, sub 50 ms înseamnă că nu rămâne în urmă. „Ticks/s” 20.000 e
