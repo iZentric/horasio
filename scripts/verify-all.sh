@@ -43,6 +43,8 @@ run "ports: patches apply to upstream, bridge is optional" \
     python3 bench/verify_ports.py
 run "native: measured bench is internally consistent (25 checks)" \
     python3 bench/verify_native_bench.py
+run "bot: hold() speaks the 1.16.5 play protocol, not a remembered one (7 checks)" \
+    python3 bench/verify_loadbot_hold.py
 run "java: compiled and executed by javac-in-wasm (12 checks)" \
     python3 bench/verify_java_wasm.py
 run "kernels: the C transliterations vs the golden vectors" \

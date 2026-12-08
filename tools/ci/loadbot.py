@@ -318,22 +318,62 @@ class Client:
     def hold(self, seconds: float) -> None:
         """Read until the time is up. Records keep-alive round trips.
 
-        Packet id 0x21 in play state is Keep Alive (1.16.5). The client must
-        echo the same long back; we ignore the echo value and just time it,
-        because the value is irrelevant and refusing to echo disconnects us.
-        Serverbound keep-alive stays 0x10 for the whole 1.16.5 play state, so
-        no state machine is needed here.
+        THIS FUNCTION WAS THE BUG IN THE 2026-12-08 HOLD RUN
+        ---------------------------------------------------
+        All three jars -- Arclight, CatServer and *plain Forge* -- reported the
+        same kick, with `ticks_sent` 0 of 54000:
+
+            DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out
+            of bounds for length 5
+
+        Plain Forge is the reference server that certainly works, so the thing
+        that was broken was the bot. Three faults in this function, and every
+        one of them is already documented twenty lines above in `_reader` as a
+        fault that was fixed there -- `hold` is the older copy that never got
+        the fix:
+
+        1. It waited for keep-alive on 0x21. In the 1.16.5 play state the
+           clientbound keep-alive is 0x1F (see the CB table, and the note above
+           at `_reader`), and 0x21 is `chunk_data`. So every keep-alive was
+           missed -- and every chunk was misread as a keep-alive, answered with
+           a bogus 8-byte `keep_alive` carrying whatever the first 8 bytes of a
+           chunk payload were. That is the DecoderException: the server tried to
+           read 8 bytes of a keep-alive from a frame the bot had built out of
+           chunk coordinates. The bot was kicked for malformed packets it sent
+           itself, and the server was blamed.
+        2. It used `_read_packet`, the uncompressed framing, while the socket
+           had Set Compression applied (threshold 256 from our own
+           server.properties). Every frame after login was therefore read as
+           garbage; `_read_packet_any` exists for exactly this.
+        3. It never confirmed Player Position And Look. The server teleports a
+           joining player and waits for 0x00 teleport_confirm; without it the
+           player is held "in teleport", chunks are not sent, and his movement
+           is ignored. With no chunks and no keep-alive he also had nothing to
+           read, which is why this loop sat idle and `ticks_sent` stayed 0.
+
+        So: read in the current framing, keep the play-state id table, and do
+        the teleport confirmation and the disconnect report the same way
+        `_reader` does. Holding a player is not a different protocol from
+        playing; it is playing with only the keep-alive part.
         """
         end = time.time() + seconds
-        self.sock.settimeout(2.0)
+        self.sock.settimeout(1.0)
         while time.time() < end:
             try:
-                pid, body = self._read_packet()
+                pid, body = self._read_packet_any()
             except socket.timeout:
                 continue
-            except Exception:  # noqa: BLE001
-                return
-            if pid == 0x21:
+            except Exception as exc:  # noqa: BLE001
+                # Same rule as _reader: a closed socket ends the run, one bad
+                # frame is one bad frame. Returning here on the first decode
+                # error is what made 30 bots vanish while the server was fine.
+                if isinstance(exc, (EOFError, ConnectionResetError, BrokenPipeError)):
+                    self.error = f"connection lost: {type(exc).__name__}"
+                    return
+                self.bad_packets += 1
+                continue
+
+            if pid == self.CB["keep_alive"]:
                 # Answer each keep-alive ONCE. The fake-server test answered a
                 # keep-alive every time it decoded one, which the fake server
                 # read back as another keep-alive: 4517 echoes in 2.5 s. A real
@@ -345,10 +385,28 @@ class Client:
                 self._last_keep = keep_id
                 t_sent = time.time()
                 try:
-                    self.sock.sendall(packet(0x10, keep_id.ljust(8, b"\x00")))
+                    self._send(self.SB["keep_alive"], keep_id)
                 except Exception:  # noqa: BLE001
                     return
                 self.rtt.append((time.time() - t_sent) * 1000.0)
+
+            elif pid == self.CB["position"]:
+                # f64 x, f64 y, f64 z, f32 yaw, f32 pitch, i8 flags, varint id
+                if len(body) >= 33:
+                    self.x = struct.unpack(">d", body[0:8])[0]
+                    self.y = struct.unpack(">d", body[8:16])[0]
+                    self.z = struct.unpack(">d", body[16:24])[0]
+                    self.got_teleport = True
+                    tid, _ = read_varint_bytes(body, 33)
+                    try:
+                        self.send_teleport_confirm(tid)
+                        self.teleports_confirmed += 1
+                    except Exception:  # noqa: BLE001
+                        return
+
+            elif pid == self.CB["disconnect"]:
+                self.error = f"kicked after join: {body[:160]!r}"
+                return
 
     # ---------------------------------------------------------------- play ---
     #
