@@ -365,8 +365,14 @@ jobs:
                       echo "  JAR: $jar ($(stat -c%s "$jar" 2>/dev/null || echo '?') bytes)" | tee -a "$RECEIPT"
                       echo "  conținut:" | tee -a "$RECEIPT"
                       unzip -l "$jar" 2>/dev/null | awk 'NR>3 && $4!="" {print "    "$4}' | head -20 | tee -a "$RECEIPT"
-                      mkdir -p bench/rust-servers
-                      cp "$jar" bench/rust-servers/ 2>/dev/null || true
+                      # The jar must be visible to the hold run that puts it in a
+                      # real mods/ folder. A path under bench/rust-servers/ is
+                      # not where that script looks, and a build artefact in
+                      # bench/ would be committed to git. lineup-modjar/ is the
+                      # path mf_hold.sh already reads, and it is ignored.
+                      mkdir -p lineup-modjar
+                      cp "$jar" lineup-modjar/oxihybrid-core.jar
+                      echo "  copiat în lineup-modjar/oxihybrid-core.jar" | tee -a "$RECEIPT"
                     else
                       echo "  build.sh a trecut dar n-a produs jar" | tee -a "$RECEIPT"
                     fi
