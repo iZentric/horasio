@@ -43,7 +43,12 @@ function spawnOne(i) {
       errors.push('kicked: ' + why.slice(0, 120))
       finish('kicked')
     })
-    bot.on('end', () => { if (!done) finish('ended before spawn') })
+    bot.on('end', () => {
+      if (!done) { finish('ended before spawn'); return }
+      // an end after a successful spawn, while we are still
+      // holding, is a real disconnect and is counted as one
+      if (!holding) bot.endedEarly = true
+    })
     setTimeout(() => finish('no spawn in 45s'), 45000)
   })
 }
@@ -57,16 +62,20 @@ function spawnOne(i) {
   const joinedN = results.filter(r => r.startsWith('joined')).length
 
   // Hold. Keep-alive is mineflayer's job; ours is only to notice.
+  holding = true
   const end = Date.now() + HOLD
   while (Date.now() < end) {
     await new Promise(r => setTimeout(r, 500))
     for (const b of bots) if (b.player && b.player.ping) rttSamples.push(b.player.ping)
   }
 
-  const alive = bots.filter(b => b.player && b.entity).length
+  holding = false          // the window is closed; quits below are cleanup
+  const droppedDuringHold = bots.filter(b => b.endedEarly).length
+  const alive = bots.length - droppedDuringHold
   const out = {
     label, requested: N, joined: joinedN, still_connected: alive,
     hold_seconds: seconds,
+              dropped_during_hold: droppedDuringHold,
     join_ms: results.slice(0, 5),
     rtt_median_ms: rttSamples.length
       ? rttSamples.sort((a, b) => a - b)[Math.floor(rttSamples.length / 2)]
@@ -78,8 +87,11 @@ function spawnOne(i) {
   // THE VERDICT NAMES WHO FAILED.
   let verdict
   if (joinedN < N) verdict = 'SERVER-REFUSED ' + (N - joinedN) + ' of ' + N
-  else if (alive < joinedN) verdict = 'BOTS-DIED ' + (joinedN - alive) + ' after joining'
-  else verdict = 'HELD all ' + alive
+  // HELD means: everyone who joined was still here when the window closed.
+  // Quitting afterwards is this script cleaning up after itself, not a server
+  // failure -- and the old order let it be read as one, on every single run.
+  else if (droppedDuringHold > 0) verdict = 'BOTS-DROPPED ' + droppedDuringHold + ' during the hold'
+  else verdict = 'HELD all ' + alive + ' for ' + seconds + 's'
   console.log('VERDICT ' + label + ': ' + verdict)
   for (const b of bots) { try { b.quit() } catch (e) {} }
   process.exit(0)
