@@ -48,7 +48,8 @@ def check(what: str, ok: bool, detail: str = "") -> None:
         print(f"  [FAIL] {what}" + (f" — {detail}" if detail else ""))
 
 
-def run(compression: int, bots: int, seconds: float, port: int) -> tuple[dict, dict]:
+def run(compression: int, bots: int, seconds: float, port: int,
+        warmup: float = 2.0) -> tuple[dict, dict]:
     with tempfile.TemporaryDirectory() as tmp:
         srv_report = Path(tmp) / "srv.json"
         bot_report = Path(tmp) / "bot.json"
@@ -61,7 +62,7 @@ def run(compression: int, bots: int, seconds: float, port: int) -> tuple[dict, d
         subprocess.run(
             [sys.executable, str(ROOT / "tools/ci/loadbot.py"),
              "--port", str(port), "--count", str(bots), "--seconds", str(seconds),
-             "--play", "full", "--warmup", "2", "--report", str(bot_report)],
+             "--play", "full", "--warmup", str(warmup), "--report", str(bot_report)],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180)
         srv.wait(timeout=60)
         b = json.loads(bot_report.read_text()) if bot_report.exists() else {}
@@ -95,9 +96,29 @@ def main() -> int:
     check("the server saw placing", s.get("places", 0) > 0, str(s.get("places")))
     check("the server saw keep-alive answers", s.get("keeps_answered", 0) >= bots,
           str(s.get("keeps_answered")))
+    check("the reader was running before play() started",
+          b.get("reader_started_at_login", 0) == bots,
+          f"bots with a reader at login: {b.get('reader_started_at_login')}")
     check("no packet length the server calls wrong",
           not any("bad_length" in k for k in s.get("problems", {})),
           str(s.get("problems")))
+
+    print("== with a 25 s warmup (the gap that killed 88 of 100 bots in production)")
+    # Production numbers: login at 08:48:49, "lost connection: Timed out" at
+    # 08:49:15 -- 26 s. The harness waited 20 s of warmup plus ~1 s of connect
+    # stagger before play() started the reader, so a warmup this long is the
+    # condition, not an exaggeration.
+    b3, s3 = run(compression=256, bots=bots, seconds=10, port=25803, warmup=25)
+    check("warmup: bots are still connected after a warmup longer than 15 s",
+          b3.get("still_connected") == bots, str(b3.get("still_connected")))
+    check("warmup: the server did not time anyone out",
+          s3.get("problems", {}).get("timed_out", 0) == 0, str(s3.get("problems")))
+    # THE DISCRIMINATING CHECK. A bot whose reader starts at play() answers no
+    # keep-alive during a 20 s warm-up, so this number is 0 for the old code and
+    # >0 for the fixed one -- which is exactly what the 88 dead bots were.
+    check("warmup: bots answered keep-alives before they ever moved",
+          s3.get("answered_keepalive_before_moving", 0) >= 1,
+          f"answered before moving: {s3.get('answered_keepalive_before_moving')}")
 
     print("== without compression (the plain case)")
     b2, s2 = run(compression=0, bots=bots, seconds=seconds, port=25802)

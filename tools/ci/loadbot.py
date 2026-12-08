@@ -140,6 +140,8 @@ class Client:
         self.ticks_sent = 0
         self._last_keep: bytes | None = None
         # State the reader needs and the first version did not have.
+        self._stop = threading.Event()
+        self._reader_thread = None
         self.compression = False       # set when the server sends Set Compression
         self.threshold = 0             # the threshold that came with it
         self.bad_packets = 0           # counted, never fatal
@@ -190,7 +192,9 @@ class Client:
             pid, body = self._read_packet()
             # 0x02 = Login Success, 0x00 = Disconnect
             if pid == 0x02:
+                self._send_client_settings()
                 self.joined = True
+                self._start_reader()
                 if self.on_join:
                     self.on_join(self)
                 return
@@ -217,7 +221,16 @@ class Client:
         while time.time() < deadline:
             pid, body = self._read_packet_z()
             if pid == 0x02:
+                # Login Success. A real client does not just sit there: it sends
+                # Client Settings (locale, view distance) immediately, and the
+                # server needs that before it can send chunks it thinks the
+                # client wants. Without it the server logs the player in, puts
+                # him in a spawn chunk he never asked for, and -- 25 s later --
+                # drops him for a keep-alive he could not answer because he was
+                # still waiting for world data.
+                self._send_client_settings()
                 self.joined = True
+                self._start_reader()
                 if self.on_join:
                     self.on_join(self)
                 return
@@ -379,9 +392,48 @@ class Client:
         # chat: String message (max 256). A server with EssentialsX will answer.
         self._send(self.SB["chat"], pack_string(text[:256]))
 
+    def _send_client_settings(self) -> None:
+        """Client Settings (0x05): what every client sends right after login.
+
+        locale(String), view distance(i8), chat mode(varint), chat colours(bool),
+        displayed skin parts(u8), main hand(varint). Uncompressed, because the
+        threshold is not known to have switched framing on the server's side yet.
+        """
+        body = (pack_string("ro_RO") + struct.pack(">b", 8) + varint(0)
+                + b"\x01" + struct.pack(">B", 0x7F) + varint(1))
+        try:
+            # A client is allowed to send this before it has seen the
+            # compression switch, so it is framed BOTH ways: the server reads
+            # whichever framing its own state says. In practice every server we
+            # measure has already switched by the time Login Success arrives.
+            thr = self.threshold if self.compression else None
+            self.sock.sendall(packet(0x05, body, thr))
+        except Exception:  # noqa: BLE001
+            pass
+
     def send_teleport_confirm(self, teleport_id: int) -> None:
         # teleport_confirm: varint. THE PACKET THAT WAS NEVER SENT.
         self._send(self.SB["teleport_confirm"], varint(teleport_id))
+
+    def _start_reader(self) -> None:
+        """Start the read loop at LOGIN TIME, not when play() begins.
+
+        THE BUG THIS FIXES, measured in run 48020257319:
+          100 bots connected over 35 s; the harness then waited `warmup` 20 s
+          before calling play(); play() started the reader.
+          So for up to 55 s every bot had NOBODY reading its socket.
+          A 1.16.5 server sends the whole spawn area (hundreds of chunk packets)
+          immediately after login. The unread bytes filled the socket buffer,
+          the server blocked writing to it, its keep-alive went unanswered, and
+          25 s after login it logged "lost connection: Timed out" -- 88 of 100,
+          at 08:49:15, exactly 26 s after the 08:48:49 login.
+          The server was healthy (20.000 TPS, 0 overruns); the number 12/100 was
+          a property of this script, not of CatServer.
+        """
+        if self._reader_thread is None:
+            self._reader_thread = threading.Thread(
+                target=self._reader, args=(self._stop,), daemon=True)
+            self._reader_thread.start()
 
     def _reader(self, stop: threading.Event) -> None:
         """Drain the socket forever, answer keep-alives, confirm teleports.
@@ -470,9 +522,8 @@ class Client:
         import random
 
         rnd = random.Random(seed)
-        stop = threading.Event()
-        reader = threading.Thread(target=self._reader, args=(stop,), daemon=True)
-        reader.start()
+        stop = self._stop
+        self._start_reader()   # idempotent: normally already running since login
 
         # Wait for the first server position, but never forever: a bot that
         # never got one is a bot whose ticks are not worth counting.
@@ -616,6 +667,7 @@ def main() -> int:
         # Proof the reader did its job, not just that the socket opened.
         "teleports_confirmed": sum(c.teleports_confirmed for c in clients),
         "bots_with_server_position": sum(1 for c in clients if c.got_teleport),
+        "reader_started_at_login": sum(1 for c in clients if c._reader_thread is not None),
         "bad_packets": sum(c.bad_packets for c in clients),
         "errors": errors[:5],
         # Latency as the bots felt it. Not TPS: a server can hold 20 TPS and
