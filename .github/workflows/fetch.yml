@@ -179,6 +179,25 @@ jobs:
         timeout-minutes: 30
         run: bash tools/ci/hold_players.sh "${{ inputs.players }}" "${{ inputs.seconds }}"
 
+      - name: the receipt in the job summary, which cannot lose a push race
+        if: always()
+        run: |
+          # The push below keeps losing to the lineup workflow, which commits
+          # to this branch from many jobs at once. A receipt that exists and is
+          # unreachable is the same as no receipt, so it goes into the run's
+          # summary first: that always succeeds, it is attached to the run, and
+          # it needs no branch.
+          for f in srv/mf/RAPORT.txt srv/hold/RAPORT.txt; do
+            if [ -s "$f" ]; then
+              {
+                echo "## $f"
+                echo '```'
+                cat "$f"
+                echo '```'
+              } >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+
       - name: commit the receipt, because a log I cannot open is not evidence
         if: always()
         run: |
@@ -200,7 +219,15 @@ jobs:
           git config user.email "hold-bot@users.noreply.github.com"
           git add "$dest"
           git commit -m "hold: what the real jars did ($(basename "$dest" .txt))" || true
-          git push || echo "push refused; the file is still in the artifact"
+          # best effort: the lineup workflow commits to this branch from many
+          # jobs at once and the push usually loses. The summary above and the
+          # artifact are the durable copies; this one is a convenience.
+          for a in 1 2 3; do
+            git push && { echo "pushed"; break; }
+            echo "push refused (attempt $a); the receipt is in the run summary"
+            git pull --rebase --autostash 2>/dev/null || true
+            sleep 3
+          done
 
       - name: keep the evidence even when the run failed
         if: always()
