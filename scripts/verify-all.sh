@@ -106,6 +106,8 @@ run "hybrid: the chosen server is still the right choice" \
 # of YAML checking prevents that whole class.
 run "ci: every workflow parses and has the shape it claims" \
     python3 bench/verify_workflows.py
+run "owner pack: the 9 server mods match the mrpack, renderers stay off" \
+    python3 bench/verify_owner_pack.py
 run "site: pages, nav, anchors, no duplicated sections" \
     python3 bench/verify_site.py
 run "catalog: every hash, date, card and newest-is-HEAD" \

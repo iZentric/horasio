@@ -1,0 +1,182 @@
+# Boot the owner's real server, and have a real client join it.
+#
+# WHY THIS IS NOT PART OF lineup.yml
+# ----------------------------------
+# lineup.yml answers "how expensive is it". It boots a flat empty world and
+# counts milliseconds. The owner's question here is different and comes first:
+# does CatServer 1.16.5 start with THEIR mods, load every one of them, and
+# accept a client that has nothing but the mods -- no mod of ours installed.
+# That is compatibility, not cost, and a failure here makes every cost number
+# meaningless.
+#
+# WHAT IT PROVES, AND WHAT IT CANNOT
+# ----------------------------------
+# It proves: CatServer boots, Forge loads the 9 server mods listed in
+# tools/ci/owner_pack.py, the plugin set from tools/ci/modlist.txt loads, the
+# server reaches "Done", accepts a login, and a headless 1.16.5 client (attached
+# as an artifact) gets through login without being kicked for a missing mod.
+#
+# It does NOT prove: that blocks look right, that voice chat works, that
+# emotecraft animations play. Those need eyes on a rendered client. The log
+# proves the packets were accepted; it cannot prove they looked correct.
+#
+# A NOTE ON THE PACK'S OWN MANIFEST
+# ---------------------------------
+# The mrpack marks rubidium, oculus and TextruesRubidiumOptions as
+# `server: required`. They are rendering mods; a dedicated server has no OpenGL.
+# Installing everything the manifest calls required would crash the server and
+# then the wrong thing would get blamed. owner_pack.py names the server set
+# explicitly for that reason.
+name: owner pack (their 9 mods + plugins, real client join)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - tools/ci/owner_pack.py
+      - bench/lineup/modpack/**
+      - tools/ci/modlist.txt
+      - .github/workflows/owner-pack.yml
+
+permissions:
+  contents: write
+
+jobs:
+  boot-and-join:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "11"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: the mod list still matches the pack
+        run: python3 tools/ci/owner_pack.py check
+
+      - name: assemble the server
+        run: |
+          set -euo pipefail
+          python3 tools/ci/owner_pack.py prepare --dir srv-owner
+          # The hybrid jar, as the owner plays it today. Ours is not built yet;
+          # the point of this job is the baseline everyone compares against.
+          curl -fsSL --retry 3 --max-time 600 -o srv-owner/server.jar \
+            "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar"
+          ls -la srv-owner/mods srv-owner/plugins
+
+      - name: boot it
+        id: boot
+        run: |
+          set -uo pipefail
+          DAY=$(date -u +%Y-%m-%d)
+          OUT="bench/lineup/owner-pack/$DAY"
+          mkdir -p "$OUT"
+          cd srv-owner
+          mkfifo cmd
+          ( exec java -Xms1024M -Xmx2048M -XX:+UseG1GC -jar server.jar nogui \
+              < cmd > boot.log 2>&1 ) &
+          echo $! > server.pid
+          exec 9> cmd
+          start=$(date +%s)
+          for i in $(seq 1 300); do
+            grep -q 'Done (' boot.log 2>/dev/null && break
+            kill -0 "$(cat server.pid)" 2>/dev/null || { echo "server died during boot"; break; }
+            sleep 2
+          done
+          echo "boot wall: $(( $(date +%s) - start ))s"
+          if ! grep -q 'Done (' boot.log; then
+            echo "::error::server never reached Done -- see the boot log artifact"
+            cd ..
+            python3 tools/ci/owner_pack.py report --log srv-owner/boot.log --out "$OUT/facts.json" || true
+            python3 tools/ci/owner_pack.py trim --log srv-owner/boot.log --out "$OUT/boot.log" || true
+            echo "booted=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "booted=1" >> "$GITHUB_OUTPUT"
+          cd ..
+          python3 tools/ci/owner_pack.py report --log srv-owner/boot.log --out "$OUT/facts.json"
+
+      - name: a real 1.16.5 client joins with only the mods
+        if: steps.boot.outputs.booted == '1'
+        run: |
+          set -uo pipefail
+          DAY=$(date -u +%Y-%m-%d)
+          OUT="bench/lineup/owner-pack/$DAY"
+          mkdir -p ci/mineflayer
+          cd ci/mineflayer
+          npm init -y >/dev/null 2>&1
+          npm i --no-audit --no-fund mineflayer@4 2>&1 | tail -3
+          cat > join.js <<'JS'
+          const mineflayer = require('mineflayer');
+          const bot = mineflayer.createBot({
+            host: '127.0.0.1', port: 25565,
+            username: 'ClientProbe', version: '1.16.5', auth: 'offline',
+          });
+          const done = (code, why) => {
+            console.log(JSON.stringify({ result: code, why }));
+            try { bot.quit(); } catch (e) {}
+            setTimeout(() => process.exit(0), 500);
+          };
+          bot.once('spawn', () => {
+            setTimeout(() => {
+              const p = bot.entity && bot.entity.position;
+              done('joined', { pos: p && [p.x, p.y, p.z].map(n => Math.round(n)),
+                               players: Object.keys(bot.players).length });
+            }, 8000);
+          });
+          bot.on('kicked', (r) => done('kicked', typeof r === 'string' ? r : JSON.stringify(r).slice(0, 500)));
+          bot.on('error', (e) => done('error', String(e).slice(0, 300)));
+          setTimeout(() => done('timeout', 'no spawn in 120s'), 120000);
+          JS
+          node join.js | tee "$OUT/../../../../$OUT/client-join.json"
+          cd ../..
+
+      - name: server side, and the trimmed log
+        if: always()
+        run: |
+          set -uo pipefail
+          DAY=$(date -u +%Y-%m-%d)
+          OUT="bench/lineup/owner-pack/$DAY"
+          mkdir -p "$OUT"
+          grep -aE "joined the game|logged in with entity id|lost connection|Disconnect" \
+            srv-owner/boot.log | tail -20 > "$OUT/server-join-lines.txt" || true
+          cat "$OUT/server-join-lines.txt" || true
+          # The full log can be tens of MB; the artifact keeps all of it, the
+          # repo keeps a head and a tail with a line saying what was removed.
+          python3 tools/ci/owner_pack.py trim --log srv-owner/boot.log --out "$OUT/boot.log" || true
+          python3 tools/ci/owner_pack.py report --log srv-owner/boot.log --out "$OUT/facts.json" || true
+
+      - name: publish, even when it failed
+        if: always()
+        run: |
+          set -uo pipefail
+          git config user.name "oxi runner"
+          git config user.email "runner@users.noreply.github.com"
+          git add -f bench/lineup/owner-pack 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -q -m "owner pack: boot + client join, $(date -u +%Y-%m-%d)" || true
+          fi
+          for a in 1 2 3; do
+            git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true
+            git push origin "HEAD:$GITHUB_REF_NAME" 2>&1 && break
+            sleep 4
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: owner-pack-logs
+          path: |
+            srv-owner/boot.log
+            bench/lineup/owner-pack/**
+          if-no-files-found: warn

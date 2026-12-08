@@ -1,0 +1,314 @@
+#!/usr/bin/env python3
+"""Put the owner's real server on disk: CatServer 1.16.5 + the mods they play with.
+
+WHY THIS EXISTS
+---------------
+Every measurement so far ran on an empty world with no mods, because that is
+what was cheap to run. The owner's question is not about an empty world. Their
+server runs a specific set of mods, taken from their own pack, and the number
+that matters is the one those mods produce.
+
+The pack (CUANTIC-Client-1.7.7.mrpack) is a CLIENT pack, and it says so in its
+own manifest: 15 entries, three of them client-only, and the three optimiser
+entries (rubidium, oculus, TextruesRubidiumOptions) are marked `server:
+required` by the pack author even though they are rendering mods that a
+dedicated server cannot use. Blindly installing every entry the manifest calls
+"required on the server" puts an OpenGL mod on a headless machine. So the set
+here is chosen by name, once, in SERVER_MODS below, and the choice is visible
+instead of being buried in a download loop.
+
+WHAT IT DOES NOT DO
+-------------------
+It does not decide which mods are "optimisation" mods to fold into our jar.
+That is a separate decision with its own document (docs/PORT-LITHIUM.md).
+This file only reproduces the server the owner actually runs.
+
+Usage:
+  owner_pack.py check   [--pack bench/lineup/modpack/CUANTIC-1.7.7.json]
+  owner_pack.py prepare --dir srv-owner [--pack bench/lineup/modpack/CUANTIC-1.7.7.json]
+  owner_pack.py report  --log srv-owner/boot.log --out bench/lineup/owner-pack/<day>/facts.json
+  owner_pack.py trim    --log srv-owner/boot.log --out <path> [--head 400 --tail 2000]
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+# The nine files the owner's server needs. Named by the jar as the pack ships
+# it, so a human can diff this list against the pack without a decoder.
+SERVER_MODS = [
+    "mapperbase-1.16.5-2.4.0.0.jar",
+    "supplementaries-1.16.5-0.18.4b.jar",
+    "modernfix-forge-5.18.0+mc1.16.5.jar",
+    "player-animation-lib-forge-0.4.0+1.16.5.jar",
+    "ferritecore-2.1.1-forge.jar",
+    "emotecraft-for-MC1.16.5-2.2.7-b.build.47-forge.jar",
+    "roadstuff-1.16.5-4.3.0.jar",
+    "selene-1.16.5-1.9.0.jar",
+    "voicechat-forge-1.16.5-2.3.23.jar",
+]
+
+# In the pack on the client, never on a dedicated server. Listed so that a
+# future reader sees the exclusion was a decision, not an oversight.
+CLIENT_ONLY = [
+    "rubidium-mc1.16.5-0.2.13.jar",
+    "oculus-mc1.16.5-1.4.7.jar",
+    "rubidium-extra-0.4.18+mc1.16.5-build.107.jar",
+    "TextruesRubidiumOptions-1.0.8-mc1.16.5.jar",
+    "radon-0.8.0a.jar",
+    "entityculling-forge-mc1.16.5-1.5.2.jar",
+]
+
+
+def load_pack(path: Path) -> dict:
+    return json.loads(path.read_text())
+
+
+def select(pack: dict) -> list[dict]:
+    """Return the pack entries that belong on the server, in SERVER_MODS order.
+
+    Fails loudly on a manifest that no longer matches the hard-coded list: a
+    mod that silently disappears from a benchmark is a benchmark of something
+    else.
+    """
+    by_name = {f["file"]: f for f in pack["files"]}
+    missing = [n for n in SERVER_MODS if n not in by_name]
+    if missing:
+        raise SystemExit(f"pack is missing {len(missing)} mod(s) this tool expects: {missing}")
+    for n in SERVER_MODS:
+        if n in CLIENT_ONLY:
+            raise SystemExit(f"{n} is in both lists; fix the lists, not the run")
+        if not by_name[n].get("sha1"):
+            raise SystemExit(f"{n} has no sha1 in the manifest; refusing an unverified download")
+        if not by_name[n].get("download"):
+            raise SystemExit(f"{n} has no download URL in the manifest")
+    return [by_name[n] for n in SERVER_MODS]
+
+
+def sha1_of(path: Path) -> str:
+    h = hashlib.sha1()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def fetch(entry: dict, target: Path) -> str:
+    """Download and verify. A file that exists with the right hash is kept.
+
+    The hash comes from the pack's own manifest, so this checks the bytes match
+    what the owner plays with, not merely that a download completed.
+    """
+    if target.exists() and target.stat().st_size == entry.get("bytes", target.stat().st_size):
+        if sha1_of(target) == entry["sha1"]:
+            return "have"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_suffix(target.suffix + ".part")
+    req = urllib.request.Request(entry["download"], headers={"User-Agent": "oxihybrid-bench"})
+    try:
+        r = urllib.request.urlopen(req, timeout=300)
+    except OSError as exc:
+        raise SystemExit(
+            f"cannot reach {entry['download']}: {exc}\n"
+            "modrinth's CDN is not reachable from every sandbox; run prepare on a "
+            "GitHub runner (owner-pack.yml) instead of locally."
+        )
+    with r, tmp.open("wb") as f:
+        while chunk := r.read(1 << 20):
+            f.write(chunk)
+    got = sha1_of(tmp)
+    if got != entry["sha1"]:
+        tmp.unlink(missing_ok=True)
+        raise SystemExit(f"{target.name}: sha1 {got} != manifest {entry['sha1']}")
+    tmp.replace(target)
+    return "got"
+
+
+def plugins_from_modlist(path: Path) -> list[tuple[str, str]]:
+    """(url, filename) for every plugin line in tools/ci/modlist.txt."""
+    out = []
+    if not path.exists():
+        return out
+    for line in path.read_text().splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        parts = line.split("\t")
+        if len(parts) >= 3 and parts[2].strip() == "plugin":
+            out.append((parts[0].strip(), parts[1].strip()))
+    return out
+
+
+def cmd_check(a) -> int:
+    """Validate the lists against the pack without touching the network.
+
+    This is the part that can run anywhere, including a sandbox where the mod
+    CDN is unreachable: it proves the manifest still names every mod the server
+    needs, with a hash, and that nothing is in both lists.
+    """
+    pack = load_pack(Path(a.pack))
+    entries = select(pack)
+    by_name = {f["file"]: f for f in pack["files"]}
+    print(f"pack: {pack['_source']['name']} {pack['_source']['versionId']}")
+    print(f"minecraft {pack['_source']['minecraft']}  forge {pack['_source']['forge']}")
+    print(f"{'server mod':52s} {'KiB':>7}  sha1")
+    total = 0
+    for e in entries:
+        total += e.get("bytes") or 0
+        print(f"{e['file']:52s} {(e.get('bytes') or 0)//1024:>7}  {e['sha1'][:12]}")
+    print(f"{len(entries)} server mods, {total//1024//1024} MiB total")
+    not_in_pack = [n for n in CLIENT_ONLY if n not in by_name]
+    if not_in_pack:
+        print(f"note: client-only list names {len(not_in_pack)} file(s) absent from the pack: {not_in_pack}")
+    plugins = plugins_from_modlist(ROOT / "tools/ci/modlist.txt")
+    print(f"plugins from modlist.txt: {[n for _, n in plugins] or 'none'}")
+    return 0
+
+
+def cmd_prepare(a) -> int:
+    pack = load_pack(Path(a.pack))
+    entries = select(pack)
+    d = Path(a.dir)
+    (d / "mods").mkdir(parents=True, exist_ok=True)
+    (d / "plugins").mkdir(parents=True, exist_ok=True)
+
+    got = have = 0
+    for e in entries:
+        action = fetch(e, d / "mods" / e["file"])
+        got += action == "got"
+        have += action == "have"
+        print(f"{action:4s} {e['file']}  ({(e.get('bytes') or 0)//1024} K)")
+
+    for url, name in plugins_from_modlist(ROOT / "tools/ci/modlist.txt"):
+        target = d / "plugins" / name
+        if target.exists():
+            print(f"have {name}")
+            continue
+        urllib.request.urlretrieve(url, target)
+        print(f"got  {name}")
+
+    (d / "eula.txt").write_text("eula=true\n")
+    (d / "server.properties").write_text(
+        "\n".join([
+            "server-port=25565",
+            "server-ip=",
+            # offline mode so a local client can join without a Mojang session;
+            # the owner's own server makes its own choice here.
+            "online-mode=false",
+            "level-name=world",
+            "level-seed=0",
+            "view-distance=8",
+            "max-players=400",
+            "spawn-protection=0",
+            "network-compression-threshold=256",
+            "enable-command-block=false",
+            "allow-nether=true",
+            "difficulty=normal",
+        ]) + "\n"
+    )
+    print(f"\nprepared {d}: {len(entries)} mods ({got} downloaded, {have} already present)")
+    print("mods:", ", ".join(e["file"] for e in entries))
+    return 0
+
+
+# --------------------------------------------------------------------------
+# Reading a boot log: what loaded, what did not, how long it took
+# --------------------------------------------------------------------------
+DONE_RE = re.compile(r"Done \((?P<sec>[0-9.]+)s\)!")
+# Forge prints one line per mod at startup in this shape:
+#   [Server thread/INFO] [net.minecraftforge.fml.loading.ModList/]: Mod ... loaded
+MODID_RE = re.compile(r"^\s*\|?\s*(?P<modid>[a-z][a-z0-9_]{1,40})\s*\|\s*(?P<ver>[0-9][^\s|]*)")
+
+
+def cmd_report(a) -> int:
+    log = Path(a.log)
+    text = log.read_text(errors="replace") if log.exists() else ""
+    facts: dict = {"log_bytes": log.stat().st_size if log.exists() else 0}
+    m = DONE_RE.search(text)
+    facts["done_seconds"] = float(m.group("sec")) if m else None
+    facts["done"] = bool(m)
+
+    # Forge 1.16.5 prints a mod table with "name | version | ..." under a
+    # header that contains "Mod List" or "mods:"; collect ids from that block.
+    ids = []
+    for line in text.splitlines():
+        mm = MODID_RE.match(line)
+        if mm and mm.group("modid") not in ids:
+            ids.append(mm.group("modid"))
+    facts["mod_ids_seen"] = ids
+    expected = {"minecraft", "forge", "mapperbase", "supplementaries", "modernfix",
+                "playeranimator", "ferritecore", "emotecraft", "roadstuff", "selene", "voicechat"}
+    facts["mods_expected_present"] = sorted(i for i in expected if i in ids)
+    facts["mods_expected_missing"] = sorted(i for i in expected if i not in ids)
+
+    facts["errors"] = [l for l in text.splitlines() if "/ERROR" in l][:40]
+    facts["warns_mixin"] = [l for l in text.splitlines() if "Mixin" in l and ("WARN" in l or "ERROR" in l)][:20]
+    facts["crashed"] = any(k in text for k in ("Exception in server tick loop",
+                                               "Failed to start the minecraft server",
+                                               "A fatal error has been detected"))
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(facts, indent=2) + "\n")
+
+    print(f"done={facts['done']} ({facts['done_seconds']}s)")
+    print(f"mods seen={len(ids)}  expected present={len(facts['mods_expected_present'])}/{len(expected)}")
+    if facts["mods_expected_missing"]:
+        print("MISSING:", ", ".join(facts["mods_expected_missing"]))
+    print(f"errors={len(facts['errors'])}  mixin warnings={len(facts['warns_mixin'])}  crashed={facts['crashed']}")
+    return 0 if facts["done"] and not facts["crashed"] else 1
+
+
+def cmd_trim(a) -> int:
+    """Keep the head and the tail of a long log, and say so in the file itself."""
+    lines = Path(a.log).read_text(errors="replace").splitlines()
+    if len(lines) <= a.head + a.tail:
+        kept, note = lines, ""
+    else:
+        note = (f"# ... {len(lines) - a.head - a.tail} lines removed here; "
+                f"full log is the run artifact ...")
+        kept = lines[: a.head] + [note] + lines[-a.tail:]
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("\n".join(kept) + "\n")
+    print(f"trim: {len(lines)} -> {len(kept)} lines -> {out}")
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    p = argparse.ArgumentParser(description=__doc__)
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    z = sub.add_parser("check")
+    z.add_argument("--pack", default="bench/lineup/modpack/CUANTIC-1.7.7.json")
+    z.set_defaults(func=cmd_check)
+
+    a = sub.add_parser("prepare")
+    a.add_argument("--dir", required=True)
+    a.add_argument("--pack", default="bench/lineup/modpack/CUANTIC-1.7.7.json")
+    a.set_defaults(func=cmd_prepare)
+
+    b = sub.add_parser("report")
+    b.add_argument("--log", required=True)
+    b.add_argument("--out", required=True)
+    b.set_defaults(func=cmd_report)
+
+    c = sub.add_parser("trim")
+    c.add_argument("--log", required=True)
+    c.add_argument("--out", required=True)
+    c.add_argument("--head", type=int, default=400)
+    c.add_argument("--tail", type=int, default=2000)
+    c.set_defaults(func=cmd_trim)
+
+    args = p.parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
