@@ -113,6 +113,13 @@ fail() {
 if [ "$VERSIONS" = "mods" ]; then
   load_modlist "$DIR"
   [ -n "$REGISTRY" ] && cp "$REGISTRY" "$DIR/oxihybrid-registry.txt"
+  # A "mods" row whose mods/ directory is empty is not a mods row. Before this
+  # check, modlist.txt held only EssentialsX (two plugins, zero mods) and every
+  # "mods" row measured a server without the owner's mods while claiming
+  # otherwise. A row has to name its subject.
+  NMODS=$(find "$DIR/mods" -name '*.jar' 2>/dev/null | wc -l)
+  echo "mods installed: $NMODS"
+  [ "$NMODS" -gt 0 ] || fail "VERSIONS=mods but mods/ is empty: this would be a row about nothing"
 fi
 
 if [ -n "${FORGE_HOME:-}" ]; then

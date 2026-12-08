@@ -3,19 +3,31 @@
 # Downloaded at run time, never committed: GitHub's terms do not allow
 # redistributing jars, and a stale jar in a bench run is worse than none.
 #
-# The owner asked to run "our mods, to test whether there are problems with
-# them". Until the owner's own list is pasted here, this is the set the brief
-# names: Farmer's Delight + EssentialsX. Our own jar is added by the workflow.
+# THE OWNER'S REAL SET, generated from bench/lineup/modpack/CUANTIC-1.7.7.json
+# (their own mrpack, Forge 36.2.42, MC 1.16.5). The URLs and hashes are copied
+# from the pack's manifest, never typed by hand; tools/ci/owner_pack.py verifies
+# each file's sha1 after download, so a run that gets the wrong bytes stops.
 #
-# Farmer's Delight is NOT a GitHub release: vectorwing's repo has branches and
-# no releases and no tags (checked via the API: releases=[] , tags=[]), and the
-# jar lives on CurseForge/Modrinth behind a JS page. So its line is commented
-# out here. A guessed URL is how the first attempt at this file 404'd on every
-# one of the six mod cells -- see bench/lineup/2026-12-07/*-r0.row.csv.
-# To include it, paste the direct file URL (or drop the jar in /tmp and point
-# the runner at it) and uncomment.
+# WHY nine and not fifteen: rubidium, oculus and TextruesRubidiumOptions are
+# rendering mods that the pack marks 'server: required'. A dedicated server has
+# no OpenGL; installing them crashes it. radon and entityculling are client-only
+# by the pack's own manifest.
 #
-#https://example.invalid/FarmersDelight-1.16.5-0.6.0.jar	FarmersDelight-1.16.5-0.6.0.jar	mod
+# Until 2026-12-08 this file had only EssentialsX, so every 'mods' row measured
+# a server WITHOUT the owner's mods. Those rows are kept (they are real numbers)
+# but they are not the owner's server.
 
+https://cdn.modrinth.com/data/IAUIloQw/versions/XUjcGBam/mapperbase-1.16.5-2.4.0.0.jar	mapperbase-1.16.5-2.4.0.0.jar	mod
+https://cdn.modrinth.com/data/fFEIiSDQ/versions/iKyOHYlO/supplementaries-1.16.5-0.18.4b.jar	supplementaries-1.16.5-0.18.4b.jar	mod
+https://cdn.modrinth.com/data/nmDcB62a/versions/Cc0b1kXl/modernfix-forge-5.18.0%2Bmc1.16.5.jar	modernfix-forge-5.18.0+mc1.16.5.jar	mod
+https://cdn.modrinth.com/data/gedNE4y2/versions/jzuEXFAI/player-animation-lib-forge-0.4.0%2B1.16.5.jar	player-animation-lib-forge-0.4.0+1.16.5.jar	mod
+https://cdn.modrinth.com/data/uXXizFIs/versions/6gwDuh90/ferritecore-2.1.1-forge.jar	ferritecore-2.1.1-forge.jar	mod
+https://cdn.modrinth.com/data/pZ2wrerK/versions/OU1kdZya/emotecraft-for-MC1.16.5-2.2.7-b.build.47-forge.jar	emotecraft-for-MC1.16.5-2.2.7-b.build.47-forge.jar	mod
+https://cdn.modrinth.com/data/wdHMjzyQ/versions/lla8Pn1C/roadstuff-1.16.5-4.3.0.jar	roadstuff-1.16.5-4.3.0.jar	mod
+https://cdn.modrinth.com/data/twkfQtEc/versions/1.9.0/selene-1.16.5-1.9.0.jar	selene-1.16.5-1.9.0.jar	mod
+https://cdn.modrinth.com/data/9eGKb6K1/versions/NSBUNV8T/voicechat-forge-1.16.5-2.3.23.jar	voicechat-forge-1.16.5-2.3.23.jar	mod
+
+# Plugins: the owner has not confirmed the old server's Bukkit list yet, so the
+# only plugin measured is EssentialsX, as instructed.
 https://github.com/EssentialsX/Essentials/releases/download/2.20.1/EssentialsX-2.20.1.jar	EssentialsX-2.20.1.jar	plugin
 https://github.com/EssentialsX/Essentials/releases/download/2.20.1/EssentialsXChat-2.20.1.jar	EssentialsXChat-2.20.1.jar	plugin
