@@ -16,8 +16,8 @@ second, instead of on a rented runner after forty minutes.
 It checks, per packet:
   Position Look  0x12  three doubles, two floats, one bool, nothing left over
   Player Digging 0x1B  VarInt status, packed long position, byte face
-  Block Place    0x2C  packed long, byte face, three floats, VarInt hand
-  Swing Arm      0x2F  one VarInt hand (0 or 1)
+  Block Place    0x2E  VarInt hand, packed long, VarInt face, three floats, bool
+  Swing Arm      0x2C  one VarInt hand (0 or 1)
   Chat Message   0x03  a String that is exactly the whole payload
 and that a keep-alive from the server gets a matching 0x10 echo.
 
@@ -126,7 +126,7 @@ class FakeServer:
     def _serve(self):
         try:
             conn, _ = self.sock.accept()
-            conn.settimeout(10)
+            conn.settimeout(40)
             self._read_packet(conn)                  # handshake
             self._read_packet(conn)                  # login start
             self._send(conn, 0x02, loadbot.pack_string("ok") + b"\x00")  # login ok
@@ -136,14 +136,27 @@ class FakeServer:
             flood = b"\x00" * 24
             for i in range(400):
                 self._send(conn, 0x5A, flood)
-            self._send(conn, 0x21, b"\x00" * 8)      # keep-alive, to force an echo
-            end = time.time() + 3.0
+            # Player Position And Look (0x34, clientbound), protocol 754:
+            # three doubles, two floats, one byte of flags, one VarInt teleport id.
+            # Without it the bot waits 20 s and never moves, because a client that
+            # invents its own position has every move rejected. The old fake
+            # server sent nothing here, which is why this test used to pass a bot
+            # that could not play.
+            self._send(conn, 0x34,
+                       struct.pack(">dddff", 0.0, 64.0, 0.0, 0.0, 0.0)
+                       + b"\x00" + loadbot.varint(1))
+            # Keep-Alive (0x1F), not 0x21: 0x21 is 1.16's Server Difficulty.
+            self._send(conn, 0x1F, b"\x00" * 8)
+            # Long enough for one chat line: play() waits up to 20 s for the
+            # position and chats on its 200th tick after that. A server that
+            # stops reading at 5 s fails a bot that is behaving perfectly.
+            end = time.time() + 32.0
             while time.time() < end:
                 pid, body = self._read_packet(conn)
                 self.seen.append((pid, body))
                 self._decode(pid, body)
                 if pid == 0x10 and len(body) == 8:
-                    self._send(conn, 0x21, b"\x01" * 8)
+                    self._send(conn, 0x1F, b"\x01" * 8)
             # After the flood and the first keep-alive, stop sending entirely and
             # only listen: does the bot answer the one it was asked, and does it
             # keep sending position packets while the socket is quiet?
@@ -180,16 +193,26 @@ class FakeServer:
             assert status in (0, 1, 2, 3, 4, 5), f"bad dig status {status}"
             assert 0 <= face <= 5, f"bad face {face}"
             unpack_position(pos)
-        elif pid == 0x2C:                            # Block Place
-            pos = struct.unpack(">Q", buf.read(8))[0]
-            face = buf.read(1)[0]
-            struct.unpack(">fff", buf.read(12))
+        elif pid == 0x2E:                            # Block Place
+            # 1.16.5 serverbound: hand, packed position, face, 3 floats, inside.
+            # The old table called this 0x2C and read position first -- that is
+            # 1.12's layout, and it is why a real server answered with
+            # "IndexOutOfBoundsException: Index 5 out of bounds".
             hand = read_varint(buf)
-            assert buf.read() == b"", "0x2C trailing bytes"
+            pos = struct.unpack(">Q", buf.read(8))[0]
+            face = read_varint(buf)
+            struct.unpack(">fff", buf.read(12))
+            inside = buf.read(1)
+            assert inside in (b"\x00", b"\x01"), "inside_block is not a bool byte"
+            assert buf.read() == b"", "0x2E trailing bytes"
             assert 0 <= face <= 5, f"bad face {face}"
             assert hand in (0, 1), f"bad hand {hand}"
             unpack_position(pos)
-        elif pid == 0x2F:                            # Swing Arm
+        elif pid == 0x2C:                            # Animation (swing arm)
+            hand = read_varint(buf)
+            assert hand in (0, 1), f"bad swing hand {hand}"
+            assert buf.read() == b"", f"0x2C trailing bytes: {body!r}"
+        elif pid == 0x2F:                            # Use Item
             # 1.16.5 Animation (serverbound) is Hand as a VarInt, not nothing.
             hand = read_varint(buf)
             assert hand in (0, 1), f"bad swing hand {hand}"
@@ -212,9 +235,17 @@ def main() -> int:
 
     # play() for a short while, then stop, so the test is quick but the loop
     # still runs its timed branches (dig every 4, place every 8, chat every 40).
-    t = threading.Thread(target=bot.play, args=(2.5, True, True, True, 0), daemon=True)
+    # play() waits up to 20 s for the server's first position before it sends a
+    # single movement packet -- a real client does the same, and a bot that
+    # guesses its position gets every move rejected. So the bot needs at least
+    # that long to produce its first packet; the fake server announces the
+    # position within the first second.
+    # Chat fires on the 200th tick (10 s at 20 tps), deliberately rare: 100 bots
+    # chatting once a second is a flood, not a measurement. So the window has to
+    # cover one chat line on top of the wait for the server's position.
+    t = threading.Thread(target=bot.play, args=(13.0, True, True, True, 0), daemon=True)
     t.start()
-    t.join(timeout=8)
+    t.join(timeout=40)
     bot.close()
     time.sleep(0.2)
 
@@ -225,18 +256,22 @@ def main() -> int:
     kinds = {}
     for pid, _ in srv.seen:
         kinds[pid] = kinds.get(pid, 0) + 1
-    named = {0x12: "position", 0x1B: "dig", 0x2C: "place", 0x2F: "swing",
-             0x03: "chat", 0x10: "keepalive-echo"}
+    named = {0x12: "position", 0x13: "position_look", 0x1B: "dig", 0x2E: "place",
+             0x2C: "swing", 0x03: "chat", 0x10: "keepalive-echo"}
     print("decoded " + ", ".join(f"{named.get(p, hex(p))}x{n}" for p, n in sorted(kinds.items())))
 
-    required = [0x12, 0x1B, 0x2C, 0x2F, 0x03, 0x10]
+    # A client that is walking sends 0x13 every tick and 0x12 almost never, so
+    # requiring 0x12 specifically tests the wrong packet. Chat is every 40th
+    # tick: 2 s of play is 40 ticks, so the window has to be long enough to
+    # include one.
+    required = [0x13, 0x1B, 0x2E, 0x2C, 0x03, 0x10]
     missing = [named[p] for p in required if p not in kinds]
     if missing:
         print(f"FAIL: bot never sent {', '.join(missing)}")
         return 1
-    if kinds[0x12] < 10:
-        print(f"FAIL: only {kinds[0x12]} position packets in 2.5 s; the loop is "
-              f"not running at 20 ticks/s")
+    if kinds[0x13] < 10:
+        print(f"FAIL: only {kinds[0x13]} position packets; the loop is not "
+              f"running at 20 ticks/s")
         return 1
     # The fight the bug lost: 400 packets were queued before the keep-alive, and
     # the echo still has to come back.
@@ -245,8 +280,8 @@ def main() -> int:
               "the login flood -- this is exactly the 15-second timeout that "
               "killed 100 bots and produced zero rows")
         return 1
-    if kinds.get(0x12, 0) < 10:
-        print(f"FAIL: only {kinds.get(0x12, 0)} position packets; the writer is "
+    if kinds.get(0x13, 0) < 10:
+        print(f"FAIL: only {kinds.get(0x13, 0)} position packets; the writer is "
               f"stalled behind the reader")
         return 1
     print(f"ok: every play-state packet decodes at the 1.16.5 field widths; "
