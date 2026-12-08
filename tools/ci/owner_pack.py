@@ -38,6 +38,7 @@ import json
 import re
 import sys
 import urllib.request
+import shutil
 import zipfile
 from pathlib import Path
 
@@ -157,11 +158,22 @@ def fetch(entry: dict, target: Path) -> str:
     # fetching a same-named jar from elsewhere would be measuring someone else's
     # build of it.
     if entry.get("kind") == "local":
+        # Two places a local jar can come from, checked in order: a directory of
+        # already-extracted jars (the mods-part branch), then inside the .mrpack.
+        # The directory wins because it needs no archive open per file.
+        src_dir = entry.get("_src_dir")
+        if src_dir and (Path(src_dir) / target.name).exists():
+            shutil.copy2(Path(src_dir) / target.name, target)
+            got = sha1_of(target)
+            if got != entry["sha1"]:
+                raise SystemExit(f"{target.name}: copied sha1 {got} != manifest {entry['sha1']}")
+            return "copied"
+
         pack_file = entry.get("_pack_path")
         if not pack_file or not Path(pack_file).exists():
             raise SystemExit(
-                f"{target.name} ships inside the pack but the pack is not at "
-                f"{pack_file}; set --pack to the .mrpack"
+                f"{target.name} ships inside the pack but neither {src_dir} nor "
+                f"{pack_file} has it; pass --mods-dir or --pack-file"
             )
         tmp = target.with_suffix(target.suffix + ".part")
         with zipfile.ZipFile(pack_file) as z:
@@ -257,6 +269,7 @@ def cmd_prepare(a) -> int:
     for e in entries:
         if e.get("kind") == "local":
             e["_pack_path"] = pack_file
+            e["_src_dir"] = getattr(a, "mods_dir", "")
     d = Path(a.dir)
     (d / "mods").mkdir(parents=True, exist_ok=True)
     (d / "plugins").mkdir(parents=True, exist_ok=True)
@@ -402,6 +415,9 @@ def main(argv: list[str]) -> int:
     # The .mrpack the manifest was built from. Needed only when the manifest
     # names local jars -- those are extracted from it rather than downloaded.
     a.add_argument("--pack-file", default="", help="path to the .mrpack holding the local jars")
+    # A directory of already-extracted jars, which is what the mods-part branch
+    # unpacks to. Cheaper than opening the archive once per file.
+    a.add_argument("--mods-dir", default="", help="directory of pre-extracted local jars")
     a.set_defaults(func=cmd_prepare)
 
     b = sub.add_parser("report")

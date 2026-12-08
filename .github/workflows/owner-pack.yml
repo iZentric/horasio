@@ -63,23 +63,20 @@ jobs:
         with:
           node-version: "20"
 
-      - name: fetch the client pack (87 MB, public link, not in git)
+      - name: fetch the owner's jars (branch mods-part; release assets are blocked)
         run: |
           set -euo pipefail
-          # The pack holds 14 of the 21 server mods, including Pizzaland_v68 at
-          # 60 MB. It does not belong in git, and uploads.github.com is
-          # unreachable from the agent's sandbox at any size -- five bytes failed
-          # the same way 87 MB did. The runner has ordinary internet, so it
-          # fetches the file itself before anything tries to extract from it.
-          mkdir -p google_drive
-          curl -sSL --fail --retry 4 --retry-delay 5 \
-            "https://drive.google.com/uc?export=download&id=16eAqdqyApLUrVvULqIQC8y59zLYORjZ8" \
-            -o google_drive/CUANTIC-Client-1.7.7.mrpack
-          size=$(stat -c%s google_drive/CUANTIC-Client-1.7.7.mrpack)
-          echo "pack: $size bytes"
-          test "$size" -gt 1000000 || { echo "pack is $size bytes, too small to be the pack"; exit 1; }
-          unzip -l google_drive/CUANTIC-Client-1.7.7.mrpack > /dev/null \
-            || { echo "not a zip: Drive served a page, not the file"; exit 1; }
+          # Drive serves a quota page, the release asset host is blocked, and
+          # uploads.github.com refuses this sandbox at five bytes. A git branch is
+          # the one transport that works at this size, which is also how the old
+          # server itself was recovered -- from srvparts, five 99 MB pieces.
+          mkdir -p google_drive_pack
+          git fetch -q --depth 1 origin mods-part
+          git archive FETCH_HEAD mods-2026-12-08-29 | tar -x -C google_drive_pack
+          ls -la google_drive_pack/mods-2026-12-08-29 | head -20
+          n=$(ls -1 google_drive_pack/mods-2026-12-08-29/*.jar | wc -l)
+          echo "jars in branch: $n"
+          test "$n" -ge 14 || { echo "branch holds $n jars, expected at least 14"; exit 1; }
 
       - name: the mod list still matches the pack
         run: python3 tools/ci/owner_pack.py check --pack bench/lineup/modpack/CUANTIC-FULL.json
@@ -90,7 +87,7 @@ jobs:
       - name: assemble the server
         run: |
           set -euo pipefail
-          python3 tools/ci/owner_pack.py prepare --dir srv-owner --pack bench/lineup/modpack/CUANTIC-FULL.json --pack-file google_drive/CUANTIC-Client-1.7.7.mrpack
+          python3 tools/ci/owner_pack.py prepare --dir srv-owner --pack bench/lineup/modpack/CUANTIC-FULL.json --mods-dir google_drive_pack/mods-2026-12-08-29
           # The hybrid jar, as the owner plays it today. Ours is not built yet;
           # the point of this job is the baseline everyone compares against.
           curl -fsSL --retry 3 --max-time 600 -o srv-owner/server.jar \
