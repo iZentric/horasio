@@ -20,6 +20,20 @@
 name: rust servers, compiled from their own source
 
 on:
+  # A `push` trigger that matches nothing in this repository, on purpose.
+  #
+  # GitHub registers a workflow after it has seen it in a push. A file whose
+  # only trigger is `workflow_dispatch` is not dispatchable until one run
+  # exists -- and no run can exist, so the button never appears. This project
+  # lost days to that: `gh workflow run mf-hold.yml` answered 404 while the
+  # file was tracked, valid YAML, and present in HEAD, and the question "how
+  # many players does it hold" had no job that could be started.
+  #
+  # The path filter below cannot match a file in this repository, so this is
+  # free: nothing runs on a normal push. It only makes the workflow appear.
+  push:
+    paths:
+      - ".github/never-runs-rust-servers"
   workflow_dispatch:
     inputs:
       projects:
@@ -30,7 +44,6 @@ on:
         description: "also try Horizon (may not be public)"
         type: boolean
         default: false
-
 permissions:
   contents: write
 
