@@ -66,6 +66,9 @@ jobs:
       - name: the mod list still matches the pack
         run: python3 tools/ci/owner_pack.py check
 
+      - name: the probe reads the right packet ids, proven before it is used
+        run: python3 bench/verify_forge_probe.py
+
       - name: assemble the server
         run: |
           set -euo pipefail
