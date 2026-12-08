@@ -5,11 +5,19 @@
 // from the counters. Fifteen consecutive failures on plain Forge
 // taught that a bot bug and a server limit look identical from here.
 const mineflayer = require('mineflayer')
-const [host, port, count, seconds, label] = process.argv.slice(2)
+const [host, port, count, seconds, label, rampArg] = process.argv.slice(2)
 const N = parseInt(count, 10)
 const HOLD = parseInt(seconds, 10) * 1000
+// A ramp is the only way this script can answer "how many does it hold".
+// One population produces one point, and a point that every server passes
+// separates nothing: Paper, Forge and CatServer all held 30/30, and all three
+// printed 20.000 TPS, because 30 idle players is not a load. A ramp walks up
+// until something breaks and reports the rung where it did.
+const RAMP = (rampArg || '').split(',').map(x => parseInt(x, 10)).filter(n => n > 0)
+const LADDER = RAMP.length ? RAMP : [N]
 
 const bots = []
+let holding = false
 let joined = 0
 let errors = []
 let rttSamples = []
@@ -54,29 +62,56 @@ function spawnOne(i) {
 }
 
 ;(async () => {
-  const results = []
-  for (let i = 0; i < N; i++) {
-    results.push(await spawnOne(i))
-    await new Promise(r => setTimeout(r, 250))  // stagger, like players
-  }
-  const joinedN = results.filter(r => r.startsWith('joined')).length
+  const rungs = []
+  let joinedTotal = 0
+  let rttSamples = []
 
-  // Hold. Keep-alive is mineflayer's job; ours is only to notice.
-  holding = true
-  const end = Date.now() + HOLD
-  while (Date.now() < end) {
-    await new Promise(r => setTimeout(r, 500))
-    for (const b of bots) if (b.player && b.player.ping) rttSamples.push(b.player.ping)
+  for (const target of LADDER) {
+    // add only the difference: the bots already standing there stay standing,
+    // which is what a server actually experiences as players arrive
+    const need = target - bots.length
+    const results = []
+    for (let i = 0; i < need; i++) {
+      results.push(await spawnOne(bots.length))
+      await new Promise(r => setTimeout(r, 250))
+    }
+    const gotIn = results.filter(r => r.startsWith('joined')).length
+    joinedTotal += gotIn
+
+    // Hold. Keep-alive is mineflayer's job; ours is only to notice.
+    holding = true
+    const end = Date.now() + HOLD
+    while (Date.now() < end) {
+      await new Promise(r => setTimeout(r, 500))
+      for (const b of bots) if (b.player && b.player.ping) rttSamples.push(b.player.ping)
+    }
+    holding = false
+
+    const here = bots.filter(b => !b.endedEarly).length
+    rungs.push({
+      target, joined_now: gotIn, alive: here,
+      lost: bots.length - here,
+      join_ms: results.slice(0, 3),
+    })
+    console.log('RUNG ' + label + ' target=' + target + ' alive=' + here +
+                ' lost=' + (bots.length - here))
+    if (here < target) {
+      console.log('RUNG-STOP ' + label + ' first break at ' + target +
+                  ' (' + (target - here) + ' gone)')
+      break
+    }
   }
 
-  holding = false          // the window is closed; quits below are cleanup
-  const droppedDuringHold = bots.filter(b => b.endedEarly).length
-  const alive = bots.length - droppedDuringHold
+  const alive = bots.filter(b => !b.endedEarly).length
+  const droppedDuringHold = bots.length - alive
+  const peak = rungs.length ? rungs[rungs.length - 1].alive : 0
+  const broke = rungs.find(r => r.alive < r.target)
   const out = {
-    label, requested: N, joined: joinedN, still_connected: alive,
-    hold_seconds: seconds,
-              dropped_during_hold: droppedDuringHold,
-    join_ms: results.slice(0, 5),
+    label, requested: LADDER[LADDER.length - 1], joined: joinedTotal,
+    still_connected: alive, peak_held: peak,
+    broke_at: broke ? broke.target : null,
+    rungs, hold_seconds: seconds,
+    dropped_during_hold: droppedDuringHold,
     rtt_median_ms: rttSamples.length
       ? rttSamples.sort((a, b) => a - b)[Math.floor(rttSamples.length / 2)]
       : null,
@@ -86,11 +121,10 @@ function spawnOne(i) {
 
   // THE VERDICT NAMES WHO FAILED.
   let verdict
-  if (joinedN < N) verdict = 'SERVER-REFUSED ' + (N - joinedN) + ' of ' + N
-  // HELD means: everyone who joined was still here when the window closed.
-  // Quitting afterwards is this script cleaning up after itself, not a server
-  // failure -- and the old order let it be read as one, on every single run.
-  else if (droppedDuringHold > 0) verdict = 'BOTS-DROPPED ' + droppedDuringHold + ' during the hold'
+  if (broke) verdict = 'BROKE at ' + broke.target + ' -- held ' + peak + ' of ' +
+                LADDER[LADDER.length - 1]
+  else if (peak < LADDER[LADDER.length - 1]) verdict = 'SERVER-REFUSED ' +
+                (LADDER[LADDER.length - 1] - peak) + ' of ' + LADDER[LADDER.length - 1]
   else verdict = 'HELD all ' + alive + ' for ' + seconds + 's'
   console.log('VERDICT ' + label + ': ' + verdict)
   for (const b of bots) { try { b.quit() } catch (e) {} }
