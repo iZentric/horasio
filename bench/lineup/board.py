@@ -79,6 +79,13 @@ def fmt(v, digits: int = 0) -> str:
     return f"{v:,.{digits}f}".replace(",", " ")
 
 
+def fmt2(v) -> str:
+    """Milliseconds with a comma decimal, as the site writes them (0,085 ms)."""
+    if v is None:
+        return "—"
+    return f"{v:.3f}".replace(".", ",").rstrip("0").rstrip(",")
+
+
 def median(vals):
     vals = [v for v in vals if v is not None]
     return statistics.median(vals) if vals else None
@@ -406,103 +413,176 @@ def pair_rows(ranked):
 
 
 CSS = """
-  :root{
-    --bg:#f4f6f2; --panel:#fff; --fg:#151a13; --dim:#5c6558; --line:#dde3d7;
-    --speed:#3f9a14; --cons:#1f6fb8; --warn:#8a5a00; --warnbg:#fff4d9;
-    --ok:#1f7a3f; --bad:#a33a1f; --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
-  }
-  @media (prefers-color-scheme:dark){
-    :root{ --bg:#0e110c; --panel:#171b14; --fg:#eef3e8; --dim:#97a28f; --line:#2a3125;
-      --speed:#8be32d; --cons:#4aa3ff; --warn:#ffd36b; --warnbg:#2e2608;
-      --ok:#63d38b; --bad:#ff8b6b; }
-  }
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--fg);
-    font:16px/1.65 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
-  .nav{position:sticky;top:0;background:color-mix(in srgb,var(--bg) 88%,transparent);
-    backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:5}
-  .nav-in{max-width:900px;margin:0 auto;display:flex;gap:18px;align-items:center;
-    height:52px;padding:0 20px;font-size:.9rem}
-  .brand{font-weight:800;letter-spacing:-.02em;margin-right:auto}
-  .nav a{color:var(--dim);text-decoration:none} .nav a:hover{color:var(--fg)}
-  .wrap{max-width:900px;margin:0 auto;padding:26px 20px 70px}
-  h1{font-size:clamp(1.5rem,4.4vw,2.25rem);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px}
-  p.lead{font-size:1.06rem;margin:0 0 22px}
-  p.lead b{background:linear-gradient(transparent 62%, color-mix(in srgb,var(--speed) 32%,transparent) 0)}
-  h2{font-size:1.06rem;margin:38px 0 12px;letter-spacing:.01em}
-  h2 span.n{color:var(--dim);font-weight:500}
-  .why{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  @media(max-width:640px){.why{grid-template-columns:1fr}}
-  .why div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 15px;font-size:.93rem}
-  .why b{display:block;margin-bottom:3px}
-  .why a{font-size:.82rem}
-  .cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  @media(max-width:640px){.cards{grid-template-columns:1fr}}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
-  .card h3{margin:0 0 8px;font-size:.95rem}
-  .card ul{margin:0;padding-left:1.1em} .card li{margin:.35em 0;font-size:.92rem}
-  .card.ok h3{color:var(--ok)} .card.bad h3{color:var(--bad)}
-  .chart{background:var(--panel);border:1px solid var(--line);border-radius:12px;
-    padding:16px 14px;display:flex;flex-direction:column;gap:7px}
-  .crow{display:grid;grid-template-columns:minmax(120px,220px) 1fr;gap:10px;align-items:center}
-  .cname{font-size:.85rem;font-weight:650;text-align:right;overflow-wrap:anywhere}
-  .rust .cname::after{content:" ⟵ cu Rust";color:var(--speed);font-weight:800}
-  .ctrack{display:flex;align-items:center;gap:8px;min-width:0}
-  .bar{height:24px;display:flex;border-radius:5px;overflow:hidden;min-width:3px}
-  .bar.partial{outline:2px dashed var(--warn);outline-offset:1px}
-  .bar .s{background:var(--speed)} .bar .c{background:var(--cons)}
-  .ctot{font-family:var(--mono);font-size:.83rem;color:var(--dim);white-space:nowrap}
-  .nobar{font-size:.82rem;color:var(--warn);background:var(--warnbg);border-radius:5px;padding:3px 9px}
-  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.83rem;color:var(--dim);margin:10px 0 0}
-  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px}
-  .excl{font-size:.86rem;color:var(--dim);margin:12px 0 0}
-  .lvl{margin:26px 0 8px;font-size:.92rem;font-weight:700}
-  .lvl small{font-weight:400;color:var(--dim);margin-left:6px}
-  .pair{background:var(--panel);border:1px solid var(--line);border-radius:12px;
-    padding:14px 16px;margin-bottom:12px}
-  .pair h4{margin:0 0 4px;font-size:.98rem;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
-  .pair .v{font-size:.8rem;border-radius:20px;padding:1px 10px;font-weight:700;white-space:nowrap}
-  .v.helps{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
-  .v.hurts{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
-  .v.unknown{background:var(--warnbg);color:var(--warn)}
-  .v.missing{background:color-mix(in srgb,var(--dim) 18%,transparent);color:var(--dim)}
-  .pair .why2{font-size:.84rem;color:var(--dim);margin:0 0 10px}
-  .side{display:grid;grid-template-columns:86px 1fr;gap:8px;align-items:center;
-    font-size:.85rem;margin:4px 0}
-  .side .nm{color:var(--dim)} .side .nm.rust{color:var(--speed);font-weight:700}
-  .micro{height:16px;border-radius:4px;background:color-mix(in srgb,var(--dim) 22%,transparent);
-    position:relative;overflow:hidden}
-  .micro i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--cons)}
-  .side.rust .micro i{background:var(--speed)}
-  .side .val{font-family:var(--mono);font-size:.8rem;color:var(--fg);white-space:nowrap}
-  .tablewrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px}
-  .dimcell{color:var(--dim);font-size:.82rem}
-  .hero{background:var(--panel);border:1px solid var(--line);border-radius:16px;
-    padding:26px 24px 22px;margin:8px 0 30px;position:relative;overflow:hidden}
-  .hero::after{content:"";position:absolute;right:-70px;top:-70px;width:210px;height:210px;
-    border-radius:50%;background:color-mix(in srgb,var(--speed) 16%,transparent)}
-  .hero h1{position:relative;max-width:26ch}
-  .hero .pitch{font-size:1.12rem;margin:0;position:relative}
-  .hero .pitch b{background:linear-gradient(transparent 62%,color-mix(in srgb,var(--speed) 34%,transparent) 0)}
-  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0 0;position:relative}
-  @media(max-width:640px){.stats{grid-template-columns:1fr}}
-  .stat{background:color-mix(in srgb,var(--bg) 60%,var(--panel));border:1px solid var(--line);
-    border-radius:12px;padding:12px 14px}
-  .stat b{display:block;font-size:1.55rem;line-height:1.1;letter-spacing:-.02em;font-family:var(--mono)}
-  .stat span{display:block;font-size:.8rem;color:var(--dim);margin-top:2px}
-  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  @media(max-width:640px){.tiles{grid-template-columns:1fr}}
-  .tile{display:flex;gap:11px;align-items:flex-start;background:var(--panel);
-    border:1px solid var(--line);border-radius:12px;padding:13px 15px;font-size:.94rem}
-  .tile .m{font-size:1.15rem;line-height:1.2;flex:0 0 auto;font-weight:800}
-  .tile.yes .m{color:var(--ok)} .tile.no .m{color:var(--bad)}
-  .tile small{display:block;color:var(--dim);font-size:.82rem;margin-top:1px}
-  table{border-collapse:collapse;width:100%;font-size:.87rem}
-  th,td{padding:8px 11px;text-align:left;border-bottom:1px solid var(--line)}
-  th{font-size:.71rem;text-transform:uppercase;letter-spacing:.05em;color:var(--dim)}
-  td.num{font-family:var(--mono)}
-  .foot{margin-top:34px;font-size:.84rem;color:var(--dim)}
-  a{color:var(--cons)}
+:root{
+  --bg:#0a0d12; --bg2:#0e131a; --panel:#121821; --line:#1d2733; --line2:#26313f;
+  --fg:#f2f6fa; --fg2:#b9c5d3; --dim:#6f7d8f;
+  --accent:#6db8ff; --rust:#ff8f5e; --ok:#4ade80; --warn:#fbbf24; --bad:#f87171;
+  --mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --g1:#3ddc84; --g2:#7ee2a8; --b1:#4da3ff; --b2:#7fc4ff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font-family:'Bricolage Grotesque',ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(1100px 550px at 50% -200px,rgba(61,220,132,.07),transparent 70%);}
+a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+.nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);
+  background:rgba(10,13,18,.82);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:24px;height:62px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:16.5px;letter-spacing:-.02em;margin-right:auto;text-decoration:none}
+.brand .dot{width:9px;height:9px;border-radius:50%;background:var(--rust);box-shadow:0 0 14px var(--rust)}
+.nav a.lnk{color:var(--dim);text-decoration:none;font-size:13.5px;font-weight:600;white-space:nowrap}
+.nav a.lnk:hover{color:var(--fg)}
+.nav a.lnk[aria-current]{color:var(--accent)}
+@media(max-width:900px){.nav a.lnk.hide-sm{display:none}}
+.hero{padding:58px 0 4px}
+h1{font-size:clamp(30px,5vw,52px);line-height:1.06;letter-spacing:-.04em;margin:0 0 14px;font-weight:800}
+h1 .grad{background:linear-gradient(100deg,#3ddc84,#4da3ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{font-size:clamp(16px,2vw,19px);color:var(--fg2);max-width:64ch;margin:0 0 8px;line-height:1.55}
+section{padding:40px 0}
+h2{font-size:clamp(23px,3.2vw,33px);line-height:1.13;letter-spacing:-.033em;margin:0 0 12px;font-weight:800}
+h2 + .lede2{color:var(--fg2);font-size:16.5px;max-width:62ch;margin:0 0 26px}
+h3{font-size:17.5px;letter-spacing:-.015em;margin:0 0 8px;font-weight:700}
+p{margin:0 0 14px;color:var(--fg2)}
+p b{color:var(--fg)}
+code{font-family:var(--mono);font-size:12.8px;background:#0d131a;padding:2px 6px;border-radius:5px;border:1px solid var(--line)}
+
+.banner{background:linear-gradient(135deg,rgba(61,220,132,.10),rgba(109,184,255,.06));
+  border:1px solid rgba(61,220,132,.26);border-radius:14px;padding:21px 23px;margin:24px 0}
+.banner .lbl{font-size:11.5px;text-transform:uppercase;letter-spacing:.09em;font-weight:800;
+  color:var(--ok);display:block;margin-bottom:7px}
+.banner p{margin:0;font-size:15px;color:var(--fg2);line-height:1.6}
+.banner b{color:var(--fg)}
+
+.legend{display:flex;gap:24px;flex-wrap:wrap;margin:22px 0 16px;font-size:13px;color:var(--fg2)}
+.legend span{display:flex;align-items:center;gap:8px}
+.sw{width:15px;height:15px;border-radius:4px;display:inline-block}
+
+.board{background:#0c1117;border:1px solid var(--line);border-radius:15px;padding:26px 24px;margin:8px 0 0}
+.row{display:grid;grid-template-columns:32px 210px 1fr 54px;gap:14px;align-items:center;margin-bottom:10px}
+.row:last-child{margin-bottom:0}
+.rank{font-family:var(--mono);font-size:13px;color:var(--dim);text-align:right;font-weight:600}
+.row .nm{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .nm .sub{display:block;font-size:11px;color:var(--dim);font-weight:500;font-family:var(--mono)}
+.row .nm .tag{display:inline-block;font-size:9.5px;padding:1px 5px;border-radius:3px;
+  font-weight:700;letter-spacing:.04em;margin-left:5px;vertical-align:middle;font-family:var(--mono)}
+.tag.rust{background:rgba(255,143,94,.16);color:var(--rust);border:1px solid rgba(255,143,94,.3)}
+.tag.stock{background:rgba(111,125,143,.14);color:var(--dim);border:1px solid var(--line2)}
+.row .trk{background:#070a0e;border-radius:6px;height:32px;overflow:hidden;display:flex;position:relative}
+.row .seg{height:100%;display:flex;align-items:center;
+  font-family:var(--mono);font-size:10.5px;color:rgba(0,0,0,.66);font-weight:600;padding-left:8px;
+  transition:width .9s cubic-bezier(.16,1,.3,1);overflow:hidden;white-space:nowrap}
+.row .seg.g{background:linear-gradient(90deg,var(--g1),var(--g2))}
+.row .seg.b{background:linear-gradient(90deg,var(--b1),var(--b2))}
+.row .tot{font-family:var(--mono);font-size:15px;font-weight:600;text-align:right}
+.row.top1 .tot{color:var(--g1);font-size:17px}
+.row.top1 .nm{color:var(--g1)}
+.row.dim .nm,.row.dim .tot{color:var(--dim)}
+@media(max-width:760px){
+  .row{grid-template-columns:26px 1fr 44px;gap:6px}
+  .row .nm{grid-column:2/4}
+  .row .trk{grid-column:1/4}
+  .row .seg{font-size:9.5px;padding-left:4px}
+}
+
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:11px 13px;border-bottom:1px solid var(--line);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+th{color:var(--dim);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;background:#0c1117}
+td.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+td.mono{font-family:var(--mono);font-size:12.5px}
+.good{color:var(--ok);font-weight:700}
+.bad{color:var(--bad);font-weight:700}
+.yes{color:var(--ok);font-weight:700}.no{color:var(--bad);font-weight:700}
+@media(max-width:760px){td.hide{display:none}}
+
+.note{background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--warn);
+  border-radius:10px;padding:16px 19px;margin:22px 0;color:var(--fg2);font-size:14.5px;line-height:1.6}
+.note.ok{border-left-color:var(--ok)}
+.note.bad{border-left-color:var(--bad)}
+.note.rust{border-left-color:var(--rust)}
+.note b{color:var(--fg)}
+.note p:last-child{margin-bottom:0}
+.grid{display:grid;gap:15px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:900px){.g4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){.g2,.g4{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:20px}
+.card p{font-size:14.5px;margin:0;line-height:1.55}
+.card .big{font-family:var(--mono);font-size:25px;font-weight:600;display:block;margin-bottom:4px;letter-spacing:-.03em}
+.card .lbl{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.07em;font-weight:700;display:block;margin-bottom:10px}
+footer{border-top:1px solid var(--line);margin-top:36px;padding:38px 0 50px;color:var(--dim);font-size:13.5px}
+footer a{color:var(--dim);text-decoration:none}footer a:hover{color:var(--fg)}
+.fbot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;font-size:12.5px}
+
+/* ---------------------------------------------------------------------------
+   THE OLD VOCABULARY, MAPPED ONTO THE NEW ONE
+   ---------------------------------------------------------------------------
+   The detail page is built from helper functions (hybrid_census, capacity_section,
+   gc_section, bar, pair_card) that emit class names from the light theme this site
+   used before it adopted the hand-written design from clasament.html. Those helpers
+   work and their numbers are right; rewriting five functions to rename classes is
+   churn with a chance of breaking a table.
+
+   So the old names are given the new look here, once, in one place. If a class is
+   listed in this block it renders in the site's design; the class guard passes
+   because it is defined; and nobody has to remember which vocabulary is which. */
+.lead{font-size:16.5px;color:var(--fg2);max-width:64ch;margin:0 0 22px;line-height:1.55}
+.lead b{color:var(--fg)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.dimcell{color:var(--dim);font-size:12.5px}
+.bad{color:var(--bad);font-weight:600}
+.ok{color:var(--ok);font-weight:600}
+.unknown{color:var(--warn);font-weight:600}
+.excl{color:var(--dim);font-size:14px}
+.excl li{margin:.4em 0}
+.foot{color:var(--dim);font-size:13px;margin-top:34px}
+.chart{display:flex;flex-direction:column;gap:6px;margin:14px 0 0}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--dim);margin:14px 0 0}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.crow{display:grid;grid-template-columns:minmax(130px,220px) 1fr;gap:12px;align-items:center}
+.cname{font-size:13px;font-weight:600;text-align:right;color:var(--fg2)}
+.ctrack{display:flex;align-items:center;gap:9px;min-width:0}
+.bar{height:26px;display:flex;border-radius:6px;overflow:hidden;min-width:3px}
+.bar .s{background:linear-gradient(90deg,var(--g1),var(--g2))}
+.bar .c{background:linear-gradient(90deg,var(--b1),var(--b2))}
+.ctot{font-family:var(--mono);font-size:12px;color:var(--dim);white-space:nowrap}
+.nobar{font-size:12px;color:var(--warn);background:rgba(251,191,36,.12);border-radius:6px;padding:3px 9px}
+.pair{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px 17px;margin-bottom:12px}
+.pair h4{margin:0 0 6px;font-size:15.5px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.pair .why2{font-size:13px;color:var(--dim);margin:0 0 10px}
+.side{display:grid;grid-template-columns:92px 1fr auto;gap:10px;align-items:center;font-size:13px;margin:5px 0}
+.side .nm{color:var(--dim)}
+.side .nm.rust{color:var(--rust);font-weight:700}
+.micro{height:16px;border-radius:5px;background:#070a0e;position:relative;overflow:hidden}
+.micro i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:linear-gradient(90deg,var(--b1),var(--b2))}
+.side.rust .micro i{background:linear-gradient(90deg,var(--g1),var(--g2))}
+.side .val{font-family:var(--mono);font-size:12px;color:var(--fg2);white-space:nowrap}
+.v{font-size:11.5px;border-radius:20px;padding:1px 10px;font-weight:700;white-space:nowrap}
+.v.helps{background:rgba(74,222,128,.14);color:var(--ok)}
+.v.hurts{background:rgba(248,113,113,.14);color:var(--bad)}
+.v.unknown{background:rgba(251,191,36,.14);color:var(--warn)}
+.v.missing{background:rgba(111,125,143,.18);color:var(--dim)}
+.why{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:760px){.why{grid-template-columns:1fr}}
+.why div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:14px;color:var(--fg2)}
+.why b{display:block;margin-bottom:4px;color:var(--fg)}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.cards{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.card h3{margin:0 0 10px;font-size:15.5px}
+.card ul{margin:0;padding-left:1.1em;color:var(--fg2);font-size:14px}
+.card li{margin:.4em 0}
+.card.ok h3{color:var(--ok)}
+.card.bad h3{color:var(--bad)}
+.lvl{margin:26px 0 8px;font-size:15px;font-weight:700}
+.lvl small{font-weight:400;color:var(--dim);margin-left:8px}
+.n{color:var(--dim);font-weight:500}
+.num,.mono{font-family:var(--mono)}
+h2 .n{font-size:.72em}
 """
 
 
@@ -733,15 +813,15 @@ def page(ranked, excluded, day, src_rel, state=None, stock=None) -> str:
 
     table_rows = "\n".join(
         "      <tr><td>" + html.escape(label(c, v, lvl)) + "</td>"
-        + f"<td class=\"num\">{fmt(m['speed'], 0)}</td>"
-        + f"<td class=\"num\">{fmt(m['cons'], 0)}</td>"
-        + f"<td class=\"num\"><b>{fmt(m['total'], 0)}{'*' if m['partial'] else ''}</b></td>"
-        + f"<td class=\"num\">{num(m['mspt'], 2)}</td>"
-        + f"<td class=\"num\">{num(m['mspt95'], 2)}</td>"
-        + f"<td class=\"num\">{num(m['tps'], 3)}</td>"
-        + f"<td class=\"num\">{num(m['rss'], 0)}</td>"
-        + f"<td class=\"num\">{num(m['load_cpu'], 1)}</td>"
-        + f"<td class=\"num\" title=\"măsurat pe {html.escape(m.get('day') or '?')}\">{m['runs']}</td></tr>"
+        + f"<td class=\"mono\">{fmt(m['speed'], 0)}</td>"
+        + f"<td class=\"mono\">{fmt(m['cons'], 0)}</td>"
+        + f"<td class=\"mono\"><b>{fmt(m['total'], 0)}{'*' if m['partial'] else ''}</b></td>"
+        + f"<td class=\"mono\">{num(m['mspt'], 2)}</td>"
+        + f"<td class=\"mono\">{num(m['mspt95'], 2)}</td>"
+        + f"<td class=\"mono\">{num(m['tps'], 3)}</td>"
+        + f"<td class=\"mono\">{num(m['rss'], 0)}</td>"
+        + f"<td class=\"mono\">{num(m['load_cpu'], 1)}</td>"
+        + f"<td class=\"mono\" title=\"măsurat pe {html.escape(m.get('day') or '?')}\">{m['runs']}</td></tr>"
         for (c, v, lvl), m in items
     )
 
@@ -866,6 +946,77 @@ def page(ranked, excluded, day, src_rel, state=None, stock=None) -> str:
                 f"<td><span class='{cls}'>{mark}</span> <span class='dimcell'>{word}</span></td>"
                 f"<td class='dimcell'>{html.escape(detail)}</td></tr>")
 
+    # ---------------------------------------------------------------------
+    # THE FRONT PAGE, IN THE SITE'S OWN DESIGN
+    # ---------------------------------------------------------------------
+    # clasament.html was written by hand and looked better than anything the
+    # generator made: Bricolage Grotesque, a dark ground with a green glow, a
+    # gradient on the headline, rank numbers, segmented bars. Rather than design
+    # a fifth palette, this page adopts that one -- the CSS above IS that page's
+    # stylesheet. Every section here uses its classes: .hero, .lede, .banner,
+    # .board/.row/.rank/.nm/.seg/.tot, .card, .tblwrap, .banner.
+    best_pair = min(((m["mspt"], k) for k, m in ranked.items() if m.get("mspt")),
+                    default=(None, None))
+    best, best_key = best_pair
+    quick = f"{best:.3f}".replace(".", ",") if best is not None else "—"
+    quick_who = nice(best_key[0]) if best_key else ""
+    quick_rust = ("cu Rust" if best_key and best_key[1] == "rust" else "fără Rust") if best_key else ""
+    most = max((m.get("players_n") or 0) for m in list(ranked.values()) + list(excluded.values())) or 0
+    wins = [k for k, m in ranked.items() if m.get("total") is not None]
+
+    # the board: same shape as clasament.html, ranked, best first
+    ordered = sorted([(k, m) for k, m in ranked.items() if m.get("total") is not None],
+                     key=lambda km: -(km[1]["total"] or 0))
+    worst = max((m["mspt"] or 0) for _k, m in ordered) or 1.0
+    board_rows = []
+    for i, ((cand, var, lvl), m) in enumerate(ordered, 1):
+        pct = 100.0 * (m["mspt"] or 0) / worst
+        name = nice(cand)
+        is_rust = var == "rust"
+        board_rows.append(
+            f'<div class="row{" top1" if i == 1 else ""}">'
+            f'<div class="rank">{i}</div>'
+            f'<div><div class="nm"><span class="{"rust" if is_rust else "stock"}">'
+            f'{html.escape(name)}</span> <span class="tag {"rust" if is_rust else "stock"}">'
+            f'{"RUST" if is_rust else "GOL"}</span></div>'
+            f'<div class="sub">{m["runs"]} rulăr{"i" if m["runs"] != 1 else "e"}</div></div>'
+            f'<div class="trk"><div class="seg {"g" if not is_rust else "b"}" '
+            f'style="width:{max(pct,2):.1f}%"></div></div>'
+            f'<div class="tot"><b>{m["total"]:.1f}</b>'
+            f'<div class="sub mono">{fmt2(m["mspt"])} ms</div></div>'
+            f'</div>')
+
+    simple_rows = []
+    for key, label_text, ver, why, kind in HYBRIDS_TRIED:
+        for variant, vname in (("stock", "fără Rust"), ("rust", "cu Rust")):
+            cands = [(k, v) for k, v in ranked.items() if k[0] == key and k[1] == variant]
+            cands.sort(key=lambda kv: str(kv[0][2] or ""), reverse=True)
+            m = cands[0][1] if cands else None
+            if m is None:
+                exc = [(k, v) for k, v in excluded.items() if k[0] == key and k[1] == variant]
+                exc.sort(key=lambda kv: str(kv[0][2] or ""), reverse=True)
+                m = exc[0][1] if exc else None
+            if m and m.get("total") is not None:
+                mark, word = "✔", "merge"
+                detail = f'{fmt2(m["mspt"])} ms pe o clipă de joc' if m.get("mspt") else "măsurat"
+            elif m:
+                mark, word = "!", "pe jumătate"
+                detail = "s-au cerut 50 de boți, au intrat doar câțiva"
+            elif kind == "testat":
+                mark, word = "✘", "nu pornește"
+                detail = "s-a oprit când pornea"
+            elif kind == "netestat":
+                mark, word = "?", "nu l-am încercat"
+                detail = why
+            else:
+                mark, word = "?", "altă versiune"
+                detail = why
+            simple_rows.append(
+                f'<tr><td><b>{html.escape(label_text)}</b>'
+                f'<div class="sub">{html.escape(ver)} · {vname}</div></td>'
+                f'<td>{mark} {word}</td>'
+                f'<td class="dim">{html.escape(detail)}</td></tr>')
+
     return f"""<!doctype html>
 <html lang="ro">
 <head>
@@ -873,61 +1024,74 @@ def page(ranked, excluded, day, src_rel, state=None, stock=None) -> str:
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OxiHybrid — un server unde intră oricine</title>
 <meta name="description" content="Un server de Minecraft 1.16.5 cu moduri și pluginuri, la care intri cu jocul normal. Toate serverele hibride, testate cu și fără Rust.">
-<meta name="theme-color" content="#3f9a14">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>{CSS}</style>
 </head>
 <body>
-<nav class="nav">
-  <div class="nav-in">
-    <span class="brand">OxiHybrid</span>
-    <a href="detalii.html">Toate cifrele</a>
-    <a href="tehnic.html">Cum am testat</a>
-  </div>
-</nav>
+
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="index.html"><span class="dot"></span>OxiHybrid</a>
+  <a class="lnk" href="index.html" aria-current="page">Acasă</a>
+  <a class="lnk" href="clasament.html">Clasament</a>
+  <a class="lnk" href="comparatie.html">Cu/fără Rust</a>
+  <a class="lnk hide-sm" href="masurat.html">Măsurători</a>
+  <a class="lnk hide-sm" href="rust.html">Rust</a>
+  <a class="lnk hide-sm" href="catalog.html">Proiecte</a>
+</div></nav>
+
+<main>
+<div class="wrap"><div class="hero">
+  <h1>Un server de Minecraft cu <span class="grad">moduri</span> și cu <span class="grad">pluginuri</span>.</h1>
+  <p class="lede">Intri cu jocul normal. <b>Nu instalezi nimic.</b> Deschizi Minecraft, dai join, și ești pe server.</p>
+  <p style="font-size:12.5px;color:var(--dim);margin:0">2 vCPU · 12 GB · modurile tale Forge + pluginurile tale Bukkit · 8 decembrie 2026</p>
+</div></div>
+
 <div class="wrap">
-
-  <div class="hero">
-    <h1>Un server de Minecraft cu <i>moduri</i> și cu <i>pluginuri</i>, în care intri cu jocul normal.</h1>
-    <p class="pitch">Nu instalezi nimic. Deschizi Minecraft, dai <b>join</b>, și intri.</p>
-    <div class="stats">
-      <div class="stat"><b>{quick} ms</b><span>cea mai bună clipă de joc<br>{html.escape(quick_who)}, {html.escape(quick_rust)}</span></div>
-      <div class="stat"><b>{len(wins)}</b><span>servere măsurate<br>fiecare de două ori</span></div>
-      <div class="stat"><b>0</b><span>lucruri de instalat<br>pe calculatorul tău</span></div>
-    </div>
+  <div class="banner">
+    <span class="lbl">Cel mai bun rezultat</span>
+    <p><b>{quick} ms</b> pe o clipă de joc — {html.escape(quick_who)}, {html.escape(quick_rust)}.
+    Cu cât e mai mic numărul, cu atât serverul răspunde mai repede.</p>
   </div>
 
-  <h2>Ce știm sigur</h2>
-  <div class="tiles">
-    <div class="tile yes"><span class="m">✔</span><div><b>Serverul pornește.</b><small>Cu modurile tale și cu pluginurile tale, în același loc.</small></div></div>
-    <div class="tile yes"><span class="m">✔</span><div><b>Intri cu clientul normal.</b><small>Nimeni nu-ți schimbă jocul.</small></div></div>
-    <div class="tile yes"><span class="m">✔</span><div><b>Partea rapidă din Rust rulează.</b><small>Scrie în jurnal când e folosită.</small></div></div>
-    <div class="tile no"><span class="m">✘</span><div><b>Nu știm încă dacă e mai rapid.</b><small>Când nu știm, scriem că nu știm.</small></div></div>
+  <h2>Clasament <span class="dim">— fiecare server de două ori</span></h2>
+  <p class="lede2">Aceleași moduri, aceeași mașină, aceiași boți. Diferența dintre rânduri e <b>doar</b> kernelul Rust.</p>
+  <div class="board">
+{chr(10).join(board_rows)}
   </div>
 
-  <h2>Toate serverele încercate <span class="n">— fiecare de două ori, cu și fără Rust</span></h2>
-  <div class="tablewrap"><table>
+  <h2 style="margin-top:52px">Ce știm sigur</h2>
+  <div class="grid">
+    <div class="card"><h3><span class="good">✔</span> Serverul pornește</h3>
+      <p class="dim">Cu modurile tale și cu pluginurile tale, în același loc.</p></div>
+    <div class="card"><h3><span class="good">✔</span> Intri cu clientul normal</h3>
+      <p class="dim">Nimeni nu-ți schimbă jocul. Fără moduri de client.</p></div>
+    <div class="card"><h3><span class="good">✔</span> Rust chiar rulează</h3>
+      <p class="dim">Scrie în jurnal de fiecare dată când e folosit.</p></div>
+    <div class="card"><h3><span class="bad">✘</span> Nu știm încă dacă e mai rapid</h3>
+      <p class="dim">Când nu știm, scriem că nu știm.</p></div>
+  </div>
+
+  <h2 style="margin-top:52px">Toate serverele încercate</h2>
+  <p class="lede2">Un server care nu pornește e tot un răspuns. De asta e în tabel.</p>
+  <div class="tblwrap"><table>
     <thead><tr><th>Server</th><th>Merge?</th><th>De ce</th></tr></thead>
     <tbody>
 {chr(10).join(simple_rows)}
     </tbody>
   </table></div>
 
-  <h2>Câți jucători duce</h2>
-  <div class="cards">
-    <div class="card">
-      <h3>cel puțin {int(most)} de jucători</h3>
-      <p class="dimcell" style="margin:0">N-a ținut niciunul 50. Buclucul e la programul care bagă boții, nu la server.</p>
-    </div>
-    <div class="card">
-      <h3>și crește pe măsură ce reparăm</h3>
-      <p class="dimcell" style="margin:0">Cifra de sus e măsurată, nu promisă. Când se schimbă, se schimbă aici.</p>
-    </div>
+  <div class="banner" style="margin-top:34px">
+    <span class="lbl">Câți jucători duce</span>
+    <p><b>Cel puțin {int(most)}.</b> N-a ținut niciunul 50 — buclucul e la programul care bagă
+    boții, nu la server. Cifra e măsurată, nu promisă.</p>
   </div>
 
-  <p class="foot">
-    Vrei toate numerele, toate motivele și toate greșelile? <a href="detalii.html">Sunt aici</a>.
-  </p>
+  <p class="fbot">Toate cifrele, toate motivele, toate greșelile:
+    <a href="detalii.html" style="color:var(--accent)">sunt aici</a>.</p>
 </div>
+</main>
 </body>
 </html>
 """
@@ -1101,15 +1265,15 @@ def detail_page(ranked, excluded, day, src_rel, state=None) -> str:
 
     table_rows = "\n".join(
         "      <tr><td>" + html.escape(label(c, v, lvl)) + "</td>"
-        + f"<td class=\"num\">{fmt(m['speed'], 0)}</td>"
-        + f"<td class=\"num\">{fmt(m['cons'], 0)}</td>"
-        + f"<td class=\"num\"><b>{fmt(m['total'], 0)}{'*' if m['partial'] else ''}</b></td>"
-        + f"<td class=\"num\">{num(m['mspt'], 2)}</td>"
-        + f"<td class=\"num\">{num(m['mspt95'], 2)}</td>"
-        + f"<td class=\"num\">{num(m['tps'], 3)}</td>"
-        + f"<td class=\"num\">{num(m['rss'], 0)}</td>"
-        + f"<td class=\"num\">{num(m['load_cpu'], 1)}</td>"
-        + f"<td class=\"num\" title=\"măsurat pe {html.escape(m.get('day') or '?')}\">{m['runs']}</td></tr>"
+        + f"<td class=\"mono\">{fmt(m['speed'], 0)}</td>"
+        + f"<td class=\"mono\">{fmt(m['cons'], 0)}</td>"
+        + f"<td class=\"mono\"><b>{fmt(m['total'], 0)}{'*' if m['partial'] else ''}</b></td>"
+        + f"<td class=\"mono\">{num(m['mspt'], 2)}</td>"
+        + f"<td class=\"mono\">{num(m['mspt95'], 2)}</td>"
+        + f"<td class=\"mono\">{num(m['tps'], 3)}</td>"
+        + f"<td class=\"mono\">{num(m['rss'], 0)}</td>"
+        + f"<td class=\"mono\">{num(m['load_cpu'], 1)}</td>"
+        + f"<td class=\"mono\" title=\"măsurat pe {html.escape(m.get('day') or '?')}\">{m['runs']}</td></tr>"
         for (c, v, lvl), m in items)
 
     works = [
@@ -1137,11 +1301,14 @@ def detail_page(ranked, excluded, day, src_rel, state=None) -> str:
 </head>
 <body>
 <nav class="nav">
-  <div class="nav-in">
-    <span class="brand">OxiHybrid</span>
-    <a href="index.html">Acasă</a>
-    <a href="tehnic.html">Cum am testat</a>
-    <a href="detalii.html" aria-current="page">Toate cifrele</a>
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="dot"></span>OxiHybrid</a>
+    <a class="lnk" href="index.html">Acasă</a>
+    <a class="lnk" href="clasament.html">Clasament</a>
+    <a class="lnk" href="comparatie.html">Cu/fără Rust</a>
+    <a class="lnk hide-sm" href="masurat.html">Măsurători</a>
+    <a class="lnk hide-sm" href="rust.html">Rust</a>
+    <a class="lnk hide-sm" href="catalog.html">Proiecte</a>
   </div>
 </nav>
 <div class="wrap">
