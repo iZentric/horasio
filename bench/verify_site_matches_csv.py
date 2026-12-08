@@ -48,7 +48,23 @@ def main() -> int:
         print("FAIL: site/index.html does not exist")
         return 1
 
-    ranked, excluded = board.build(day / "raw.csv")
+    # The page is built from EVERY measured day (a newer row wins), because a
+    # comparison that reads only one day silently drops every server that was
+    # measured on an older one. The test must reproduce the page's own inputs or
+    # it is checking a page nobody publishes.
+    ranked, excluded = {}, {}
+    for d in days:
+        r, e = board.build(d / "raw.csv")
+        for k, m in r.items():
+            ranked[k] = m
+        for k, m in e.items():
+            excluded[k] = m
+    for d in days:
+        r, e = board.build(d / "raw.csv", mods="mods")
+        for k, m in r.items():
+            ranked.setdefault(k, m)
+        for k, m in e.items():
+            excluded.setdefault(k, m)
     expected_html = board.page(ranked, excluded, day.name, str(day / "raw.csv"))
     want = scores(expected_html)
     have = scores(page.read_text(encoding="utf-8"))

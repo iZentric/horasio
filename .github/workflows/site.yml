@@ -1,0 +1,79 @@
+# Put the one site online, from the CSV, on every change.
+#
+# WHY THIS EXISTS
+# ---------------
+# The project has one page that is supposed to answer the owner's question --
+# "which server should I run, and does Rust help" -- and until now that page
+# could only be read by cloning the repo. A benchmark nobody can open is not a
+# benchmark; it is a file. This publishes `site/` to GitHub Pages, and it does
+# it by RUNNING THE GENERATOR, not by copying HTML: the page that goes live is
+# the page the CSV produces in this run, so a hand-edited number cannot reach
+# the public site without the check in ci.yml failing first.
+#
+# WHY THE GENERATOR RUNS HERE AND NOT ONLY IN lineup.yml
+# ------------------------------------------------------
+# lineup.yml and pair.yml rebuild the page when they measure. This workflow
+# rebuilds it on any change to the data, the generator, or the text, which
+# covers the case they do not: a wording fix or a new day's CSV pushed by hand.
+# Two ways to publish the same page from one generator is fine; two generators
+# would not be.
+#
+# ENABLE ONCE: the repo must have Pages enabled with "GitHub Actions" as the
+# source (Settings -> Pages -> Build and deployment -> Source: GitHub Actions).
+# The API cannot do that with the token this sandbox has, so it is a click the
+# owner makes; after that this workflow deploys on every push.
+name: site (publish the one page from the CSV)
+
+on:
+  push:
+    paths:
+      - site/**
+      - bench/lineup/**/raw.csv
+      - bench/lineup/board.py
+      - .github/workflows/site.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: the page is generated from the CSV, and the two agree
+        run: |
+          python3 bench/lineup/board.py site/index.html
+          python3 bench/verify_site_matches_csv.py
+
+      - name: the scoring rules still hold on known numbers
+        run: python3 bench/verify_board_scoring.py
+
+      - uses: actions/configure-pages@v5
+        # If Pages has not been switched on in the repo settings yet, this step
+        # fails and the reason is in the log. That is the honest outcome: a
+        # workflow cannot publish to a site that does not exist.
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

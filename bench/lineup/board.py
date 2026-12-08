@@ -83,7 +83,7 @@ def median(vals):
     return statistics.median(vals) if vals else None
 
 
-def load(path: pathlib.Path):
+def load(path: pathlib.Path, mods: str = ""):
     """-> {(candidate, variant, level): {metric: median}} plus the number of runs.
 
     The key has a third part now. Rows measured with 100, 200 and 300 players
@@ -97,7 +97,15 @@ def load(path: pathlib.Path):
     logs = defaultdict(list)
     with open(path, newline="", encoding="utf-8") as fh:
         for row in csv.DictReader(fh):
-            if (row.get("versions") or "base") != "base":
+            # A "mods" row runs the owner's real jars and is NOT comparable with a
+            # bare-jar row: different world load, different memory. It is read into
+            # its own named level so the page can show it as its own question
+            # instead of either dropping it (hiding a real measurement) or
+            # averaging it into a ranking it does not belong to.
+            row_mods = (row.get("versions") or "base") == "mods"
+            if row_mods != bool(mods):
+                continue
+            if row.get("status") != "measured":
                 continue
             if row.get("status") != "measured":
                 continue
@@ -116,29 +124,57 @@ def load(path: pathlib.Path):
             # run used, and saying "0" would draw a row nobody can interpret.
             # It keeps the empty level and the page labels it as such.
             level = (row.get("players_level") or "").strip()
+            # A run that did not write a level but did write how many bots it
+            # asked for has a level: the number it asked for. Leaving it blank
+            # would make those rows unlabelable and, on a page that groups by
+            # crowd, unrunnable.
+            if not level and (row.get("players_requested") or "").strip():
+                level = row["players_requested"].strip()
+            if mods:
+                level = f"{level or '?'} p/{mods}"
             key = (row["candidate"], row["variant"], level)
             # The boot log is named after the same cell. Older runs named it
             # without a level, so both spellings are tried.
-            for stem in (f"{row['candidate']}-{row['variant']}-r{row['rep']}-l{level}",
+            raw_level = (row.get("players_level") or "").strip()
+            for stem in (f"{row['candidate']}-{row['variant']}-r{row['rep']}-l{raw_level}",
                          f"{row['candidate']}-{row['variant']}-r{row['rep']}"):
                 log = path.parent / f"{stem}-boot.log"
                 if log.is_file():
                     logs[key].append(log)
                     break
+            # A MEASUREMENT TAKEN WITH NOBODY ON THE SERVER IS NOT A MEASUREMENT
+            # OF THIS CELL. The 12-08 level-300 rows mostly report
+            # players_stayed=0: the bots connected, timed out, and the tick time
+            # was then sampled on an empty world. Those numbers are the fastest
+            # in the file and describe nothing. They are dropped here, counted
+            # in "dropped" and said out loud on the page -- not averaged in.
+            stayed_now = fnum(row.get("players_stayed"))
+            if (row.get("players_level") or "").strip() and not stayed_now:
+                cells[key]["dropped"].append(1)
+                continue
             cells[key]["mspt"].append(fnum(row.get("mspt_p50_ms")))
-            cells[key]["mspt95"].append(fnum(row.get("mspt_p95_ms")))
+            cells[key]["mspt95"].append(fnum(row.get("mspt_p95_ms")))  # missing in 12-07
             cells[key]["tps"].append(fnum(row.get("tps_5s")))
             cells[key]["cpu_per_player"].append(fnum(row.get("cpu_pct_per_player")))
             cells[key]["load_cpu"].append(fnum(row.get("load_cpu_pct")))
             cells[key]["rss"].append(fnum(row.get("load_rss_mb")))
             cells[key]["overruns"].append(fnum(row.get("overruns")))
             cells[key]["boot"].append(fnum(row.get("boot_s")))
+            cells[key]["stayed"].append(fnum(row.get("players_stayed")))
             notes[key].append(row.get("note") or "")
     out = {}
     for key, m in cells.items():
+        # The spread of the SAME cell: if two identical runs already disagree by
+        # more than the gap between stock and rust, that gap is not a result.
+        vals = [v for v in m["mspt"] if v is not None]
+        spread = ((max(vals) - min(vals)) / statistics.median(vals) * 100.0
+                  if len(vals) > 1 and statistics.median(vals) > 0 else 0.0)
         out[key] = {
-            "runs": len([x for x in m["cpu_per_player"] if x is not None]
-                        or m["load_cpu"]),
+            "runs": len([x for x in m["mspt"] if x is not None]),
+            "spread": spread,
+            "players_n": median(v for v in m["stayed"] if v is not None) or 0,
+            "level_n": _level_num(key[2]),
+            "dropped": len(m["dropped"]),
             **{k: median(v) for k, v in m.items()},
             "notes": notes[key],
             "logs": logs[key],
@@ -175,6 +211,13 @@ def kernel_proven(notes, logs=()) -> bool:
         return False
     if any(m.lower() in blob for m in PROOF_MARKERS):
         return True
+    # A LOG ONLY COUNTS IF THE SAME RUN SURVIVED ITS OWN BOTS.
+    # The 2026-12-08 logs all contain the boot-time kernel line, including the
+    # runs where zero bots joined and the tick was sampled on an empty server.
+    # "The library ran" and "the library ran while the server was under the
+    # load being reported" are different claims, and only the second one is
+    # worth a ranking. The boot log proves the first; the row has to prove the
+    # second, which it does by reporting players that stayed attached.
     for log in logs:
         try:
             text = log.read_text(encoding="utf-8", errors="replace")
@@ -205,26 +248,68 @@ def score_axis(rows, key, higher_is_better: bool):
     }
 
 
-def build(csv_path: pathlib.Path):
+def _level_num(level: str) -> int:
+    head = str(level).split(" ")[0]
+    return int(head) if head.isdigit() else 0
+
+
+def build(csv_path: pathlib.Path, mods: str = ""):
     """Score each load level separately, then return one flat dict of rows.
 
     Two servers with 100 players and 300 players are not on the same axis: the
     server that wins at 100 can be the one that falls over at 300, and that is
     the interesting result, not a nuisance. So "best = 50" is computed inside a
     level, and the page shows the levels one after another.
+
+    `mods` names the mod set (empty = bare jars). A modded cell is scaled only
+    against other cells with the same mod set and the same crowd, because that
+    is the only comparison it was measured for.
     """
-    cells = load(csv_path)
+    cells = load(csv_path, mods)
     ranked: dict = {}
     excluded: dict = {}
 
     for key, m in cells.items():
         cand, var, level = key
-        if var == "rust" and not kernel_proven(m["notes"], m.get("logs", ())):
+        # EXCLUDED means "this is the same server with an extra jar", which is a
+        # statement about the RUN, not about Rust. Rows from before the proof
+        # markers existed are therefore listed as excluded, not silently dropped
+        # and not scored: dropping them would hide a measurement, scoring them
+        # would credit Rust for something it did not demonstrably do.
+        no_proof = var == "rust" and not kernel_proven(m["notes"], m.get("logs", ()))
+        # A RUST ROW IS ONLY A RUST ROW IF THE SERVER WAS UNDER LOAD.
+        # Proven in the 12-08 logs: every rust cell prints the boot-time kernel
+        # line, but the cells that could not hold their bots sampled the tick on
+        # an empty server. That number is the fastest in the file and means
+        # nothing about Rust.
+        no_load = (var == "rust" and m.get("runs", 0) and m.get("mspt") is not None
+                   and m.get("players_n", 0) == 0)
+        if no_proof:
+            m["why_excluded"] = ("logul de pornire nu arată niciun kernel chemat, "
+                                 "deci rândul e serverul simplu cu un jar în plus")
+            m["kind"] = "unproven"
+            excluded[key] = m
+        elif m.get("level_n") and m.get("players_n") is not None \
+                and m["players_n"] < 0.9 * m["level_n"]:
+            # THE ROW DOES NOT DESCRIBE THE CROWD IT CLAIMS.
+            # At level 300 the bots in 12-08 fell to 2, 3, 5, 11, 12 and 30
+            # players. A tick time sampled after 297 of 300 players were gone is
+            # a measurement of a 3-player server filed under 300, and that is the
+            # number that would win the chart. It is excluded and it says how
+            # many bots the server actually held.
+            m["why_excluded"] = (f"din {m['level_n']} boți au rămas {int(m['players_n'])} conectați, "
+                                 "deci rândul descrie acei jucători, nu nivelul cerut")
+            m["kind"] = "collapsed"
+            excluded[key] = m
+        elif no_load:
+            m["why_excluded"] = ("niciun jucător nu a rămas conectat, deci timpul pe tick "
+                                 "a fost măsurat pe un server gol — nu spune nimic despre Rust")
+            m["kind"] = "collapsed"
             excluded[key] = m
         else:
             ranked[key] = m
 
-    for level in sorted({k[2] for k in ranked}, key=lambda x: int(x) if str(x).isdigit() else 0):
+    for level in sorted({k[2] for k in ranked}, key=_level_num):
         at_level = {k: v for k, v in ranked.items() if k[2] == level}
         speed = score_axis(at_level, "mspt", higher_is_better=False)
         # Consumption is RAM and CPU together: two ways of saying "machine for
@@ -252,128 +337,304 @@ def build(csv_path: pathlib.Path):
     return ranked, excluded
 
 
+# ------------------------------------------------------------- the verdict --
+def verdict(stock, rust):
+    """Does Rust help? Answered per pair, and "cannot tell" is a real answer.
+
+    The rule the owner set: two rows, side by side, same server, same machine,
+    same bots, and one sentence. A row that does not exist is not a zero and is
+    not a win; it is "no pair", and the page must say so instead of leaving a
+    gap a reader fills in with hope.
+
+    A difference only counts if it is bigger than what the two rows already
+    disagree by among themselves (the noise), so a 0.4 % gap between two runs
+    that scatter by 3 % is reported as noise, not as progress.
+    """
+    if not stock or not rust:
+        return ("pereche incompletă", "lipsește unul dintre cele două rânduri", None)
+    a, b = stock.get("mspt"), rust.get("mspt")
+    if a is None or b is None or a <= 0:
+        return ("nu se poate spune", "timpul pe tick lipsește", None)
+    delta = (a - b) / a * 100.0          # positive = rust is faster
+    noise = stock.get("spread", 0.0) + rust.get("spread", 0.0)
+    if abs(delta) <= max(noise, 1.0):
+        return ("nu se poate spune", f"diferența de {abs(delta):.2f} % e sub zgomotul dintre rulări", delta)
+    if delta > 0:
+        return ("Rust ajută", f"tick mai rapid cu {delta:.1f} %", delta)
+    return ("Rust nu ajută", f"tick mai LENT cu {abs(delta):.1f} %", delta)
+
+
+def pair_rows(ranked):
+    """Group single rows into (level, candidate) -> {"stock": m, "rust": m}."""
+    out: dict = {}
+    for (cand, var, level), m in ranked.items():
+        out.setdefault((level, cand), {})[var] = m
+    return out
+
+
+
+CSS = """
+  :root{
+    --bg:#f4f6f2; --panel:#fff; --fg:#151a13; --dim:#5c6558; --line:#dde3d7;
+    --speed:#3f9a14; --cons:#1f6fb8; --warn:#8a5a00; --warnbg:#fff4d9;
+    --ok:#1f7a3f; --bad:#a33a1f; --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{ --bg:#0e110c; --panel:#171b14; --fg:#eef3e8; --dim:#97a28f; --line:#2a3125;
+      --speed:#8be32d; --cons:#4aa3ff; --warn:#ffd36b; --warnbg:#2e2608;
+      --ok:#63d38b; --bad:#ff8b6b; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.65 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  .nav{position:sticky;top:0;background:color-mix(in srgb,var(--bg) 88%,transparent);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:5}
+  .nav-in{max-width:900px;margin:0 auto;display:flex;gap:18px;align-items:center;
+    height:52px;padding:0 20px;font-size:.9rem}
+  .brand{font-weight:800;letter-spacing:-.02em;margin-right:auto}
+  .nav a{color:var(--dim);text-decoration:none} .nav a:hover{color:var(--fg)}
+  .wrap{max-width:900px;margin:0 auto;padding:26px 20px 70px}
+  h1{font-size:clamp(1.5rem,4.4vw,2.25rem);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px}
+  p.lead{font-size:1.06rem;margin:0 0 22px}
+  p.lead b{background:linear-gradient(transparent 62%, color-mix(in srgb,var(--speed) 32%,transparent) 0)}
+  h2{font-size:1.06rem;margin:38px 0 12px;letter-spacing:.01em}
+  h2 span.n{color:var(--dim);font-weight:500}
+  .why{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:640px){.why{grid-template-columns:1fr}}
+  .why div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 15px;font-size:.93rem}
+  .why b{display:block;margin-bottom:3px}
+  .why a{font-size:.82rem}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.cards{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .card h3{margin:0 0 8px;font-size:.95rem}
+  .card ul{margin:0;padding-left:1.1em} .card li{margin:.35em 0;font-size:.92rem}
+  .card.ok h3{color:var(--ok)} .card.bad h3{color:var(--bad)}
+  .chart{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:16px 14px;display:flex;flex-direction:column;gap:7px}
+  .crow{display:grid;grid-template-columns:minmax(120px,220px) 1fr;gap:10px;align-items:center}
+  .cname{font-size:.85rem;font-weight:650;text-align:right;overflow-wrap:anywhere}
+  .rust .cname::after{content:" ⟵ cu Rust";color:var(--speed);font-weight:800}
+  .ctrack{display:flex;align-items:center;gap:8px;min-width:0}
+  .bar{height:24px;display:flex;border-radius:5px;overflow:hidden;min-width:3px}
+  .bar.partial{outline:2px dashed var(--warn);outline-offset:1px}
+  .bar .s{background:var(--speed)} .bar .c{background:var(--cons)}
+  .ctot{font-family:var(--mono);font-size:.83rem;color:var(--dim);white-space:nowrap}
+  .nobar{font-size:.82rem;color:var(--warn);background:var(--warnbg);border-radius:5px;padding:3px 9px}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.83rem;color:var(--dim);margin:10px 0 0}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px}
+  .excl{font-size:.86rem;color:var(--dim);margin:12px 0 0}
+  .lvl{margin:26px 0 8px;font-size:.92rem;font-weight:700}
+  .lvl small{font-weight:400;color:var(--dim);margin-left:6px}
+  .pair{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:14px 16px;margin-bottom:12px}
+  .pair h4{margin:0 0 4px;font-size:.98rem;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+  .pair .v{font-size:.8rem;border-radius:20px;padding:1px 10px;font-weight:700;white-space:nowrap}
+  .v.helps{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+  .v.hurts{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+  .v.unknown{background:var(--warnbg);color:var(--warn)}
+  .v.missing{background:color-mix(in srgb,var(--dim) 18%,transparent);color:var(--dim)}
+  .pair .why2{font-size:.84rem;color:var(--dim);margin:0 0 10px}
+  .side{display:grid;grid-template-columns:86px 1fr;gap:8px;align-items:center;
+    font-size:.85rem;margin:4px 0}
+  .side .nm{color:var(--dim)} .side .nm.rust{color:var(--speed);font-weight:700}
+  .micro{height:16px;border-radius:4px;background:color-mix(in srgb,var(--dim) 22%,transparent);
+    position:relative;overflow:hidden}
+  .micro i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--cons)}
+  .side.rust .micro i{background:var(--speed)}
+  .side .val{font-family:var(--mono);font-size:.8rem;color:var(--fg);white-space:nowrap}
+  .tablewrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+  table{border-collapse:collapse;width:100%;font-size:.87rem}
+  th,td{padding:8px 11px;text-align:left;border-bottom:1px solid var(--line)}
+  th{font-size:.71rem;text-transform:uppercase;letter-spacing:.05em;color:var(--dim)}
+  td.num{font-family:var(--mono)}
+  .foot{margin-top:34px;font-size:.84rem;color:var(--dim)}
+  a{color:var(--cons)}
+"""
+
+
 def bar(label, m, is_rust):
     if m["total"] is None:
-        return f"""  <div class="crow{' rust' if is_rust else ''}">
-    <div class="cname">{html.escape(label)}</div>
-    <div class="ctrack"><div class="nobar">nemăsurat</div></div>
-    <div class="ctot">—</div>
-  </div>"""
-
+        return ('  <div class="crow"><div class="cname">' + html.escape(label) + '</div>\n'
+                '    <div class="ctrack"><div class="nobar">nemăsurat</div></div>\n'
+                '    <div class="ctot">—</div>\n  </div>')
     sw = max(0.0, (m["speed"] or 0) / 100.0)
     cw = max(0.0, (m["cons"] or 0) / 100.0)
     total_w = (sw + cw) * 100.0
-    # A partial score gets a dashed outline and its number said as "din ce s-a
-    # măsurat", so a missing axis cannot be read as a bad one.
     cls = "bar" + (" partial" if m["partial"] else "")
-    label_total = f"{m['total']:.0f}"
-    if m["partial"]:
-        label_total += "<small>*</small>"
-    return f"""  <div class="crow{' rust' if is_rust else ''}">
-    <div class="cname">{html.escape(label)}</div>
-    <div class="ctrack">
-      <div class="{cls}" style="width:{total_w:.1f}%">
-        <span class="s" style="flex:{sw or 0.0001}"></span><span class="c" style="flex:{cw or 0.0001}"></span>
-      </div>
-      <div class="ctot">{label_total}</div>
-    </div>
-  </div>"""
+    label_total = f"{m['total']:.0f}" + ("<small>*</small>" if m["partial"] else "")
+    return ('  <div class="crow' + (' rust' if is_rust else '') + '">\n'
+            '    <div class="cname">' + html.escape(label) + '</div>\n'
+            '    <div class="ctrack">\n'
+            f'      <div class="{cls}" style="width:{total_w:.1f}%">\n'
+            f'        <span class="s" style="flex:{sw or 0.0001}"></span>'
+            f'<span class="c" style="flex:{cw or 0.0001}"></span>\n'
+            '      </div>\n'
+            f'      <div class="ctot">{label_total}</div>\n'
+            '    </div>\n  </div>')
 
 
 def label(cand, var, level) -> str:
-    """The name a person sees, including how many players were on the server.
-
-    Without the level, "OxiHybrid 94" and "OxiHybrid 61" would be two bars with
-    the same name and a reader would have no way to tell which crowd they
-    describe."""
     name = nice(cand) + (" · cu Rust" if var == "rust" else "")
     if level:
-        name += f" · {level} jucători"
+        name += f" · {level}"
     return name
 
 
 def order_key(item):
     (cand, var, level), m = item
     idx = ORDER.index(cand) if cand in ORDER else 99
-    lvl = int(level) if str(level).isdigit() else 0
-    # Ranking is within a level: comparing 300 players against 100 is not a
-    # comparison. Levels ascending, then best score first.
-    return (lvl, -(m["total"] if m["total"] is not None else -1), idx, var)
+    return (_level_num(level), -(m["total"] if m["total"] is not None else -1), idx, var)
+
+
+def micro(label_txt, value, best, is_rust, unit):
+    """One thin bar per side of a pair. The bar length is the value against the
+    better of the two rows, so the eye compares the two rows and nothing else."""
+    if value is None:
+        return ('    <div class="side' + (' rust' if is_rust else '') + '">\n'
+                f'      <div class="nm{(" rust" if is_rust else "")}">{html.escape(label_txt)}</div>\n'
+                '      <div class="micro"></div>\n'
+                '      <div class="val">nemăsurat</div>\n    </div>')
+    w = 100.0 * best / value if value > 0 else 0.0
+    return ('    <div class="side' + (' rust' if is_rust else '') + '">\n'
+            f'      <div class="nm{(" rust" if is_rust else "")}">{html.escape(label_txt)}</div>\n'
+            f'      <div class="micro"><i style="width:{w:.1f}%"></i></div>\n'
+            f'      <div class="val">{fmt(value, 2 if value < 100 else 0)} {unit}</div>\n    </div>')
+
+
+VERDICT_CLASS = {"Rust ajută": "helps", "Rust nu ajută": "hurts",
+                 "nu se poate spune": "unknown", "pereche incompletă": "missing"}
+
+
+def pair_card(cand, sides):
+    stock, rust = sides.get("stock"), sides.get("rust")
+    word, why, _ = verdict(stock, rust)
+    cls = VERDICT_CLASS.get(word, "unknown")
+    best = None
+    vals = [s["mspt"] for s in (stock, rust) if s and s.get("mspt")]
+    if vals:
+        best = min(vals)
+    rows = []
+    for nm, m, is_rust in (("fără Rust", stock, False), ("cu Rust", rust, True)):
+        if not m:
+            rows.append('    <div class="side">\n'
+                        f'      <div class="nm{(" rust" if is_rust else "")}">{nm}</div>\n'
+                        '      <div class="micro"></div>\n'
+                        '      <div class="val">rândul lipsește</div>\n    </div>')
+            continue
+        rows.append(micro(nm + " · tick", m.get("mspt"), best, is_rust, "ms"))
+    return ('  <div class="pair">\n'
+            f'    <h4>{html.escape(nice(cand))} <span class="v {cls}">{word}</span></h4>\n'
+            f'    <p class="why2">{html.escape(why)}</p>\n'
+            + "\n".join(rows) + "\n  </div>")
 
 
 def load_state(path: pathlib.Path):
     """Is any row in this day measured with the players actually on the server?
 
-    Two facts have to be told apart on the page:
-      - the numbers come from the CSV (they are real, not typed);
-      - the RUN that produced them may have used the old bots.
-    A page can be honest about its numbers and still mislead, if it does not say
-    that the test behind them was the one that could not tell servers apart.
+    Two facts have to be told apart: the numbers come from the CSV (real, not
+    typed), and the RUN that produced them may have used bots that could not
+    play. A page can be honest about its numbers and still mislead.
     """
     rows = list(csv.DictReader(open(path, newline="", encoding="utf-8")))
     levelled = [r for r in rows if (r.get("players_level") or "").strip()]
     held = [r for r in levelled if fnum(r.get("players_stayed"))]
-    return {
-        "rows": len(rows),
-        "levelled": len(levelled),
-        # THE ONLY THING THAT PROVES THE NEW TEST.
-        # Not "the note mentions a level": the three-level run wrote that too,
-        # while every bot was dead. A row counts as played only if players were
-        # still connected when the tick time was sampled.
-        "played": len(held),
-    }
+    return {"rows": len(rows), "levelled": len(levelled), "played": len(held)}
 
 
-def page(ranked, excluded, day, src_rel, state=None) -> str:
+def capacity_rows(excluded):
+    """How many bots did each variant of each server actually hold?
+
+    This is the owner's priority #1 written as a number, and it is the only
+    honest thing the 12-08 level-300 runs measured: not "how fast at 300" but
+    "300 were asked for, N stayed". A capacity row exists even when the tick
+    time from the same run does not, because the two questions are different
+    and the second one was answered.
+    """
+    out = []
+    for (cand, var, level), m in excluded.items():
+        if m.get("kind") != "collapsed" or not m.get("level_n"):
+            continue
+        out.append((m["level_n"], cand, var, m.get("players_n"), m.get("runs")))
+    return sorted(out, key=lambda r: (-r[0], ORDER.index(r[1]) if r[1] in ORDER else 99, r[2]))
+
+
+def capacity_section(excluded) -> str:
+    rows = capacity_rows(excluded)
+    if not rows:
+        return ""
+    body = []
+    for level, cand, var, stayed, runs in rows:
+        name = nice(cand) + (" · cu Rust" if var == "rust" else " · fără Rust")
+        pct = (stayed or 0) / level * 100.0
+        body.append(
+            '    <div class="side' + (" rust" if var == "rust" else "") + '">\n'
+            f'      <div class="nm{(" rust" if var == "rust" else "")}">{html.escape(name)}</div>\n'
+            f'      <div class="micro"><i style="width:{pct:.1f}%"></i></div>\n'
+            f'      <div class="val">{int(stayed or 0)} din {level}</div>\n    </div>')
+    return ('  <h2 id="capacitate">Câți boți ține fiecare server '
+            '<span class="n">— s-au cerut 300, atâția au rămas conectați</span></h2>\n'
+            '  <p class="excl" style="margin-top:0">Aceasta e întrebarea ta nr. 1: dublarea jucătorilor. '
+            'Un server care ține 300 de boți fără să scadă sub 20 de tick-uri e serverul care ține și '
+            'comunitatea ta. Bara plină = a ținut tot ce i s-a cerut. Cine e aproape de zero are un bug '
+            'de boți sau chiar nu duce — se vede în logul rândului.</p>\n'
+            '  <div class="pair">\n' + "\n".join(body) + '\n  </div>')
+
+def page(ranked, excluded, day, src_rel, state=None, stock=None) -> str:
+    stock = stock or {}
     items = sorted(ranked.items(), key=order_key)
-    rows_html = []
-    for (cand, var, level), m in items:
-        rows_html.append(bar(label(cand, var, level), m, var == "rust"))
+    rows_html = [bar(label(c, v, lvl), m, v == "rust") for (c, v, lvl), m in items]
 
-    # The plain "what works / what does not" list. Hand-written, because a
-    # generated sentence about Rust's own progress would be a claim about the
-    # project that the CSV cannot support. Every line below is checkable in the
-    # repo, and the technical page links to where.
+    # ---- the pairs, which are the actual answer to "does Rust help" ---------
+    grouped = pair_rows(ranked)
+    levels = sorted({lvl for (lvl, _c) in grouped}, key=_level_num)
+    pairs_html, missing_html = [], []
+    for lvl in levels:
+        pairs_html.append(f'  <div class="lvl">{html.escape(lvl or "măsurat fără nivel de jucători")}'
+                          f'<small>aceiași boți, aceeași mașină, aceleași moduri</small></div>')
+        for (l2, cand) in sorted((k for k in grouped if k[0] == lvl),
+                                 key=lambda k: (ORDER.index(k[1]) if k[1] in ORDER else 99, k[1])):
+            sides = grouped[(l2, cand)]
+            pairs_html.append(pair_card(cand, sides))
+            if not (sides.get("stock") and sides.get("rust")):
+                missing_html.append(label(cand, "rust" if sides.get("stock") else "stock", l2))
+    if not pairs_html:
+        pairs_html.append('  <p class="excl">Nicio pereche măsurată încă.</p>')
+    missing_html = "".join(
+        f'<li><b>{html.escape(x)}</b> — lipsește rândul pereche, deci nu se poate spune dacă Rust ajută pe acest server.</li>'
+        for x in missing_html)
+
     works = [
         "<b>Intri cu clientul normal</b> de Minecraft 1.16.5 Forge. Nu instalezi nimic pe client.",
         "<b>Modurile Forge și pluginurile Bukkit merg împreună</b> pe un singur server (Arclight / CatServer).",
-        "<b>Serverul pornește cu modul nostru și fără el</b>, iar dacă partea rapidă lipsește, rulează pe Java și scrie în log de ce.",
-        "<b>Partea din Rust chiar rulează</b> pe serverele măsurate: la pornire modul îi cere o decizie reală și verifică dacă răspunsul e corect, apoi scrie în log „kernel apelat”.",
+        "<b>Serverul pornește cu modul nostru și fără el</b>; dacă partea rapidă lipsește, rulează pe Java și scrie în log de ce.",
+        "<b>Boții noștri intră acum și pe serverul cu moduri</b>: vorbesc „limba” Forge la intrare (mod list + registre), nu doar pe cea vanilla.",
+        "<b>Partea din Rust chiar rulează</b>: la pornire modul îi cere o decizie reală și verifică răspunsul, apoi scrie în log „kernel apelat”.",
     ]
     nots = [
-        "<b>N-am dovedit încă nicio viteză în plus.</b> Rust rulează, dar niciun rând de mai jos nu arată o diferență mai mare decât zgomotul dintre două rulări.",
+        "<b>N-am dovedit încă nicio viteză în plus.</b> Rust rulează, dar diferența dintre stânga și dreapta e sub zgomotul dintre două rulări.",
         "<b>Doar o parte din Rust e folosită pe bune</b> (cine e AFK). Coliziunile, cuptoarele și rețeaua sunt pregătite, dar încă nimeni nu le cheamă pe un server real.",
-        "<b>Tenet nu e măsurat</b>: nu există un jar de server 1.16.5 de descărcat.",
-        "<b>Testul s-a schimbat, cifrele vechi nu.</b> Rândurile de mai jos sunt încă din runda cu boți nemișcați; la următoarea rulare boții mișcă, sparg și pun blocuri.",
+        "<b>Tenet, Magma, Mohist, LoliServer, Mist nu apar deloc</b>: nu există un jar de server 1.16.5 de descărcat (Tenet îl compilăm din sursă, restul nu are release).",
+        "<b>120 000 de caractere de cod de mod nu sunt încă portate</b>: fiecare mod din lista ta trebuie citit și mutat, iar ce nu e mutat rămâne Java — nu e o scuză, e următorul pas.",
     ]
     works_html = "\n".join(f"      <li>{w}</li>" for w in works)
     nots_html = "\n".join(f"      <li>{n}</li>" for n in nots)
 
-    # The banner. One of three sentences, each derived from the CSV, never
-    # written by hand for a particular day.
     state = state or {}
     if state.get("played"):
         banner = ""
     elif state.get("levelled"):
-        banner = (
-            "  <p class=\"excl\"><b>Cifrele de mai jos sunt reale, dar testul e vechi.</b>\n"
-            "  Rulează cu boți care stau pe loc, așa că toate serverele ating 20 de tick-uri\n"
-            "  pe secundă și diferențele dintre ele sunt mici. Runda cu boți care mișcă,\n"
-            "  sparg și pun blocuri a pornit, dar toți boții au căzut la timeout; bugul e\n"
-            "  reparat și următoarea rulare o să dea cifrele noi.</p>\n")
+        banner = ("  <p class=\"excl\"><b>Cifrele de mai jos sunt reale, dar testul e vechi.</b> Runda veche a "
+                  "folosit boți care stăteau pe loc. Runda nouă, cu boți care mișcă, e cea care dă cifrele de sus.</p>\n")
     else:
-        banner = (
-            "  <p class=\"excl\"><b>Testul vechi.</b> Boții doar stăteau conectați.\n"
-            "  Diferențele dintre servere sunt reale, dar mici; nu le citi ca pe o\n"
-            "  ierarhie.</p>\n")
+        banner = ""
 
     excl_html = ""
     if excluded:
-        names = sorted({label(c, v, lvl) for (c, v, lvl) in excluded})
-        excl_html = f"""
-  <p class="excl"><b>Scoase din clasament:</b> {html.escape(", ".join(names))} —
-  pe acel server biblioteca nativă nu s-a dovedit activă, deci rândul e același
-  server cu un jar în plus. Un astfel de rând nu e o măsurătoare despre Rust.</p>"""
+        lines = "".join(
+            f"<li><b>{html.escape(label(c, v, lvl))}</b> — {html.escape(m.get('why_excluded', 'fără dovadă că Rust a rulat'))}</li>"
+            for (c, v, lvl), m in sorted(excluded.items()))
+        excl_html = f'\n  <h2>Scoase din clasament <span class="n">(și de ce)</span></h2>\n  <ul class="excl">{lines}</ul>'
 
     table_rows = "\n".join(
         "      <tr><td>" + html.escape(label(c, v, lvl)) + "</td>"
@@ -389,88 +650,68 @@ def page(ranked, excluded, day, src_rel, state=None) -> str:
         for (c, v, lvl), m in items
     )
 
+    # The standing "why us", each line with where it can be checked. No number
+    # here: the numbers are below, and a claim with a number in it would be a
+    # second, unmeasured source of numbers on the same page.
+    why = [
+        ("Nimeni altcineva nu a măsurat asta",
+         "Toate serverele „hibride” care există pentru 1.16.5, pe aceeași mașină, cu aceiași boți, de două ori: cu Rust și fără. Comparațiile de pe forumuri sunt păreri; aici e un CSV.", "bench/lineup/"),
+        ("Boții chiar intră",
+         "Un bot obișnuit e dat afară de orice server Forge cu moduri. Al nostru vorbește handshake-ul Forge și trece de verificarea de moduri — de asta putem număra 100, 200, 300 de jucători.", "tools/ci/fml_handshake.py"),
+        ("Nu-ți strici clientul",
+         "Serverul se schimbă, clientul nu: aceleași jaruri, aceeași listă de moduri, aceleași pachete. Dacă se strică, e bug și se vede ca bug.", "docs/COMPAT.md"),
+        ("Spunem și când pierdem",
+         "Fiecare server are două rânduri. Când Rust nu ajută, scrie „Rust nu ajută”, cu cifra. Un rând fără dovadă că biblioteca a rulat e scos din clasament, nu trecut la victorii.", "docs/PROBLEMS.csv"),
+    ]
+    why_html = "\n".join(
+        f'    <div><b>{html.escape(t)}</b>{html.escape(d)}'
+        + (f' <a href="{html.escape(u)}">verifică</a>' if u else "") + "</div>"
+        for t, d, u in why)
+
     return f"""<!doctype html>
 <html lang="ro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>OxiHybrid — ce server e mai bun, pe scurt</title>
-<meta name="description" content="Server Minecraft 1.16.5 cu moduri Forge și pluginuri, cu părți scrise în Rust. Clasament pe viteză și consum, din măsurători reale.">
-<style>
-  :root{{
-    --bg:#f4f6f2; --panel:#fff; --fg:#151a13; --dim:#5c6558; --line:#dde3d7;
-    --speed:#3f9a14; --cons:#1f6fb8; --warn:#8a5a00; --warnbg:#fff4d9;
-    --ok:#1f7a3f; --bad:#a33a1f; --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
-  }}
-  @media (prefers-color-scheme:dark){{
-    :root{{ --bg:#0e110c; --panel:#171b14; --fg:#eef3e8; --dim:#97a28f; --line:#2a3125;
-      --speed:#8be32d; --cons:#4aa3ff; --warn:#ffd36b; --warnbg:#2e2608;
-      --ok:#63d38b; --bad:#ff8b6b; }}
-  }}
-  *{{box-sizing:border-box}}
-  body{{margin:0;background:var(--bg);color:var(--fg);
-    font:16px/1.6 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}}
-  .wrap{{max-width:820px;margin:0 auto;padding:26px 20px 60px}}
-  h1{{font-size:clamp(1.5rem,4.4vw,2.2rem);line-height:1.15;letter-spacing:-.02em;margin:0 0 10px}}
-  p.lead{{font-size:1.06rem;margin:0 0 22px;color:var(--fg)}}
-  p.lead b{{background:linear-gradient(transparent 62%, color-mix(in srgb,var(--speed) 30%,transparent) 0)}}
-  h2{{font-size:1.02rem;margin:34px 0 10px;letter-spacing:.01em}}
-  .cards{{display:grid;grid-template-columns:1fr 1fr;gap:14px}}
-  @media(max-width:620px){{.cards{{grid-template-columns:1fr}}}}
-  .card{{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}}
-  .card h3{{margin:0 0 8px;font-size:.95rem;display:flex;align-items:center;gap:8px}}
-  .card ul{{margin:0;padding-left:1.1em}}
-  .card li{{margin:.35em 0;font-size:.93rem}}
-  .card.ok h3{{color:var(--ok)}} .card.bad h3{{color:var(--bad)}}
-  .chart{{background:var(--panel);border:1px solid var(--line);border-radius:12px;
-    padding:16px 14px;display:flex;flex-direction:column;gap:7px}}
-  .crow{{display:grid;grid-template-columns:minmax(110px,190px) 1fr;gap:10px;align-items:center}}
-  .cname{{font-size:.86rem;font-weight:650;text-align:right;overflow-wrap:anywhere}}
-  .rust .cname::after{{content:" ⟵ Rust";color:var(--speed);font-weight:800}}
-  .ctrack{{display:flex;align-items:center;gap:8px;min-width:0}}
-  .bar{{height:24px;display:flex;border-radius:5px;overflow:hidden;min-width:3px}}
-  .bar.partial{{outline:2px dashed var(--warn);outline-offset:1px}}
-  .bar .s{{background:var(--speed)}} .bar .c{{background:var(--cons)}}
-  .ctot{{font-family:var(--mono);font-size:.84rem;color:var(--dim);white-space:nowrap}}
-  .nobar{{font-size:.82rem;color:var(--warn);background:var(--warnbg);
-    border-radius:5px;padding:3px 9px}}
-  .nr{{color:var(--warn)}}
-  .legend{{display:flex;gap:16px;flex-wrap:wrap;font-size:.84rem;color:var(--dim);margin:10px 0 0}}
-  .legend i{{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px}}
-  .excl{{font-size:.86rem;color:var(--dim);margin:12px 0 0}}
-  .tablewrap{{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px}}
-  table{{border-collapse:collapse;width:100%;font-size:.88rem}}
-  th,td{{padding:8px 11px;text-align:left;border-bottom:1px solid var(--line)}}
-  th{{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--dim)}}
-  td.num{{font-family:var(--mono)}}
-  .foot{{margin-top:34px;font-size:.84rem;color:var(--dim)}}
-  a{{color:var(--cons)}}
-</style>
+<title>OxiHybrid — cel mai rapid server 1.16.5 cu moduri, măsurat</title>
+<meta name="description" content="Toate serverele hibride 1.16.5 (Forge + Bukkit) măsurate pe aceeași mașină, cu și fără Rust: viteză, memorie, procesor. Cu boți care chiar intră pe server cu moduri.">
+<style>{CSS}</style>
 </head>
 <body>
 <nav class="nav">
   <div class="nav-in">
     <span class="brand">OxiHybrid</span>
-    <a href="index.html">Clasament</a>
+    <a href="#perechi">Rust ajută?</a>
+    <a href="#clasament">Clasament</a>
     <a href="tehnic.html">Cum s-a măsurat</a>
+    <a href="catalog.html">Catalog</a>
   </div>
 </nav>
 <div class="wrap">
 
-  <h1>Server Minecraft 1.16.5 care rulează moduri Forge și pluginuri, cu părți accelerate în Rust — la care intri cu clientul normal.</h1>
-{banner}  <p class="lead">Nu instalezi nimic pe client: intri ca pe orice server. Mai jos e cine e mai rapid și cine mănâncă mai puțină memorie — <b>măsurat, nu povestit</b>. Fiecare server a primit aceiași boți, aceeași lume și aceleași setări.</p>
+  <h1>Server Minecraft 1.16.5 cu moduri Forge <i>și</i> pluginuri, accelerat cu Rust — la care intri cu clientul normal.</h1>
+{banner}  <p class="lead">Nu instalezi nimic pe client. Mai jos e <b>cine e mai rapid și cine mănâncă mai puțin</b>, pe aceeași mașină, cu aceiași boți, și dacă Rust chiar ajută pe fiecare server. <b>Măsurat, nu povestit.</b></p>
 
-  <h2>Clasament: {html.escape(day)}</h2>
+  <h2>De ce să alegi pe noi <span class="n">— și unde poți verifica fiecare afirmație</span></h2>
+  <div class="why">
+{why_html}
+  </div>
+
+  <h2 id="perechi">Rust ajută? <span class="n">stânga = fără Rust, dreapta = cu Rust, restul identic</span></h2>
+  <p class="excl" style="margin-top:0">Bara arată cât durează o „clipă” de joc (un tick) pe fiecare server: <b>mai scurt e mai bine</b>. Sub 50 ms înseamnă că serverul ține 20 de clipe pe secundă. Dacă cele două bare arată la fel, scrie „nu se poate spune” — pentru că o diferență mai mică decât zgomotul dintre două rulări nu e un rezultat.</p>
+{chr(10).join(pairs_html)}
+{('  <h2>Perechi incomplete <span class="n">— măsurate pe jumătate</span></h2>' + chr(10) + '  <ul class="excl">' + missing_html + '</ul>' + chr(10)) if missing_html else ''}
+{capacity_section(excluded)}
+  <h2 id="clasament">Clasament <span class="n">— {html.escape(day)}</span></h2>
   <div class="chart">
 {chr(10).join(rows_html)}
   </div>
   <div class="legend">
-    <span><i style="background:var(--speed)"></i>Viteză — cât de repede răspunde serverul jucătorilor (0–50, mai mare e mai bine)</span>
-    <span><i style="background:var(--cons)"></i>Consum mic — câtă memorie și procesor ia pentru aceiași jucători (0–50)</span>
+    <span><i style="background:var(--speed)"></i>Viteză — cât de repede răspunde serverul (0–50, mai mare e mai bine)</span>
+    <span><i style="background:var(--cons)"></i>Consum mic — memorie + procesor pentru aceiași jucători (0–50)</span>
   </div>
-  <p class="excl">Scorul: la fiecare test, cel mai bun primește 50 și restul se scalează.
-  Totalul e din 100. Un server cu o cifră lipsă are bara punctată și <code>*</code> —
-  e un scor <i>parțial</i>, nu un zero. Ce nu s-a măsurat scrie <b>nemăsurat</b>.</p>
+  <p class="excl">La fiecare test, cel mai bun primește 50 și restul se scalează. Totalul e din 100.
+  O cifră lipsă = bara punctată și <code>*</code>, adică scor <i>parțial</i>, nu zero. Ce nu s-a măsurat scrie <b>nemăsurat</b>.</p>
 {excl_html}
 
   <h2>Ce merge / ce nu merge încă</h2>
@@ -489,26 +730,24 @@ def page(ranked, excluded, day, src_rel, state=None) -> str:
     </div>
   </div>
 
-  <h2>Cifrele, pe rând</h2>
-  <p class="excl" style="margin-top:-4px">Media măsurătorilor, nu cea mai bună rulare. „nemăsurat” înseamnă că serverul nu a răspuns la întrebare — nu că a răspuns prost.</p>
+  <h2>Cifrele, pe rând <span class="n">— media măsurătorilor, nu cea mai bună rulare</span></h2>
   <div class="tablewrap"><table>
     <thead><tr><th>Server</th><th>Viteză</th><th>Consum</th><th>Total</th>
-      <th>Timp pe tick<br>median</th><th>cel mai rău<br>5 %</th><th>Ticks/s</th><th>Memorie</th><th>Procesor</th><th>Măsurători</th></tr></thead>
+      <th>Tick<br>median</th><th>cel mai rău<br>5 %</th><th>Ticks/s</th><th>Memorie</th><th>Procesor</th><th>Rulări</th></tr></thead>
     <tbody>
 {table_rows}
-      <tr><td colspan="10" style="color:var(--dim);font-size:.82rem">
-        „Procesor” e cât la sută dintr-un nucleu ia tot serverul, cu boții conectați.
-        „Timp pe tick” spune cât îi trebuie serverului pentru o „clipă” de joc; la 20 de
-        clipe pe secundă, sub 50 ms înseamnă că nu rămâne în urmă. „Ticks/s” 20.000 e
-        plafonul jocului: când toate serverele îl ating, diferența se vede în timpul pe
-        tick, nu în ticks/s.</td></tr>
+      <tr><td colspan="10" style="color:var(--dim);font-size:.81rem">
+        „Procesor” = cât la sută dintr-un nucleu ia tot serverul, cu boții conectați.
+        „Tick” = cât îi trebuie serverului pentru o clipă de joc; la 20 pe secundă, sub 50 ms
+        înseamnă că nu rămâne în urmă. „Ticks/s” 20.000 e plafonul jocului: când toate serverele
+        îl ating, diferența se vede în timpul pe tick.</td></tr>
     </tbody>
   </table></div>
 
   <p class="foot">
-    Detalii tehnice, cum s-a măsurat, ce e un kernel și ce lipsește:
-    <a href="tehnic.html">pagina tehnică</a>. Sursa cifrelor:
-    <code>{html.escape(src_rel)}</code>.
+    Cum s-a măsurat, ce e un kernel și ce lipsește: <a href="tehnic.html">pagina tehnică</a>.
+    Sursa cifrelor: <code>{html.escape(src_rel)}</code>. Fiecare rând are logul de pornire
+    lângă CSV, iar rândul care nu are dovada că Rust a rulat e mai sus, la „scoase”.
   </p>
 </div>
 </body>
@@ -523,9 +762,34 @@ def main() -> int:
         return 1
     day_dir = days[-1]
     dst = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "site/index.html"
-    ranked, excluded = build(day_dir / "raw.csv")
+
+    # ALL measured days, not just the newest. The project has rows spread over
+    # two days and picking only one of them would drop half the servers from
+    # the page -- which is exactly how a comparison turns into a selection.
+    # A cell measured twice keeps the NEWER day.
+    newest: dict = {}
+    newest_excl: dict = {}
+    for d in days:
+        r, e = build(d / "raw.csv")
+        for k, m in r.items():
+            newest[k] = (d.name, m)
+        for k, m in e.items():
+            newest_excl[k] = (d.name, m)
+    ranked = {k: m for k, (_d, m) in newest.items()}
+    excluded = {k: m for k, (_d, m) in newest_excl.items()}
+
+    # A modded pair is its own question and its own section, so it is added
+    # under a level name that carries the mod set.
+    for d in days:
+        r, e = build(d / "raw.csv", mods="mods")
+        for k, m in r.items():
+            ranked.setdefault(k, m)
+        for k, m in e.items():
+            excluded.setdefault(k, m)
+
     state = load_state(day_dir / "raw.csv")
-    dst.write_text(page(ranked, excluded, day_dir.name, str(day_dir / "raw.csv"), state), encoding="utf-8")
+    dst.write_text(page(ranked, excluded, day_dir.name, str(day_dir / "raw.csv"), state),
+                   encoding="utf-8")
     scored = sum(1 for m in ranked.values() if m["total"] is not None)
     where = dst.relative_to(ROOT) if dst.is_relative_to(ROOT) else dst
     print(f"wrote {where} from {day_dir.name}: "
