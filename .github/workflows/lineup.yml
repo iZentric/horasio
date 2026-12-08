@@ -249,8 +249,23 @@ jobs:
               bash tools/ci/lineup.sh "$JAR" "${{ matrix.name }}" "${{ matrix.variant }}" \
                 "${{ matrix.rep }}" "${{ matrix.port }}" "$MODJAR" 2>&1 \
               | tee "/tmp/${{ matrix.name }}-${{ matrix.variant }}-r${{ matrix.rep }}-l$LVL.log"
-            echo "exit=${PIPESTATUS[0]}"
+            # PROPAGATE THE EXIT CODE, do not just print it. `echo exit=$?`
+            # after a pipeline with tee reads as a status report and returns 0
+            # to the shell, so 29 cells whose JVM never started ("Could not
+            # create the Java Virtual Machine") all finished green. A failed
+            # measurement that reports success is worse than no measurement:
+            # it costs the run and teaches the wrong number.
+            rc=${PIPESTATUS[0]}
+            echo "exit=$rc"
+            if [ "$rc" -ne 0 ]; then
+              echo "::error::cell ${{ matrix.name }} ${{ matrix.variant }} r${{ matrix.rep }} l$LVL failed with exit $rc"
+              FAILED=1
+            fi
           done
+          if [ "${FAILED:-0}" -ne 0 ]; then
+            echo "::error::at least one level of this cell failed; the row is not a measurement"
+            exit 1
+          fi
 
       - name: publish this row
         if: always()
