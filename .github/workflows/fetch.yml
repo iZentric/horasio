@@ -214,6 +214,10 @@ jobs:
             srv/hold/**/boot-head.log
             srv/hold/**/boot-tail.log
             srv/hold/**/logs/latest.log
+            srv/mf/**/*.txt
+            srv/mf/**/*.json
+            srv/mf/**/gc.log
+            srv/mf/**/stdout.log
           retention-days: 30
           if-no-files-found: warn
 
