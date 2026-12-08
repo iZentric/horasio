@@ -22,6 +22,14 @@ on:
         description: "also try to build Tenet 1.16.5 from source (slow, ~20 min)"
         type: boolean
         default: false
+      players:
+        description: "how many bots to hold on each jar after it boots"
+        type: string
+        default: "30"
+      seconds:
+        description: "how long to hold them"
+        type: string
+        default: "90"
   push:
     paths:
       - tools/ci/fetch_servers.sh
@@ -106,6 +114,39 @@ jobs:
                   -not -name '*-javadoc*' | head -1) \
                 "$GITHUB_WORKSPACE/srv/jars/tenet-1.16.5.jar" 2>/dev/null || \
             echo "Tenet: build produced no server jar -- see the log above"
+
+      # ---------------------------------------------------------------
+      # DOES IT BOOT, AND HOW MANY PLAYERS DOES IT HOLD
+      #
+      # The 300-bot run reported 30 still connected and I read it as a server
+      # limit. Its own report says otherwise: requested 300, joined 300,
+      # still_connected 0, ticks_sent 600 of 1440000, BrokenPipeError x5. All
+      # 300 joined and then the bot process broke. Bots that fall over cannot
+      # measure a server, so every verdict below names the side that failed.
+      #
+      # Each jar gets a clean directory: two Forge-based servers sharing a
+      # libraries/ folder is a way to measure a corrupted install.
+      # ---------------------------------------------------------------
+      - uses: actions/setup-java@v4
+        if: always()
+        with:
+          distribution: temurin
+          java-version: "11"
+
+      - name: boot every jar, then hold players on it
+        if: always()
+        timeout-minutes: 30
+        run: bash tools/ci/hold_players.sh "${{ inputs.players }}" "${{ inputs.seconds }}"
+
+      - name: keep the evidence even when the run failed
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: boot-and-hold
+          path: |
+            srv/hold/**
+          retention-days: 30
+          if-no-files-found: warn
 
       - uses: actions/upload-artifact@v4
         with:
