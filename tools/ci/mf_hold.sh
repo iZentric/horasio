@@ -149,8 +149,14 @@ PY
   say "  BOOT: Done în ${booted}s"
 
   # --- hold with mineflayer ---------------------------------------------
-  ( cd /tmp/bot && node hold.js 127.0.0.1 25565 "$PLAYERS" "$SECONDS_TO_HOLD" "$name" ) \
-    > "$dir/hold.txt" 2>&1 || true
+  # The holder is a FILE IN THE REPO, not a heredoc inside a workflow. It used
+  # to be written by the workflow into /tmp/bot, so any job that did not run
+  # that exact step -- including fetch.yml, which is the only workflow GitHub
+  # dispatch actually registered -- ran `node hold.js` against a directory with
+  # no hold.js in it. Node exited with a stack trace, the receipt said "botul
+  # n-a scris nimic", and the server was blamed for a missing file.
+  ( cd tools/ci/bot && NODE_PATH="${NODE_PATH:-}" node hold.js 127.0.0.1 25565 \
+      "$PLAYERS" "$SECONDS_TO_HOLD" "$name" ) > "$dir/hold.txt" 2>&1 || true
   grep -a '^HOLD_JSON' "$dir/hold.txt" | sed 's/^HOLD_JSON //' > "$dir/hold.json" || true
   grep -a '^VERDICT' "$dir/hold.txt" | sed 's/^/  /' | tee -a "$RECEIPT"
   if [ -s "$dir/hold.json" ]; then
