@@ -12,107 +12,107 @@ got EssentialsX-2.20.1.jar (3070345 bytes)
 got EssentialsXChat-2.20.1.jar (17829 bytes)
 modlist: 11 new file(s)
 mods installed: 9
-boot: 93s
+boot: 90s
 settling 90s
-idle: cpu=2.67% rss=1378MB
+idle: cpu=2.97% rss=1419MB
 level: 100 players, 240 s of play
 loadbot flags: --fml
-server said: tps=20.000 tick_p50=0.164ms tick_p95=0.368 overruns=0 windows=40
+server said: tps=20.000 tick_p50=0.128ms tick_p95=0.336 overruns=0 windows=40
 FAILED: asked for 100 players and the bot report says 0 joined -- the report is missing or the run never held a bot. Not writing a row that would read as a server limit.
 
 === boot.log (tail)
 --- srv-lineup/catserver-stock-1/boot.log
-[11:05:57] [Server thread/WARN]: Incorrect key server.fixAdvancementLoading was corrected from null to its default, true. 
-[11:05:57] [Server thread/INFO]: Starting locating executor service with thread pool size of 1
-[11:05:57] [Server thread/INFO]: Preparing level "world"
-[11:05:58] [Server thread/INFO]: [Essentials] Enabling Essentials v2.20.1
-[11:05:58] [Server thread/ERROR]: You are running a server that does not properly support Bukkit plugins. Bukkit plugins should not be used with Forge/Fabric mods! For Forge: Consider using ForgeEssentials, or SpongeForge + Nucleus.
-[11:05:58] [Server thread/INFO]: Status determining class: net.minecraftforge.common.MinecraftForge
-[11:05:58] [Server thread/INFO]: Creating config from template: plugins/Essentials/config.yml
-[11:05:59] [Server thread/WARN]: Missing userdata folder, aborting
-[11:05:59] [Server thread/INFO]: Creating config from template: plugins/Essentials/kits.yml
-[11:05:59] [Server thread/INFO]: Attempting to convert old kits in config.yml to new kits.yml
-[11:05:59] [Server thread/INFO]: No kits found to migrate.
-[11:05:59] [Server thread/INFO]: Starting Essentials ban format conversion
-[11:05:59] [Server thread/INFO]: Attempting to migrate ignore list to UUIDs
-[11:05:59] [Server thread/INFO]: Attempting to migrate legacy userdata keys to Configurate
-[11:05:59] [Server thread/INFO]: Creating config from template: plugins/Essentials/worth.yml
-[11:05:59] [Server thread/INFO]: Creating config from template: plugins/Essentials/tpr.yml
-[11:05:59] [Server thread/INFO]: Loaded 853 items from items.csv.
-[11:05:59] [Server thread/INFO]: Creating config from template: plugins/Essentials/custom_items.yml
-[11:05:59] [Server thread/WARN]: Initializing Legacy Material Support. Unless you have legacy plugins and/or data this is a bug!
-[11:05:59] [Server thread/INFO]: Instantiating Mojang DFU
-[11:06:04] [Server thread/INFO]: Using locale en
-[11:06:05] [Server thread/INFO]: ServerListPingEvent: Spigot iterator API
-[11:06:05] [Server thread/INFO]: Starting Metrics. Opt-out using the global bStats config.
-[11:06:05] [Server thread/INFO]: Using superperms-based permissions.
-[11:06:05] [Server thread/INFO]: [EssentialsChat] Enabling EssentialsChat v2.20.1
-[11:06:05] [Server thread/INFO]: Starting Metrics. Opt-out using the global bStats config.
-[11:06:05] [Server thread/INFO]: Preparing start region for dimension minecraft:overworld
-[11:06:05] [Worker-Main-1/INFO]: Preparing spawn area: 0%
-[11:06:07] [Worker-Main-2/INFO]: Preparing spawn area: 1%
-[11:06:08] [Worker-Main-1/INFO]: Preparing spawn area: 4%
-[11:06:09] [Worker-Main-2/INFO]: Preparing spawn area: 7%
-[11:06:17] [Worker-Main-3/INFO]: Preparing spawn area: 55%
-[11:06:17] [Server thread/INFO]: Time elapsed: 12012 ms
-[11:06:17] [Server thread/INFO]: Done (20.363s)! For help, type "help"
-[11:06:17] [Server thread/WARN]: Running in offline mode - Voice chat encryption is not secure!
-[11:06:17] [Server thread/WARN]: Dedicated server took 91.388 seconds to load
-[11:06:17] [Craft Scheduler Thread - 0/INFO]: Fetching version information...
-[11:06:17] [VoiceChatServerThread/INFO]: Server started at port 24454
-[11:06:18] [Craft Scheduler Thread - 0/WARN]: There is a new EssentialsX version available for download: 2.22.0.
-[11:06:18] [Craft Scheduler Thread - 0/WARN]: Download it here: https://essentialsx.net/downloads.html?branch=stable
-[11:08:47] [Server thread/INFO]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.343 ms. Mean TPS: 20.000
-[11:08:47] [Server thread/INFO]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.004 ms. Mean TPS: 20.000
-[11:08:47] [Server thread/INFO]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
-[11:08:47] [Server thread/INFO]: Overall: Mean tick time: 0.361 ms. Mean TPS: 20.000
-[11:08:52] [Server thread/INFO]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.367 ms. Mean TPS: 20.000
-[11:08:52] [Server thread/INFO]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.005 ms. Mean TPS: 20.000
-[11:08:52] [Server thread/INFO]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.004 ms. Mean TPS: 20.000
-[11:08:52] [Server thread/INFO]: Overall: Mean tick time: 0.423 ms. Mean TPS: 20.000
-[11:08:57] [Server thread/INFO]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.340 ms. Mean TPS: 20.000
-[11:08:57] [Server thread/INFO]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.005 ms. Mean TPS: 20.000
-[11:08:57] [Server thread/INFO]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.004 ms. Mean TPS: 20.000
-[11:08:57] [Server thread/INFO]: Overall: Mean tick time: 0.368 ms. Mean TPS: 20.000
-[11:09:02] [Server thread/INFO]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.341 ms. Mean TPS: 20.000
-[11:09:02] [Server thread/INFO]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.005 ms. Mean TPS: 20.000
-[11:09:02] [Server thread/INFO]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.004 ms. Mean TPS: 20.000
-[11:09:02] [Server thread/INFO]: Overall: Mean tick time: 0.368 ms. Mean TPS: 20.000
-[11:09:07] [Server thread/INFO]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.339 ms. Mean TPS: 20.000
-[11:09:07] [Server thread/INFO]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.004 ms. Mean TPS: 20.000
-[11:09:07] [Server thread/INFO]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
-[11:09:07] [Server thread/INFO]: Overall: Mean tick time: 0.364 ms. Mean TPS: 20.000
-[11:09:12] [Server thread/INFO]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.344 ms. Mean TPS: 20.000
-[11:09:12] [Server thread/INFO]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.005 ms. Mean TPS: 20.000
-[11:09:12] [Server thread/INFO]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
-[11:09:12] [Server thread/INFO]: Overall: Mean tick time: 0.371 ms. Mean TPS: 20.000
-[11:09:17] [Server thread/INFO]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.324 ms. Mean TPS: 20.000
-[11:09:17] [Server thread/INFO]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.004 ms. Mean TPS: 20.000
-[11:09:17] [Server thread/INFO]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
-[11:09:17] [Server thread/INFO]: Overall: Mean tick time: 0.349 ms. Mean TPS: 20.000
-[11:09:22] [Server thread/INFO]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.328 ms. Mean TPS: 20.000
-[11:09:22] [Server thread/INFO]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.005 ms. Mean TPS: 20.000
-[11:09:22] [Server thread/INFO]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
-[11:09:22] [Server thread/INFO]: Overall: Mean tick time: 0.353 ms. Mean TPS: 20.000
-[11:09:27] [Server thread/INFO]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.333 ms. Mean TPS: 20.000
-[11:09:27] [Server thread/INFO]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.005 ms. Mean TPS: 20.000
-[11:09:27] [Server thread/INFO]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
-[11:09:27] [Server thread/INFO]: Overall: Mean tick time: 0.358 ms. Mean TPS: 20.000
-[11:09:32] [Server thread/INFO]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.322 ms. Mean TPS: 20.000
-[11:09:32] [Server thread/INFO]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.004 ms. Mean TPS: 20.000
-[11:09:32] [Server thread/INFO]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
-[11:09:32] [Server thread/INFO]: Overall: Mean tick time: 0.349 ms. Mean TPS: 20.000
+[11:34:38] [Server thread/WARN]: Incorrect key server.treatEmptyTagsAsAir was corrected from null to its default, false. 
+[11:34:38] [Server thread/WARN]: Incorrect key server.fixAdvancementLoading was corrected from null to its default, true. 
+[11:34:38] [Server thread/INFO]: Starting locating executor service with thread pool size of 1
+[11:34:38] [Server thread/INFO]: Preparing level "world"
+[11:34:39] [Server thread/INFO]: [Essentials] Enabling Essentials v2.20.1
+[11:34:39] [Server thread/ERROR]: You are running a server that does not properly support Bukkit plugins. Bukkit plugins should not be used with Forge/Fabric mods! For Forge: Consider using ForgeEssentials, or SpongeForge + Nucleus.
+[11:34:39] [Server thread/INFO]: Status determining class: net.minecraftforge.common.MinecraftForge
+[11:34:39] [Server thread/INFO]: Creating config from template: plugins/Essentials/config.yml
+[11:34:40] [Server thread/WARN]: Missing userdata folder, aborting
+[11:34:40] [Server thread/INFO]: Creating config from template: plugins/Essentials/kits.yml
+[11:34:40] [Server thread/INFO]: Attempting to convert old kits in config.yml to new kits.yml
+[11:34:40] [Server thread/INFO]: No kits found to migrate.
+[11:34:40] [Server thread/INFO]: Starting Essentials ban format conversion
+[11:34:40] [Server thread/INFO]: Attempting to migrate ignore list to UUIDs
+[11:34:40] [Server thread/INFO]: Attempting to migrate legacy userdata keys to Configurate
+[11:34:40] [Server thread/INFO]: Creating config from template: plugins/Essentials/worth.yml
+[11:34:40] [Server thread/INFO]: Creating config from template: plugins/Essentials/tpr.yml
+[11:34:40] [Server thread/INFO]: Loaded 853 items from items.csv.
+[11:34:40] [Server thread/INFO]: Creating config from template: plugins/Essentials/custom_items.yml
+[11:34:40] [Server thread/WARN]: Initializing Legacy Material Support. Unless you have legacy plugins and/or data this is a bug!
+[11:34:40] [Server thread/INFO]: Instantiating Mojang DFU
+[11:34:45] [Server thread/INFO]: Using locale en
+[11:34:45] [Server thread/INFO]: ServerListPingEvent: Spigot iterator API
+[11:34:46] [Server thread/INFO]: Starting Metrics. Opt-out using the global bStats config.
+[11:34:46] [Server thread/INFO]: Using superperms-based permissions.
+[11:34:46] [Server thread/INFO]: [EssentialsChat] Enabling EssentialsChat v2.20.1
+[11:34:46] [Server thread/INFO]: Starting Metrics. Opt-out using the global bStats config.
+[11:34:46] [Server thread/INFO]: Preparing start region for dimension minecraft:overworld
+[11:34:46] [Worker-Main-2/INFO]: Preparing spawn area: 0%
+[11:34:50] [Worker-Main-1/INFO]: Preparing spawn area: 6%
+[11:34:52] [Worker-Main-3/INFO]: Preparing spawn area: 29%
+[11:34:55] [Worker-Main-2/INFO]: Preparing spawn area: 60%
+[11:34:55] [Server thread/INFO]: Time elapsed: 8582 ms
+[11:34:55] [Server thread/INFO]: Done (16.446s)! For help, type "help"
+[11:34:55] [Server thread/WARN]: Running in offline mode - Voice chat encryption is not secure!
+[11:34:55] [Server thread/WARN]: Dedicated server took 88.786 seconds to load
+[11:34:55] [VoiceChatServerThread/INFO]: Server started at port 24454
+[11:34:55] [Craft Scheduler Thread - 0/INFO]: Fetching version information...
+[11:34:55] [Craft Scheduler Thread - 0/WARN]: There is a new EssentialsX version available for download: 2.22.0.
+[11:34:55] [Craft Scheduler Thread - 0/WARN]: Download it here: https://essentialsx.net/downloads.html?branch=stable
+[11:37:26] [Server thread/INFO]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.250 ms. Mean TPS: 20.000
+[11:37:26] [Server thread/INFO]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.003 ms. Mean TPS: 20.000
+[11:37:26] [Server thread/INFO]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.002 ms. Mean TPS: 20.000
+[11:37:26] [Server thread/INFO]: Overall: Mean tick time: 0.265 ms. Mean TPS: 20.000
+[11:37:31] [Server thread/INFO]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.265 ms. Mean TPS: 20.000
+[11:37:31] [Server thread/INFO]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.004 ms. Mean TPS: 20.000
+[11:37:31] [Server thread/INFO]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
+[11:37:31] [Server thread/INFO]: Overall: Mean tick time: 0.315 ms. Mean TPS: 20.000
+[11:37:36] [Server thread/INFO]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.280 ms. Mean TPS: 20.000
+[11:37:36] [Server thread/INFO]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.004 ms. Mean TPS: 20.000
+[11:37:36] [Server thread/INFO]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
+[11:37:36] [Server thread/INFO]: Overall: Mean tick time: 0.305 ms. Mean TPS: 20.000
+[11:37:41] [Server thread/INFO]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.271 ms. Mean TPS: 20.000
+[11:37:41] [Server thread/INFO]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.004 ms. Mean TPS: 20.000
+[11:37:41] [Server thread/INFO]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
+[11:37:41] [Server thread/INFO]: Overall: Mean tick time: 0.295 ms. Mean TPS: 20.000
+[11:37:46] [Server thread/INFO]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.293 ms. Mean TPS: 20.000
+[11:37:46] [Server thread/INFO]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.004 ms. Mean TPS: 20.000
+[11:37:46] [Server thread/INFO]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
+[11:37:46] [Server thread/INFO]: Overall: Mean tick time: 0.317 ms. Mean TPS: 20.000
+[11:37:51] [Server thread/INFO]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.267 ms. Mean TPS: 20.000
+[11:37:51] [Server thread/INFO]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.004 ms. Mean TPS: 20.000
+[11:37:51] [Server thread/INFO]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
+[11:37:51] [Server thread/INFO]: Overall: Mean tick time: 0.291 ms. Mean TPS: 20.000
+[11:37:56] [Server thread/INFO]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.323 ms. Mean TPS: 20.000
+[11:37:56] [Server thread/INFO]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.004 ms. Mean TPS: 20.000
+[11:37:56] [Server thread/INFO]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
+[11:37:56] [Server thread/INFO]: Overall: Mean tick time: 0.350 ms. Mean TPS: 20.000
+[11:38:01] [Server thread/INFO]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.331 ms. Mean TPS: 20.000
+[11:38:01] [Server thread/INFO]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.005 ms. Mean TPS: 20.000
+[11:38:01] [Server thread/INFO]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
+[11:38:01] [Server thread/INFO]: Overall: Mean tick time: 0.358 ms. Mean TPS: 20.000
+[11:38:06] [Server thread/INFO]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.309 ms. Mean TPS: 20.000
+[11:38:06] [Server thread/INFO]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.004 ms. Mean TPS: 20.000
+[11:38:06] [Server thread/INFO]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
+[11:38:06] [Server thread/INFO]: Overall: Mean tick time: 0.334 ms. Mean TPS: 20.000
+[11:38:11] [Server thread/INFO]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.310 ms. Mean TPS: 20.000
+[11:38:11] [Server thread/INFO]: Dim minecraft:the_nether (minecraft:the_nether): Mean tick time: 0.004 ms. Mean TPS: 20.000
+[11:38:11] [Server thread/INFO]: Dim minecraft:the_end (minecraft:the_end): Mean tick time: 0.003 ms. Mean TPS: 20.000
+[11:38:11] [Server thread/INFO]: Overall: Mean tick time: 0.336 ms. Mean TPS: 20.000
 
 === mods that were installed
 total 27280
-drwxr-xr-x  2 runner runner     4096 Dec  8 11:04 .
-drwxr-xr-x 13 runner runner     4096 Dec  8 11:06 ..
--rw-r--r--  1 runner runner   665096 Dec  8 11:04 emotecraft-for-MC1.16.5-2.2.7-b.build.47-forge.jar
--rw-r--r--  1 runner runner   108557 Dec  8 11:04 ferritecore-2.1.1-forge.jar
--rw-r--r--  1 runner runner   222545 Dec  8 11:04 mapperbase-1.16.5-2.4.0.0.jar
--rw-r--r--  1 runner runner   867079 Dec  8 11:04 modernfix-forge-5.18.0+mc1.16.5.jar
--rw-r--r--  1 runner runner   161419 Dec  8 11:04 player-animation-lib-forge-0.4.0+1.16.5.jar
--rw-r--r--  1 runner runner  3919117 Dec  8 11:04 roadstuff-1.16.5-4.3.0.jar
--rw-r--r--  1 runner runner   218460 Dec  8 11:04 selene-1.16.5-1.9.0.jar
--rw-r--r--  1 runner runner 13904480 Dec  8 11:04 supplementaries-1.16.5-0.18.4b.jar
--rw-r--r--  1 runner runner  7839781 Dec  8 11:04 voicechat-forge-1.16.5-2.3.23.jar
+drwxr-xr-x  2 runner runner     4096 Dec  8 11:33 .
+drwxr-xr-x 13 runner runner     4096 Dec  8 11:34 ..
+-rw-r--r--  1 runner runner   665096 Dec  8 11:33 emotecraft-for-MC1.16.5-2.2.7-b.build.47-forge.jar
+-rw-r--r--  1 runner runner   108557 Dec  8 11:33 ferritecore-2.1.1-forge.jar
+-rw-r--r--  1 runner runner   222545 Dec  8 11:33 mapperbase-1.16.5-2.4.0.0.jar
+-rw-r--r--  1 runner runner   867079 Dec  8 11:33 modernfix-forge-5.18.0+mc1.16.5.jar
+-rw-r--r--  1 runner runner   161419 Dec  8 11:33 player-animation-lib-forge-0.4.0+1.16.5.jar
+-rw-r--r--  1 runner runner  3919117 Dec  8 11:33 roadstuff-1.16.5-4.3.0.jar
+-rw-r--r--  1 runner runner   218460 Dec  8 11:33 selene-1.16.5-1.9.0.jar
+-rw-r--r--  1 runner runner 13904480 Dec  8 11:33 supplementaries-1.16.5-0.18.4b.jar
+-rw-r--r--  1 runner runner  7839781 Dec  8 11:33 voicechat-forge-1.16.5-2.3.23.jar
