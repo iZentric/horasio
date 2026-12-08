@@ -47,7 +47,8 @@ def check(what: str, ok: bool, detail: str = "") -> None:
         print(f"  [FAIL] {what}" + (f" — {detail}" if detail else ""))
 
 
-def start_server(port: int, seconds: float = 25, hold: float = 3, channels: str = ""):
+def start_server(port: int, seconds: float = 25, hold: float = 3, channels: str = "",
+                 expect_settings: bool = False, expect_seconds: float = 15.0):
     tmp = Path(tempfile.mkdtemp())
     rep = tmp / "srv.json"
     log = open(tmp / "srv.log", "w")
@@ -56,6 +57,8 @@ def start_server(port: int, seconds: float = 25, hold: float = 3, channels: str 
            "--report", str(rep)]
     if channels:
         cmd += ["--channels", channels]
+    if expect_settings:
+        cmd += ["--expect-settings", "--expect-seconds", str(expect_seconds)]
     p = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
     time.sleep(1.5)
     return p, rep
@@ -174,7 +177,8 @@ def main() -> int:
     # fake server that decodes every play packet strictly and would log the
     # malformed one by name.
     print("== 60 bots, every play packet decoded strictly")
-    srv, rep = start_server(25906, seconds=90, hold=30, channels="", )
+    srv, rep = start_server(25906, seconds=90, hold=30, expect_settings=True,
+                            expect_seconds=20.0)
     import subprocess as _sp
     brep3 = tmp / "bot3.json"
     _sp.run([sys.executable, str(ROOT / "tools/ci/loadbot.py"),
