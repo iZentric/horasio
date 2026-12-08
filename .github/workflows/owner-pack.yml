@@ -72,7 +72,7 @@ jobs:
           # server itself was recovered -- from srvparts, five 99 MB pieces.
           mkdir -p google_drive_pack
           git fetch -q --depth 1 origin mods-part
-          git archive FETCH_HEAD mods-2026-12-08-29 | tar -x -C google_drive_pack
+          git archive FETCH_HEAD mods-2026-12-08-29 cat-1.16.5-1d8d6313 | tar -x -C google_drive_pack
           ls -la google_drive_pack/mods-2026-12-08-29 | head -20
           n=$(ls -1 google_drive_pack/mods-2026-12-08-29/*.jar | wc -l)
           echo "jars in branch: $n"
@@ -90,8 +90,16 @@ jobs:
           python3 tools/ci/owner_pack.py prepare --dir srv-owner --pack bench/lineup/modpack/CUANTIC-FULL.json --mods-dir google_drive_pack/mods-2026-12-08-29
           # The hybrid jar, as the owner plays it today. Ours is not built yet;
           # the point of this job is the baseline everyone compares against.
-          curl -fsSL --retry 3 --max-time 600 -o srv-owner/server.jar \
-            "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar"
+          # CatServer's own launcher downloads 91 libraries from cdn.catserver.moe,
+          # which answers 404 for every one of them. Without them it dies on
+          # "Missing .../minecraft_server.1.16.5.jar" before Forge starts. The
+          # libraries ship in the branch instead -- from the live server, so they
+          # are the exact builds the owner's world already runs on.
+          cp -r google_drive_pack/cat-1.16.5-1d8d6313/libraries srv-owner/
+          cp -r google_drive_pack/cat-1.16.5-1d8d6313/foxlaunch-data srv-owner/
+          cp google_drive_pack/cat-1.16.5-1d8d6313/CatServer-1.16.5-1d8d6313-server.jar srv-owner/server.jar
+          echo "libraries: $(find srv-owner/libraries -name '*.jar' | wc -l) jars"
+          ls srv-owner/foxlaunch-data/minecraft_server.1.16.5.jar
           ls -la srv-owner/mods srv-owner/plugins
 
       - name: boot it
