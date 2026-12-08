@@ -359,6 +359,11 @@ class Client:
         end = time.time() + seconds
         self.sock.settimeout(1.0)
         while time.time() < end:
+            # Count the loop, not only play(). `ticks_sent` was written
+            # exclusively by play(), so EVERY hold row printed "0 of 54000"
+            # and read as a bot that never got out of the gate. A hold that
+            # lasted 90 s was indistinguishable from one that died at once.
+            self.ticks_sent += 1
             try:
                 pid, body = self._read_packet_any()
             except socket.timeout:
