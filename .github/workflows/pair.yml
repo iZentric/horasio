@@ -46,12 +46,18 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - name: build the mod jar
+      - name: rust toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+      - name: build the native kernels and the jar
         run: |
+          # The jar is not built by Gradle in this repo; tools/ci/build_mod.sh
+          # compiles the Rust .so files, compiles the Java with javac against the
+          # Forge/FML jars, and packs both into one jar. mod-jar.yml uses the same
+          # script, so this job and that one produce the same artefact.
           set -euo pipefail
-          chmod +x mods/oxihybrid-core/gradlew 2>/dev/null || true
-          ( cd mods/oxihybrid-core && ./gradlew --no-daemon -q shadowJar ) \
-            || ( cd mods/oxihybrid-core && ./gradlew --no-daemon -q build )
+          ( cd native && cargo build --release --workspace 2>&1 | tail -3 )
+          ls -lh native/target/release/*.so
+          bash tools/ci/build_mod.sh
           ls -la mods/oxihybrid-core/build/libs/
           unzip -l mods/oxihybrid-core/build/libs/*.jar | grep -E 'natives/|mods.toml'
       - uses: actions/upload-artifact@v4
