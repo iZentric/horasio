@@ -1032,6 +1032,7 @@ def page(ranked, excluded, day, src_rel, state=None, stock=None) -> str:
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OxiHybrid — un server unde intră oricine</title>
 <meta name="description" content="Un server de Minecraft 1.16.5 cu moduri și pluginuri, la care intri cu jocul normal. Toate serverele hibride, testate cu și fără Rust.">
+<meta property="og:image" content="img/hero-server.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -1054,6 +1055,10 @@ def page(ranked, excluded, day, src_rel, state=None, stock=None) -> str:
   <h1>Un server de Minecraft cu <span class="grad">moduri</span> și cu <span class="grad">pluginuri</span>.</h1>
   <p class="lede">Intri cu jocul normal. <b>Nu instalezi nimic.</b> Deschizi Minecraft, dai join, și ești pe server.</p>
   <p style="font-size:12.5px;color:var(--dim);margin:0">2 vCPU · 12 GB · modurile tale Forge + pluginurile tale Bukkit · 8 decembrie 2026</p>
+</div></div>
+
+<div class="wrap"><div class="hero-img">
+  <img src="img/hero-server.jpg" alt="Un server construit din cuburi, jumătate verde, jumătate albastru">
 </div></div>
 
 <div class="wrap">
