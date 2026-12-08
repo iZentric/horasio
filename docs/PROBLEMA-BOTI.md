@@ -36,12 +36,41 @@ Deci nu e „serverul e prea lent să țină 300”. Serverul a ținut 300 la lo
 4. **Pe serverul real, `joined=300` și `stayed=0` apar împreună.** Deci
    deconectarea se întâmplă *după* Login Success, în faza de joc.
 
-## Ghicit (și cum se verifică)
+## Cauza, găsită (nu mai e ghicit)
 
-**Ipoteza principală**: după un login Forge, id-ul pachetului de keep-alive în
-faza de joc nu e cel vanilla pe care e scris botul. E exact aceeași clasă de bug
-ca id-urile FML: ghicite din ordinea enum-ului, greșite, corectate doar citind
-`NetworkInitialization.java`.
+Rularea de la 11:05 a scris, în raportul boților, **mesajul serverului**:
+
+```
+kicked after join: {"translate":"disconnect.genericReason",
+  "with":["Internal Exception: io.netty.handler.codec.DecoderException:
+           java.lang.IndexOutOfBoundsException: Index 5 out of bounds ..."]}
+```
+
+Asta nu e un timeout. E serverul care **nu poate citi un pachet de-al nostru**:
+decodorul lui citește un număr de câmpuri care nu se potrivește cu ce am trimis,
+și aruncă excepție înainte să apuce să ne deconecteze politicos. Deci problema
+nu e keep-alive-ul, e un pachet pe care îl trimitem imediat după login.
+
+Suspecții, în ordinea probabilității, cu motivul:
+
+1. **`_send_client_settings` (0x05)** — trimis exact la Login Success, exact
+   înainte de eroare. Corpul are 6 câmpuri; dacă unul e codat greșit (ex. view
+   distance ca varint în loc de i8, sau skin parts lipsă), serverul citește
+   `Index 5 out of bounds`.
+2. **`click_window` / pachete lipsă** — nu le trimitem, deci nu ele.
+3. **compresia** — dacă serverul a pornit compresia și noi am trimis 0x05
+   necomprimat, serverul ar citi lungimea greșit. Dar atunci eroarea ar fi la
+   primul pachet, nu după login.
+
+## Cum se verifică, fără ghicit
+
+- `fake_fml_server.py` să accepte login, apoi să **decodeze 0x05 cu aceleași
+  reguli ca serverul** și să spună în log ce a citit. Dacă decodează greșit,
+  avem bugul reprodus local, în 2 secunde, fără runner.
+- Testul `bench/verify_fml_handshake.py` primește un caz nou: „0x05 e decodat
+  corect de un decodor strict”.
+
+
 
 Cum se verifică, concret:
 - `tools/ci/fake_fml_server.py` să trimită și un keep-alive ca în faza de joc,
