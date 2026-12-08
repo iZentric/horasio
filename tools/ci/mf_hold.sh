@@ -172,7 +172,11 @@ for e in (r.get('errors') or [])[:3]:
 PY
   else
     say "  botul n-a scris nimic -- nu e o măsurare"
-    tail -3 "$dir/hold.txt" 2>/dev/null | sed 's/^/    /' | tee -a "$RECEIPT"
+    # THE WHOLE ERROR, not the last three lines. A Node stack trace ends with
+    # a version banner, so tail -3 kept the banner and threw away the message
+    # -- twice. Whatever went wrong is named at the top of the trace.
+    say "  ce a spus node (primele 20 de linii):"
+    head -20 "$dir/hold.txt" 2>/dev/null | cut -c1-170 | sed 's/^/    /' | tee -a "$RECEIPT"
   fi
 
   server_health "$dir"
