@@ -137,41 +137,73 @@ PY
   # starts. Trimming it now threw away the only witness to why 30 bots
   # dropped. It is trimmed to a bounded tail at the very end instead.
 
-  # --- hold ---------------------------------------------------------------
-  python3 tools/ci/loadbot.py \
-    --port 25565 --count "$PLAYERS" --seconds "$SECONDS_TO_HOLD" \
-    --play hold --warmup 10 --report "$dir/hold.json" \
-    > "$dir/hold.txt" 2>&1 || true
-
-  verdict=$(python3 - "$name" "$dir/hold.json" <<'PY'
+  # --- hold, TWICE: once as a Forge client, once as a vanilla client -------
+  #
+  # WHY BOTH, AND WHY THE SECOND ONE IS THE INTERESTING ONE
+  # -----------------------------------------------------
+  # A Forge-marked client makes the server run the mod-registry handshake for
+  # that player. On the hybrids that path throws, at connect time:
+  #
+  #   java.util.NoSuchElementException: packet_handler
+  #     at NetworkFilters.injectIfNecessary(NetworkFilters.java:34)
+  #     at NetworkHooks.sendMCRegistryPackets(NetworkHooksMixin.java:107)
+  #     at PlayerList.func_72355_a(PlayerListMixin.java:150)
+  #
+  # That is Forge, on the server, failing to find a pipeline handler by name --
+  # not a malformed packet from us. server.properties has online-mode=false and
+  # a hybrid's entire purpose is to accept clients without the mod pack, so a
+  # vanilla client is a real player and the population the owner is asking
+  # about, not a concession.
+  #
+  # Running both also separates two numbers that were being conflated: how many
+  # players a server can HOLD, and how many modded handshakes it can survive.
+  run_hold() {
+    local label="$1"; shift
+    python3 tools/ci/loadbot.py \
+      --port 25565 --count "$PLAYERS" --seconds "$SECONDS_TO_HOLD" \
+      --play hold --warmup 10 --report "$dir/hold-$label.json" "$@" \
+      > "$dir/hold-$label.txt" 2>&1 || true
+    python3 - "$name" "$label" "$dir/hold-$label.json" <<'PYV'
 import json, pathlib, sys
-name, path = sys.argv[1], pathlib.Path(sys.argv[2])
+name, label, path = sys.argv[1], sys.argv[2], pathlib.Path(sys.argv[3])
 if not path.is_file():
-    print(f"{name}: BOT-PROCESUL N-A SCRIS NIMIC -- nu e o măsurătoare")
+    print(f"{name} [{label}]: BOT-PROCESUL N-A SCRIS NIMIC -- nu e o măsurătoare")
     raise SystemExit
 r = json.loads(path.read_text())
 req = r.get("requested", 0)
 joined = r.get("joined", 0)
 alive = r.get("still_connected", 0)
-errs = r.get("errors") or []
 ticks = r.get("ticks_sent", 0)
 expect = r.get("ticks_expected", 0)
-print(f"{name}: ceruți {req}, intrați {joined}, încă conectați {alive}, "
+errs = r.get("errors") or []
+print(f"{name} [{label}]: ceruți {req}, intrați {joined}, încă conectați {alive}, "
       f"tick-uri bot {ticks}/{expect}")
 if errs:
-    print(f"{name}: erori bot ({len(errs)}): {errs[:3]}")
+    print(f"{name} [{label}]: erori bot ({len(errs)}): {errs[:2]}")
 if joined < req:
-    print(f"{name}: SERVER-A REFUZAT {req-joined} din {req} la intrare")
+    print(f"VERDICT {name} [{label}]: SERVER-A REFUZAT {req-joined} din {req} la intrare")
 elif alive < joined:
-    print(f"{name}: BOȚII AU MURIT -- {joined-alive} au căzut după ce au "
-          f"intrat; rândul NU măsoară un plafon al serverului")
+    print(f"VERDICT {name} [{label}]: BOȚII AU MURIT -- {joined-alive} au căzut; "
+          f"rândul NU măsoară un plafon al serverului")
 else:
-    print(f"{name}: A ȚINUT -- toți {joined} încă conectați")
-PY
-)
-  say "$verdict"
+    print(f"VERDICT {name} [{label}]: A ȚINUT -- toți {joined} încă conectați")
+PYV
+  }
+
+  # vanilla first: if a hybrid cannot take a client without the mod pack it has
+  # not got a player population to measure at all
+  v_vanilla=$(run_hold vanilla)
+  say "$v_vanilla"
   say ""
-  verdicts+=("$verdict")
+  verdicts+=("$(echo "$v_vanilla" | grep '^VERDICT' | sed 's/^VERDICT //' | head -1)")
+
+  # then the Forge-marked client, on the same running server. This is the path
+  # the modded population takes, and on the hybrids it was the one that threw.
+  v_forge=$(run_hold forge --fml)
+  say "$v_forge"
+  say ""
+  verdicts+=("$(echo "$v_forge" | grep '^VERDICT' | sed 's/^VERDICT //' | head -1)")
+
 
   kill "$pid" 2>/dev/null || true
   for _ in $(seq 1 15); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
@@ -228,5 +260,11 @@ done
 say "================ REZUMAT ================"
 for v in "${verdicts[@]}"; do say "  $v"; done
 say ""
-say "Fișierele fiecărui jar sunt în $OUT/<nume>/ (boot.log, hold.json, gc.log)."
+say "Fișierele fiecărui jar sunt în $OUT/<nume>/ (hold-vanilla.json, hold-forge.json, gc.log)."
 say "Un rând BOTS-DIED nu spune nimic despre server: spune despre procesul de boți."
+say ""
+say "Două rânduri per jar, deliberat: [vanilla] = client fără modpack,"
+say "[forge] = client care se prezintă ca Forge. Pe hibrizi, calea [forge]"
+say "trece prin sendMCRegistryPackets, care a aruncat NoSuchElementException;"
+say "dacă [vanilla] ține și [forge] nu, serverul are o problemă de handshake"
+say "pentru jucătorii cu modpack, nu o limită de capacitate."
