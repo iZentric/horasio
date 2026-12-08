@@ -181,7 +181,23 @@ mkfifo "$DIR/cmd" 2>/dev/null || true
 # "<n>.<m>ms", which tools/ci/gc_parse.py turns into a count, a total and a
 # worst case. Without it the project could boast about memory while never once
 # reporting how long the collector actually stopped the server.
-GCLOG="-Xlog:gc*:file=$DIR/gc.log:time,uptime,level,tags"
+# ABSOLUTE PATH, and the bug that made it necessary: the java command runs
+# after `cd "$DIR"`, so a relative -Xlog file path was resolved from inside the
+# server directory and became srv-lineup/X/srv-lineup/X/gc.log. The JVM refuses
+# to start when it cannot open the log file:
+#
+#   Invalid -Xlog option '-Xlog:gc*:file=srv-lineup/arclight-1025-rust-0/gc.log'
+#   Error: Could not create the Java Virtual Machine.
+#
+# Every cell then "finished" without a server ever running: the job was green,
+# the log file was written, and the row it would have produced was empty. A
+# measurement that fails to start must fail loudly, which is why the check
+# below exits non-zero instead of continuing.
+case "$DIR" in
+  /*) DIRABS="$DIR" ;;
+  *)  DIRABS="$PWD/$DIR" ;;
+esac
+GCLOG="-Xlog:gc*:file=$DIRABS/gc.log:time,uptime,level,tags"
 if [ -n "${FORGE_HOME:-}" ]; then
   ( cd "$DIR" && exec java -Xms1024M -Xmx1024M -XX:+UseG1GC $GCLOG -jar "$LAUNCH" nogui \
       < cmd > boot.log 2>&1 ) &
