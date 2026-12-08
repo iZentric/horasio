@@ -316,8 +316,18 @@ def main() -> int:
             check(f"{kernel}: `pub mod jni;` is declared",
                   "pub mod jni;" in lib.read_text(),
                   "jni.rs is dead text — the cdylib would export nothing")
+            # Every crate exposes an ABI version, and the kernel that answers
+            # the probe exports it under the name the JVM computes. Since the
+            # JNI boundary was fixed, the witness symbol itself is the export
+            # name (`Java_...nativeAbiVersion`), so the honest question is
+            # "does this file export a version function at all", not "does it
+            # contain the substring abi_version" -- afk_idle stopped exporting
+            # the witness on purpose, because two libraries answering one
+            # question is what sent the probe at the wrong .so in the first
+            # place.
+            text = jni.read_text()
             check(f"{kernel}: exports an ABI version probe",
-                  "abi_version" in jni.read_text(),
+                  ("abi_version" in text or "nativeAbiVersion" in text),
                   "no way for Java to detect a version mismatch")
 
     print()
