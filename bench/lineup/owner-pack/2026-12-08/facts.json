@@ -1,12 +1,15 @@
 {
-  "log_bytes": 49374,
+  "log_bytes": 67108,
   "done_seconds": null,
   "done": false,
   "forge_warning_count": null,
-  "loaders": [],
+  "loaders": [
+    "[19:14:32] [modloading-worker-1/INFO]: Forge mod loading, version 36.2.39, for MC 1.16.5 with MCP 20210115.111550"
+  ],
   "mods_expected_present": [
     "emotecraft",
     "ferritecore",
+    "forge",
     "mapperbase",
     "modernfix",
     "playeranimator",
@@ -16,12 +19,12 @@
     "voicechat"
   ],
   "mods_expected_missing": [
-    "forge",
     "minecraft"
   ],
   "mod_ids_seen": [
     "emotecraft",
     "ferritecore",
+    "forge",
     "mapperbase",
     "modernfix",
     "playeranimator",
@@ -31,11 +34,12 @@
     "voicechat"
   ],
   "errors": [
-    "[19:12:13] [main/ERROR]: Mixin config radon.mixins.json does not specify \"minVersion\" property",
-    "[19:12:20] [main/ERROR]: Failed to load class net.coderbot.iris.Iris"
+    "[19:14:27] [main/ERROR]: Mixin config radon.mixins.json does not specify \"minVersion\" property",
+    "[19:14:31] [modloading-worker-0/ERROR]: File not found",
+    "[19:14:31] [modloading-worker-1/ERROR]: Failed to create mod instance. ModID: entityculling, class dev.tr7zw.entityculling.EntityCullingMod"
   ],
   "warns_mixin": [
-    "[19:12:13] [main/ERROR]: Mixin config radon.mixins.json does not specify \"minVersion\" property"
+    "[19:14:27] [main/ERROR]: Mixin config radon.mixins.json does not specify \"minVersion\" property"
   ],
   "crashed": true
 }
