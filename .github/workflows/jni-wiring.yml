@@ -30,8 +30,13 @@ name: jni-wiring
 # which keeps the readable Rust name and adds the name the JVM computes.
 on:
   push:
-    branches: ["**"]
+    branches: [main]
+    paths:
+      - native/**
+      - mods/**
+      - .github/workflows/jni-wiring.yml
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 jobs:

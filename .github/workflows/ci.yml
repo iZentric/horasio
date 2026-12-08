@@ -13,10 +13,15 @@ name: ci
 # A workflow is not a spec you write and trust; it is code that has to be run.
 # Everything below has either been run locally or is marked BLOCKED with the
 # reason in its own step name.
+# The cheap proofs run on main and on pull requests, not on every commit of a
+# working branch: scripts/verify-all.sh is available locally and CI's job is to
+# guard the branch that ships. Every push to the working branch was creating a
+# third copy of the same checks and pushing the measurement queue further back.
 on:
   push:
-    branches: ["**"]
+    branches: [main]
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 jobs:
