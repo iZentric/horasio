@@ -387,6 +387,6 @@ pub unsafe extern "C" fn Java_ro_oxihybrid_jni_NativeBindings_sinkAnnounce(
         return;
     }
     if FIRST_STAGE.log("net_stage", "staging live -- first packet on the native path") {
-        log_int("net_stage", "capacity per connection (bytes)", capacity.max(0) as u64 as usize);
+        log_int("net_stage", capacity.max(0) as usize);
     }
 }
