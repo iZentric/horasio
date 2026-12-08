@@ -316,102 +316,46 @@ class Client:
         return pid, body[off:]
 
     def hold(self, seconds: float) -> None:
-        """Read until the time is up. Records keep-alive round trips.
+        """Wait out the window while the login-time reader keeps the bot alive.
 
-        THIS FUNCTION WAS THE BUG IN THE 2026-12-08 HOLD RUN
-        ---------------------------------------------------
-        All three jars -- Arclight, CatServer and *plain Forge* -- reported the
-        same kick, with `ticks_sent` 0 of 54000:
+        WHY THIS FUNCTION NO LONGER READS THE SOCKET
+        --------------------------------------------
+        It used to open a second read loop on the same socket, because
+        `_start_reader()` had already been running since login (its docstring
+        explains why: a 1.16.5 server sends the whole spawn area right after
+        login, and a bot with nobody reading fills the socket buffer and gets
+        "lost connection: Timed out" 25 s later).
 
-            DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out
-            of bounds for length 5
+        Two threads reading one TCP stream do not split packets; they consume
+        bytes out of order. One thread takes a varint length, the other takes
+        the payload, and both invent frames that were never sent. The server's
+        side of it, read from latest.log:
 
-        Plain Forge is the reference server that certainly works, so the thing
-        that was broken was the bot. Three faults in this function, and every
-        one of them is already documented twenty lines above in `_reader` as a
-        fault that was fixed there -- `hold` is the older copy that never got
-        the fix:
+            OxiBot29 lost connection: Internal Exception:
+              io.netty.handler.codec.DecoderException: ...
+            java.util.NoSuchElementException: packet_handler
 
-        1. It waited for keep-alive on 0x21. In the 1.16.5 play state the
-           clientbound keep-alive is 0x1F (see the CB table, and the note above
-           at `_reader`), and 0x21 is `chunk_data`. So every keep-alive was
-           missed -- and every chunk was misread as a keep-alive, answered with
-           a bogus 8-byte `keep_alive` carrying whatever the first 8 bytes of a
-           chunk payload were. That is the DecoderException: the server tried to
-           read 8 bytes of a keep-alive from a frame the bot had built out of
-           chunk coordinates. The bot was kicked for malformed packets it sent
-           itself, and the server was blamed.
-        2. It used `_read_packet`, the uncompressed framing, while the socket
-           had Set Compression applied (threshold 256 from our own
-           server.properties). Every frame after login was therefore read as
-           garbage; `_read_packet_any` exists for exactly this.
-        3. It never confirmed Player Position And Look. The server teleports a
-           joining player and waits for 0x00 teleport_confirm; without it the
-           player is held "in teleport", chunks are not sent, and his movement
-           is ignored. With no chunks and no keep-alive he also had nothing to
-           read, which is why this loop sat idle and `ticks_sent` stayed 0.
+        `packet_handler` is Forge failing to find a handler for a packet id
+        that does not exist -- because the id it read was two stream halves
+        stitched together. That was the bot's doing, on all three jars,
+        plain Forge included. The server was decoding exactly what it was sent.
 
-        So: read in the current framing, keep the play-state id table, and do
-        the teleport confirmation and the disconnect report the same way
-        `_reader` does. Holding a player is not a different protocol from
-        playing; it is playing with only the keep-alive part.
+        So: no second reader. The login-time reader owns the socket, answers
+        keep-alives, confirms teleports and records disconnects. Holding a
+        player is not a different protocol; it is the same one with nothing
+        else happening, and the reader already does all of it.
+
+        What this loop still owes the report is a truthful tick count: a row
+        that says "0 of 54000" for a bot that held the whole window is a lie in
+        the opposite direction, and it is why an earlier run's numbers looked
+        like a dead client when 30 sockets were in fact open.
         """
         end = time.time() + seconds
-        self.sock.settimeout(1.0)
         while time.time() < end:
-            # Count the loop, not only play(). `ticks_sent` was written
-            # exclusively by play(), so EVERY hold row printed "0 of 54000"
-            # and read as a bot that never got out of the gate. A hold that
-            # lasted 90 s was indistinguishable from one that died at once.
-            self.ticks_sent += 1
-            try:
-                pid, body = self._read_packet_any()
-            except socket.timeout:
-                continue
-            except Exception as exc:  # noqa: BLE001
-                # Same rule as _reader: a closed socket ends the run, one bad
-                # frame is one bad frame. Returning here on the first decode
-                # error is what made 30 bots vanish while the server was fine.
-                if isinstance(exc, (EOFError, ConnectionResetError, BrokenPipeError)):
-                    self.error = f"connection lost: {type(exc).__name__}"
-                    return
-                self.bad_packets += 1
-                continue
-
-            if pid == self.CB["keep_alive"]:
-                # Answer each keep-alive ONCE. The fake-server test answered a
-                # keep-alive every time it decoded one, which the fake server
-                # read back as another keep-alive: 4517 echoes in 2.5 s. A real
-                # server would see that as a flood. The id is what the server
-                # sent; only a different one is a new question.
-                keep_id = body[:8]
-                if keep_id == self._last_keep:
-                    continue
-                self._last_keep = keep_id
-                t_sent = time.time()
-                try:
-                    self._send(self.SB["keep_alive"], keep_id)
-                except Exception:  # noqa: BLE001
-                    return
-                self.rtt.append((time.time() - t_sent) * 1000.0)
-
-            elif pid == self.CB["position"]:
-                # f64 x, f64 y, f64 z, f32 yaw, f32 pitch, i8 flags, varint id
-                if len(body) >= 33:
-                    self.x = struct.unpack(">d", body[0:8])[0]
-                    self.y = struct.unpack(">d", body[8:16])[0]
-                    self.z = struct.unpack(">d", body[16:24])[0]
-                    self.got_teleport = True
-                    tid, _ = read_varint_bytes(body, 33)
-                    try:
-                        self.send_teleport_confirm(tid)
-                        self.teleports_confirmed += 1
-                    except Exception:  # noqa: BLE001
-                        return
-
-            elif pid == self.CB["disconnect"]:
-                self.error = f"kicked after join: {body[:160]!r}"
+            if self.error:
                 return
+            self.ticks_sent += 1
+            time.sleep(0.05)
 
     # ---------------------------------------------------------------- play ---
     #
