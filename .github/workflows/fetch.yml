@@ -205,20 +205,33 @@ jobs:
           # logs (every fetch returns an auth-signed URL and then EOF), so a
           # report that only exists in a log or an artifact is a report nobody
           # can read. Writing it into the branch makes it reachable.
-          if [ ! -f srv/hold/RAPORT.txt ]; then
-            echo "no receipt was produced"; exit 0
+          # BOTH receipts, by name. This step used to check only the
+          # hand-written client's file, so a run with legacy_bot=false "found
+          # no receipt", exited 0, and reported success -- while
+          # srv/mf/RAPORT.txt, the one that mattered, sat next to it unread.
+          # A step that succeeds by looking in the wrong place is worse than
+          # one that fails.
+          found=0
+          for src in srv/mf/RAPORT.txt srv/hold/RAPORT.txt; do
+            [ -s "$src" ] || continue
+            found=1
+            tag=$(dirname "$src" | tr '/' '-')
+            mkdir -p bench/hold
+            cp "$src" "bench/hold/$tag-$(date -u +%Y-%m-%dT%H-%M-%SZ).txt"
+          done
+          if [ "$found" -eq 0 ]; then
+            echo "::error::neither receipt exists; nothing was measured"
+            exit 1
           fi
           mkdir -p bench/hold
           # one file per run, so a later run cannot quietly overwrite the
           # finding that contradicted it
-          dest="bench/hold/$(date -u +%Y-%m-%dT%H-%M-%SZ).txt"
-          cp srv/hold/RAPORT.txt "$dest"
           # bound what enters git: logs are evidence, 300 MB of loop is not
-          find srv/hold -name '*.log' -size +2M -delete 2>/dev/null || true
+          find srv/hold srv/mf -name '*.log' -size +2M -delete 2>/dev/null || true
           git config user.name  "hold-bot"
           git config user.email "hold-bot@users.noreply.github.com"
-          git add "$dest"
-          git commit -m "hold: what the real jars did ($(basename "$dest" .txt))" || true
+          git add bench/hold
+          git commit -m "hold: what the real jars did ($(date -u +%Y-%m-%dT%H:%MZ))" || true
           # best effort: the lineup workflow commits to this branch from many
           # jobs at once and the push usually loses. The summary above and the
           # artifact are the durable copies; this one is a convenience.
