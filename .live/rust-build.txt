@@ -25,20 +25,20 @@ help: consider removing the field `workspace.package.rust-version`
 warning: workspace (manifest) generated 3 warnings
    Compiling oxihybrid-spatial-hash v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/spatial_hash)
    Compiling oxihybrid-afk-idle v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/afk_idle)
-   Compiling oxihybrid-net-stage v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/net_stage)
    Compiling oxihybrid-stove-cook v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/stove_cook)
-    Finished `release` profile [optimized] target(s) in 0.80s
+   Compiling oxihybrid-net-stage v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/net_stage)
+    Finished `release` profile [optimized] target(s) in 11.62s
 
 == artifacts
-native/target/release/liboxihybrid_net_stage.rlib
-native/target/release/liboxihybrid_spatial_hash.rlib
 native/target/release/liboxihybrid_afk_idle.so
 native/target/release/liboxihybrid_afk_idle.rlib
-native/target/release/liboxihybrid_stove_cook.rlib
 native/target/release/liboxihybrid_stove_cook.so
-native/target/release/liboxihybrid_spatial_hash.so
+native/target/release/liboxihybrid_stove_cook.rlib
+native/target/release/liboxihybrid_spatial_hash.rlib
 native/target/release/liboxihybrid_net_stage.so
--rwxr-xr-x 2 runner runner 411K Dec  7 17:15 native/target/release/liboxihybrid_afk_idle.so
--rwxr-xr-x 2 runner runner 403K Dec  7 17:15 native/target/release/liboxihybrid_net_stage.so
--rwxr-xr-x 2 runner runner 414K Dec  7 17:15 native/target/release/liboxihybrid_spatial_hash.so
--rwxr-xr-x 2 runner runner 411K Dec  7 17:15 native/target/release/liboxihybrid_stove_cook.so
+native/target/release/liboxihybrid_spatial_hash.so
+native/target/release/liboxihybrid_net_stage.rlib
+-rwxr-xr-x 2 runner runner 411K Dec  8 14:34 native/target/release/liboxihybrid_afk_idle.so
+-rwxr-xr-x 2 runner runner 403K Dec  8 14:34 native/target/release/liboxihybrid_net_stage.so
+-rwxr-xr-x 2 runner runner 414K Dec  8 14:34 native/target/release/liboxihybrid_spatial_hash.so
+-rwxr-xr-x 2 runner runner 411K Dec  8 14:34 native/target/release/liboxihybrid_stove_cook.so
