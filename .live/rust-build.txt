@@ -1,5 +1,5 @@
 == cargo build --release --workspace
-exit=0
+exit=101
 warning: unused field `edition` in `workspace.package`
   --> Cargo.toml:11:1
    |
@@ -23,22 +23,47 @@ warning: unused field `rust-version` in `workspace.package`
    |
 help: consider removing the field `workspace.package.rust-version`
 warning: workspace (manifest) generated 3 warnings
+   Compiling oxihybrid-net-stage v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/net_stage)
+   Compiling oxihybrid-stove-cook v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/stove_cook)
    Compiling oxihybrid-spatial-hash v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/spatial_hash)
    Compiling oxihybrid-afk-idle v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/afk_idle)
-   Compiling oxihybrid-stove-cook v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/stove_cook)
-   Compiling oxihybrid-net-stage v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/net_stage)
-    Finished `release` profile [optimized] target(s) in 11.62s
+warning: unused import: `log_line`
+  --> kernels/net_stage/src/jni.rs:53:14
+   |
+53 |     log_int, log_line, pin_byte_array, JniEnv, JObject, OnceLog,
+   |              ^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+error[E0061]: this function takes 2 arguments but 3 arguments were supplied
+   --> kernels/net_stage/src/jni.rs:390:9
+    |
+390 |         log_int("net_stage", "capacity per connection (bytes)", capacity.max(0) as u64 as usize);
+    |         ^^^^^^^              --------------------------------- unexpected argument #2 of type `&'static str`
+    |
+note: function defined here
+   --> kernels/net_stage/src/../../../jni_common.rs:368:8
+    |
+368 | pub fn log_int(tag: &str, value: usize) {
+    |        ^^^^^^^
+help: remove the extra argument
+    |
+390 -         log_int("net_stage", "capacity per connection (bytes)", capacity.max(0) as u64 as usize);
+390 +         log_int("net_stage", capacity.max(0) as u64 as usize);
+    |
+
+For more information about this error, try `rustc --explain E0061`.
+warning: `oxihybrid-net-stage` (lib) generated 1 warning
+error: could not compile `oxihybrid-net-stage` (lib) due to 1 previous error; 1 warning emitted
+warning: build failed, waiting for other jobs to finish...
 
 == artifacts
+native/target/release/liboxihybrid_spatial_hash.rlib
 native/target/release/liboxihybrid_afk_idle.so
 native/target/release/liboxihybrid_afk_idle.rlib
-native/target/release/liboxihybrid_stove_cook.so
 native/target/release/liboxihybrid_stove_cook.rlib
-native/target/release/liboxihybrid_spatial_hash.rlib
-native/target/release/liboxihybrid_net_stage.so
+native/target/release/liboxihybrid_stove_cook.so
 native/target/release/liboxihybrid_spatial_hash.so
-native/target/release/liboxihybrid_net_stage.rlib
--rwxr-xr-x 2 runner runner 411K Dec  8 14:34 native/target/release/liboxihybrid_afk_idle.so
--rwxr-xr-x 2 runner runner 403K Dec  8 14:34 native/target/release/liboxihybrid_net_stage.so
--rwxr-xr-x 2 runner runner 414K Dec  8 14:34 native/target/release/liboxihybrid_spatial_hash.so
--rwxr-xr-x 2 runner runner 411K Dec  8 14:34 native/target/release/liboxihybrid_stove_cook.so
+-rwxr-xr-x 2 runner runner 411K Dec  8 17:16 native/target/release/liboxihybrid_afk_idle.so
+-rwxr-xr-x 2 runner runner 414K Dec  8 17:16 native/target/release/liboxihybrid_spatial_hash.so
+-rwxr-xr-x 2 runner runner 411K Dec  8 17:16 native/target/release/liboxihybrid_stove_cook.so
