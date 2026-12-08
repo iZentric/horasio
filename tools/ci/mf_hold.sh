@@ -330,6 +330,18 @@ PY
   # dispatch actually registered -- ran `node hold.js` against a directory with
   # no hold.js in it. Node exited with a stack trace, the receipt said "botul
   # n-a scris nimic", and the server was blamed for a missing file.
+  # NODE_PATH HAS TO POINT AT THE node_modules, NOT AT ITS PARENT.
+  #
+  # The workflow installs mineflayer into /tmp/bot/node_modules and exports
+  # NODE_PATH=/tmp/bot. Node resolves modules by walking up from the script's
+  # own directory looking for a *node_modules* folder, and NODE_PATH entries
+  # are searched the same way -- an entry that is one level too high finds
+  # nothing, and the runner reports "Cannot find module 'mineflayer'" while the
+  # module sits one directory away. Three servers booted, three bot launches
+  # died on that, and the receipt recorded it as "the bot said nothing".
+  if [ -z "${NODE_PATH:-}" ] && [ -d /tmp/bot/node_modules ]; then
+    export NODE_PATH=/tmp/bot/node_modules
+  fi
   ( cd tools/ci/bot && NODE_PATH="${NODE_PATH:-}" node hold.js 127.0.0.1 25565 \
       "$PLAYERS" "$SECONDS_TO_HOLD" "$name" "${RAMP:-}" ) > "$dir/hold.txt" 2>&1 || true
   grep -a '^HOLD_JSON' "$dir/hold.txt" | sed 's/^HOLD_JSON //' > "$dir/hold.json" || true
