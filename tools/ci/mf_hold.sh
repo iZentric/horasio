@@ -150,13 +150,17 @@ for e in json.load(sys.stdin):
         print(v); break
 " 2>/dev/null)
       if [ -z "$loaderv" ]; then say "  Fabric: n-am găsit un loader <=0.12 pentru 1.16.5"; continue; fi
-      # installer that shipped with that era; 1.0.0 is the oldest listed and is
-      # what the 0.11/0.12 loaders were installed with.
+      # The installer and the loader are independent: the installer only
+      # downloads a launcher and a loader, so it can be modern while the loader
+      # is 2021-era. What it cannot be is pre-1.0 -- those have a different CLI
+      # ("installer.jar nogui <dir> <mappings>"), which is what 0.2.0.7 just
+      # proved by printing its own help and installing nothing.
       fi=$(curl -fsSL --retry 3 -m 60 "https://meta.fabricmc.net/v2/versions/installer" \
            | python3 -c "
 import json,sys
 c=[e['version'] for e in json.load(sys.stdin)]
-print(sorted(c, key=lambda s:[int(x) for x in s.split('.')])[0])
+c=[v for v in c if int(v.split('.')[0])>=1]
+print(sorted(c, key=lambda s:[int(x) for x in s.split('.')])[-1] if c else '')
 " 2>/dev/null)
       if [ -z "$fi" ]; then say "  Fabric: meta API nu a răspuns"; continue; fi
       say "  Fabric loader $loaderv (installer $fi, ambele din epoca 1.16.5)"
