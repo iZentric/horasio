@@ -103,18 +103,28 @@ for name in forge arclight catserver oxihybrid paper fabric; do
       # API hands out the last 1.16.5 build; the download endpoint redirects
       # to a CDN, so -L is required and a soft 404 has to be caught by the zip
       # check below rather than trusted.
-      code=$(curl -sL -m 60 -o /tmp/paper-meta.json -w '%{http_code}' \
-             "https://api.papermc.io/v2/projects/paper/versions/1.16.5" 2>/dev/null || echo 000)
-      say "  Paper API: HTTP $code"
-      build=$(python3 -c "import json;d=json.load(open('/tmp/paper-meta.json'));print(d['builds'][-1])" 2>/dev/null)
+      # v2 answered 410 "sunset" on 2026-12-08, so the old endpoint is gone.
+      # v3 is tried, and the build list carries its own download URL, which is
+      # more robust than composing one.
+      got=""
+      for url in \
+        "https://fill.papermc.io/v3/projects/paper/versions/1.16.5/builds" \
+        "https://api.papermc.io/v3/projects/paper/versions/1.16.5/builds"; do
+        code=$(curl -sL -m 60 -o /tmp/paper-meta.json -w '%{http_code}' "$url" 2>/dev/null || echo 000)
+        say "  Paper API $url -> HTTP $code"
+        [ "$code" = "200" ] || continue
+        got=$(python3 tools/ci/paper_meta.py /tmp/paper-meta.json 2>/dev/null)
+        [ -n "$got" ] && break
+      done
+      build=$(printf '%s' "$got" | cut -d' ' -f1)
+      purl=$(printf '%s' "$got" | cut -d' ' -f2-)
       if [ -z "$build" ]; then
         head -c 200 /tmp/paper-meta.json 2>/dev/null | sed 's/^/    /' | tee -a "$RECEIPT"
-        say "  Paper: n-am putut afla ultimul build"
+        say "  Paper: n-am putut afla ultimul build 1.16.5"
         continue
       fi
       say "  Paper 1.16.5 build $build"
-      curl -fsSL --retry 3 -m 300 -o "$dir/server.jar" \
-        "https://api.papermc.io/v2/projects/paper/versions/1.16.5/builds/$build/downloads/paper-1.16.5-$build.jar" \
+      curl -fsSL --retry 3 -m 300 -o "$dir/server.jar" "$purl" \
         || { say "  descărcare eșuată"; continue; }
       # Paper is a plugin server: it has no mods/ directory and no FML
       # handshake. Bots must connect vanilla -- mf_hold passes no FML marker,
@@ -136,7 +146,7 @@ for name in forge arclight catserver oxihybrid paper fabric; do
       ( cd "$dir" && java -jar /tmp/fabric-installer.jar server \
           -mcversion 1.16.5 -loader "$loaderv" -downloadMinecraft >install.log 2>&1 )
       # the installer names its output by version; find it rather than guess
-      launch=$(find "$dir" -maxdepth 1 -name "fabric-server*.jar" -size +20k | head -1)
+      launch=$(find "$dir" -maxdepth 1 -name "fabric-server*.jar" | head -1)
       if [ -z "$launch" ]; then
         say "  installerul Fabric n-a produs un launcher utilizabil"
         tail -6 "$dir/install.log" 2>/dev/null | cut -c1-150 | sed 's/^/    /' | tee -a "$RECEIPT"
