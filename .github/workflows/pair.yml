@@ -104,6 +104,7 @@ jobs:
           ls -la jars/
 
       - name: measure one cell
+        id: cell
         env:
           MODJAR: ${{ github.workspace }}/modjar
         run: |
@@ -115,6 +116,24 @@ jobs:
             bash tools/ci/lineup.sh "jars/${{ matrix.name }}.jar" "${{ matrix.name }}" \
               "${{ matrix.variant }}" "${{ matrix.rep }}" "${{ matrix.port }}" "$MOD" 2>&1 \
             | tee "cell-${{ matrix.name }}-${{ matrix.variant }}.log"
+          echo "rc=$?" >> .cell_rc
+
+      # A failure whose reason lives only in an artifact cannot be read from the
+      # place the project is worked in. This writes the reason into the repo,
+      # next to the row, so the next run does not have to guess.
+      - name: why it failed, in the repo, not only in an artifact
+        if: failure()
+        run: |
+          set -uo pipefail
+          DAY=$(date -u +%Y-%m-%d)
+          OUT="bench/lineup/failures/$DAY-${{ matrix.name }}-${{ matrix.variant }}"
+          mkdir -p "$OUT"
+          { echo "=== cell log (tail)"; tail -60 "cell-${{ matrix.name }}-${{ matrix.variant }}.log" 2>/dev/null || echo "(no cell log)";
+            echo; echo "=== boot.log (tail)";
+            for f in srv-lineup/*/boot.log; do [ -f "$f" ] && { echo "--- $f"; tail -80 "$f"; }; done;
+            echo; echo "=== mods that were installed";
+            ls -la srv-lineup/*/mods/ 2>/dev/null | head -20; } > "$OUT/reason.txt" 2>&1
+          cat "$OUT/reason.txt" | tail -40
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -153,6 +172,7 @@ jobs:
           git config user.name "oxi runner"
           git config user.email "runner@users.noreply.github.com"
           git add -f bench/lineup site 2>/dev/null || true
+          git add -f bench/lineup/failures 2>/dev/null || true
           if ! git diff --cached --quiet; then
             git commit -q -m "pair: ${{ github.event.inputs.name || 'catserver' }} stock vs rust, real mods"
           fi
