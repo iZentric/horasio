@@ -58,6 +58,12 @@
 /// VarInt and packet encoding into the staged buffer. Separate module so the
 /// wire format can be read, tested and argued about without reading the sink.
 pub mod codec;
+
+/// JNI bridge. Present but not exported from the crate root on purpose:
+/// `cargo test` builds the rlib, where a `#[no_mangle] extern "C"` function
+/// would collide with the same symbol from another kernel in one test binary.
+/// The cdylib build takes it because it links one kernel at a time.
+pub mod jni;
 pub use codec::{encode_packet, encode_varint, varint_len, EncodeError};
 
 /// One connection's outgoing buffer, reused forever.
