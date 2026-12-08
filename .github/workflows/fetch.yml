@@ -43,7 +43,7 @@ on:
         type: boolean
         default: false
       rustsrc:
-        description: "also compile from their own source: pumpkin,ferrumc,steelmc,coral,valence,translator (empty = skip)"
+        description: "compile from source: pumpkin,ferrumc,steelmc,coral,valence,hyperion,temper,spinel,picotmlimbo,oxide,pkmc,bamboo,infrarust,feather,mchprs,translator,j2rust (empty = skip)"
         type: string
         default: ""
   push:
@@ -311,6 +311,16 @@ jobs:
                 fi
                 echo "" >> "$RECEIPT"
                 ;;
+              hyperion) build_one hyperion https://github.com/hyperion-mc/hyperion ;;
+              temper)   build_one temper   https://github.com/temper-mc/temper ;;
+              spinel)   build_one spinel   https://github.com/Spinel-MC/Spinel ;;
+              picotmlimbo) build_one picotmlimbo https://github.com/Quozul/PicoLimbo ;;
+              oxide)    build_one oxide    https://github.com/T-x-T/oxide ;;
+              pkmc)     build_one pkmc     https://github.com/Vulae/pkmc ;;
+              bamboo)   build_one bamboo   https://github.com/macmv/bamboo ;;
+              infrarust) build_one infrarust https://github.com/Shadowner/Infrarust ;;
+              feather)  build_one feather  https://github.com/feather-rs/feather ;;
+              mchprs)   build_one mchprs   https://github.com/MCHPR/MCHPRS ;;
               *) echo "  necunoscut: $p" | tee -a "$RECEIPT" ;;
             esac
           done
