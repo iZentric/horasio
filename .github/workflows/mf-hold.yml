@@ -40,6 +40,18 @@ on:
         description: "comma list: forge,arclight,catserver,oxihybrid"
         type: string
         default: "forge,catserver,arclight,oxihybrid"
+      ramp:
+        # The ladder is the whole answer to "how many players". One population
+        # produces one number that every server passes, which separates nothing.
+        # Walking up until one breaks produces the rung where it broke, and that
+        # rung IS the capacity -- a measurement, not an estimate.
+        #
+        # Default starts at 30 because that is what every server in the 12-08
+        # round was asked for and failed to hold, so it is the first rung that
+        # must now pass with concurrent joins.
+        description: "rungs to climb, e.g. 30,60,100,150 (empty = single hold)"
+        type: string
+        default: "30,60,100"
 
 permissions:
   contents: write
@@ -123,11 +135,20 @@ jobs:
           }
 
           ;(async () => {
-            const results = []
-            for (let i = 0; i < N; i++) {
-              results.push(await spawnOne(i))
-              await new Promise(r => setTimeout(r, 250))  // stagger, like players
-            }
+            // CONCURRENT, LIKE PLAYERS ARRIVING, NOT A QUEUE AT A TICKET WINDOW.
+            //
+            // This loop was `await spawnOne(i); await sleep(250)` and it is the
+            // reason the 12-08 round reported 0 to 4 of 50 on every server: fifty
+            // sequential handshakes with a quarter-second of deliberate spacing is
+            // over a minute of joining, and the hold window was already counting.
+            // What looked like a server refusing players was this loop not having
+            // finished introducing them.
+            //
+            // Each bot still needs its own username, so the index is passed, not
+            // shared -- a duplicate name is a kick and would look like a limit.
+            const results = await Promise.all(
+              Array.from({ length: N }, (_, i) => spawnOne(i))
+            )
             const joinedN = results.filter(r => r.startsWith('joined')).length
 
             // Hold. Keep-alive is mineflayer's job; ours is only to notice.
@@ -163,7 +184,10 @@ jobs:
 
       - name: boot each jar and hold players on it
         timeout-minutes: 55
-        run: bash tools/ci/mf_hold.sh "${{ inputs.players }}" "${{ inputs.seconds }}" "${{ inputs.jars }}"
+        run: |
+          # RAMP is read by mf_hold.sh; empty means one population, one number.
+          export RAMP="${{ inputs.ramp }}"
+          bash tools/ci/mf_hold.sh "${{ inputs.players }}" "${{ inputs.seconds }}" "${{ inputs.jars }}"
 
       - name: commit the receipt
         if: always()
