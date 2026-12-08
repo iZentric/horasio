@@ -10,10 +10,23 @@ name: build
 #   only release carries no assets. So Arclight is the only 1.16.5 hybrid we
 #   can fetch without trusting a project's own download page -- and this job
 #   fetches it from the GitHub release, checksum recorded in the log.
+# ON MAIN AND ON ITS OWN FILES, NOT ON EVERY PUSH TO EVERY BRANCH.
+# This workflow downloads and boots two real Minecraft servers. It was declared
+# for `branches: ["**"]`, and on a working branch that is a commit every few
+# minutes, so it was permanently re-queued and the runs that answer the owner's
+# questions (pair, lineup) sat behind it for half an hour. A check that runs on
+# everything ends up gating nothing.
 on:
   push:
-    branches: ["**"]
+    branches: [main]
+    paths:
+      - native/**
+      - mods/**
+      - tools/ci/**
+      - bench/**
+      - .github/workflows/build.yml
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 env:
