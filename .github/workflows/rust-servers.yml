@@ -20,7 +20,7 @@
 name: rust servers, compiled from their own source
 
 on:
-  # A `push` trigger that matches nothing in this repository, on purpose.
+  # A `push` trigger on this file, so editing it registers the workflow.
   #
   # GitHub registers a workflow after it has seen it in a push. A file whose
   # only trigger is `workflow_dispatch` is not dispatchable until one run
@@ -29,11 +29,14 @@ on:
   # file was tracked, valid YAML, and present in HEAD, and the question "how
   # many players does it hold" had no job that could be started.
   #
-  # The path filter below cannot match a file in this repository, so this is
-  # free: nothing runs on a normal push. It only makes the workflow appear.
+  # GitHub only creates the dispatch entry for a workflow after that workflow
+  # has run at least once on this branch. A file whose paths exclude itself can
+  # never do that -- which is exactly what the first version of this fix did,
+  # and why the 404 survived it. fast-anything.yml was the proof: its paths
+  # include its own filename, it ran when pushed, and it became dispatchable.
   push:
     paths:
-      - ".github/never-runs-rust-servers"
+      - ".github/workflows/rust-servers.yml"
   workflow_dispatch:
     inputs:
       projects:
