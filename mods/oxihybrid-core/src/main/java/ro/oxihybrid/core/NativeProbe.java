@@ -103,6 +103,12 @@ final class NativeProbe {
             if (first == null) {
                 return BackendSelector.Probe.failed("manifest declara biblioteci dar niciuna nu e in jar: " + failed);
             }
+            // Every library the manifest names is now mapped into this process,
+            // so the performance kernels may be called. Marked here rather than
+            // at the call site because this is the one place that knows the load
+            // actually finished: a kernel that asks `isLoaded()` mid-load would
+            // otherwise see true and call into a half-mapped library.
+            NativeLibrary.markLoaded();
             return BackendSelector.Probe.loaded(first.abiVersion(), loaded, names.length, failed.toString());
         } catch (Throwable t) {
             // Orice: SecurityException, OutOfMemoryError la citirea manifestului,
