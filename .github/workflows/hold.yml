@@ -26,6 +26,20 @@
 name: "hold (mineflayer, real 1.16.5 clients, real jars)"
 
 on:
+  # A `push` trigger that matches nothing in this repository, on purpose.
+  #
+  # GitHub registers a workflow after it has seen it in a push. A file whose
+  # only trigger is `workflow_dispatch` is not dispatchable until one run
+  # exists -- and no run can exist, so the button never appears. This project
+  # lost days to that: `gh workflow run mf-hold.yml` answered 404 while the
+  # file was tracked, valid YAML, and present in HEAD, and the question "how
+  # many players does it hold" had no job that could be started.
+  #
+  # The path filter below cannot match a file in this repository, so this is
+  # free: nothing runs on a normal push. It only makes the workflow appear.
+  push:
+    paths:
+      - ".github/never-runs-hold"
   workflow_dispatch:
     inputs:
       players:
@@ -52,7 +66,6 @@ on:
         description: "rungs to climb, e.g. 30,60,100,150 (empty = single hold)"
         type: string
         default: "30,60,100"
-
 permissions:
   contents: write
 
