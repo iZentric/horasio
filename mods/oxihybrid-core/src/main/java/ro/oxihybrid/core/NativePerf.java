@@ -27,13 +27,31 @@ public final class NativePerf {
     private NativePerf() {
     }
 
-    /** Clumps: which orbs fuse into which. Returns the batch size, or &lt; 0. */
-    public static native int clumpsMerge(long[] xs, long[] ys, long[] zs, long[] actor,
-                                         int n, long radiusSquared,
-                                         int[] out, int[] outOwner, int outLen);
+    /**
+     * Clumps: for each new orb, which existing orb absorbs it.
+     *
+     * <p>Ported 1:1 from {@code jaredlll08/Clumps} (MIT),
+     * {@code MixinExperienceOrb.tryMergeToExisting}: a 1x1x1 box centred on the new
+     * orb, first eligible orb in it wins, eligible meaning alive and not itself.
+     *
+     * <p>Returns the number of new orbs decided, or a negative value when the
+     * caller must run Clumps' own Java path.
+     */
+    public static native int clumpsPick(long[] xs, long[] ys, long[] zs,
+                                        byte[] alive, byte[] isSelf, int n,
+                                        long[] probeX, long[] probeY, long[] probeZ, int m,
+                                        int[] out, int outLen);
 
-    /** Tick budget: a bitset of sections that must simulate. Returns set bits, or &lt; 0. */
-    public static native int tickActivate(byte[] flags, int n, long[] out, int outWords);
+    /**
+     * Random-tick targets for a batch of sections, ported from Lithium's
+     * {@code LevelMixin.lithium$getRandomPosInChunk}.
+     *
+     * <p>Returns the new LCG state the caller must store, or negative on refusal.
+     * The state is returned rather than mutated in place so a failed call cannot
+     * leave the level half-advanced.
+     */
+    public static native int randomTickBatch(int state, int[] origins, int mask,
+                                             int n, int[] out, int outLen);
 
     /**
      * Whether the performance kernels are loadable at all.
@@ -54,23 +72,26 @@ public final class NativePerf {
      *         answered completely or refused completely, so the caller never has
      *         to merge a half-decided list.
      */
-    public static int mergeOrRefuse(long[] xs, long[] ys, long[] zs, long[] actor,
-                                    long radiusSquared, int[] out, int[] outOwner) {
+    public static int pickOrRefuse(long[] xs, long[] ys, long[] zs,
+                                   byte[] alive, byte[] isSelf,
+                                   long[] probeX, long[] probeY, long[] probeZ,
+                                   int[] out) {
         if (!available()) {
             return -1;
         }
         final int n = xs.length;
-        if (ys.length != n || zs.length != n || actor.length != n
-                || out.length < n || outOwner.length < n) {
-            // Mismatched arrays mean the caller and this class disagree about
-            // the batch. Refuse rather than read past the end of one of them.
+        final int m = probeX.length;
+        if (ys.length != n || zs.length != n || alive.length != n || isSelf.length != n
+                || probeY.length != m || probeZ.length != m
+                || out.length < m) {
+            // Mismatched arrays mean the caller and this class disagree about the
+            // batch. Refuse rather than read past the end of one of them.
             return -1;
         }
         try {
-            return clumpsMerge(xs, ys, zs, actor, n, radiusSquared, out, outOwner, out.length);
+            return clumpsPick(xs, ys, zs, alive, isSelf, n, probeX, probeY, probeZ, m,
+                              out, out.length);
         } catch (UnsatisfiedLinkError | RuntimeException e) {
-            // A library from another build, or a symbol the verifier refused.
-            // The server keeps running on Java and the log says why, once.
             NativeLibrary.notePerfFallback(e);
             return -1;
         }
@@ -81,19 +102,15 @@ public final class NativePerf {
      *
      * @return set-bit count, or -1 when Java must walk the sections itself.
      */
-    public static int activateOrRefuse(byte[] flags, long[] out) {
+    public static int randomTickOrRefuse(int state, int[] origins, int mask, int[] out) {
         if (!available()) {
             return -1;
         }
-        if (flags.length == 0) {
-            return 0;
-        }
-        final int words = (flags.length + 63) / 64;
-        if (out.length < words) {
+        if (origins.length % 3 != 0 || out.length < origins.length) {
             return -1;
         }
         try {
-            return tickActivate(flags, flags.length, out, out.length);
+            return randomTickBatch(state, origins, mask, origins.length / 3, out, out.length);
         } catch (UnsatisfiedLinkError | RuntimeException e) {
             NativeLibrary.notePerfFallback(e);
             return -1;
