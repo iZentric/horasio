@@ -114,20 +114,22 @@ for name in ${JARS:-forge arclight catserver oxihybrid paper fabric mohist magma
       curl -fsSL --retry 3 -o "$dir/server.jar" "$CATSERVER" || { say "  descărcare eșuată"; continue; }
       ;;
     mohist)
-      # CORRECTED 2026-12-08. The note here used to say MohistMC was gone and the
-      # 1.16.5 installer survived only in a stranger's repository. That was
-      # wrong: MohistMC/Mohist is alive, 1.5k stars, branch 1.16.5, last commit
-      # 2025-11-13. What misled it is that the project has ONE release, named
+      # CORRECTED AGAIN 2026-12-08. Two wrong notes in one day, both from
+      # trusting a 404. MohistMC/Mohist redirects to TiangongCraft/Tenet -- the
+      # description says "formerly known as Thermos/Cauldron/MCPC+", and it kept
+      # the Mohist history and the 1.16.5 branch. 1505 stars, last commit on
+      # 1.16.5 is 2025-11-13. The name Mohist is the old one; Tenet is the same
+      # project, and the owner's screenshot already calls it "Tenet (ex-Mohist)". What misled it is that the project has ONE release, named
       # "downloads", with no assets -- there is no prebuilt jar to download.
       # It is built with gradlew and JDK 11, which this runner has.
       #
       # Building it rather than downloading a stranger's copy is not fussiness:
       # the owner asked to compare Mohist against the rest, and a comparison
       # against an unverified third-party binary measures that binary.
-      say "  sursa: MohistMC/Mohist branch 1.16.5 (se compilează, nu se descarcă)"
+      say "  sursa: TiangongCraft/Tenet branch 1.16.5 (ex-Mohist; se compilează)"
       MODIR="$dir/mohist-src"
       if [ ! -d "$MODIR" ]; then
-        git clone --depth 1 --branch 1.16.5 https://github.com/MohistMC/Mohist "$MODIR" >clone.log 2>&1 \
+        git clone --depth 1 --branch 1.16.5 https://github.com/TiangongCraft/Tenet "$MODIR" >clone.log 2>&1 \
           || { say "  clone eșuat"; continue; }
       fi
       say "  commit: $(git -C "$MODIR" rev-parse --short HEAD 2>/dev/null)"
