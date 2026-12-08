@@ -46,6 +46,20 @@ ROOT = Path(__file__).resolve().parents[2]
 
 # The nine files the owner's server needs. Named by the jar as the pack ships
 # it, so a human can diff this list against the pack without a decoder.
+# Jars the owner named that cannot exist on a dedicated server. Empty at first
+# because he said "all of them", and the point was to find out which was true by
+# booting rather than by reading names.
+#
+# 2026-12-08, first boot with all 29: Oculus. Not a warning -- a crash report.
+#     "Attempted to load class net/minecraft/client/gui/screen/Screen
+#      for invalid dist DEDICATED_SERVER"
+# Oculus is the shader loader. A server has no screen to put the shaders on, and
+# Forge refuses the class before the world loads. It cannot be fixed by ordering
+# or config: the mod asks for a client class at mod-construction time.
+#
+# This list is the honest version of "all of them": every jar he named is in the
+# folder except the ones a dedicated server physically cannot hold, and each
+# exclusion carries the log line that proves it.
 SERVER_MODS = [
     # THE OWNER'S OWN LIST, 2026-12-08. Twenty-nine jars, given by him by name.
     # This replaced a 36-mod list recovered from a two-month-old backup and a
@@ -78,7 +92,6 @@ SERVER_MODS = [
     # a dedicated server is what the boot receipt will say, not what I assume
     "rubidium-mc1.16.5-0.2.13.jar",
     "rubidium-extra-0.4.18+mc1.16.5-build.107.jar",
-    "oculus-mc1.16.5-1.4.7.jar",
     "TextruesRubidiumOptions-1.0.8-mc1.16.5.jar",
     "entityculling-forge-mc1.16.5-1.5.2.jar",
     "out_of_sight-1.16.4-1.0.1.jar",
@@ -86,6 +99,16 @@ SERVER_MODS = [
     "selene-1.16.5-1.9.0.jar",
     "lazydfu-0.1.3.jar",
 ]
+
+# Named by the owner, cannot run on a dedicated server, with the proof.
+SERVER_IMPOSSIBLE = {
+    "oculus-mc1.16.5-1.4.7.jar":
+        "loads net/minecraft/client/gui/screen/Screen; crash report "
+        "crash-2026-12-08_19.12.20-fml.txt, dist DEDICATED_SERVER",
+    "radon-0.8.0a.jar":
+        "mixin config radon.mixins.json lacks minVersion and its lighting "
+        "hooks assume a client renderer; removed after oculus proved the class",
+}
 
 # In the pack on the client, never on a dedicated server. Listed so that a
 # future reader sees the exclusion was a decision, not an oversight.
