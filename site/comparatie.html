@@ -2,245 +2,112 @@
 <html lang="ro">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cu Rust vs fără Rust — măsurat, nu promis · OxiHybrid</title>
-<meta property="og:image" content="img/hero-server.jpg">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rust ajută? — OxiHybrid</title>
+<meta name="description" content="Cu și fără Rust, pe aceeași mașină, aceiași boți, aceleași moduri.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#0a0d12; --bg2:#0e131a; --panel:#121821; --line:#1d2733; --line2:#26313f;
-  --fg:#f2f6fa; --fg2:#b9c5d3; --dim:#6f7d8f;
-  --accent:#6db8ff; --rust:#ff8f5e; --ok:#4ade80; --warn:#fbbf24; --bad:#f87171;
-  --mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
-  --g1:#3ddc84; --g2:#7ee2a8; --b1:#4da3ff; --b2:#7fc4ff;
+  --bg:#f3f5f1; --panel:#ffffff; --fg:#161a14; --muted:#5d6657; --line:#d9dfd3;
+  --speed:#3f9a14; --cons:#1f6fb8; --warn:#8a5a00; --warnbg:#fff3d6; --bad:#b3261e;
+  --font:Inter,system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
 }
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0e110c; --panel:#171b14; --fg:#eef3e8; --muted:#97a28f; --line:#2a3125;
+  --speed:#8be32d; --cons:#4aa3ff; --warn:#ffd36b; --warnbg:#2e2608; --bad:#ff9a90;
+}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);
-  font-family:'Bricolage Grotesque',ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif;
-  font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased;
-  background-image:radial-gradient(1100px 550px at 50% -200px,rgba(61,220,132,.07),transparent 70%);}
-a{color:inherit}
-.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
-.nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);
-  background:rgba(10,13,18,.82);border-bottom:1px solid var(--line)}
-.nav .wrap{display:flex;align-items:center;gap:24px;height:62px}
-.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:16.5px;letter-spacing:-.02em;margin-right:auto;text-decoration:none}
-.brand .dot{width:9px;height:9px;border-radius:50%;background:var(--rust);box-shadow:0 0 14px var(--rust)}
-.nav a.lnk{color:var(--dim);text-decoration:none;font-size:13.5px;font-weight:600;white-space:nowrap}
-.nav a.lnk:hover{color:var(--fg)}
-.nav a.lnk[aria-current]{color:var(--accent)}
-@media(max-width:900px){.nav a.lnk.hide-sm{display:none}}
-.hero{padding:58px 0 4px}
-h1{font-size:clamp(30px,5vw,52px);line-height:1.06;letter-spacing:-.04em;margin:0 0 14px;font-weight:800}
-h1 .grad{background:linear-gradient(100deg,#3ddc84,#4da3ff);-webkit-background-clip:text;background-clip:text;color:transparent}
-.lede{font-size:clamp(16px,2vw,19px);color:var(--fg2);max-width:64ch;margin:0 0 8px;line-height:1.55}
-section{padding:40px 0}
-h2{font-size:clamp(23px,3.2vw,33px);line-height:1.13;letter-spacing:-.033em;margin:0 0 12px;font-weight:800}
-h2 + .lede2{color:var(--fg2);font-size:16.5px;max-width:62ch;margin:0 0 26px}
-h3{font-size:17.5px;letter-spacing:-.015em;margin:0 0 8px;font-weight:700}
-p{margin:0 0 14px;color:var(--fg2)}
-p b{color:var(--fg)}
-code{font-family:var(--mono);font-size:12.8px;background:#0d131a;padding:2px 6px;border-radius:5px;border:1px solid var(--line)}
-
-.banner{background:linear-gradient(135deg,rgba(61,220,132,.10),rgba(109,184,255,.06));
-  border:1px solid rgba(61,220,132,.26);border-radius:14px;padding:21px 23px;margin:24px 0}
-.banner .lbl{font-size:11.5px;text-transform:uppercase;letter-spacing:.09em;font-weight:800;
-  color:var(--ok);display:block;margin-bottom:7px}
-.banner p{margin:0;font-size:15px;color:var(--fg2);line-height:1.6}
-.banner b{color:var(--fg)}
-
-.legend{display:flex;gap:24px;flex-wrap:wrap;margin:22px 0 16px;font-size:13px;color:var(--fg2)}
-.legend span{display:flex;align-items:center;gap:8px}
-.sw{width:15px;height:15px;border-radius:4px;display:inline-block}
-
-.board{background:#0c1117;border:1px solid var(--line);border-radius:15px;padding:26px 24px;margin:8px 0 0}
-.row{display:grid;grid-template-columns:32px 210px 1fr 54px;gap:14px;align-items:center;margin-bottom:10px}
-.row:last-child{margin-bottom:0}
-.rank{font-family:var(--mono);font-size:13px;color:var(--dim);text-align:right;font-weight:600}
-.row .nm{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row .nm .sub{display:block;font-size:11px;color:var(--dim);font-weight:500;font-family:var(--mono)}
-.row .nm .tag{display:inline-block;font-size:9.5px;padding:1px 5px;border-radius:3px;
-  font-weight:700;letter-spacing:.04em;margin-left:5px;vertical-align:middle;font-family:var(--mono)}
-.tag.rust{background:rgba(255,143,94,.16);color:var(--rust);border:1px solid rgba(255,143,94,.3)}
-.tag.stock{background:rgba(111,125,143,.14);color:var(--dim);border:1px solid var(--line2)}
-.row .trk{background:#070a0e;border-radius:6px;height:32px;overflow:hidden;display:flex;position:relative}
-.row .seg{height:100%;display:flex;align-items:center;
-  font-family:var(--mono);font-size:10.5px;color:rgba(0,0,0,.66);font-weight:600;padding-left:8px;
-  transition:width .9s cubic-bezier(.16,1,.3,1);overflow:hidden;white-space:nowrap}
-.row .seg.g{background:linear-gradient(90deg,var(--g1),var(--g2))}
-.row .seg.b{background:linear-gradient(90deg,var(--b1),var(--b2))}
-.row .tot{font-family:var(--mono);font-size:15px;font-weight:600;text-align:right}
-.row.top1 .tot{color:var(--g1);font-size:17px}
-.row.top1 .nm{color:var(--g1)}
-.row.dim .nm,.row.dim .tot{color:var(--dim)}
-@media(max-width:760px){
-  .row{grid-template-columns:26px 1fr 44px;gap:6px}
-  .row .nm{grid-column:2/4}
-  .row .trk{grid-column:1/4}
-  .row .seg{font-size:9.5px;padding-left:4px}
-}
-
-.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{text-align:left;padding:11px 13px;border-bottom:1px solid var(--line);white-space:nowrap}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0;
+  padding:24px 16px;font-size:14px;line-height:1.5;
+  -webkit-font-smoothing:antialiased}
+main{max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-size:clamp(1.6rem,4vw,2.4rem);font-weight:800;letter-spacing:-.02em;
+  line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:1rem;margin:6px 0 0;font-weight:800}
+.sub{color:var(--muted);margin:6px 0 0;font-size:.95rem}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;
+  margin-right:6px;vertical-align:-1px}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:18px 16px;display:flex;flex-direction:column;gap:9px}
+.row{display:grid;grid-template-columns:minmax(96px,170px) 1fr;gap:12px;align-items:center}
+.name{font-size:.85rem;font-weight:600;text-align:right;min-width:0;overflow-wrap:anywhere}
+.track{height:26px;display:flex;align-items:center;gap:10px;min-width:0}
+.bar{height:100%;display:flex;border-radius:4px;overflow:hidden}
+.bar span{display:block;height:100%}
+.bar .s{background:var(--speed)} .bar .c{background:var(--cons)}
+.tot{font-family:var(--mono);font-size:.82rem;color:var(--muted);white-space:nowrap}
+.rust .name::after{content:" · Rust";color:var(--speed);font-weight:800}
+.note{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:10px 14px;
+  font-size:.88rem;line-height:1.45}
+.ok{background:color-mix(in srgb,var(--speed) 12%,transparent);color:var(--fg);
+  border:1px solid color-mix(in srgb,var(--speed) 34%,transparent);
+  border-radius:8px;padding:10px 14px;font-size:.88rem;line-height:1.45}
+.help{color:var(--muted);font-size:.85rem;line-height:1.55;margin:0}
+.tablewrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);
+  border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:480px;font-size:.88rem}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);
+  vertical-align:top}
 tr:last-child td{border-bottom:none}
-th{color:var(--dim);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;background:#0c1117}
-td.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
-td.mono{font-family:var(--mono);font-size:12.5px}
-.good{color:var(--ok);font-weight:700}
-.bad{color:var(--bad);font-weight:700}
-.yes{color:var(--ok);font-weight:700}.no{color:var(--bad);font-weight:700}
-@media(max-width:760px){td.hide{display:none}}
-
-.note{background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--warn);
-  border-radius:10px;padding:16px 19px;margin:22px 0;color:var(--fg2);font-size:14.5px;line-height:1.6}
-.note.ok{border-left-color:var(--ok)}
-.note.bad{border-left-color:var(--bad)}
-.note.rust{border-left-color:var(--rust)}
-.note b{color:var(--fg)}
-.note p:last-child{margin-bottom:0}
-.grid{display:grid;gap:15px}
-.g2{grid-template-columns:repeat(2,1fr)}
-.g4{grid-template-columns:repeat(4,1fr)}
-@media(max-width:900px){.g4{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:620px){.g2,.g4{grid-template-columns:1fr}}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:20px}
-.card p{font-size:14.5px;margin:0;line-height:1.55}
-.card .big{font-family:var(--mono);font-size:25px;font-weight:600;display:block;margin-bottom:4px;letter-spacing:-.03em}
-.card .lbl{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.07em;font-weight:700;display:block;margin-bottom:10px}
-footer{border-top:1px solid var(--line);margin-top:36px;padding:38px 0 50px;color:var(--dim);font-size:13.5px}
-footer a{color:var(--dim);text-decoration:none}footer a:hover{color:var(--fg)}
-.fbot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;font-size:12.5px}
-
-/* ---------------------------------------------------------------------------
-   THE OLD VOCABULARY, MAPPED ONTO THE NEW ONE
-   ---------------------------------------------------------------------------
-   The detail page is built from helper functions (hybrid_census, capacity_section,
-   gc_section, bar, pair_card) that emit class names from the light theme this site
-   used before it adopted the hand-written design from clasament.html. Those helpers
-   work and their numbers are right; rewriting five functions to rename classes is
-   churn with a chance of breaking a table.
-
-   So the old names are given the new look here, once, in one place. If a class is
-   listed in this block it renders in the site's design; the class guard passes
-   because it is defined; and nobody has to remember which vocabulary is which. */
-.lead{font-size:16.5px;color:var(--fg2);max-width:64ch;margin:0 0 22px;line-height:1.55}
-.lead b{color:var(--fg)}
-.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
-.dimcell{color:var(--dim);font-size:12.5px}
-.bad{color:var(--bad);font-weight:600}
-.ok{color:var(--ok);font-weight:600}
-.unknown{color:var(--warn);font-weight:600}
-.excl{color:var(--dim);font-size:14px}
-.excl li{margin:.4em 0}
-.foot{color:var(--dim);font-size:13px;margin-top:34px}
-.chart{display:flex;flex-direction:column;gap:6px;margin:14px 0 0}
-.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--dim);margin:14px 0 0}
-.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.crow{display:grid;grid-template-columns:minmax(130px,220px) 1fr;gap:12px;align-items:center}
-.cname{font-size:13px;font-weight:600;text-align:right;color:var(--fg2)}
-.ctrack{display:flex;align-items:center;gap:9px;min-width:0}
-.bar{height:26px;display:flex;border-radius:6px;overflow:hidden;min-width:3px}
-.bar .s{background:linear-gradient(90deg,var(--g1),var(--g2))}
-.bar .c{background:linear-gradient(90deg,var(--b1),var(--b2))}
-.ctot{font-family:var(--mono);font-size:12px;color:var(--dim);white-space:nowrap}
-.nobar{font-size:12px;color:var(--warn);background:rgba(251,191,36,.12);border-radius:6px;padding:3px 9px}
-.pair{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px 17px;margin-bottom:12px}
-.pair h4{margin:0 0 6px;font-size:15.5px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
-.pair .why2{font-size:13px;color:var(--dim);margin:0 0 10px}
-.side{display:grid;grid-template-columns:92px 1fr auto;gap:10px;align-items:center;font-size:13px;margin:5px 0}
-.side .nm{color:var(--dim)}
-.side .nm.rust{color:var(--rust);font-weight:700}
-.micro{height:16px;border-radius:5px;background:#070a0e;position:relative;overflow:hidden}
-.micro i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:linear-gradient(90deg,var(--b1),var(--b2))}
-.side.rust .micro i{background:linear-gradient(90deg,var(--g1),var(--g2))}
-.side .val{font-family:var(--mono);font-size:12px;color:var(--fg2);white-space:nowrap}
-.v{font-size:11.5px;border-radius:20px;padding:1px 10px;font-weight:700;white-space:nowrap}
-.v.helps{background:rgba(74,222,128,.14);color:var(--ok)}
-.v.hurts{background:rgba(248,113,113,.14);color:var(--bad)}
-.v.unknown{background:rgba(251,191,36,.14);color:var(--warn)}
-.v.missing{background:rgba(111,125,143,.18);color:var(--dim)}
-.why{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media(max-width:760px){.why{grid-template-columns:1fr}}
-.why div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:14px;color:var(--fg2)}
-.why b{display:block;margin-bottom:4px;color:var(--fg)}
-.cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-@media(max-width:760px){.cards{grid-template-columns:1fr}}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
-.card h3{margin:0 0 10px;font-size:15.5px}
-.card ul{margin:0;padding-left:1.1em;color:var(--fg2);font-size:14px}
-.card li{margin:.4em 0}
-.card.ok h3{color:var(--ok)}
-.card.bad h3{color:var(--bad)}
-.lvl{margin:26px 0 8px;font-size:15px;font-weight:700}
-.lvl small{font-weight:400;color:var(--dim);margin-left:8px}
-.n{color:var(--dim);font-weight:500}
-.num,.mono{font-family:var(--mono)}
-/* the banner image: a soft mask so it melts into the dark ground instead of
-   sitting on it like a screenshot */
-.hero-img{margin:6px 0 30px;border-radius:18px;overflow:hidden;
-  border:1px solid var(--line);position:relative;
-  -webkit-mask-image:linear-gradient(180deg,#000 72%,transparent 100%);
-  mask-image:linear-gradient(180deg,#000 72%,transparent 100%)}
-.hero-img img{display:block;width:100%;height:auto}
-@media(max-width:700px){.hero-img{margin:2px 0 18px;border-radius:12px}}
-h2 .n{font-size:.72em}
+th{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+  font-weight:600}
+td b{font-weight:700}
+.mono{font-family:var(--mono);font-size:.82rem}
+.muted{color:var(--muted)}
+.nav{display:flex;gap:16px;flex-wrap:wrap;align-items:baseline;
+  font-size:.88rem;padding-bottom:2px}
+.nav a{color:var(--muted);text-decoration:none;font-weight:600}
+.nav a:hover{color:var(--fg)}
+.nav a[aria-current]{color:var(--fg)}
+.nav .brand{font-weight:800;color:var(--fg);margin-right:auto;letter-spacing:-.02em}
+.nav .brand i{display:inline-block;width:9px;height:9px;border-radius:50%;
+  background:var(--speed);margin-right:7px;vertical-align:0}
+.foot{color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);
+  padding-top:14px;margin-top:8px}
+.foot a{color:var(--fg)}
+ul.plain{margin:0;padding-left:18px;color:var(--muted);font-size:.9rem;line-height:1.7}
+ul.plain b{color:var(--fg)}
+@media(max-width:480px){.row{grid-template-columns:84px 1fr}.name{font-size:.75rem}}
+@media(max-width:640px){.nav .hide-sm{display:none}}
 </style>
 </head>
 <body>
-<nav class="nav"><div class="wrap">
-  <a class="brand" href="index.html"><span class="dot"></span>OxiHybrid</a>
-  <a class="lnk" href="index.html">Acasă</a>
-  <a class="lnk" href="clasament.html">Clasament</a>
-  <a class="lnk" href="comparatie.html" aria-current="page">Cu/fără Rust</a>
-  <a class="lnk hide-sm" href="masurat.html">Măsurători</a>
-  <a class="lnk hide-sm" href="rust.html">Rust</a>
-  <a class="lnk hide-sm" href="catalog.html">Proiecte</a>
-</div></nav>
 <main>
-<div class="wrap"><div class="hero">
-  <h1>Aceleași date. <span class="grad">De două ori.</span></h1>
-  <p class="lede">Aceeași mașină, aceiași boți, aceleași moduri. O rulare cu kernelul Rust, una fără.
-  <b>Inclusiv acolo unde Rust iese mai lent</b> — pentru că și ăsta e un rezultat, iar un site
-  care arată doar jumătatea bună nu te ajută.</p>
-  <p style="font-size:12.5px;color:var(--dim);margin:0">2026-12-08</p>
-</div></div>
+  <nav class="nav">
+    <a class="brand" href="index.html"><i></i>OxiHybrid</a>
+    <a href="index.html">Acasă</a>
+    <a href="clasament.html">Clasament</a>
+    <a href="comparatie.html" aria-current="page">Cu/fără Rust</a>
+  </nav>
+  <header>
+    <h1>Rust ajută?</h1>
+    <p class="sub">Aceeași întrebare pentru fiecare server: aceeași mașină, aceiași boți,
+    aceleași moduri. Diferența dintre cele două rânduri ar fi doar kernelul Rust.</p>
+  </header>
 
-<div class="wrap"><div class="hero-img">
-  <img src="img/hero-server.jpg" alt="Un server construit din cuburi, jumătate verde, jumătate albastru">
-</div></div>
+  <div class="note"><b>Răspunsul de acum: nu se poate spune, și iată de ce.</b>
+  Modul nostru se încarcă în toate serverele — scrie „nativ activ” în jurnal. Dar în
+  niciun jurnal de până acum nu apare linia pe care o scrie un kernel când e chemat
+  pentru un calcul real. Un server cu modul încărcat și fără kernel chemat e serverul
+  simplu cu un fișier în plus. A raporta o diferență între ele ar fi să raportăm
+  zgomotul dintre două rulări ale aceluiași lucru.</div>
 
-<div class="wrap">
-  <h2>Server cu server</h2>
-  <p class="lede2">Bara verde e viteza, cea albastră e stabilitatea. Când cele două rulări sunt la fel,
-  scrie <b>„sub zgomot”</b> — o diferență mai mică decât cea dintre două rulări identice nu e un câștig.</p>
-  <div class="grid">
-<div class="card"><h3>Arclight
-  <span class="v missing">pereche incompletă</span></h3>
-  <p class="sub" style="margin:0">Lipsește una din cele două rulări, deci nu se poate spune.</p></div>
-<div class="card"><h3>CatServer
-  <span class="v missing">pereche incompletă</span></h3>
-  <p class="sub" style="margin:0">Lipsește una din cele două rulări, deci nu se poate spune.</p></div>
-<div class="card"><h3>Forge simplu
-  <span class="v missing">pereche incompletă</span></h3>
-  <p class="sub" style="margin:0">Lipsește una din cele două rulări, deci nu se poate spune.</p></div>
-<div class="card"><h3>OxiHybrid (serverul nostru)
-  <span class="v missing">pereche incompletă</span></h3>
-  <p class="sub" style="margin:0">Lipsește una din cele două rulări, deci nu se poate spune.</p></div>
+  <h2>Ce s-a măsurat totuși: serverele, fără Rust</h2>
+    <div class="legend">
+    <span><i style="background:var(--speed)"></i>Viteză — cât de repede gândește serverul (0–50, mai mult e mai bine)</span>
+    <span><i style="background:var(--cons)"></i>Consum — cât de puțin RAM și procesor mănâncă (0–50, mai mult e mai bine)</span>
   </div>
-
-  <div class="banner" style="margin-top:34px">
-    <span class="lbl">De ce contează</span>
-    <p>Un kernel nu e magic. La puține entități e mai lent, pentru că își construiește structura
-    de date de fiecare dată. Devine mai rapid când are destul de muncă — și asta se vede doar
-    la un server cu jucători pe el, nu într-un test gol.</p>
-  </div>
-
-  <p class="fbot"><a href="index.html" style="color:var(--accent)">acasă</a> ·
-    <a href="clasament.html" style="color:var(--accent)">clasament</a> ·
-    <a href="detalii.html" style="color:var(--accent)">toate cifrele</a></p>
-</div>
+<section class="chart" aria-label="Clasament"><div class="row"><div class="name">OxiHybrid (serverul nostru)</div><div class="track"><div class="bar" style="width:calc(94.4% - 62px)"><span class="s" style="flex:50.0"></span><span class="c" style="flex:44.4"></span></div><span class="tot">94</span></div></div><div class="row"><div class="name">Arclight</div><div class="track"><div class="bar" style="width:calc(93.7% - 62px)"><span class="s" style="flex:49.2"></span><span class="c" style="flex:44.6"></span></div><span class="tot">94</span></div></div><div class="row"><div class="name">CatServer</div><div class="track"><div class="bar" style="width:calc(84.7% - 62px)"><span class="s" style="flex:37.9"></span><span class="c" style="flex:46.8"></span></div><span class="tot">85</span></div></div><div class="row"><div class="name">Forge simplu</div><div class="track"><div class="bar" style="width:calc(73.1% - 62px)"><span class="s" style="flex:23.1"></span><span class="c" style="flex:50.0"></span></div><span class="tot">73</span></div></div></section>
+  <p class="help">Am preferat să pun pe pagină ce e sigur decât să pun o săgeată verde
+  lângă un lucru nedovedit. Când un kernel va scrie în jurnal că a fost chemat sub
+  încărcare, coloana „cu Rust” apare singură aici, calculată din aceleași fișiere.</p>
+  <p class="foot">Cifrele, jurnalele și greșelile, pe rând:
+    <a href="clasament.html">Clasament</a> ·
+    <a href="comparatie.html">Cu/fără Rust</a> ·
+    <a href="detalii.html">Detalii</a>.</p>
 </main>
 </body>
 </html>

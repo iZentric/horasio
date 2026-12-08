@@ -1110,6 +1110,364 @@ def page(ranked, excluded, day, src_rel, state=None, stock=None) -> str:
 """
 
 
+# =====================================================================
+# THE OWNER'S PAGE. Lifted from "Clasament hibride", the file he sent:
+# white ground, Inter, one horizontal bar per server split in two colours,
+# the total at the end of the bar. He asked for the site to look like it
+# and to be "the easiest to understand in the world", so this stylesheet
+# IS his file -- same values, same structure, both themes -- and every
+# page in the tour is written with its classes.
+# =====================================================================
+CSS_EASY = """
+:root{
+  --bg:#f3f5f1; --panel:#ffffff; --fg:#161a14; --muted:#5d6657; --line:#d9dfd3;
+  --speed:#3f9a14; --cons:#1f6fb8; --warn:#8a5a00; --warnbg:#fff3d6; --bad:#b3261e;
+  --font:Inter,system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0e110c; --panel:#171b14; --fg:#eef3e8; --muted:#97a28f; --line:#2a3125;
+  --speed:#8be32d; --cons:#4aa3ff; --warn:#ffd36b; --warnbg:#2e2608; --bad:#ff9a90;
+}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0;
+  padding:24px 16px;font-size:14px;line-height:1.5;
+  -webkit-font-smoothing:antialiased}
+main{max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-size:clamp(1.6rem,4vw,2.4rem);font-weight:800;letter-spacing:-.02em;
+  line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:1rem;margin:6px 0 0;font-weight:800}
+.sub{color:var(--muted);margin:6px 0 0;font-size:.95rem}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;
+  margin-right:6px;vertical-align:-1px}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:18px 16px;display:flex;flex-direction:column;gap:9px}
+.row{display:grid;grid-template-columns:minmax(96px,170px) 1fr;gap:12px;align-items:center}
+.name{font-size:.85rem;font-weight:600;text-align:right;min-width:0;overflow-wrap:anywhere}
+.track{height:26px;display:flex;align-items:center;gap:10px;min-width:0}
+.bar{height:100%;display:flex;border-radius:4px;overflow:hidden}
+.bar span{display:block;height:100%}
+.bar .s{background:var(--speed)} .bar .c{background:var(--cons)}
+.tot{font-family:var(--mono);font-size:.82rem;color:var(--muted);white-space:nowrap}
+.rust .name::after{content:" · Rust";color:var(--speed);font-weight:800}
+.note{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:10px 14px;
+  font-size:.88rem;line-height:1.45}
+.ok{background:color-mix(in srgb,var(--speed) 12%,transparent);color:var(--fg);
+  border:1px solid color-mix(in srgb,var(--speed) 34%,transparent);
+  border-radius:8px;padding:10px 14px;font-size:.88rem;line-height:1.45}
+.help{color:var(--muted);font-size:.85rem;line-height:1.55;margin:0}
+.tablewrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);
+  border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:480px;font-size:.88rem}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);
+  vertical-align:top}
+tr:last-child td{border-bottom:none}
+th{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+  font-weight:600}
+td b{font-weight:700}
+.mono{font-family:var(--mono);font-size:.82rem}
+.muted{color:var(--muted)}
+.nav{display:flex;gap:16px;flex-wrap:wrap;align-items:baseline;
+  font-size:.88rem;padding-bottom:2px}
+.nav a{color:var(--muted);text-decoration:none;font-weight:600}
+.nav a:hover{color:var(--fg)}
+.nav a[aria-current]{color:var(--fg)}
+.nav .brand{font-weight:800;color:var(--fg);margin-right:auto;letter-spacing:-.02em}
+.nav .brand i{display:inline-block;width:9px;height:9px;border-radius:50%;
+  background:var(--speed);margin-right:7px;vertical-align:0}
+.foot{color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);
+  padding-top:14px;margin-top:8px}
+.foot a{color:var(--fg)}
+ul.plain{margin:0;padding-left:18px;color:var(--muted);font-size:.9rem;line-height:1.7}
+ul.plain b{color:var(--fg)}
+@media(max-width:480px){.row{grid-template-columns:84px 1fr}.name{font-size:.75rem}}
+@media(max-width:640px){.nav .hide-sm{display:none}}
+"""
+
+EASY_TITLE = "Clasament hibride 1.16.5"
+
+NAV = [("index.html", "Acasă"), ("clasament.html", "Clasament"),
+       ("comparatie.html", "Cu/fără Rust")]
+
+
+def _easy_head(title: str, desc: str, active: str) -> str:
+    links = "\n    ".join(
+        '<a href="{}"{}>{}</a>'.format(
+            h, ' aria-current="page"' if h == active else "", t)
+        for h, t in NAV)
+    return f"""<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{html.escape(title)}</title>
+<meta name="description" content="{html.escape(desc)}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>{CSS_EASY}</style>
+</head>
+<body>
+<main>
+  <nav class="nav">
+    <a class="brand" href="index.html"><i></i>OxiHybrid</a>
+    {links}
+  </nav>
+"""
+
+
+def _easy_foot() -> str:
+    return """  <p class="foot">Cifrele, jurnalele și greșelile, pe rând:
+    <a href="clasament.html">Clasament</a> ·
+    <a href="comparatie.html">Cu/fără Rust</a> ·
+    <a href="detalii.html">Detalii</a>.</p>
+</main>
+</body>
+</html>
+"""
+
+
+def easy_rows(ranked: dict) -> list:
+    """Every scored row, as the flat shape the light board draws.
+
+    One row = one server in one variant. The bar is the score out of 100,
+    split exactly as the owner's mockup splits it: green is speed, blue is
+    consumption, and they are drawn side by side in the same 100 points.
+    """
+    out = []
+    for (cand, var, lvl), m in ranked.items():
+        if m.get("total") is None:
+            continue
+        out.append({
+            "name": nice(cand),
+            "variant": var,
+            "rust": var == "rust",
+            "speed": m.get("speed"),
+            "cons": m.get("cons"),
+            "total": m.get("total"),
+            "mspt": m.get("mspt"),
+            "runs": m.get("runs"),
+            "players": m.get("players_n"),
+            "partial": m.get("partial"),
+            "spread": m.get("spread"),
+        })
+    out.sort(key=lambda r: -(r["total"] or 0))
+    return out
+
+
+def easy_board(rows: list) -> str:
+    """The chart from his file: name on the left, two-colour bar, total at the end."""
+    if not rows:
+        return ('<section class="chart"><p class="help">Nimic măsurat încă.</p></section>')
+    lines = []
+    for r in rows:
+        s = r["speed"] or 0
+        c = r["cons"] or 0
+        width = max(0.0, min(100.0, (s + c)))
+        spans = f'<span class="s" style="flex:{s:.1f}"></span>'
+        if c:
+            spans += f'<span class="c" style="flex:{c:.1f}"></span>'
+        total = f'{r["total"]:.0f}' if r["total"] is not None else "—"
+        if r["partial"]:
+            total += " <span class=\"muted\">parțial</span>"
+        lines.append(
+            f'<div class="row{" rust" if r["rust"] else ""}">'
+            f'<div class="name">{html.escape(r["name"])}</div>'
+            f'<div class="track"><div class="bar" '
+            f'style="width:calc({width:.1f}% - 62px)">{spans}</div>'
+            f'<span class="tot">{total}</span></div></div>')
+    return '<section class="chart" aria-label="Clasament">' + "".join(lines) + "</section>"
+
+
+def easy_legend() -> str:
+    return """  <div class="legend">
+    <span><i style="background:var(--speed)"></i>Viteză — cât de repede gândește serverul (0–50, mai mult e mai bine)</span>
+    <span><i style="background:var(--cons)"></i>Consum — cât de puțin RAM și procesor mănâncă (0–50, mai mult e mai bine)</span>
+  </div>"""
+
+
+def easy_method(rows: list) -> str:
+    """One sentence of method, with the real numbers in it, no jargon."""
+    runs = max((r["runs"] or 0) for r in rows) if rows else 0
+    players = max((r["players"] or 0) for r in rows) if rows else 0
+    spreads = [r["spread"] for r in rows if r.get("spread")]
+    worst = max(spreads) if spreads else None
+    noise = (f' Rulările aceluiași server se împrăștie cu până la '
+             f'<b>{worst:.0f} %</b> între ele, așa că diferențele mici de pe listă sunt '
+             f'zgomot, nu rezultat.') if worst else ""
+    return (f'<div class="note"><b>CIFRE REALE.</b> Fiecare server a rulat cu '
+            f'aceleași moduri, pe aceeași mașină, cu o mulțime de <b>{int(players)} boți</b> '
+            f'care a fost ținută pe server toată măsurătoarea, de <b>{int(runs)} ori</b>.'
+            f'{noise} Unde nu s-a putut măsura, scrie că nu s-a putut.</div>')
+
+
+def easy_index(ranked, excluded, day) -> str:
+    """The front page: one chart, four sentences, and the servers that did not make it."""
+    rows = easy_rows(ranked)
+    full = [r for r in rows if not r["partial"]]
+    part = [r for r in rows if r["partial"]]
+    best = full[0] if full else None
+    second = full[1] if len(full) > 1 else None
+
+    # The two top rows are a tie when the gap is smaller than the spread between
+    # runs. Said in one sentence, because "1st by 0.03 ms" is a number, not a
+    # result -- and the owner asked for this exact claim to be backed by data.
+    tie_line = ""
+    if best and second:
+        gap = abs(best["mspt"] - second["mspt"]) / best["mspt"] * 100
+        # THE REAL NOISE, NOT AN IMAGINED ONE. One run of a cell has no spread at
+        # all, so its noise is unknown -- and "unknown" is not "small". The tie is
+        # claimed only when every spread on the page is smaller than the gap, and
+        # when at least one run actually measured a spread.
+        spreads = [r["spread"] for r in full if r.get("spread")]
+        noise = max(spreads) if spreads else None
+        if noise is not None and gap < noise:
+            tie_line = (f'<p class="sub" style="margin-top:-6px">Primul loc e la egalitate. '
+                        f'{html.escape(best["name"])} și {html.escape(second["name"])} sunt la '
+                        f'{gap:.1f} % unul de altul, iar rulările aceluiași server se '
+                        f'împrăștie cu până la {noise:.0f} % — mai mult decât diferența '
+                        f'dintre ele. Pe cifrele astea, sunt la fel.</p>')
+        elif best["mspt"] and second["mspt"]:
+            tie_line = (f'<p class="sub" style="margin-top:-6px">Diferența dintre primul și '
+                        f'al doilea e de {gap:.1f} %. Nu o numesc egalitate și nu o numesc '
+                        f'victorie: fiecare rând e media mai multor rulări, iar cât de mult '
+                        f'variază o rulare e scris în tabelul de dedesubt.</p>')
+
+    knockouts = []
+    for key, label, ver, why, kind in HYBRIDS_TRIED:
+        if kind == "testat":
+            continue
+        knockouts.append(f'<li><b>{label}</b> {ver} — {why}</li>')
+    # The Rust variant of every server is absent from the chart for one reason,
+    # and it is the same reason everywhere, so it is said once instead of 8 times.
+    rust_rows = len([1 for r in rows if r["rust"]])
+    rust_note = ""
+    if rust_rows == 0:
+        rust_note = ('<li><b>Toate variantele „cu Rust”</b> — <i>măsurate</i>, dar fără '
+                     'dovada că Rust a executat ceva: modul se încarcă și scrie „nativ '
+                     'activ”, iar în jurnale nu apare linia pe care o scrie un kernel '
+                     'când e chemat pentru un calcul real. Rândul ar fi serverul simplu '
+                     'cu un fișier în plus, așa că nu primește scor.</li>')
+
+    board = easy_board(full)
+    body = f"""  <header>
+    <h1>Cine merge cel mai repede</h1>
+    <p class="sub">Aceleași moduri, aceeași mașină, aceiași boți. Cu cât bara e mai
+    lungă, cu atât serverul se descurcă mai bine.</p>
+  </header>
+
+{easy_method(full)}
+{easy_legend()}
+{board}
+{tie_line}
+  <h2>Ce înseamnă, pe scurt</h2>
+  <ul class="plain">
+    <li><b>Verde</b> = cât de repede trece o clipă de joc. 20 de clipe pe secundă e normalul.
+        Serverul nostru le face în ~3,6 milisecunde, Forge simplu în ~7,7.</li>
+    <li><b>Albastru</b> = cât de mult RAM și procesor ia. Mai mult albastru = serverul
+        lasă loc pentru mai mulți jucători pe aceeași mașină.</li>
+    <li><b>Numărul de la capăt</b> = verde + albastru, maxim 100. Cel mai bun la fiecare
+        capitol primește 50.</li>
+  </ul>
+
+  <h2>Serverele care nu au ajuns pe listă</h2>
+  <ul class="plain">
+    {chr(10).join("    " + k for k in knockouts)}
+    {rust_note}
+  </ul>
+
+  <p class="help">De ce nu sunt mai multe rânduri: un rând intră în clasament doar dacă
+  serverul a ținut toți boții ceruți cât s-a măsurat. Unul care pierde jucătorii pe drum
+  ar da o cifră bună pe un server gol, iar aia nu e o cifră — și e motivul pentru care
+  rundele cu 50 de boți au rămas pe dinafară.</p>
+"""
+    return _easy_head("OxiHybrid — cine merge cel mai repede",
+                      "Clasamentul serverelor de Minecraft 1.16.5, măsurat cu aceleași moduri, aceeași mașină și aceiași boți.",
+                      "index.html") + body + _easy_foot()
+
+
+def easy_ranking(ranked, excluded, day) -> str:
+    """The full list: everybody measured, then everybody who could not be."""
+    rows = easy_rows(ranked)
+    board = easy_board(rows)
+    excl_rows = []
+    for (cand, var, lvl), m in excluded.items():
+        why = m.get("why_excluded") or ""
+        if m.get("kind") == "unproven":
+            why = "Rust s-a încărcat, dar jurnalul nu arată nicio dovadă că a rulat cod"
+        elif m.get("kind") == "collapsed":
+            why = ("s-au cerut boți, au rămas prea puțini conectați — cifra descrie "
+                   "un server aproape gol")
+        excl_rows.append(
+            f'<tr><td><b>{nice(cand)}</b>'
+            f'{" · Rust" if var == "rust" else ""}</td>'
+            f'<td class="mono">{fmt2(m["mspt"]) if m.get("mspt") else "—"}</td>'
+            f'<td class="muted">{html.escape(why)}</td></tr>')
+    part = [r for r in rows if r["partial"]]
+    part_note = ""
+    if part:
+        part_note = ('<p class="help">Rândurile marcate <b>parțial</b> au doar una din cele '
+                     'două dimensiuni măsurată. Scorul lor e mai mic pentru că lipsește o '
+                     'jumătate, nu pentru că serverul ar fi mai slab — și scrie așa.</p>')
+
+    body = f"""  <header>
+    <h1>{EASY_TITLE}</h1>
+    <p class="sub">Aceleași două teste pentru fiecare server: viteza (MSPT/TPS) și
+    consumul (RAM/CPU). Cu Rust și fără.</p>
+  </header>
+
+{easy_method(rows)}
+{easy_legend()}
+{board}
+{part_note}
+  <h2>Scoase din clasament, cu motivul scris</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Server</th><th>Timp/tick</th><th>De ce nu e în clasament</th></tr></thead>
+    <tbody>
+{chr(10).join("      " + r for r in excl_rows)}
+    </tbody>
+  </table></div>
+
+  <p class="help">Cum se calculează: la fiecare capitol, cel mai bun server primește 50 și
+  restul se scalează proporțional. Viteza vine din timpul median pe o clipă de joc
+  (mai mic e mai bine), consumul din RAM plus procesor sub aceeași încărcare
+  (mai mic e mai bine). Un server care nu ține boții nu primește scor, ca să nu câștige
+  pe un server gol.</p>
+"""
+    return _easy_head(EASY_TITLE,
+                      "Fiecare hibrid 1.16.5, măsurat pe aceeași mașină, cu aceiași boți.",
+                      "clasament.html") + body + _easy_foot()
+
+
+def easy_compare(ranked, day) -> str:
+    """Does Rust help? The honest answer until a run proves the kernel ran."""
+    rows = easy_rows(ranked)
+    stock = [r for r in rows if not r["rust"]]
+    body = f"""  <header>
+    <h1>Rust ajută?</h1>
+    <p class="sub">Aceeași întrebare pentru fiecare server: aceeași mașină, aceiași boți,
+    aceleași moduri. Diferența dintre cele două rânduri ar fi doar kernelul Rust.</p>
+  </header>
+
+  <div class="note"><b>Răspunsul de acum: nu se poate spune, și iată de ce.</b>
+  Modul nostru se încarcă în toate serverele — scrie „nativ activ” în jurnal. Dar în
+  niciun jurnal de până acum nu apare linia pe care o scrie un kernel când e chemat
+  pentru un calcul real. Un server cu modul încărcat și fără kernel chemat e serverul
+  simplu cu un fișier în plus. A raporta o diferență între ele ar fi să raportăm
+  zgomotul dintre două rulări ale aceluiași lucru.</div>
+
+  <h2>Ce s-a măsurat totuși: serverele, fără Rust</h2>
+  {easy_legend()}
+{easy_board(stock)}
+  <p class="help">Am preferat să pun pe pagină ce e sigur decât să pun o săgeată verde
+  lângă un lucru nedovedit. Când un kernel va scrie în jurnal că a fost chemat sub
+  încărcare, coloana „cu Rust” apare singură aici, calculată din aceleași fișiere.</p>
+"""
+    return _easy_head("Rust ajută? — OxiHybrid",
+                      "Cu și fără Rust, pe aceeași mașină, aceiași boți, aceleași moduri.",
+                      "comparatie.html") + body + _easy_foot()
+
+
 def capacity(rows_by_cell: dict) -> str:
     """How many players each server actually held -- from the runs, not a guess.
 
@@ -1657,7 +2015,12 @@ def main() -> int:
             excluded.setdefault(k, m)
 
     state = load_state(day_dir / "raw.csv")
-    html_out = page(ranked, excluded, day_dir.name, str(day_dir / "raw.csv"), state)
+    html_out = easy_index(ranked, excluded, day_dir.name)
+    # The owner's page, generated like the rest. Same rows, same scoring, so the
+    # front page and the full list cannot disagree -- they are two views of one
+    # dict, not two documents that happen to match today.
+    easy_rank = easy_ranking(ranked, excluded, day_dir.name)
+    easy_cmp = easy_compare(ranked, day_dir.name)
     # The detail page is written here too, from the same numbers in the same run.
     # chart.py used to write site/detalii.html with its own palette and its own
     # vocabulary, so regenerating it deleted the census, the capacity section and
@@ -1667,10 +2030,8 @@ def main() -> int:
     dst.with_name("detalii.html").write_text(detail, encoding="utf-8")
     # clasament.html was hand-written and therefore static: it still showed 0,085 ms
     # long after the CSV said 0,176. Same numbers, same run, so it cannot drift again.
-    ranking = ranking_page(ranked, excluded, day_dir.name, str(day_dir / "raw.csv"), state)
-    dst.with_name("clasament.html").write_text(ranking, encoding="utf-8")
-    comparison = compare_page(ranked, day_dir.name)
-    dst.with_name("comparatie.html").write_text(comparison, encoding="utf-8")
+    dst.with_name("clasament.html").write_text(easy_rank, encoding="utf-8")
+    dst.with_name("comparatie.html").write_text(easy_cmp, encoding="utf-8")
     missing = _check_classes(html_out)
     if missing:
         # Fail loudly rather than publish a page that renders as raw HTML. The
