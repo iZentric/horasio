@@ -104,6 +104,9 @@ class Conn:
         self.closed_reason = None
         self.keep_id = 0
         self.last_keep_answer = time.time()
+        self.keep_answers = 0
+        self.moves = 0
+        self.answered_before_moving = 0
 
     # ---------------- wire ----------------
     def recv_exact(self, n: int) -> bytes:
@@ -216,12 +219,28 @@ class Conn:
     def do_play(self) -> None:
         # A teleport that must be confirmed before anything else makes sense.
         self.send_teleport(1, (8.5, 65.0, 8.5))
+        # A REAL SERVER'S JOIN BURST. This is what made run 48020257319 look like
+        # "CatServer only holds 12 players": a 1.16.5 server writes hundreds of
+        # chunk packets immediately after login. If the client is not reading,
+        # its socket buffer fills, the server blocks on the write, its
+        # keep-alive goes unanswered, and it disconnects a player who was
+        # healthy. A test server that sends three packets cannot reproduce that,
+        # so it sends ~300 KB here, like a spawn area does.
+        # SIZE MATTERS. A 21x21 view distance is 441 chunks at up to 40 KB each,
+        # so tens of MB leave the server before the client has read anything. The
+        # first version of this burst was 280 KB -- smaller than the default
+        # Linux socket buffer (~2.5 MB) -- so a client that never read still
+        # looked healthy and the test could not fail. This is what a real server
+        # does; the number comes from the chunk count, not from taste.
+        for _ in range(400):
+            chunk = struct.pack(">ii", 0, 0) + b"\x01" + b"\x00" * 20000
+            self.send(0x20, chunk)
         # Join Game so a strict client knows the dimension and gamemode.
         self.send(0x24, struct.pack(">i", 1) + b"\x00" + struct.pack(">b", 1)
                   + struct.pack(">b", 4) + b"\x00" + b"\x00" + b"\x01" + b"\x00")
         last_keep = time.time()
         while self.alive and not self.srv.stop.is_set():
-            if time.time() - last_keep >= 5:
+            if time.time() - last_keep >= self.srv.keep_every:
                 self.keep_id += 1
                 self.last_keep_answer = time.time()
                 self.send(0x1F, struct.pack(">q", self.keep_id))
@@ -260,7 +279,11 @@ class Conn:
         elif pid == 0x10:                                 # serverbound keep_alive
             kid = struct.unpack(">q", body[:8])[0] if len(body) >= 8 else None
             if kid == self.keep_id:
-                srv.keeps_answered += 1
+                with srv.lock:
+                    srv.keeps_answered += 1
+                    if self.moves == 0:
+                        self.answered_before_moving += 1
+                self.keep_answers += 1
                 self.last_keep_answer = time.time()
         elif pid == 0x12:                                 # position
             if len(body) != 25:
@@ -269,6 +292,7 @@ class Conn:
             x, y, z = struct.unpack(">ddd", body[:24])
             self.check_move(x, y, z)
             srv.moves += 1
+            self.moves += 1
         elif pid == 0x13:                                 # position_look
             if len(body) != 33:
                 srv.note("bad_length", f"0x13 got {len(body)} bytes, expected 33")
@@ -276,6 +300,7 @@ class Conn:
             x, y, z = struct.unpack(">ddd", body[:24])
             self.check_move(x, y, z)
             srv.moves += 1
+            self.moves += 1
         elif pid == 0x1B:                                 # block_dig
             # varint status (1 byte for 0/2) + i64 position + i8 face = 10 bytes
             if len(body) != 10:
@@ -321,8 +346,10 @@ class Server:
     def __init__(self, port: int, compression: int | None, seconds: float):
         self.port = port
         self.compression = compression
+        self.keep_every = 1.0
         self.seconds = seconds
         self.conns: dict[str, Conn] = {}
+        self.conns_all: list[Conn] = []
         self.counts: dict[str, int] = {}
         self.joined = self.kept = self.keeps_answered = self.teleports_confirmed = 0
         self.moves = self.digs = self.places = self.swings = self.chats = 0
@@ -353,16 +380,27 @@ class Server:
             except socket.timeout:
                 continue
             c = Conn(cs, self)
-            if c.name:
-                self.conns[c.name] = c
+            # Every connection in a list, from the moment it exists: the dict
+            # above is keyed by a username that is not known until login, and
+            # keeping only the dict meant the report described the last few
+            # connections instead of all of them.
+            with self.lock:
+                self.conns_all.append(c)
             threading.Thread(target=c.run, daemon=True).start()
         self.stop.set()
         time.sleep(0.5)
-        kept = sum(1 for c in self.conns.values() if c.alive)
+        kept = sum(1 for c in self.conns_all if c.alive)
+        # How many keep-alives each connection answered BEFORE it ever sent a
+        # movement packet. A bot that only starts reading when play() begins
+        # answers none, because the server disconnects it during the warm-up.
+        # Counted as an EVENT at the moment it happened: a keep-alive answered
+        # before this connection had ever sent a movement packet.
+        warm = sum(c.answered_before_moving for c in list(self.conns_all))
         out = {
             "joined": self.joined,
             "kept_alive_at_end": kept,
             "keeps_answered": self.keeps_answered,
+            "answered_keepalive_before_moving": warm,
             "teleports_confirmed": self.teleports_confirmed,
             "moves": self.moves, "digs": self.digs, "places": self.places,
             "swings": self.swings, "chats": self.chats,
@@ -380,9 +418,12 @@ def main() -> int:
     ap.add_argument("--seconds", type=float, default=45)
     ap.add_argument("--compression", type=int, default=256,
                     help="compression threshold; 0 disables it")
+    ap.add_argument("--keep-every", type=float, default=1.0,
+                    help="seconds between keep-alives (a real server: 1)")
     ap.add_argument("--report", default="")
     a = ap.parse_args()
     srv = Server(a.port, a.compression or None, a.seconds)
+    srv.keep_every = a.keep_every
     srv.report = a.report
     srv.serve()
     return 0
