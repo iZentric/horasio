@@ -1,0 +1,23 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-08T16:45:13Z
+boți: 30, ținuți: 90s
+
+=== paper ===============================================
+  Paper API https://fill.papermc.io/v3/projects/paper/versions/1.16.5/builds -> HTTP 200
+  Paper 1.16.5 build 794
+  jar: 53944842 bytes
+  BOOT: Done în 22s
+  VERDICT paper: HELD all 30 for 90s
+  ceruți 30, intrați 30, încă conectați 30
+  GC: pauses     40 total      644.322 ms 
+
+=== fabric ===============================================
+  Fabric loader 0.20.1 (installer 1.1.2)
+  launcher: fabric-server-launch.jar (639 B)
+  fișierul nu e un jar
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.
