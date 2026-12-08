@@ -24,6 +24,15 @@
 //
 // A binary cannot be honest about what it does not do, so this one prints its
 // own limit in the report.
+//
+// WHAT "no-answer" MEANS, MEASURED ON 2026-12-08
+// ----------------------------------------------
+// Run 48015106854: this probe sent the marker, the server did NOT print
+// "rejected vanilla connections" (that line only exists for a marker-less
+// handshake), and no login result came back within 45 s. That is the expected
+// shape of a Forge 1.16.5 server waiting for a mod-list exchange that this probe
+// cannot perform. So: no-answer + no rejection = the marker was accepted and the
+// server is waiting for mods. Do not read it as a timeout of the network.
 const net = require('net');
 
 const [host, portArg, user] = process.argv.slice(2);
@@ -51,9 +60,9 @@ const sock = net.connect(port, host);
 let buf = Buffer.alloc(0);
 let state = 'handshake';
 const deadline = setTimeout(() => {
-  out.steps.push({ step: 'timeout', note: 'no verdict in 45s' });
+  out.steps.push({ step: 'timeout', note: 'no verdict in 20s' });
   finish(2);
-}, 45000);
+}, 20000);
 
 function finish(code) {
   clearTimeout(deadline);
@@ -67,6 +76,7 @@ function finish(code) {
   process.exit(0);
 }
 
+sock.setNoDelay(true);
 sock.on('connect', () => {
   out.steps.push({ step: 'tcp', note: 'connected' });
   // protocol 754 = 1.16.5. The host field carries \0FML\0 right after the host,

@@ -196,6 +196,21 @@ jobs:
             sleep 4
           done
 
+      - name: stop the server cleanly
+        if: always()
+        run: |
+          # A `>` redirect on a FIFO blocks until a reader appears, and the
+          # reader is the JVM. Sending stop and THEN killing is what makes this
+          # step finish: run 48015106854 hung here for 25 minutes.
+          ( echo stop > srv-owner/cmd ) 2>/dev/null &
+          sleep 5
+          if [ -f srv-owner/server.pid ]; then
+            kill "$(cat srv-owner/server.pid)" 2>/dev/null || true
+          fi
+          pkill -f "srv-owner/server.jar" 2>/dev/null || true
+          sleep 2
+          echo "server stopped"
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
