@@ -136,8 +136,14 @@ jobs:
         timeout-minutes: 55
         run: |
           # RAMP is read by mf_hold.sh; empty means one population, one number.
-          export RAMP="${{ inputs.ramp }}"
-          bash tools/ci/mf_hold.sh "${{ inputs.players }}" "${{ inputs.seconds }}" "${{ inputs.jars }}"
+          #
+          # A push-triggered run has no inputs, so this falls back to the
+          # ladder rather than to a single rung: one population produces one
+          # number that every server passes, which is what the December round
+          # did and why it answered nothing. Walking up until one breaks
+          # produces the rung where it broke, and that rung is the capacity.
+          export RAMP="${{ inputs.ramp || '30,60,100' }}"
+          bash tools/ci/mf_hold.sh "${{ inputs.players || '30' }}" "${{ inputs.seconds || '120' }}" "${{ inputs.jars || 'forge,arclight,catserver' }}"
 
       - name: commit the receipt
         if: always()
