@@ -111,22 +111,26 @@ jobs:
           # three server boots and a receipt full of stack traces.
           ( cd "$GITHUB_WORKSPACE/tools/ci/bot" && node -e "require('mineflayer'); console.log('resolve: ok')" )
 
-      - name: the holder is a file in the repo, not a heredoc in this workflow
+      - name: the holder is the file in the repo, checked before anything boots
         run: |
           set -euo pipefail
           # There were TWO hold.js in this project: one in tools/ci/bot/, fixed
           # for concurrent joins, and one embedded in this workflow, still
-          # joining in a queue. A flow with two definitions has whichever one
-          # ran last, which is how a fixed bug came back. The workflow now runs
-          # the repo's file and refuses to start if the concurrent-join fix is
-          # missing from it.
-          cp tools/ci/bot/hold.js /tmp/bot/hold.js
-          grep -q "Promise.all" /tmp/bot/hold.js || {
+          # joining in a queue. A project with two definitions has whichever one
+          # ran last, which is how a fixed bug came back.
+          #
+          # The script runs from tools/ci/bot, where mineflayer was just
+          # installed, so there is nothing to copy anywhere -- and copying into
+          # /tmp/bot before anything created that directory is how this step
+          # failed on the run before this one.
+          test -f tools/ci/bot/hold.js
+          grep -q "Promise.all" tools/ci/bot/hold.js || {
             echo "hold.js joins in a queue again; refusing to measure capacity with it"
             exit 1
           }
-          node --check /tmp/bot/hold.js
-          echo "holder: $(wc -l < /tmp/bot/hold.js) lines, concurrent join present"
+          node --check tools/ci/bot/hold.js
+          ( cd tools/ci/bot && node -e "require('mineflayer'); console.log('mineflayer resolves from tools/ci/bot')" )
+          echo "holder: $(wc -l < tools/ci/bot/hold.js) lines, concurrent join present"
 
       - name: boot each jar and hold players on it
         timeout-minutes: 55
