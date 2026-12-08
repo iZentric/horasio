@@ -70,12 +70,16 @@ jobs:
           # The manifest must name every .so in the jar, not one: an unnamed
           # library is packed and never loaded, which is Rust that does nothing.
           unzip -p mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar oxihybrid-native.properties | tee /tmp/nat.txt
-          # EIGHT: afk_idle, entity_cull, net_stage, spatial_hash, stove_cook,
-          # host, clumps_xp, tick_budget. The number is derived from the
-          # workspace, not remembered -- it has been wrong twice, at 4->5 and
-          # again at 5->8, and both times the build caught it.
+          # The expected count comes from the build directory, not from memory.
+          # A literal was wrong at four, wrong at five, and wrong at eight --
+          # because `host` is an rlib and produces no .so, so counting workspace
+          # members counts a library that does not exist. Count .so files, which
+          # is exactly what the manifest must name.
+          want=$(ls -1 native/target/release/*.so | wc -l)
           n=$(grep -c '^library\.[0-9]*\.name=' /tmp/nat.txt)
-          test "$n" -eq 8 || { echo "manifest names $n libraries, expected 8"; exit 1; }
+          echo "workspace built $want .so files, manifest names $n"
+          test "$n" -eq "$want" \
+            || { echo "manifest names $n libraries but $want were built"; exit 1; }
           # and the FIRST one must be the ABI witness, or the probe loads a
           # library with no version symbol and the mod falls back to Java
           grep -q '^library.0.name=liboxihybrid_spatial_hash' /tmp/nat.txt \
