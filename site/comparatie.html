@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cu Rust vs fără Rust — măsurat, nu promis · OxiHybrid</title>
+<meta name="description" content="Aceleași date, același compilator, cu kernel și fără. Inclusiv cazurile în care Rust e mai lent.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0d12; --bg2:#0e131a; --panel:#121821; --line:#1d2733; --line2:#26313f;
+  --fg:#f2f6fa; --fg2:#b9c5d3; --dim:#6f7d8f;
+  --accent:#6db8ff; --rust:#ff8f5e; --ok:#4ade80; --warn:#fbbf24; --bad:#f87171;
+  --mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font-family:'Bricolage Grotesque',ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(1100px 550px at 50% -200px,rgba(255,143,94,.09),transparent 70%);}
+a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+.nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);
+  background:rgba(10,13,18,.82);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:24px;height:62px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:16.5px;letter-spacing:-.02em;margin-right:auto;text-decoration:none}
+.brand .dot{width:9px;height:9px;border-radius:50%;background:var(--rust);box-shadow:0 0 14px var(--rust)}
+.nav a.lnk{color:var(--dim);text-decoration:none;font-size:13.5px;font-weight:600;white-space:nowrap}
+.nav a.lnk:hover{color:var(--fg)}
+.nav a.lnk[aria-current]{color:var(--accent)}
+@media(max-width:880px){.nav a.lnk.hide-sm{display:none}}
+.hero{padding:66px 0 8px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;
+  letter-spacing:.09em;text-transform:uppercase;color:var(--rust);
+  border:1px solid rgba(255,143,94,.28);background:rgba(255,143,94,.07);
+  padding:6px 13px;border-radius:999px;margin-bottom:22px}
+h1{font-size:clamp(32px,5.4vw,56px);line-height:1.05;letter-spacing:-.042em;margin:0 0 18px;font-weight:800}
+h1 .grad{background:linear-gradient(100deg,#6db8ff,#ff8f5e);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{font-size:clamp(16.5px,2.1vw,20px);color:var(--fg2);max-width:62ch;margin:0 0 12px;line-height:1.55}
+section{padding:54px 0}
+h2{font-size:clamp(24px,3.4vw,36px);line-height:1.13;letter-spacing:-.033em;margin:0 0 12px;font-weight:800}
+h2 + .lede2{color:var(--fg2);font-size:16.5px;max-width:62ch;margin:0 0 30px}
+h3{font-size:18px;letter-spacing:-.015em;margin:0 0 9px;font-weight:700}
+p{margin:0 0 14px;color:var(--fg2)}
+p b{color:var(--fg)}
+code{font-family:var(--mono);font-size:12.8px;background:#0d131a;padding:2px 6px;border-radius:5px;border:1px solid var(--line)}
+
+/* duel */
+.duel{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:20px}
+.side.win{border-color:rgba(74,222,128,.35);background:rgba(74,222,128,.04)}
+.side.lose{border-color:rgba(248,113,113,.28)}
+.side .tag{font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--dim);display:block;margin-bottom:8px}
+.side.win .tag{color:var(--ok)}.side.lose .tag{color:var(--bad)}
+.side .v{font-family:var(--mono);font-size:clamp(22px,3.4vw,32px);font-weight:600;letter-spacing:-.03em;display:block;line-height:1.1}
+.side .sub{font-size:12.5px;color:var(--dim);display:block;margin-top:7px}
+@media(max-width:640px){.duel{grid-template-columns:1fr}}
+
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+th{color:var(--dim);font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;background:#0c1117}
+td.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+td.src{font-family:var(--mono);font-size:11.5px;color:var(--dim)}
+.good{color:var(--ok);font-weight:700}
+.bad{color:var(--bad);font-weight:700}
+@media(max-width:700px){td.src{display:none}}
+.note{background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--warn);
+  border-radius:10px;padding:17px 20px;margin:24px 0;color:var(--fg2);font-size:14.5px;line-height:1.6}
+.note.ok{border-left-color:var(--ok)}
+.note.bad{border-left-color:var(--bad)}
+.note.rust{border-left-color:var(--rust)}
+.note b{color:var(--fg)}
+.note p:last-child{margin-bottom:0}
+.grid{display:grid;gap:16px}
+.g3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:860px){.g3{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){.g3{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:21px}
+.card p{font-size:14.5px;margin:0;line-height:1.55}
+.card .big{font-family:var(--mono);font-size:30px;font-weight:600;display:block;margin-bottom:4px;letter-spacing:-.03em}
+.card .lbl{font-size:11.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.07em;font-weight:700;display:block;margin-bottom:12px}
+pre{background:#06090d;border:1px solid var(--line);border-radius:11px;padding:17px 19px;
+  overflow-x:auto;font-family:var(--mono);font-size:12.7px;line-height:1.7;color:#c4d2e2;margin:0 0 16px}
+pre .c{color:#526175} pre .g{color:var(--ok)} pre .r{color:var(--rust)}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:40px 0 52px;color:var(--dim);font-size:13.5px}
+footer a{color:var(--dim);text-decoration:none}footer a:hover{color:var(--fg)}
+.fbot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;font-size:12.5px}
+</style>
+</head>
+<body>
+
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="index.html"><span class="dot"></span>OxiHybrid</a>
+  <a class="lnk" href="index.html">Acasă</a>
+  <a class="lnk" href="masurat.html">Măsurători</a>
+  <a class="lnk" href="comparatie.html" aria-current="page">Cu/fără Rust</a>
+  <a class="lnk hide-sm" href="rust.html">Rust</a>
+  <a class="lnk hide-sm" href="catalog.html">Proiecte</a>
+  <a class="lnk hide-sm" href="detalii.html">Detalii</a>
+</div></nav>
+
+<main>
+
+<div class="wrap"><div class="hero">
+  <div class="eyebrow">Aceleași date · același compilator</div>
+  <h1>Cu Rust,<br><span class="grad">și fără.</span></h1>
+  <p class="lede">
+    Aceeași măsurătoare, rulată de două ori: o dată cu kernelul Rust,
+    o dată fără el. Inclusiv acolo unde <b>Rust iese mai lent</b> — pentru că
+    și ăsta e un rezultat, iar un site care arată doar jumătatea bună nu te ajută.
+  </p>
+</div></div>
+
+<!-- ===== THE NUMBER ===== -->
+<section class="wrap">
+  <h2>Coliziuni: 4 096 entități</h2>
+  <p class="lede2">Cea mai mare scenetă testată. Ăsta e cazul pentru care kernelul există.</p>
+
+  <div class="duel">
+    <div class="side lose">
+      <span class="tag">Fără kernel · brute force</span>
+      <span class="v">9 109 476 ns</span>
+      <span class="sub">8 386 560 teste de perechi</span>
+    </div>
+    <div class="side win">
+      <span class="tag">Cu kernel · spatial hash</span>
+      <span class="v">1 700 849 ns</span>
+      <span class="sub">226 880 teste de perechi</span>
+    </div>
+  </div>
+
+  <div class="note ok">
+    <p><b>5,36× mai rapid.</b> Și <b>97,29%</b> din teste eliminate — de la 8,4 milioane
+    la 227 de mii. Ambele variante produc <b>exact aceleași perechi</b>
+    (<code>identical: true</code>): nu e o aproximare, e aceeași muncă făcută mai deștept.</p>
+    <p style="margin:0"><code>bench/results/native-hash-20261204.json</code></p>
+  </div>
+</section>
+
+<!-- ===== THE CURVE ===== -->
+<section class="wrap">
+  <h2>Unde se răstoarnă</h2>
+  <p class="lede2">Kernelul nu e magic. La puține entități e <b>mai lent</b> — construiește
+  o structură care nu se plătește. Punctul de răsturnare e între 256 și 1 024.</p>
+
+  <div class="tblwrap"><table>
+  <thead><tr><th>Entități</th><th>Fără kernel</th><th>Cu kernel</th><th>Câștig</th><th>Teste tăiate</th><th>Perechi</th></tr></thead>
+  <tbody>
+    <tr><td class="n">64</td><td class="n">3 140 ns</td><td class="n">9 462 ns</td><td class="bad">0,33× (lent)</td><td class="n">44,4%</td><td class="n">768</td></tr>
+    <tr><td class="n">256</td><td class="n">44 542 ns</td><td class="n">68 065 ns</td><td class="bad">0,65× (lent)</td><td class="n">78,4%</td><td class="n">4 262</td></tr>
+    <tr><td class="n">1 024</td><td class="n">638 333 ns</td><td class="n">419 439 ns</td><td class="good">1,52×</td><td class="n">91,2%</td><td class="n">22 154</td></tr>
+    <tr><td class="n">4 096</td><td class="n">9 109 476 ns</td><td class="n">1 700 849 ns</td><td class="good">5,36×</td><td class="n">97,3%</td><td class="n">103 752</td></tr>
+  </tbody></table></div>
+
+  <div class="note bad">
+    <p><b>De ce baza de date arată așa, și ce înseamnă pentru tine.</b> Un server
+    cu 200 de mobi nu câștigă nimic — ba chiar pierde. Unul cu 4 000, da.
+    De aceea kernelul nu se activează automat: <b>se decide după numărul de entități.</b>
+    Sub 500, rămâne Java. Peste, intră Rust.</p>
+    <p style="margin:0"><b>Asta e diferența dintre „am adăugat Rust" și „am adăugat Rust unde trebuie".</b></p>
+  </div>
+</section>
+
+<!-- ===== WHAT THIS IS NOT ===== -->
+<section class="wrap">
+  <h2>Ce <i>nu</i> măsoară asta</h2>
+  <p class="lede2">Sinceritatea e mai importantă decât cifra. Iată limitele măsurătorii.</p>
+
+  <div class="grid g3">
+    <div class="card">
+      <span class="lbl">Nu e Java vs Rust</span>
+      <span class="big">Rust vs Rust</span>
+      <p>Ambele variante sunt kerneluri Rust. Măsoară <b>algoritmul</b> — cu și fără
+      structura de spațiu — nu limbajul. Fișierul o spune explicit:
+      <code>"NOT a Java comparison"</code>.</p>
+    </div>
+    <div class="card">
+      <span class="lbl">Nu e impact pe tick</span>
+      <span class="big">nanosecunde</span>
+      <p>Asta e timpul funcției izolate. Cât înseamnă pe un tick de server real
+      nu știm încă — necesită server pornit + spark. E următorul pas.</p>
+    </div>
+    <div class="card">
+      <span class="lbl">Nu e tot proiectul</span>
+      <span class="big">1 din 3</span>
+      <p>E un kernel din trei. <code>net_stage</code> și <code>afk_idle</code>
+      nu au încă aceeași măsurătoare cu/fără.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== WHAT WE LEARNED ===== -->
+<section class="wrap">
+  <h2>Ce am învățat din ea</h2>
+
+  <div class="note rust">
+    <p><b>1. Un kernel nu e bun sau rău în general — e bun la o scară.</b>
+    La 64 de entități, Rust e de trei ori mai lent decât Rust fără kernel.
+    Dacă am fi raportat doar cifra de 5,36×, ți-am fi vândut o jumătate de adevăr.</p>
+    <p><b>2. „Teste tăiate" nu e „mai rapid".</b> La 256 de entități tăiem 78% din
+    teste și tot suntem mai lenți — pentru că structura costă mai mult decât
+    economisește. Abia la 1 024 se plătește.</p>
+    <p style="margin:0"><b>3. Ăsta e motivul pentru care măsurăm.</b> Fără fișierul
+    ăsta, am fi pus kernelul peste tot și am fi încetinit serverele mici.</p>
+  </div>
+</section>
+
+<!-- ===== NEXT ===== -->
+<section class="wrap">
+  <h2>Ce urmează de măsurat</h2>
+  <div class="grid g3">
+    <div class="card">
+      <span class="lbl">Pasul 1</span>
+      <h3>net_stage cu/fără</h3>
+      <p>Aceeași comparație pentru rețea — kernelul cu cel mai mare potențial
+      și singurul care nu are încă cifra.</p>
+    </div>
+    <div class="card">
+      <span class="lbl">Pasul 2</span>
+      <h3>Impact pe tick</h3>
+      <p>Nu nanosecunde, ci <b>milisecunde per tick</b> pe un server real cu
+      spark. Asta simte jucătorul.</p>
+    </div>
+    <div class="card">
+      <span class="lbl">Pasul 3</span>
+      <h3>Pragul de activare</h3>
+      <p>La câte entități merită pornit kernelul. Cifra de mai sus sugerează
+      între 256 și 1 024 — trebuie confirmat pe server real.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer><div class="wrap">
+  <div class="fbot">
+    <span><a href="index.html">← Acasă</a> · <a href="masurat.html">Măsurători server</a> · <a href="rust.html">Kernelurile</a></span>
+    <span>Sursă: <code>bench/results/native-hash-20261204.json</code></span>
+  </div>
+</div></footer>
+
+</body>
+</html>
