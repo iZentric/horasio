@@ -476,6 +476,7 @@ CSS = """
   .side.rust .micro i{background:var(--speed)}
   .side .val{font-family:var(--mono);font-size:.8rem;color:var(--fg);white-space:nowrap}
   .tablewrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+  .dimcell{color:var(--dim);font-size:.82rem}
   table{border-collapse:collapse;width:100%;font-size:.87rem}
   th,td{padding:8px 11px;text-align:left;border-bottom:1px solid var(--line)}
   th{font-size:.71rem;text-transform:uppercase;letter-spacing:.05em;color:var(--dim)}
@@ -863,12 +864,12 @@ def capacity(rows_by_cell: dict) -> str:
             continue
         label = f"{cand} {'+Rust' if var == 'rust' else 'plain'}"
         lines.append(f"<tr><td>{label}</td><td><b>cel puțin {int(n)}</b></td>"
-                     f"<td class=sub>cel mai mulți conectați simultan, din toate rulările</td></tr>")
+                     f"<td class='dimcell'>cel mai mulți conectați simultan, din toate rulările</td></tr>")
     if not lines:
         return ""
     return (
         "<h2>Câți jucători duce? Cel puțin atât.</h2>"
-        "<p class=lead><b>Niciun server nu a ținut 50.</b> Toate au fost rugate pentru 50 de boți "
+        "<p class='lead'><b>Niciun server nu a ținut 50.</b> Toate au fost rugate pentru 50 de boți "
         "și au rămas între 0 și 4 conectați. Asta <b>nu</b> e limita serverului — e limita "
         "programului care bagă boții, care îi conectează pe rând și apoi îi pierde pe timeout. "
         "Deci cifra de mai jos e un <b>plafon inferior</b>: „cel puțin atât”, măsurat. "
@@ -932,28 +933,51 @@ def hybrid_census(ranked: dict, excluded: dict) -> str:
                 # A row that exists but was excluded has a REASON, and that reason
                 # is the most useful sentence on the page: "50 bots requested, 1
                 # stayed" tells the owner more than any score would.
-                state = "<span class=bad>exclus din clasament</span>"
+                state = "<span class='bad'>exclus din clasament</span>"
                 detail = m.get("why_excluded") or "i-a lipsit o măsurătoare"
             elif kind == "testat":
                 # Was in the matrix and produced no row at all.
-                state = "<span class=bad>nu a pornit</span>"
+                state = "<span class='bad'>nu a pornit</span>"
                 detail = "a murit la boot -- vezi rezultate.html pentru log"
             else:
-                state = "<span class=unk>neîncercat</span>" if kind == "netestat" else f"<span class=unk>{kind}</span>"
+                state = "<span class='unknown'>neîncercat</span>" if kind == "netestat" else f"<span class='unknown'>{kind}</span>"
                 detail = why
             rows.append(
-                f"<tr><td>{label}<div class=sub>{ver}</div></td>"
-                f"<td>{vname}</td><td>{state}</td><td class=sub>{detail}</td></tr>"
+                f"<tr><td>{label}<div class='dimcell'>{ver}</div></td>"
+                f"<td>{vname}</td><td>{state}</td><td class='dimcell'>{detail}</td></tr>"
             )
     return (
         "<h2>Toate hibridele, încercate. De două ori fiecare.</h2>"
-        "<p class=lead>Un server care nu pornește e tot un rezultat, și stă în tabel. "
+        "<p class='lead'>Un server care nu pornește e tot un rezultat, și stă în tabel. "
         "Trei motive diferite, scrise diferit: <b>a murit la boot</b> (testat, stricat), "
         "<b>neîncercat</b> (nu există jar public), <b>altă versiune</b> (testat, nu poate vorbi 1.16.5). "
         "A le pune pe toate sub „eșuat” ar fi aceeași greșeală ca „nemăsurat = zero”.</p>"
-        "<table class=census><tr><th>Server</th><th>Varianta</th><th>Scor</th><th>De ce</th></tr>"
-        + "".join(rows) + "</table>"
+        "<div class='tablewrap'><table><thead><tr><th>Server</th><th>Varianta</th><th>Scor</th><th>De ce</th></tr></thead><tbody>"
+        + "".join(rows) + "</tbody></table></div>"
     )
+
+
+def _check_classes(html_text: str) -> list:
+    """Every class in the markup must exist in the stylesheet.
+
+    Written after shipping a page with twelve unstyled classes: a table with no
+    borders, statuses with no colour, and no way to tell from the generator's
+    exit code that anything was wrong. The HTML was valid, the numbers were
+    right, and it looked broken -- because `class=census` and `class=unk` were
+    names I invented instead of the ones the stylesheet already had.
+
+    A page is not correct when its data is correct. This is the check that says
+    so out loud, and it runs on every build from now on.
+    """
+    css_start = html_text.find("<style>")
+    css_end = html_text.find("</style>")
+    if css_start < 0 or css_end < 0:
+        return ["no <style> block at all"]
+    defined = set(re.findall(r"\.([a-zA-Z][\w-]*)", html_text[css_start:css_end]))
+    used = set()
+    for m in re.finditer(r'class=["\']([^"\']+)["\']', html_text):
+        used.update(m.group(1).split())
+    return sorted(used - defined)
 
 
 def main() -> int:
@@ -989,8 +1013,15 @@ def main() -> int:
             excluded.setdefault(k, m)
 
     state = load_state(day_dir / "raw.csv")
-    dst.write_text(page(ranked, excluded, day_dir.name, str(day_dir / "raw.csv"), state),
-                   encoding="utf-8")
+    html_out = page(ranked, excluded, day_dir.name, str(day_dir / "raw.csv"), state)
+    missing = _check_classes(html_out)
+    if missing:
+        # Fail loudly rather than publish a page that renders as raw HTML. The
+        # classes are printed because the fix is always "use one that exists".
+        print(f"BLOCKED: {len(missing)} class(es) with no CSS: {', '.join(missing)}",
+              file=sys.stderr)
+        return 1
+    dst.write_text(html_out, encoding="utf-8")
     scored = sum(1 for m in ranked.values() if m["total"] is not None)
     where = dst.relative_to(ROOT) if dst.is_relative_to(ROOT) else dst
     print(f"wrote {where} from {day_dir.name}: "
