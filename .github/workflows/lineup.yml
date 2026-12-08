@@ -27,6 +27,19 @@ on:
       - .github/workflows/lineup.yml
       - .github/lineup-request.json
   workflow_dispatch:
+    inputs:
+      levels:
+        description: "player levels, comma-separated (default 100,200,300)"
+        type: string
+        default: "100,200,300"
+      seconds:
+        description: "seconds of load per level"
+        type: string
+        default: "240"
+      variants:
+        description: "stock, rust, or stock,rust"
+        type: string
+        default: "stock,rust"
 
 permissions:
   contents: write
@@ -218,9 +231,19 @@ jobs:
           # row. A cell that is fine at 100 players and dies at 300 has to show
           # both; averaging the levels into one number would hide exactly the
           # thing the levels exist to find.
-          for LVL in 100 200 300; do
+          # levels and duration come from the dispatch input so the same matrix
+          # can answer "how many players" cheaply and "where does it break"
+          # expensively, without two copies of this file to keep in sync.
+          REQ_VARIANTS="${{ inputs.variants }}"
+          REQ_VARIANTS="${REQ_VARIANTS:-stock,rust}"
+          case ",$REQ_VARIANTS," in
+            *",${{ matrix.variant }},"*) : ;;
+            *) echo "variant ${{ matrix.variant }} not requested; skipping"; exit 0 ;;
+          esac
+          for LVL in $(echo "${{ inputs.levels }}" | tr ',' ' '); do
+            [ -n "$LVL" ] || continue
             echo "=== level $LVL ==="
-            LEVEL=$LVL RUN_SECONDS=240 \
+            LEVEL=$LVL RUN_SECONDS="${RUN_SECONDS_OVERRIDE:-${{ inputs.seconds || 240 }}}" \
               MODJAR="$MODJAR" REGISTRY="$REGISTRY" FORGE_HOME="$FORGE_HOME" \
               VERSIONS="${{ matrix.versions }}" \
               bash tools/ci/lineup.sh "$JAR" "${{ matrix.name }}" "${{ matrix.variant }}" \
