@@ -81,106 +81,22 @@ jobs:
           npm install --no-audit --no-fund mineflayer@4.20.1 2>&1 | tail -3
           node -e "console.log('mineflayer', require('mineflayer/package.json').version)"
 
-      - name: write the holder
+      - name: the holder is a file in the repo, not a heredoc in this workflow
         run: |
-          cat > /tmp/bot/hold.js <<'JS'
-          // Join N bots, hold them, report who is still there.
-          //
-          // The one rule: this file never decides whether the SERVER is good.
-          // It reports what happened to the bots, and the verdict is computed
-          // from the counters. Fifteen consecutive failures on plain Forge
-          // taught that a bot bug and a server limit look identical from here.
-          const mineflayer = require('mineflayer')
-          const [host, port, count, seconds, label] = process.argv.slice(2)
-          const N = parseInt(count, 10)
-          const HOLD = parseInt(seconds, 10) * 1000
-
-          const bots = []
-          let joined = 0
-          let errors = []
-          let rttSamples = []
-
-          function spawnOne(i) {
-            return new Promise((resolve) => {
-              let done = false
-              const finish = (why) => {
-                if (done) return
-                done = true
-                resolve(why)
-              }
-              const bot = mineflayer.createBot({
-                host, port: parseInt(port, 10),
-                username: 'OxiBot' + String(i).padStart(2, '0'),
-                auth: 'offline',
-                version: '1.16.5',
-                hideErrors: true,
-              })
-              bots.push(bot)
-              const t0 = Date.now()
-              bot.once('spawn', () => {
-                joined++
-                finish('joined in ' + ((Date.now() - t0) / 1000).toFixed(1) + 's')
-              })
-              bot.on('error', (e) => {
-                if (!done) finish('error: ' + (e.message || e))
-              })
-              bot.on('kicked', (r) => {
-                const why = typeof r === 'string' ? r : JSON.stringify(r)
-                errors.push('kicked: ' + why.slice(0, 120))
-                finish('kicked')
-              })
-              bot.on('end', () => { if (!done) finish('ended before spawn') })
-              setTimeout(() => finish('no spawn in 45s'), 45000)
-            })
+          set -euo pipefail
+          # There were TWO hold.js in this project: one in tools/ci/bot/, fixed
+          # for concurrent joins, and one embedded in this workflow, still
+          # joining in a queue. A flow with two definitions has whichever one
+          # ran last, which is how a fixed bug came back. The workflow now runs
+          # the repo's file and refuses to start if the concurrent-join fix is
+          # missing from it.
+          cp tools/ci/bot/hold.js /tmp/bot/hold.js
+          grep -q "Promise.all" /tmp/bot/hold.js || {
+            echo "hold.js joins in a queue again; refusing to measure capacity with it"
+            exit 1
           }
-
-          ;(async () => {
-            // CONCURRENT, LIKE PLAYERS ARRIVING, NOT A QUEUE AT A TICKET WINDOW.
-            //
-            // This loop was `await spawnOne(i); await sleep(250)` and it is the
-            // reason the 12-08 round reported 0 to 4 of 50 on every server: fifty
-            // sequential handshakes with a quarter-second of deliberate spacing is
-            // over a minute of joining, and the hold window was already counting.
-            // What looked like a server refusing players was this loop not having
-            // finished introducing them.
-            //
-            // Each bot still needs its own username, so the index is passed, not
-            // shared -- a duplicate name is a kick and would look like a limit.
-            const results = await Promise.all(
-              Array.from({ length: N }, (_, i) => spawnOne(i))
-            )
-            const joinedN = results.filter(r => r.startsWith('joined')).length
-
-            // Hold. Keep-alive is mineflayer's job; ours is only to notice.
-            const end = Date.now() + HOLD
-            while (Date.now() < end) {
-              await new Promise(r => setTimeout(r, 500))
-              for (const b of bots) if (b.player && b.player.ping) rttSamples.push(b.player.ping)
-            }
-
-            const alive = bots.filter(b => b.player && b.entity).length
-            const out = {
-              label, requested: N, joined: joinedN, still_connected: alive,
-              hold_seconds: seconds,
-              join_ms: results.slice(0, 5),
-              rtt_median_ms: rttSamples.length
-                ? rttSamples.sort((a, b) => a - b)[Math.floor(rttSamples.length / 2)]
-                : null,
-              errors: errors.slice(0, 8),
-            }
-            console.log('HOLD_JSON ' + JSON.stringify(out))
-
-            // THE VERDICT NAMES WHO FAILED.
-            let verdict
-            if (joinedN < N) verdict = 'SERVER-REFUSED ' + (N - joinedN) + ' of ' + N
-            else if (alive < joinedN) verdict = 'BOTS-DIED ' + (joinedN - alive) + ' after joining'
-            else verdict = 'HELD all ' + alive
-            console.log('VERDICT ' + label + ': ' + verdict)
-            for (const b of bots) { try { b.quit() } catch (e) {} }
-            process.exit(0)
-          })()
-          JS
-          node --check /tmp/bot/hold.js && echo "holder syntax ok"
+          node --check /tmp/bot/hold.js
+          echo "holder: $(wc -l < /tmp/bot/hold.js) lines, concurrent join present"
 
       - name: boot each jar and hold players on it
         timeout-minutes: 55
