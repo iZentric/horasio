@@ -1,16 +1,13 @@
 {
-  "log_bytes": 15634,
+  "log_bytes": 49374,
   "done_seconds": null,
   "done": false,
   "forge_warning_count": null,
   "loaders": [],
-  "mods_expected_present": [],
-  "mods_expected_missing": [
+  "mods_expected_present": [
     "emotecraft",
     "ferritecore",
-    "forge",
     "mapperbase",
-    "minecraft",
     "modernfix",
     "playeranimator",
     "roadstuff",
@@ -18,8 +15,27 @@
     "supplementaries",
     "voicechat"
   ],
-  "mod_ids_seen": [],
-  "errors": [],
-  "warns_mixin": [],
-  "crashed": false
+  "mods_expected_missing": [
+    "forge",
+    "minecraft"
+  ],
+  "mod_ids_seen": [
+    "emotecraft",
+    "ferritecore",
+    "mapperbase",
+    "modernfix",
+    "playeranimator",
+    "roadstuff",
+    "selene",
+    "supplementaries",
+    "voicechat"
+  ],
+  "errors": [
+    "[19:12:13] [main/ERROR]: Mixin config radon.mixins.json does not specify \"minVersion\" property",
+    "[19:12:20] [main/ERROR]: Failed to load class net.coderbot.iris.Iris"
+  ],
+  "warns_mixin": [
+    "[19:12:13] [main/ERROR]: Mixin config radon.mixins.json does not specify \"minVersion\" property"
+  ],
+  "crashed": true
 }
