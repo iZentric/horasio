@@ -123,3 +123,41 @@ Java pentru totdeauna — ceea ce e bine: nu consumă serverul.
 > se mută, nu se șterge — și se scrie motivul în `SERVER-REAL.md`.**
 
 Niciun mod din cele 29 nu se scoate din pack fără ca proprietarul să vadă de ce.
+
+---
+
+## Confirmat de proprietar: astea rămân gameplay
+
+2026-12-08: **„deci astea rămân modurile de gameplay. cred momentan."**
+
+Decizia e scrisă ca să nu fie reconsiderată din obișnuință:
+
+**Cele 15 moduri de conținut sunt FIXE.** Nu se scot, nu se înlocuiesc, nu se
+„înlocuiesc cu Rust". Rust nu atinge gameplay-ul — atinge **cum** rulează jocul,
+nu **ce** conține.
+
+| | Moduri | Regulă |
+|---|---|---|
+| **Gameplay** | 15 | fixe, rămân Java, pentru totdeauna |
+| **Performanță** | 10 | candidați Rust, unul câte unul |
+| **Randare** | 4 | client-only, rămân Java |
+
+### Cei 10 candidați Rust, din lista ta
+
+`Clumps` · `connectivity` · `ferritecore` · `modernfix` ·
+`entitycollisionfpsfix` · `entityculling` · `out_of_sight` · `radon` ·
+`selene` · `lazydfu`
+
+**Doar 4 dintre ei contează pe server:** `Clumps`, `connectivity`,
+`ferritecore`, `modernfix`. Restul sunt randare — nu consumă serverul, deci
+nu sunt o prioritate, oricât de mult ar suna „optimizare".
+
+### Ordinea, neschimbată
+
+1. **`Clumps`** — risc zero, efect vizibil (grupează XP-ul).
+2. **`connectivity`** — risc mic.
+3. **`ferritecore` + `modernfix`** — deja fac ce trebuie; de măsurat nota de plată.
+4. **Restul** — după ce primele trei au dovada că nu strică nimic.
+
+**Gameplay-ul nu atinge niciun kernel.** Dacă un kernel ar avea nevoie să știe
+despre `Pizzaland` sau `vehicle-mod` ca să funcționeze, atunci kernelul e greșit.
