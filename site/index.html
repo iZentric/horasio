@@ -101,10 +101,10 @@
 
   <h2>De ce să alegi pe noi <span class="n">— și unde poți verifica fiecare afirmație</span></h2>
   <div class="why">
-    <div><b>Nimeni altcineva nu a măsurat asta</b>Toate serverele „hibride” care există pentru 1.16.5, pe aceeași mașină, cu aceiași boți, de două ori: cu Rust și fără. Comparațiile de pe forumuri sunt păreri; aici e un CSV. <a href="bench/lineup/">verifică</a></div>
-    <div><b>Boții chiar intră</b>Un bot obișnuit e dat afară de orice server Forge cu moduri. Al nostru vorbește handshake-ul Forge și trece de verificarea de moduri — de asta putem număra 100, 200, 300 de jucători. <a href="tools/ci/fml_handshake.py">verifică</a></div>
-    <div><b>Nu-ți strici clientul</b>Serverul se schimbă, clientul nu: aceleași jaruri, aceeași listă de moduri, aceleași pachete. Dacă se strică, e bug și se vede ca bug. <a href="docs/COMPAT.md">verifică</a></div>
-    <div><b>Spunem și când pierdem</b>Fiecare server are două rânduri. Când Rust nu ajută, scrie „Rust nu ajută”, cu cifra. Un rând fără dovadă că biblioteca a rulat e scos din clasament, nu trecut la victorii. <a href="docs/PROBLEMS.csv">verifică</a></div>
+    <div><b>Nimeni altcineva nu a măsurat asta</b>Toate serverele „hibride” care există pentru 1.16.5, pe aceeași mașină, cu aceiași boți, de două ori: cu Rust și fără. Comparațiile de pe forumuri sunt păreri; aici e un CSV. <a href="https://github.com/iZentric/horasio/blob/arena/2d96bd1f-horasio/bench/lineup/">verifică</a></div>
+    <div><b>Boții chiar intră</b>Un bot obișnuit e dat afară de orice server Forge cu moduri. Al nostru vorbește handshake-ul Forge și trece de verificarea de moduri — de asta putem număra 100, 200, 300 de jucători. <a href="https://github.com/iZentric/horasio/blob/arena/2d96bd1f-horasio/tools/ci/fml_handshake.py">verifică</a></div>
+    <div><b>Nu-ți strici clientul</b>Serverul se schimbă, clientul nu: aceleași jaruri, aceeași listă de moduri, aceleași pachete. Dacă se strică, e bug și se vede ca bug. <a href="https://github.com/iZentric/horasio/blob/arena/2d96bd1f-horasio/docs/COMPAT.md">verifică</a></div>
+    <div><b>Spunem și când pierdem</b>Fiecare server are două rânduri. Când Rust nu ajută, scrie „Rust nu ajută”, cu cifra. Un rând fără dovadă că biblioteca a rulat e scos din clasament, nu trecut la victorii. <a href="https://github.com/iZentric/horasio/blob/arena/2d96bd1f-horasio/docs/PROBLEMS.csv">verifică</a></div>
   </div>
 
   <h2 id="perechi">Rust ajută? <span class="n">stânga = fără Rust, dreapta = cu Rust, restul identic</span></h2>
@@ -201,7 +201,7 @@
   <h2 id="gc">Garbage collector <span class="n">— nemăsurat</span></h2>
   <p class="excl">Nicio rulare de până acum nu a înregistrat logul de GC, deci nu am cifre. Jurnalul e pornit din acest commit înainte; următoarea rulare le aduce. Nu pun zero: zero ar însemna „nu s-a oprit niciodată”, ceea ce nu știu.</p>
 
-  <h2 id="clasament">Clasament <span class="n">— 2026-12-08</span></h2>
+  <h2 id="clasament">Clasament <span class="n">— fiecare rând scrie de când e</span></h2>
   <div class="chart">
   <div class="crow">
     <div class="cname">OxiHybrid (serverul nostru) · 30</div>
@@ -276,12 +276,12 @@
   <h2>Cifrele, pe rând <span class="n">— media măsurătorilor, nu cea mai bună rulare</span></h2>
   <div class="tablewrap"><table>
     <thead><tr><th>Server</th><th>Viteză</th><th>Consum</th><th>Total</th>
-      <th>Tick<br>median</th><th>cel mai rău<br>5 %</th><th>Ticks/s</th><th>Memorie</th><th>Procesor</th><th>Rulări</th></tr></thead>
+      <th>Tick<br>median (ms)</th><th>cel mai rău<br>5 % (ms)</th><th>Ticks/s</th><th>Memorie<br>(MB)</th><th>Procesor<br>(%)</th><th>Rulări<br>(zile)</th></tr></thead>
     <tbody>
-      <tr><td>OxiHybrid (serverul nostru) · 30</td><td class="num">50</td><td class="num">44</td><td class="num"><b>94</b></td><td class="num">3.58 ms</td><td class="num">nemăsurat ms</td><td class="num">20.00</td><td class="num">1 595 MB</td><td class="num">18.3 %</td><td class="num">3</td></tr>
-      <tr><td>Arclight · 30</td><td class="num">49</td><td class="num">45</td><td class="num"><b>94</b></td><td class="num">3.64 ms</td><td class="num">nemăsurat ms</td><td class="num">20.00</td><td class="num">1 590 MB</td><td class="num">15.9 %</td><td class="num">3</td></tr>
-      <tr><td>CatServer · 30</td><td class="num">38</td><td class="num">47</td><td class="num"><b>85</b></td><td class="num">4.72 ms</td><td class="num">nemăsurat ms</td><td class="num">20.00</td><td class="num">1 510 MB</td><td class="num">19.2 %</td><td class="num">4</td></tr>
-      <tr><td>Forge simplu · 30</td><td class="num">23</td><td class="num">50</td><td class="num"><b>73</b></td><td class="num">7.74 ms</td><td class="num">nemăsurat ms</td><td class="num">20.00</td><td class="num">1 414 MB</td><td class="num">16.8 %</td><td class="num">4</td></tr>
+      <tr><td>OxiHybrid (serverul nostru) · 30</td><td class="num">50</td><td class="num">44</td><td class="num"><b>94</b></td><td class="num">3.58</td><td class="num">nemăsurat</td><td class="num">20.000</td><td class="num">1 595</td><td class="num">18.3</td><td class="num" title="măsurat pe 2026-12-07">3</td></tr>
+      <tr><td>Arclight · 30</td><td class="num">49</td><td class="num">45</td><td class="num"><b>94</b></td><td class="num">3.64</td><td class="num">nemăsurat</td><td class="num">20.000</td><td class="num">1 590</td><td class="num">15.9</td><td class="num" title="măsurat pe 2026-12-07">3</td></tr>
+      <tr><td>CatServer · 30</td><td class="num">38</td><td class="num">47</td><td class="num"><b>85</b></td><td class="num">4.72</td><td class="num">nemăsurat</td><td class="num">20.000</td><td class="num">1 510</td><td class="num">19.2</td><td class="num" title="măsurat pe 2026-12-07">4</td></tr>
+      <tr><td>Forge simplu · 30</td><td class="num">23</td><td class="num">50</td><td class="num"><b>73</b></td><td class="num">7.74</td><td class="num">nemăsurat</td><td class="num">20.000</td><td class="num">1 414</td><td class="num">16.8</td><td class="num" title="măsurat pe 2026-12-07">4</td></tr>
       <tr><td colspan="10" style="color:var(--dim);font-size:.81rem">
         „Procesor” = cât la sută dintr-un nucleu ia tot serverul, cu boții conectați.
         „Tick” = cât îi trebuie serverului pentru o clipă de joc; la 20 pe secundă, sub 50 ms
@@ -292,8 +292,9 @@
 
   <p class="foot">
     Cum s-a măsurat, ce e un kernel și ce lipsește: <a href="tehnic.html">pagina tehnică</a>.
-    Sursa cifrelor: <code>/home/user/horasio/bench/lineup/2026-12-08/raw.csv</code>. Fiecare rând are logul de pornire
-    lângă CSV, iar rândul care nu are dovada că Rust a rulat e mai sus, la „scoase”.
+    Sursa fiecărui rând e coloana „de când”: fișierul
+    <code>bench/lineup/&lt;data&gt;/raw.csv</code> din depozit, cu logurile de pornire
+    lângă el. Rândul care nu are dovada că Rust a rulat e mai sus, la „scoase”.
   </p>
 </div>
 </body>

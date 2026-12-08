@@ -112,6 +112,11 @@ run "the client pack costs what it says it costs" \
     python3 tools/ci/pack.py --self-test
 run "the GC pause parser reads known log lines" \
     python3 tools/ci/gc_parse.py --self-test
+# The page promises a table of every problem, per hybrid, with a file behind
+# each claim. Generating it from the CSV is the only way that promise can be
+# kept; checking it is the only way it stays kept.
+run "problems: every hybrid, every broken promise, each with a log" \
+    python3 tools/ci/problems.py --self-test
 run "bots can join a Forge server with channel mods (FML handshake)" \
     python3 bench/verify_fml_handshake.py
 run "loadbot: survives a compressed server, confirms teleports, 20 tps" \

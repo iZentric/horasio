@@ -84,6 +84,20 @@ def median(vals):
     return statistics.median(vals) if vals else None
 
 
+def num(v, digits: int = 0, unit: str = "") -> str:
+    """A number WITH its unit, or the bare word when nobody measured it.
+
+    `fmt` is used where the unit sits outside the cell ("44" in a score column).
+    In the measurement table the unit is part of the cell, and writing
+    "nemăsurat ms" is wrong twice: it reads as a measurement of something, and
+    it invents a unit for a value that does not exist. The unit belongs to the
+    number, so it appears only when the number does.
+    """
+    if v is None:
+        return "nemăsurat"
+    return f"{v:,.{digits}f}".replace(",", " ") + unit
+
+
 def load(path: pathlib.Path, mods: str = ""):
     """-> {(candidate, variant, level): {metric: median}} plus the number of runs.
 
@@ -345,6 +359,13 @@ def build(csv_path: pathlib.Path, mods: str = ""):
         m.setdefault("cons", None)
         m.setdefault("total", None)
         m.setdefault("partial", True)
+    # WHICH FILE THIS ROW CAME FROM. The page used to print one path for the
+    # whole table -- the newest day -- while most rows came from an older one,
+    # because a cell keeps the day it was measured on. A reader who opened the
+    # named file and looked for "3.58 ms" would not find it, and would be right
+    # to call the page a lie. The day travels with the row now.
+    for m in list(ranked.values()) + list(excluded.values()):
+        m["day"] = csv_path.parent.name
     return ranked, excluded
 
 
@@ -689,12 +710,12 @@ def page(ranked, excluded, day, src_rel, state=None, stock=None) -> str:
         + f"<td class=\"num\">{fmt(m['speed'], 0)}</td>"
         + f"<td class=\"num\">{fmt(m['cons'], 0)}</td>"
         + f"<td class=\"num\"><b>{fmt(m['total'], 0)}{'*' if m['partial'] else ''}</b></td>"
-        + f"<td class=\"num\">{fmt(m['mspt'], 2)} ms</td>"
-        + f"<td class=\"num\">{fmt(m['mspt95'], 2)} ms</td>"
-        + f"<td class=\"num\">{fmt(m['tps'], 2)}</td>"
-        + f"<td class=\"num\">{fmt(m['rss'], 0)} MB</td>"
-        + f"<td class=\"num\">{fmt(m['load_cpu'], 1)} %</td>"
-        + f"<td class=\"num\">{m['runs']}</td></tr>"
+        + f"<td class=\"num\">{num(m['mspt'], 2)}</td>"
+        + f"<td class=\"num\">{num(m['mspt95'], 2)}</td>"
+        + f"<td class=\"num\">{num(m['tps'], 3)}</td>"
+        + f"<td class=\"num\">{num(m['rss'], 0)}</td>"
+        + f"<td class=\"num\">{num(m['load_cpu'], 1)}</td>"
+        + f"<td class=\"num\" title=\"măsurat pe {html.escape(m.get('day') or '?')}\">{m['runs']}</td></tr>"
         for (c, v, lvl), m in items
     )
 
@@ -703,13 +724,13 @@ def page(ranked, excluded, day, src_rel, state=None, stock=None) -> str:
     # second, unmeasured source of numbers on the same page.
     why = [
         ("Nimeni altcineva nu a măsurat asta",
-         "Toate serverele „hibride” care există pentru 1.16.5, pe aceeași mașină, cu aceiași boți, de două ori: cu Rust și fără. Comparațiile de pe forumuri sunt păreri; aici e un CSV.", "bench/lineup/"),
+         "Toate serverele „hibride” care există pentru 1.16.5, pe aceeași mașină, cu aceiași boți, de două ori: cu Rust și fără. Comparațiile de pe forumuri sunt păreri; aici e un CSV.", "https://github.com/iZentric/horasio/blob/arena/2d96bd1f-horasio/bench/lineup/"),
         ("Boții chiar intră",
-         "Un bot obișnuit e dat afară de orice server Forge cu moduri. Al nostru vorbește handshake-ul Forge și trece de verificarea de moduri — de asta putem număra 100, 200, 300 de jucători.", "tools/ci/fml_handshake.py"),
+         "Un bot obișnuit e dat afară de orice server Forge cu moduri. Al nostru vorbește handshake-ul Forge și trece de verificarea de moduri — de asta putem număra 100, 200, 300 de jucători.", "https://github.com/iZentric/horasio/blob/arena/2d96bd1f-horasio/tools/ci/fml_handshake.py"),
         ("Nu-ți strici clientul",
-         "Serverul se schimbă, clientul nu: aceleași jaruri, aceeași listă de moduri, aceleași pachete. Dacă se strică, e bug și se vede ca bug.", "docs/COMPAT.md"),
+         "Serverul se schimbă, clientul nu: aceleași jaruri, aceeași listă de moduri, aceleași pachete. Dacă se strică, e bug și se vede ca bug.", "https://github.com/iZentric/horasio/blob/arena/2d96bd1f-horasio/docs/COMPAT.md"),
         ("Spunem și când pierdem",
-         "Fiecare server are două rânduri. Când Rust nu ajută, scrie „Rust nu ajută”, cu cifra. Un rând fără dovadă că biblioteca a rulat e scos din clasament, nu trecut la victorii.", "docs/PROBLEMS.csv"),
+         "Fiecare server are două rânduri. Când Rust nu ajută, scrie „Rust nu ajută”, cu cifra. Un rând fără dovadă că biblioteca a rulat e scos din clasament, nu trecut la victorii.", "https://github.com/iZentric/horasio/blob/arena/2d96bd1f-horasio/docs/PROBLEMS.csv"),
     ]
     why_html = "\n".join(
         f'    <div><b>{html.escape(t)}</b>{html.escape(d)}'
@@ -751,7 +772,7 @@ def page(ranked, excluded, day, src_rel, state=None, stock=None) -> str:
 {('  <h2>Perechi incomplete <span class="n">— măsurate pe jumătate</span></h2>' + chr(10) + '  <ul class="excl">' + missing_html + '</ul>' + chr(10)) if missing_html else ''}
 {capacity_section(excluded)}
 {gc_section([(k, m) for k, m in ranked.items()] + [(k, m) for k, m in excluded.items()])}
-  <h2 id="clasament">Clasament <span class="n">— {html.escape(day)}</span></h2>
+  <h2 id="clasament">Clasament <span class="n">— fiecare rând scrie de când e</span></h2>
   <div class="chart">
 {chr(10).join(rows_html)}
   </div>
@@ -782,7 +803,7 @@ def page(ranked, excluded, day, src_rel, state=None, stock=None) -> str:
   <h2>Cifrele, pe rând <span class="n">— media măsurătorilor, nu cea mai bună rulare</span></h2>
   <div class="tablewrap"><table>
     <thead><tr><th>Server</th><th>Viteză</th><th>Consum</th><th>Total</th>
-      <th>Tick<br>median</th><th>cel mai rău<br>5 %</th><th>Ticks/s</th><th>Memorie</th><th>Procesor</th><th>Rulări</th></tr></thead>
+      <th>Tick<br>median (ms)</th><th>cel mai rău<br>5 % (ms)</th><th>Ticks/s</th><th>Memorie<br>(MB)</th><th>Procesor<br>(%)</th><th>Rulări<br>(zile)</th></tr></thead>
     <tbody>
 {table_rows}
       <tr><td colspan="10" style="color:var(--dim);font-size:.81rem">
@@ -795,8 +816,9 @@ def page(ranked, excluded, day, src_rel, state=None, stock=None) -> str:
 
   <p class="foot">
     Cum s-a măsurat, ce e un kernel și ce lipsește: <a href="tehnic.html">pagina tehnică</a>.
-    Sursa cifrelor: <code>{html.escape(src_rel)}</code>. Fiecare rând are logul de pornire
-    lângă CSV, iar rândul care nu are dovada că Rust a rulat e mai sus, la „scoase”.
+    Sursa fiecărui rând e coloana „de când”: fișierul
+    <code>bench/lineup/&lt;data&gt;/raw.csv</code> din depozit, cu logurile de pornire
+    lângă el. Rândul care nu are dovada că Rust a rulat e mai sus, la „scoase”.
   </p>
 </div>
 </body>
