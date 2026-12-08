@@ -34,6 +34,8 @@ on:
   push:
     paths:
       - tools/ci/owner_pack.py
+      # a probe change is a change to the evidence, not to a helper: run it
+      - tools/ci/forge_probe.js
       - bench/lineup/modpack/**
       - tools/ci/modlist.txt
       - .github/workflows/owner-pack.yml
