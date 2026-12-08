@@ -34,6 +34,10 @@ on:
         description: "comma list: forge,arclight,catserver,oxihybrid"
         type: string
         default: "forge,catserver"
+      legacy_bot:
+        description: "also run the old hand-written client (slower, known bugs)"
+        type: boolean
+        default: false
   push:
     paths:
       - tools/ci/fetch_servers.sh
@@ -165,8 +169,13 @@ jobs:
         timeout-minutes: 50
         run: bash tools/ci/mf_hold.sh "${{ inputs.players }}" "${{ inputs.seconds }}" "${{ inputs.jars }}"
 
-      - name: boot every jar, then hold players on it (hand-written client)
-        if: always()
+      # NOT by default. It still runs when asked, because its receipts in
+      # bench/hold/ are the evidence for why mineflayer is here, but it adds
+      # twenty minutes and its rows come from a client with five known
+      # protocol bugs. A default that costs time and produces untrustworthy
+      # numbers is the worst of both.
+      - name: boot each jar with the hand-written client, if asked
+        if: inputs.legacy_bot == 'true' || inputs.legacy_bot == true
         timeout-minutes: 30
         run: bash tools/ci/hold_players.sh "${{ inputs.players }}" "${{ inputs.seconds }}"
 
