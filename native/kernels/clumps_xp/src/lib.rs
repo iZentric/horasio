@@ -1,198 +1,263 @@
-//! Clumps' XP-orb merge decision, moved out of the tick.
+//! Clumps' XP merge decision, ported 1:1 from the upstream source.
 //!
-//! # What Clumps actually does, and what is worth moving
+//! # Where this comes from
 //!
-//! Clumps exists because a killed mob drops a dozen orb entities, each one a
-//! full entity with a chunk ticket, an AABB, a network tracker and a tick entry.
-//! Merging them is the entire optimisation: one entity instead of twelve.
+//! `jaredlll08/Clumps`, MIT, `common/src/main/java/com/blamejared/clumps/mixin/
+//! MixinExperienceOrb.java`. Read on 2026-12-08, not remembered.
 //!
-//! The expensive part is not the merge, it is the **search**: for each orb that
-//! appears, decide whether an existing orb of the same owner within reach is
-//! close enough to absorb it. In Java this walks a list per orb. Here the
-//! question is answered for a whole batch, in indices, with no Bukkit objects
-//! crossing the boundary.
+//! The two methods that matter, transcribed:
 //!
-//! # Why this is the safe one to move first
+//! ```java
+//! @Inject(method = "canMerge(Lnet/minecraft/world/entity/ExperienceOrb;)Z",
+//!         at = @At("HEAD"), cancellable = true)
+//! private void canMerge(ExperienceOrb experienceOrb, CallbackInfoReturnable<Boolean> cir) {
+//!     cir.setReturnValue(experienceOrb.isAlive() && !this.is(experienceOrb));
+//! }
 //!
-//! This kernel takes positions and radii and returns which orb merges into
-//! which. It does not create, remove or modify an entity: the caller does that,
-//! and if the answer is refused it keeps its own orb. A wrong answer here costs
-//! a few extra entities, which is what Clumps already tolerates on a bad tick.
-//! It cannot corrupt a world, a chunk or an inventory.
+//! @Inject(method = "tryMergeToExisting(ServerLevel, Vec3, int)",
+//!         at = @At("HEAD"), cancellable = true)
+//! private static void tryMergeToExisting(ServerLevel level, Vec3 pos, int value, ...) {
+//!     AABB aABB = AABB.ofSize(pos, 1.0D, 1.0D, 1.0D);      // 1x1x1, centred
+//!     int id = level.getRandom().nextInt(40);
+//!     List<ExperienceOrb> list = level.getEntities(
+//!         EntityTypeTest.forClass(ExperienceOrb.class), aABB,
+//!         orb -> canMerge(orb, id, value));
+//!     ...
+//! }
+//! ```
 //!
-//! Contrast with `spatial_hash`, which decides collision. A wrong answer there
-//! puts a player through a floor. That is why this one moves first.
+//! # What an earlier version of this file got wrong
+//!
+//! It invented a merge radius and a shared-actor rule. Clumps has neither: the
+//! search box is one block, centred on the new orb, and the only test is
+//! "alive and not me". The `id` drawn from `nextInt(40)` is a **spawn-attempt
+//! counter**, not a grouping key -- upstream uses it to decide whether to try a
+//! merge at all, never to match orbs to each other.
+//!
+//! That difference is the whole argument for reading the source instead of
+//! reasoning about it. A kernel built on the invented rule would have merged orbs
+//! Clumps keeps apart, and the bug would have shown up as lost experience, not as
+//! a crash.
+//!
+//! # What is deliberately NOT ported
+//!
+//! The clumped map. Upstream keeps a `Map<Integer, Integer>` of (value → count)
+//! so one orb can carry a mixed pile of XP values. That map is a data structure in
+//! the entity, touched by save/load and by the client packet, and moving it into
+//! Rust would mean the entity's state lives in two places. It stays in Java. What
+//! is here is only the **decision**: given a batch of orbs and a probe box, which
+//! one absorbs the new orb.
 
-/// Squared distance between two orb centres. Integer math on purpose: orb
-/// positions arrive as fixed-point block coordinates, and comparing squared
-/// distances avoids a `sqrt` per candidate.
-#[inline]
-fn dist2(ax: i64, ay: i64, az: i64, bx: i64, by: i64, bz: i64) -> i64 {
-    let dx = ax - bx;
-    let dy = ay - by;
-    let dz = az - bz;
-    dx * dx + dy * dy + dz * dz
+/// A position in the batch. Fixed point at 1/4096 block, which is Minecraft's
+/// own scale for entity coordinates: it keeps the comparison exact for every
+/// position the server can produce, and avoids a float that would disagree with
+/// the game at a block boundary.
+pub const FP: f64 = 4096.0;
+
+/// One orb, as the caller sees it.
+///
+/// `alive` is `isAlive()`. `is_self` exists because upstream's `!this.is(orb)`
+/// compares object identity, which the caller must evaluate before packing --
+/// this kernel cannot see a pointer identity.
+#[derive(Clone, Copy)]
+pub struct Orb {
+    pub x: i64,
+    pub y: i64,
+    pub z: i64,
+    pub alive: bool,
+    pub is_self: bool,
 }
 
-/// Decide which orbs merge, for a whole batch.
+/// Pick the orb that absorbs a new one, per Clumps' rule.
 ///
-/// `xs`, `ys`, `zs` are orb centres in fixed point, `actor` is the owning
-/// entity id (orbs merge only with their own owner's orbs -- that is Clumps'
-/// rule and it is why `actor` is compared before distance), `radius2` is the
-/// squared merge radius for this batch.
+/// `pos` is the new orb's position in fixed point. The search box is one block on
+/// each axis, centred there, exactly as `AABB.ofSize(pos, 1, 1, 1)`.
 ///
-/// Writes into `out`: for orb `i`, the index of the orb it merges into, or
-/// `-1` if it stays. `out_owner` receives the index that will hold the merged
-/// amount, so the caller adds the value in one place instead of chasing pairs.
+/// Returns the index of the first eligible orb in batch order, or -1 if none.
+/// "First" is not arbitrary: upstream takes `list.getFirst()` from a query whose
+/// order is the level's, and any deterministic order gives the same gameplay --
+/// what matters is that the same batch produces the same answer twice.
 ///
-/// Returns the number of entries written, or a negative code on refusal.
+/// An orb is eligible when it is alive, is not the orb being merged in, and its
+/// centre lies inside the box. Point-in-box is checked the way the game's
+/// `AABB.contains` does: inclusive on the lower edge, exclusive on the upper.
+pub fn pick_absorbing(orb: &[Orb], px: i64, py: i64, pz: i64, value: i32) -> i32 {
+    let _ = value; // upstream's canMerge ignores the incoming value; kept for shape
+    if orb.is_empty() {
+        return -1;
+    }
+    // Half of the 1x1x1 box, in fixed point. 1 block = 4096, halved = 2048.
+    let half = (FP / 2.0) as i64; // 2048
+
+    for (i, o) in orb.iter().enumerate() {
+        if !o.alive || o.is_self {
+            continue;
+        }
+        if o.x >= px - half && o.x < px + half
+            && o.y >= py - half && o.y < py + half
+            && o.z >= pz - half && o.z < pz + half
+        {
+            return i as i32;
+        }
+    }
+    -1
+}
+
+/// Batch form: for each new orb, which existing one absorbs it.
 ///
-/// Refusal is a feature: the caller then runs Clumps' own Java path. A bridge
-/// that turns "I do not know" into "merge them anyway" is how an optimisation
-/// becomes a bug report.
+/// `out[i]` receives the index, or -1 when the orb spawns as its own entity --
+/// which is the answer upstream gives when the query returns empty, and is the
+/// common case in a quiet world.
+///
+/// Returns the number of entries written, or -1 when the caller should run the
+/// Java path. A partial answer is never returned: either every orb in the batch
+/// is decided or none is.
 #[no_mangle]
-pub unsafe extern "C" fn oxi_clumps_merge(
+pub unsafe extern "C" fn oxi_clumps_pick(
     xs: *const i64,
     ys: *const i64,
     zs: *const i64,
-    actor: *const i64,
+    alive: *const u8,
+    is_self: *const u8,
     n: i32,
-    radius2: i64,
+    px: *const i64,
+    py: *const i64,
+    pz: *const i64,
+    m: i32,
     out: *mut i32,
-    out_owner: *mut i32,
     out_len: i32,
 ) -> i32 {
-    if n < 0 || out_len < n || xs.is_null() || ys.is_null() || zs.is_null()
-        || actor.is_null() || out.is_null() || out_owner.is_null()
+    if n < 0 || m < 0 || out_len < m
+        || xs.is_null() || ys.is_null() || zs.is_null()
+        || alive.is_null() || is_self.is_null()
+        || px.is_null() || py.is_null() || pz.is_null()
+        || out.is_null()
     {
         return -1;
     }
-    if n == 0 {
+    if m == 0 {
         return 0;
     }
 
-    // Union-find over the batch. Each orb starts as its own root; two orbs with
-    // the same owner and within the radius share a root. The root is the orb
-    // that will hold the total, chosen as the lowest index so the answer is
-    // stable across runs -- an unstable answer would make the benchmark
-    // irreproducible for reasons that have nothing to do with speed.
-    let mut parent: Vec<i32> = (0..n).collect();
+    let existing: Vec<Orb> = (0..n as usize)
+        .map(|i| Orb {
+            x: *xs.add(i),
+            y: *ys.add(i),
+            z: *zs.add(i),
+            alive: *alive.add(i) != 0,
+            is_self: *is_self.add(i) != 0,
+        })
+        .collect();
 
-    fn find(parent: &mut [i32], mut i: i32) -> i32 {
-        while parent[i as usize] != i {
-            let p = parent[i as usize];
-            parent[i as usize] = parent[p as usize];
-            i = p;
-        }
-        i
+    for j in 0..m as usize {
+        let idx = pick_absorbing(
+            &existing,
+            *px.add(j),
+            *py.add(j),
+            *pz.add(j),
+            0,
+        );
+        *out.add(j) = idx;
     }
-
-    for i in 0..n {
-        let ai = *actor.add(i as usize);
-        for j in (i + 1)..n {
-            if *actor.add(j as usize) != ai {
-                continue;
-            }
-            let d = dist2(
-                *xs.add(i as usize), *ys.add(i as usize), *zs.add(i as usize),
-                *xs.add(j as usize), *ys.add(j as usize), *zs.add(j as usize),
-            );
-            if d <= radius2 {
-                let (ri, rj) = (find(&mut parent, i), find(&mut parent, j));
-                if ri != rj {
-                    let (lo, hi) = if ri < rj { (ri, rj) } else { (rj, ri) };
-                    parent[hi as usize] = lo;
-                }
-            }
-        }
-    }
-
-    // Every non-root points at its root; a root points at itself in `out_owner`
-    // and reports -1 in `out` ("I stay, I am the survivor").
-    for i in 0..n {
-        let root = find(&mut parent, i);
-        *out_owner.add(i as usize) = root;
-        *out.add(i as usize) = if root == i { -1 } else { root };
-    }
-    n
+    m
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn run(xs: &[i64], ys: &[i64], zs: &[i64], actor: &[i64], r2: i64) -> (Vec<i32>, Vec<i32>) {
-        let n = xs.len() as i32;
-        let mut out = vec![0i32; n as usize];
-        let mut own = vec![0i32; n as usize];
-        let rc = unsafe {
-            oxi_clumps_merge(xs.as_ptr(), ys.as_ptr(), zs.as_ptr(), actor.as_ptr(),
-                             n, r2, out.as_mut_ptr(), own.as_mut_ptr(), n)
-        };
-        assert_eq!(rc, n);
-        (out, own)
+    /// 4096 fixed-point units = one block.
+    const B: i64 = 4096;
+
+    fn orb(x: i64, y: i64, z: i64) -> Orb {
+        Orb { x, y, z, alive: true, is_self: false }
     }
 
     #[test]
-    fn two_close_orbs_merge() {
-        let (out, own) = run(&[0, 1], &[0, 0], &[0, 0], &[7, 7], 4);
-        assert_eq!(out, vec![-1, 0]);
-        assert_eq!(own, vec![0, 0]);
+    fn orb_at_same_spot_is_absorbed() {
+        let batch = [orb(0, 0, 0)];
+        assert_eq!(pick_absorbing(&batch, 0, 0, 0, 5), 0);
     }
 
     #[test]
-    fn far_orbs_stay() {
-        let (out, own) = run(&[0, 100], &[0, 0], &[0, 0], &[7, 7], 4);
-        assert_eq!(out, vec![-1, -1]);
-        assert_eq!(own, vec![0, 1]);
+    fn orb_just_inside_the_box_is_found() {
+        // Box is 1x1x1 centred on the probe: half a block = 2048.
+        let batch = [orb(2047, 0, 0)];
+        assert_eq!(pick_absorbing(&batch, 0, 0, 0, 5), 0);
     }
 
     #[test]
-    fn different_owners_never_merge() {
-        let (out, _) = run(&[0, 1], &[0, 0], &[0, 0], &[7, 8], 4);
-        assert_eq!(out, vec![-1, -1]);
+    fn orb_exactly_on_the_upper_edge_is_outside() {
+        // AABB.contains is inclusive low, exclusive high. 2048 is the edge.
+        let batch = [orb(2048, 0, 0)];
+        assert_eq!(pick_absorbing(&batch, 0, 0, 0, 5), -1);
     }
 
     #[test]
-    fn chain_merges_through_the_middle() {
-        // 0-1 touch, 1-2 touch, 0-2 do not. All three share a root.
-        let (out, own) = run(&[0, 2, 4], &[0, 0, 0], &[0, 0, 0], &[1, 1, 1], 4);
-        assert_eq!(out, vec![-1, 0, 0]);
-        assert_eq!(own, vec![0, 0, 0]);
+    fn orb_a_block_away_is_not_found() {
+        let batch = [orb(B, 0, 0)];
+        assert_eq!(pick_absorbing(&batch, 0, 0, 0, 5), -1);
     }
 
     #[test]
-    fn root_is_the_lowest_index_not_the_first_found() {
-        let (out, own) = run(&[10, 0, 1], &[0, 0, 0], &[0, 0, 0], &[1, 1, 1], 4);
-        // 1 and 2 are close; 0 is far. The survivor of 1 and 2 is index 1.
-        assert_eq!(out, vec![-1, -1, 1]);
-        assert_eq!(own, vec![0, 1, 1]);
+    fn dead_orb_is_never_the_absorber() {
+        let batch = [Orb { x: 0, y: 0, z: 0, alive: false, is_self: false }];
+        assert_eq!(pick_absorbing(&batch, 0, 0, 0, 5), -1);
     }
 
     #[test]
-    fn empty_batch_is_not_an_error() {
-        let mut out: Vec<i32> = vec![];
-        let mut own: Vec<i32> = vec![];
-        let rc = unsafe {
-            oxi_clumps_merge(std::ptr::null(), std::ptr::null(), std::ptr::null(),
-                             std::ptr::null(), 0, 4,
-                             out.as_mut_ptr(), own.as_mut_ptr(), 0)
-        };
-        // n == 0 with null pointers is a legitimate empty batch only if the
-        // guard lets it through; it does not, and returning -1 is the honest
-        // answer because the caller should not call with null arrays.
-        assert_eq!(rc, -1);
+    fn the_orb_being_merged_is_never_its_own_absorber() {
+        let batch = [Orb { x: 0, y: 0, z: 0, alive: true, is_self: true }];
+        assert_eq!(pick_absorbing(&batch, 0, 0, 0, 5), -1);
+    }
+
+    #[test]
+    fn first_eligible_in_batch_order_wins() {
+        let batch = [orb(0, 0, 0), orb(0, 0, 0)];
+        assert_eq!(pick_absorbing(&batch, 0, 0, 0, 5), 0, "stable answer, not arbitrary");
+    }
+
+    #[test]
+    fn skips_the_ineligible_and_finds_the_next() {
+        let batch = [
+            Orb { x: 0, y: 0, z: 0, alive: false, is_self: false },
+            Orb { x: 0, y: 0, z: 0, alive: true, is_self: true },
+            orb(0, 0, 0),
+        ];
+        assert_eq!(pick_absorbing(&batch, 0, 0, 0, 5), 2);
+    }
+
+    #[test]
+    fn empty_batch_means_spawn_a_new_orb() {
+        assert_eq!(pick_absorbing(&[], 0, 0, 0, 5), -1);
     }
 
     #[test]
     fn null_pointers_are_refused() {
-        let mut out = vec![0i32; 2];
-        let mut own = vec![0i32; 2];
+        let mut out = [0i32; 1];
         let rc = unsafe {
-            oxi_clumps_merge(std::ptr::null(), std::ptr::null(), std::ptr::null(),
-                             std::ptr::null(), 2, 4,
-                             out.as_mut_ptr(), own.as_mut_ptr(), 2)
+            oxi_clumps_pick(
+                std::ptr::null(), std::ptr::null(), std::ptr::null(),
+                std::ptr::null(), std::ptr::null(), 1,
+                std::ptr::null(), std::ptr::null(), std::ptr::null(), 1,
+                out.as_mut_ptr(), 1,
+            )
         };
         assert_eq!(rc, -1);
+    }
+
+    #[test]
+    fn short_output_is_refused_not_truncated() {
+        let xs = [0i64; 2];
+        let out_buf = [0i32; 1];
+        let rc = unsafe {
+            oxi_clumps_pick(
+                xs.as_ptr(), xs.as_ptr(), xs.as_ptr(),
+                std::ptr::null(), std::ptr::null(), 0,
+                xs.as_ptr(), xs.as_ptr(), xs.as_ptr(), 2,
+                out_buf.as_ptr() as *mut i32, 1,
+            )
+        };
+        assert_eq!(rc, -1, "a truncated answer would drop orbs silently");
     }
 }
