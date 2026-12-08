@@ -162,6 +162,30 @@ check("the collapse is visible: at 300 the other server wins",
 check("100-player crowd is not compared against 300",
       abs(a100["speed"] - 50.0) < 1e-9 and abs(o300["speed"] - 50.0) < 1e-9)
 
+# 4b. a level row that held nobody is not a measurement.
+#     The row that produced this rule asked for 300 players, lost all of them,
+#     and reported p50 = 1.413 ms -- the fastest value in the file, for the run
+#     that dropped 300 players. It must not be ranked.
+r, e = build([
+    row("arclight-1025", "stock", 300, 1.4, 3.0, 1600, 40),
+    row("catserver", "stock", 300, 9.0, 20.0, 1600, 40),
+])
+for k in list(r):
+    r[k]["_probe"] = "both held 299 players by default"
+check("a level row with players is ranked normally",
+      len(r) == 2 and abs(r[("arclight-1025", "stock", "300")]["speed"] - 50.0) < 1e-9)
+
+empty = row("arclight-1025", "stock", 300, 1.4, 3.0, 1600, 40)
+empty[8] = "0"          # players_stayed
+filled = row("catserver", "stock", 300, 9.0, 20.0, 1600, 40)
+r, e = build([empty, filled])
+check("a level row that held zero players is not ranked",
+      ("arclight-1025", "stock", "300") not in r, str(list(r)))
+check("and the row that did hold players still is",
+      ("catserver", "stock", "300") in r)
+check("the empty-server row would have won on speed, which is why it matters",
+      1.4 < 9.0)
+
 # 5. rows that were not measured at all do not appear.
 r, e = build([
     row("arclight-1025", "stock", 100, 3.0, 5.0, 1600, 40),

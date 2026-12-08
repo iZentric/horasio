@@ -101,6 +101,17 @@ def load(path: pathlib.Path):
                 continue
             if row.get("status") != "measured":
                 continue
+            # THE ROW MUST HAVE HELD ITS PLAYERS.
+            # The first three-level run connected 300 bots, lost every one of
+            # them to a 15-second keep-alive timeout, and then measured a tick
+            # time on an empty server: 1.413 ms, the fastest number in the file,
+            # for the configuration that had just dropped 300 players. A
+            # measurement of an empty server is not a measurement of a server
+            # under load, and ranking it would put the worst run first.
+            if (row.get("players_level") or "").strip():
+                stayed = fnum(row.get("players_stayed"))
+                if not stayed:
+                    continue
             # An old row has no level column; it was measured at whatever the
             # run used, and saying "0" would draw a row nobody can interpret.
             # It keeps the empty level and the page labels it as such.
@@ -290,7 +301,30 @@ def order_key(item):
     return (lvl, -(m["total"] if m["total"] is not None else -1), idx, var)
 
 
-def page(ranked, excluded, day, src_rel) -> str:
+def load_state(path: pathlib.Path):
+    """Is any row in this day measured with the players actually on the server?
+
+    Two facts have to be told apart on the page:
+      - the numbers come from the CSV (they are real, not typed);
+      - the RUN that produced them may have used the old bots.
+    A page can be honest about its numbers and still mislead, if it does not say
+    that the test behind them was the one that could not tell servers apart.
+    """
+    rows = list(csv.DictReader(open(path, newline="", encoding="utf-8")))
+    levelled = [r for r in rows if (r.get("players_level") or "").strip()]
+    held = [r for r in levelled if fnum(r.get("players_stayed"))]
+    return {
+        "rows": len(rows),
+        "levelled": len(levelled),
+        # THE ONLY THING THAT PROVES THE NEW TEST.
+        # Not "the note mentions a level": the three-level run wrote that too,
+        # while every bot was dead. A row counts as played only if players were
+        # still connected when the tick time was sampled.
+        "played": len(held),
+    }
+
+
+def page(ranked, excluded, day, src_rel, state=None) -> str:
     items = sorted(ranked.items(), key=order_key)
     rows_html = []
     for (cand, var, level), m in items:
@@ -314,6 +348,24 @@ def page(ranked, excluded, day, src_rel) -> str:
     ]
     works_html = "\n".join(f"      <li>{w}</li>" for w in works)
     nots_html = "\n".join(f"      <li>{n}</li>" for n in nots)
+
+    # The banner. One of three sentences, each derived from the CSV, never
+    # written by hand for a particular day.
+    state = state or {}
+    if state.get("played"):
+        banner = ""
+    elif state.get("levelled"):
+        banner = (
+            "  <p class=\"excl\"><b>Cifrele de mai jos sunt reale, dar testul e vechi.</b>\n"
+            "  Rulează cu boți care stau pe loc, așa că toate serverele ating 20 de tick-uri\n"
+            "  pe secundă și diferențele dintre ele sunt mici. Runda cu boți care mișcă,\n"
+            "  sparg și pun blocuri a pornit, dar toți boții au căzut la timeout; bugul e\n"
+            "  reparat și următoarea rulare o să dea cifrele noi.</p>\n")
+    else:
+        banner = (
+            "  <p class=\"excl\"><b>Testul vechi.</b> Boții doar stăteau conectați.\n"
+            "  Diferențele dintre servere sunt reale, dar mici; nu le citi ca pe o\n"
+            "  ierarhie.</p>\n")
 
     excl_html = ""
     if excluded:
@@ -406,7 +458,7 @@ def page(ranked, excluded, day, src_rel) -> str:
 <div class="wrap">
 
   <h1>Server Minecraft 1.16.5 care rulează moduri Forge și pluginuri, cu părți accelerate în Rust — la care intri cu clientul normal.</h1>
-  <p class="lead">Nu instalezi nimic pe client: intri ca pe orice server. Mai jos e cine e mai rapid și cine mănâncă mai puțină memorie — <b>măsurat, nu povestit</b>. Fiecare server a primit aceiași boți, aceeași lume și aceleași setări.</p>
+{banner}  <p class="lead">Nu instalezi nimic pe client: intri ca pe orice server. Mai jos e cine e mai rapid și cine mănâncă mai puțină memorie — <b>măsurat, nu povestit</b>. Fiecare server a primit aceiași boți, aceeași lume și aceleași setări.</p>
 
   <h2>Clasament: {html.escape(day)}</h2>
   <div class="chart">
@@ -472,7 +524,8 @@ def main() -> int:
     day_dir = days[-1]
     dst = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "site/index.html"
     ranked, excluded = build(day_dir / "raw.csv")
-    dst.write_text(page(ranked, excluded, day_dir.name, str(day_dir / "raw.csv")), encoding="utf-8")
+    state = load_state(day_dir / "raw.csv")
+    dst.write_text(page(ranked, excluded, day_dir.name, str(day_dir / "raw.csv"), state), encoding="utf-8")
     scored = sum(1 for m in ranked.values() if m["total"] is not None)
     where = dst.relative_to(ROOT) if dst.is_relative_to(ROOT) else dst
     print(f"wrote {where} from {day_dir.name}: "

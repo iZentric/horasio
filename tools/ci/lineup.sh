@@ -261,9 +261,15 @@ for _ in $(seq 1 10); do
 done
 read -r LOAD_CPU LOAD_RSS <<<"$(sample 10)"
 
-P_REQ=$BOTS
+P_REQ=${LEVEL:-$BOTS}
 wait $BOTPID 2>/dev/null
-read -r P_JOIN P_STAY JOIN_S RTT50 RTT95 <<<"$(python3 - "$OUT/$NAME-$VARIANT-r$REP-load.json" <<'PY'
+# The report is named after the LEVEL since the three-level run: reading the
+# old name silently found nothing, the heredoc printed "0 0 0 - -", and every
+# level-300 row claimed 30 players joined when the bot report said 300/300.
+# A read that fails into a default is how a measurement becomes a guess.
+LOADJSON="$OUT/$NAME-$VARIANT-r$REP-l$LEVEL-load.json"
+[ -f "$LOADJSON" ] || LOADJSON="$OUT/$NAME-$VARIANT-r$REP-load.json"
+read -r P_JOIN P_STAY JOIN_S RTT50 RTT95 <<<"$(python3 - "$LOADJSON" <<'PY'
 import json,sys
 try:
     d=json.load(open(sys.argv[1]))
@@ -320,6 +326,14 @@ fi
 TPS1M="$TPS5"
 echo "server said: tps=${TPS5:-nemasurat} tick_p50=${P50:-nemasurat}ms tick_p95=${P95:-nemasurat} overruns=${OVERRUNS:-?} windows=${NSAMP:-0}"
 [ -z "$TPS5" ] && echo "tps: server printed no Mean TPS line; left empty on purpose"
+
+# A join count below the request is a real result (the server refused them),
+# but it has to be the SERVER's refusal, not a missing file. If the report is
+# absent or says zero while the run asked for players, say so loudly.
+if [ "${P_JOIN:-0}" = "0" ] && [ "${LEVEL:-0}" != "0" ]; then
+  echo "FAILED: asked for $LEVEL players and the bot report says 0 joined -- the report is missing or the run never held a bot. Not writing a row that would read as a server limit." >&2
+  exit 1
+fi
 
 PER=$(awk -v a="$LOAD_CPU" -v b="$IDLE_CPU" -v n="$P_JOIN" 'BEGIN{ if (n>0) printf "%.2f", (a-b)/n; else print "" }')
 if awk -v p="${PER:-0}" 'BEGIN{exit !(p+0 < 0)}'; then
