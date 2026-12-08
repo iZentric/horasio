@@ -321,6 +321,35 @@ jobs:
               infrarust) build_one infrarust https://github.com/Shadowner/Infrarust ;;
               feather)  build_one feather  https://github.com/feather-rs/feather ;;
               mchprs)   build_one mchprs   https://github.com/MCHPR/MCHPRS ;;
+              horizon)
+                # The main repo answers 404 while orgs/horizon-rust lists it, so
+                # it is private. GoyDevv's Android port is a 160 MB checkout of
+                # the same workspace: horizon-protocol, horizon-server,
+                # horizon-mods and horizon-port-pack are all in its Cargo.toml.
+                # Building it here is the only public way to get at that source.
+                echo "=== horizon (via the public port) ========================" | tee -a "$RECEIPT"
+                hdir=/tmp/rsrc/horizon
+                rm -rf "$hdir"
+                if ! git clone --depth 1 https://github.com/GoyDevv/Horizon-Android "$hdir" >/dev/null 2>&1; then
+                  echo "  clone eșuat" | tee -a "$RECEIPT"
+                else
+                  echo "  commit: $(git -C "$hdir" rev-parse --short HEAD)" | tee -a "$RECEIPT"
+                  echo "  crates găsite:" | tee -a "$RECEIPT"
+                  grep -oE '"crates/[a-z0-9-]+"' "$hdir/Cargo.toml" 2>/dev/null | tr -d '"' | sed 's/^/    /' | tee -a "$RECEIPT" | head -40
+                  # a full workspace build needs the Android NDK; building one
+                  # crate is the honest claim we can make here
+                  hstart=$(date +%s)
+                  if ( cd "$hdir" && timeout 2400 cargo check -p horizon-protocol >hb.out 2>&1 ); then
+                    echo "  horizon-protocol: cargo check TRECE în $(( $(date +%s) - hstart ))s" | tee -a "$RECEIPT"
+                  else
+                    echo "  horizon-protocol: cargo check nu trece ($(( $(date +%s) - hstart ))s)" | tee -a "$RECEIPT"
+                    grep -m3 -E "^error" "$hdir/hb.out" 2>/dev/null | cut -c1-140 | sed 's/^/    /' | tee -a "$RECEIPT" || true
+                  fi
+                fi
+                echo "" >> "$RECEIPT"
+                ;;
+              patchbukkit) build_one patchbukkit https://github.com/Pumpkin-MC/PatchBukkit ;;
+              chunkedge) build_one chunkedge https://github.com/ChunkEdge/ChunkEdge ;;
               *) echo "  necunoscut: $p" | tee -a "$RECEIPT" ;;
             esac
           done
