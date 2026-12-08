@@ -1,0 +1,115 @@
+# Get every 1.16.5 hybrid server jar and keep it as an artifact.
+#
+# WHY A WORKFLOW AND NOT A SANDBOX COMMAND
+# ----------------------------------------
+# The environment this repo is edited in can reach github.com and nothing else:
+# cdn.modrinth.com, maven.minecraftforge.net and maven.mohistmc.com all return
+# 000 there. The runner has no such restriction. So the jars are fetched here,
+# once, and uploaded as an artifact that the benchmark job downloads instead of
+# hitting the network for every cell.
+#
+# WHY THE SIZE IS CHECKED
+# -----------------------
+# `curl -f` treats a 200 that contains an HTML error page as success. Every
+# download is required to be larger than 10 KB and to be a readable zip, so a
+# soft 404 cannot be measured as a server.
+name: fetch (every 1.16.5 hybrid server jar)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tenet:
+        description: "also try to build Tenet 1.16.5 from source (slow, ~20 min)"
+        type: boolean
+        default: false
+  push:
+    paths:
+      - tools/ci/fetch_servers.sh
+      - .github/workflows/fetch.yml
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: download what exists, name what does not
+        run: bash tools/ci/fetch_servers.sh
+
+      - name: every file must be a real zip with classes in it
+        # A jar is a zip. A hybrid server jar has thousands of entries. This is
+        # the check that separates "the download worked" from "the server is
+        # runnable", and it is cheap.
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys, zipfile
+          bad = 0
+          for j in sorted(pathlib.Path("srv/jars").glob("*.jar")):
+              try:
+                  with zipfile.ZipFile(j) as z:
+                      n = len(z.namelist())
+                  ok = n > 100
+                  print(f"{j.name:24} {j.stat().st_size:>12} B  {n:>6} entries  "
+                        f"{'OK' if ok else 'TOO FEW ENTRIES'}")
+                  bad += 0 if ok else 1
+              except zipfile.BadZipFile:
+                  print(f"{j.name:24} NOT A ZIP")
+                  bad += 1
+          print(f"\n{len(list(pathlib.Path('srv/jars').glob('*.jar')))} jar(s), {bad} bad")
+          sys.exit(1 if bad else 0)
+          PY
+
+      - name: how many of the seven exist right now
+        run: |
+          cat > srv/jars/STARE.txt <<'EOF'
+          Starea fiecărui server hibrid 1.16.5, verificată pe 2026-12-08 din API.
+
+          AVEM JAR
+            Forge 36.2.34      -- installer de la maven.minecraftforge.net
+            Arclight 1.0.25    -- github release 1.16/1.0.25, 22 oct 2023
+            CatServer 1d8d6313 -- github release 23.05.26-1, 2 mai 2022
+
+          NU AVEM JAR (si de ce, nu ca scuza -- ca lipsa)
+            Mohist   -- branch 1.16.5 intretinut (ultimul commit 13 nov 2025),
+                        dar singurul release GitHub are 0 assets, iar
+                        maven.mohistmc.com nu e accesibil nici de aici.
+                        Build din sursa: gradle, posibil.
+            Tenet    -- branch 1.16.5 intretinut (13 nov 2025), 1505 stele,
+                        fara release. Se construieste din sursa; vezi inputul
+                        `tenet` al acestui workflow.
+            LoliServer 1.16 -- repo-ul are UN fisier, README.MD, 176 bytes.
+                        Nu exista cod. Nu e "mort", e gol.
+            Magma    -- nu a existat niciodata pentru 1.16.5; doar 1.12.2.
+          EOF
+          cat srv/jars/STARE.txt
+
+      - name: Tenet 1.16.5 from source, if asked
+        if: inputs.tenet == 'true' || inputs.tenet == true
+        continue-on-error: true
+        run: |
+          # Deliberately continue-on-error: a build that fails is information,
+          # not a reason to lose the three jars that did download.
+          git clone --depth 1 -b 1.16.5 \
+            https://github.com/TiangongCraft/Tenet.git /tmp/tenet || exit 1
+          cd /tmp/tenet
+          ls
+          # Their build is a gradle wrapper; JDK 11 because 1.16.5 predates 17.
+          java -version
+          chmod +x ./gradlew 2>/dev/null || true
+          ./gradlew build -x test --no-daemon 2>&1 | tail -40 || true
+          find . -name '*.jar' -size +10M -not -name '*-sources*' \
+               -not -name '*-javadoc*' | head -20
+          cp -v $(find . -name '*.jar' -size +10M -not -name '*-sources*' \
+                  -not -name '*-javadoc*' | head -1) \
+                "$GITHUB_WORKSPACE/srv/jars/tenet-1.16.5.jar" 2>/dev/null || \
+            echo "Tenet: build produced no server jar -- see the log above"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: server-jars
+          path: srv/jars/**
+          retention-days: 30
+          if-no-files-found: error

@@ -356,7 +356,8 @@ def page(cells, day, src, all_cells=()):
 <nav class="nav"><div class="wrap">
   <a class="brand" href="/">⛏ OxiHybrid</a>
   <a href="/server.html">Serverul</a>
-  <a href="/rezultate.html" aria-current="page">Rezultate</a>
+  <a href="/" aria-current="page">Rezultate</a>
+  <a href="/detalii.html">Detalii</a>
   <a href="/masurat.html">Măsurat</a>
   <a href="/rust.html">Rust vs moduri</a>
   <a href="/catalog.html">Catalog</a>
@@ -470,7 +471,7 @@ def page(cells, day, src, all_cells=()):
 
 def main() -> int:
     src = sys.argv[1] if len(sys.argv) > 1 else "bench/lineup/raw.csv"
-    dst = sys.argv[2] if len(sys.argv) > 2 else "site/rezultate.html"
+    dst = sys.argv[2] if len(sys.argv) > 2 else "site/index.html"
     day = src.rsplit("/", 2)[-2] if "/" in src else "azi"
     cells = load(src)
     with open(dst, "w", encoding="utf-8") as fh:

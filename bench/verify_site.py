@@ -105,16 +105,29 @@ def main() -> int:
 
     # 4. nav present, exactly one current
     for name, html in P.items():
+        # A PAGE THAT ONLY REDIRECTS HAS NO NAV, ON PURPOSE. rezultate.html was
+        # the chart until the chart became the home page; it is now a canonical
+        # redirect so that links already in the wild still land somewhere. A
+        # redirect with a nav in it would be a page pretending to be two.
+        redirects = ('http-equiv="refresh"' in html
+                     and 'rel="canonical"' in html)
+        if redirects:
+            check(f"{name}: redirects to another page and says so",
+                  'href="/"' in html, "a redirect must name its target")
+            continue
         nav = re.search(r'<nav class="nav">.*?</nav>', html, re.S)
         check(f"{name}: has the nav", nav is not None, "no <nav class=\"nav\">")
         if not nav:
             continue
         current = re.findall(r'aria-current="page"', nav.group(0))
-        # index marks nothing: it is the home page and "current" there would
-        # be a link to where you already are.
-        want = 0 if name == "index.html" else 1
-        check(f"{name}: marks {'no' if want == 0 else 'one'} current link",
-              len(current) == want, f"{len(current)} marked")
+        # EXACTLY ONE PAGE IN THE NAV IS THE ONE YOU ARE ON. This used to exempt
+        # index.html on the grounds that the home page has nothing to mark --
+        # true while index.html was a landing page with no nav entry of its
+        # own. It is now the results chart and "Rezultate" links to it, so the
+        # exemption would have allowed a nav where nothing is current, which is
+        # how a reader loses track of where they are.
+        check(f"{name}: marks exactly one current link", len(current) == 1,
+              f"{len(current)} marked")
 
     # 5. no section id on two pages
     seen: dict[str, str] = {}

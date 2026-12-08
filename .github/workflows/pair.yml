@@ -195,8 +195,8 @@ jobs:
           test "$(wc -l < "bench/lineup/$DAY/raw.csv" 2>/dev/null || echo 0)" -gt 1 \
             || { echo "::error::no rows merged -- nothing to publish"; exit 1; }
           python3 bench/lineup/rank.py "bench/lineup/$DAY/raw.csv" | tee "bench/lineup/$DAY/ranked.md"
-          python3 bench/lineup/chart.py "bench/lineup/$DAY/raw.csv" site/rezultate.html 2>&1 | tail -3 || true
-          python3 bench/lineup/board.py site/index.html
+          python3 bench/lineup/chart.py "bench/lineup/$DAY/raw.csv" site/index.html 2>&1 | tail -3 || true
+          python3 bench/lineup/board.py site/detalii.html
           git config user.name "oxi runner"
           git config user.email "runner@users.noreply.github.com"
           git add -f bench/lineup site 2>/dev/null || true

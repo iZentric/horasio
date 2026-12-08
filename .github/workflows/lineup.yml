@@ -316,15 +316,15 @@ jobs:
           # The page a person reads. Generated from the CSV above, in the same
           # step that produced it, so it cannot be a hand-typed table that went
           # stale two runs ago.
-          python3 bench/lineup/board.py site/index.html
+          python3 bench/lineup/board.py site/detalii.html
           # and the same numbers on the detail page, where the columns have names
-          python3 bench/lineup/chart.py "bench/lineup/$DAY/raw.csv" "site/rezultate.html" 2>&1 | tail -5
+          python3 bench/lineup/chart.py "bench/lineup/$DAY/raw.csv" "site/index.html" 2>&1 | tail -5
       - name: publish
         if: always()
         run: |
           git config user.name "oxi runner"
           git config user.email "runner@users.noreply.github.com"
-          git add -f bench/lineup site/index.html site/rezultate.html 2>/dev/null || true
+          git add -f bench/lineup site/index.html site/detalii.html 2>/dev/null || true
           if ! git diff --cached --quiet; then
             git commit -q -m "lineup: ranked" || true
           fi

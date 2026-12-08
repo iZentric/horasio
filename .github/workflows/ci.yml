@@ -66,6 +66,12 @@ jobs:
         # stops matching bench/lineup/<day>/raw.csv.
         run: python3 tools/ci/annotate.py --label site -- python3 bench/verify_site_matches_csv.py
 
+      - name: the home page is generated, byte for byte
+        # `/` is the chart. It is the page a player opens first, so it is the
+        # page most likely to be "fixed" by hand in a hurry. This regenerates
+        # it from the CSV and requires no difference.
+        run: python3 tools/ci/annotate.py --label site -- python3 bench/verify_chart_matches_csv.py
+
       - name: docs/PROBLEMS.csv is what the CSV says, not what we remember
         # The page links this file as proof that we publish what is broken. It
         # did not exist until now, and the link was dead. Regenerating it here

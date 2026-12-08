@@ -125,6 +125,8 @@ run "forge probe: reads 0x00 as disconnect and 0x02 as login, marker inside" \
     python3 bench/verify_forge_probe.py
 run "site: pages, nav, anchors, no duplicated sections" \
     python3 bench/verify_site.py
+run "site: the home page is the chart's own output, not typed" \
+    python3 bench/verify_chart_matches_csv.py
 run "catalog: every hash, date, card and newest-is-HEAD" \
     python3 bench/verify_changelog.py
 run "catalog checker: its own four mutations" \
