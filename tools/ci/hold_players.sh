@@ -189,9 +189,21 @@ PY
   if [ -s "$dir/logs/latest.log" ] || [ -s "$dir/boot.log" ]; then
     srvlog="$dir/logs/latest.log"
     [ -s "$srvlog" ] || srvlog="$dir/boot.log"
-    grep -aiE "lost connection|disconnect|kicked|overflow|lobby|Timed out|Exception|refus|denied" \
-      "$srvlog" 2>/dev/null | sed 's/^\[[^]]*\] \[//' | cut -c1-150 \
-      | sort | uniq -c | sort -rn | head -8 | sed 's/^/    /' | tee -a "$RECEIPT"
+    # The truncated reason was not enough: "DecoderException" says a bad frame
+    # arrived but not WHICH id, and guessing at ids across four runs is how a
+    # 20-minute loop gets spent. The stack trace names the lookup that failed.
+    grep -aiE "lost connection" "$srvlog" 2>/dev/null | sed 's/^\[[^]]*\] \[//' \
+      | cut -c1-260 | sort | uniq -c | sort -rn | head -4 | sed 's/^/    /' | tee -a "$RECEIPT"
+    if grep -qa "packet_handler" "$srvlog" 2>/dev/null; then
+      say "    --- stack trace-ul din spatele lui packet_handler ---"
+      grep -a -A 14 "NoSuchElementException: packet_handler" "$srvlog" \
+        | head -22 | cut -c1-170 | sed 's/^/    /' | tee -a "$RECEIPT"
+    fi
+    if grep -qa "DecoderException" "$srvlog" 2>/dev/null; then
+      say "    --- ce a refuzat decoderul ---"
+      grep -a -A 6 "DecoderException" "$srvlog" | head -12 | cut -c1-170 \
+        | sed 's/^/    /' | tee -a "$RECEIPT"
+    fi
     say "    (din $(basename "$srvlog"))"
   else
     say "    serverul n-a scris niciun log -- nu pot spune de ce a închis"
