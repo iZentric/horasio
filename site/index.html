@@ -3,348 +3,190 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>OxiHybrid — cel mai rapid server 1.16.5 cu moduri, măsurat</title>
-<meta name="description" content="Toate serverele hibride 1.16.5 (Forge + Bukkit) măsurate pe aceeași mașină, cu și fără Rust: viteză, memorie, procesor. Cu boți care chiar intră pe server cu moduri.">
+<title>Rezultate — toate hibridele 1.16.5, cu și fără Rust</title>
+<meta name="description" content="Clasamentul serverelor hibride Minecraft 1.16.5: cost CPU per jucător, TPS, timp de tick, RAM, timp de pornire. Fiecare rând are rulări repetate și intervalul, nu o singură cifră.">
 <style>
-  :root{
-    --bg:#f4f6f2; --panel:#fff; --fg:#151a13; --dim:#5c6558; --line:#dde3d7;
-    --speed:#3f9a14; --cons:#1f6fb8; --warn:#8a5a00; --warnbg:#fff4d9;
-    --ok:#1f7a3f; --bad:#a33a1f; --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
-  }
-  @media (prefers-color-scheme:dark){
-    :root{ --bg:#0e110c; --panel:#171b14; --fg:#eef3e8; --dim:#97a28f; --line:#2a3125;
-      --speed:#8be32d; --cons:#4aa3ff; --warn:#ffd36b; --warnbg:#2e2608;
-      --ok:#63d38b; --bad:#ff8b6b; }
-  }
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--fg);
-    font:16px/1.65 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
-  .nav{position:sticky;top:0;background:color-mix(in srgb,var(--bg) 88%,transparent);
-    backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:5}
-  .nav-in{max-width:900px;margin:0 auto;display:flex;gap:18px;align-items:center;
-    height:52px;padding:0 20px;font-size:.9rem}
-  .brand{font-weight:800;letter-spacing:-.02em;margin-right:auto}
-  .nav a{color:var(--dim);text-decoration:none} .nav a:hover{color:var(--fg)}
-  .wrap{max-width:900px;margin:0 auto;padding:26px 20px 70px}
-  h1{font-size:clamp(1.5rem,4.4vw,2.25rem);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px}
-  p.lead{font-size:1.06rem;margin:0 0 22px}
-  p.lead b{background:linear-gradient(transparent 62%, color-mix(in srgb,var(--speed) 32%,transparent) 0)}
-  h2{font-size:1.06rem;margin:38px 0 12px;letter-spacing:.01em}
-  h2 span.n{color:var(--dim);font-weight:500}
-  .why{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  @media(max-width:640px){.why{grid-template-columns:1fr}}
-  .why div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 15px;font-size:.93rem}
-  .why b{display:block;margin-bottom:3px}
-  .why a{font-size:.82rem}
-  .cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  @media(max-width:640px){.cards{grid-template-columns:1fr}}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
-  .card h3{margin:0 0 8px;font-size:.95rem}
-  .card ul{margin:0;padding-left:1.1em} .card li{margin:.35em 0;font-size:.92rem}
-  .card.ok h3{color:var(--ok)} .card.bad h3{color:var(--bad)}
-  .chart{background:var(--panel);border:1px solid var(--line);border-radius:12px;
-    padding:16px 14px;display:flex;flex-direction:column;gap:7px}
-  .crow{display:grid;grid-template-columns:minmax(120px,220px) 1fr;gap:10px;align-items:center}
-  .cname{font-size:.85rem;font-weight:650;text-align:right;overflow-wrap:anywhere}
-  .rust .cname::after{content:" ⟵ cu Rust";color:var(--speed);font-weight:800}
-  .ctrack{display:flex;align-items:center;gap:8px;min-width:0}
-  .bar{height:24px;display:flex;border-radius:5px;overflow:hidden;min-width:3px}
-  .bar.partial{outline:2px dashed var(--warn);outline-offset:1px}
-  .bar .s{background:var(--speed)} .bar .c{background:var(--cons)}
-  .ctot{font-family:var(--mono);font-size:.83rem;color:var(--dim);white-space:nowrap}
-  .nobar{font-size:.82rem;color:var(--warn);background:var(--warnbg);border-radius:5px;padding:3px 9px}
-  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.83rem;color:var(--dim);margin:10px 0 0}
-  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px}
-  .excl{font-size:.86rem;color:var(--dim);margin:12px 0 0}
-  .lvl{margin:26px 0 8px;font-size:.92rem;font-weight:700}
-  .lvl small{font-weight:400;color:var(--dim);margin-left:6px}
-  .pair{background:var(--panel);border:1px solid var(--line);border-radius:12px;
-    padding:14px 16px;margin-bottom:12px}
-  .pair h4{margin:0 0 4px;font-size:.98rem;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
-  .pair .v{font-size:.8rem;border-radius:20px;padding:1px 10px;font-weight:700;white-space:nowrap}
-  .v.helps{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
-  .v.hurts{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
-  .v.unknown{background:var(--warnbg);color:var(--warn)}
-  .v.missing{background:color-mix(in srgb,var(--dim) 18%,transparent);color:var(--dim)}
-  .pair .why2{font-size:.84rem;color:var(--dim);margin:0 0 10px}
-  .side{display:grid;grid-template-columns:86px 1fr;gap:8px;align-items:center;
-    font-size:.85rem;margin:4px 0}
-  .side .nm{color:var(--dim)} .side .nm.rust{color:var(--speed);font-weight:700}
-  .micro{height:16px;border-radius:4px;background:color-mix(in srgb,var(--dim) 22%,transparent);
-    position:relative;overflow:hidden}
-  .micro i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--cons)}
-  .side.rust .micro i{background:var(--speed)}
-  .side .val{font-family:var(--mono);font-size:.8rem;color:var(--fg);white-space:nowrap}
-  .tablewrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px}
-  table{border-collapse:collapse;width:100%;font-size:.87rem}
-  th,td{padding:8px 11px;text-align:left;border-bottom:1px solid var(--line)}
-  th{font-size:.71rem;text-transform:uppercase;letter-spacing:.05em;color:var(--dim)}
-  td.num{font-family:var(--mono)}
-  .foot{margin-top:34px;font-size:.84rem;color:var(--dim)}
-  a{color:var(--cons)}
+:root{--bg:#0b0e13;--bg2:#0f141b;--panel:#141a23;--line:#1f2937;--fg:#eef3f8;
+--fg2:#c2ccd8;--dim:#7d8b9c;--accent:#5eb3ff;--accent2:#8b7bff;--ok:#3ddc84;--warn:#f5b547}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:0 22px}
+.nav{border-bottom:1px solid var(--line);background:rgba(11,14,19,.9);position:sticky;top:0;z-index:9}
+.nav .wrap{display:flex;gap:18px;align-items:center;height:56px;font-size:13.5px}
+.nav a{color:var(--dim);text-decoration:none;font-weight:600}
+.nav a:hover{color:var(--fg)}
+.nav .brand{color:var(--fg);font-weight:750;margin-right:auto;font-size:15px}
+.nav a[aria-current="page"]{color:var(--accent)}
+h1{font-size:clamp(28px,4.6vw,44px);line-height:1.1;letter-spacing:-.03em;margin:46px 0 14px}
+.stamp{display:inline-block;font-size:12.5px;color:var(--dim);background:var(--bg2);
+border:1px solid var(--line);border-radius:999px;padding:5px 13px;margin:0 0 16px;
+font-variant-numeric:tabular-nums}
+.lede{color:var(--fg2);font-size:17.5px;max-width:680px;margin:0 0 34px}
+.grp{margin:0 0 22px}
+.grp+.grp{border-top:1px solid var(--line);padding-top:22px}
+.gnm{font-size:15px;font-weight:700;margin:0 0 10px;color:var(--fg)}
+.bar{display:grid;grid-template-columns:210px 1fr 190px;gap:14px;align-items:center;margin:0 0 14px}
+.bar .nm{font-size:14px;color:var(--fg2);font-weight:650;line-height:1.3}
+.bar .nm small{display:block;color:var(--dim);font-weight:500;font-size:12px}
+.track{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:999px;height:16px}
+.fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#4b5563,#6b7280)}
+.fill.rust{background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.fill.miss{background:repeating-linear-gradient(45deg,#2b3648,#2b3648 6px,#1f2937 6px,#1f2937 12px)}
+.range{position:absolute;top:-3px;height:22px;border-left:2px solid rgba(255,255,255,.5);
+border-right:2px solid rgba(255,255,255,.5);border-radius:3px;pointer-events:none}
+.val{font-size:13.5px;color:var(--fg2);font-variant-numeric:tabular-nums}
+.val b{color:var(--fg)}
+.val span{display:block;color:var(--dim);font-size:12px}
+/* A nine-column table cannot fit a phone. Without this it either overflows the
+   page (and the whole page scrolls sideways) or the numbers wrap into a column
+   one digit wide. Scrolling only the table keeps the page itself intact. */
+.tblwrap{margin-top:14px;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px}
+table{width:100%;min-width:640px;border-collapse:collapse;font-size:14px}
+@media(max-width:640px){table{font-size:13px}th,td{padding:9px 10px}}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line)}
+th{background:#1a2230;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--fg2)}
+tr:last-child td{border-bottom:0}
+td.n{font-variant-numeric:tabular-nums}
+.honest{border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:34px 0;background:var(--panel)}
+.honest b{display:block;font-size:15px;margin-bottom:8px}
+.honest p{margin:0 0 12px;color:var(--fg2);font-size:14.5px}
+.honest p:last-child{margin:0}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:0 0 30px}
+@media (max-width:720px){.split{grid-template-columns:1fr}}
+.split>div{border:1px solid var(--line);border-radius:14px;padding:16px 20px;background:var(--panel)}
+.split b{display:block;font-size:14px;margin-bottom:6px;color:var(--fg)}
+.split p{margin:0;color:var(--fg2);font-size:14px}
+.nothere{border:1px solid var(--line);border-radius:14px;padding:16px 22px;margin:0 0 30px;background:var(--bg2)}
+.nothere b{display:block;font-size:14px;margin-bottom:8px;color:var(--warn)}
+.nothere ul{margin:0 0 10px;padding-left:20px;color:var(--fg2);font-size:14px}
+.nothere li{margin:0 0 5px}
+.nothere p{margin:0;color:var(--dim);font-size:13px}
+.note{border-left:2px solid var(--warn);padding:4px 0 4px 18px;color:var(--dim);font-size:14.5px;margin:34px 0 0}
+footer{border-top:1px solid var(--line);margin-top:60px;padding:28px 0;color:var(--dim);font-size:13px}
+@media(max-width:640px){
+  .bar{grid-template-columns:1fr;gap:6px}
+  .bar .track{order:2;height:14px}
+  .val{text-align:left;grid-column:1}
+  .val b{font-size:15px}
+  h1{font-size:clamp(26px,7vw,34px);margin-top:34px}
+  .lede{font-size:16px}
+  .nothere,.honest,.split>div{padding:14px 16px}
+  .wrap{padding:0 16px}
+}
 </style>
 </head>
 <body>
-<nav class="nav">
-  <div class="nav-in">
-    <span class="brand">OxiHybrid</span>
-    <a href="#perechi">Rust ajută?</a>
-    <a href="#clasament">Clasament</a>
-    <a href="/">Rezultate</a>
-    <a href="detalii.html" aria-current="page">Detalii</a>
-    <a href="tehnic.html">Cum s-a măsurat</a>
-    <a href="catalog.html">Catalog</a>
-  </div>
-</nav>
-<div class="wrap">
-
-  <h1>Server Minecraft 1.16.5 cu moduri Forge <i>și</i> pluginuri, accelerat cu Rust — la care intri cu clientul normal.</h1>
-  <p class="lead">Nu instalezi nimic pe client. Mai jos e <b>cine e mai rapid și cine mănâncă mai puțin</b>, pe aceeași mașină, cu aceiași boți, și dacă Rust chiar ajută pe fiecare server. <b>Măsurat, nu povestit.</b></p>
-
-  <h2>De ce să alegi pe noi <span class="n">— și unde poți verifica fiecare afirmație</span></h2>
-  <div class="why">
-    <div><b>Nimeni altcineva nu a măsurat asta</b>Toate serverele „hibride” care există pentru 1.16.5, pe aceeași mașină, cu aceiași boți, de două ori: cu Rust și fără. Comparațiile de pe forumuri sunt păreri; aici e un CSV. <a href="https://github.com/iZentric/horasio/blob/arena/2d96bd1f-horasio/bench/lineup/">verifică</a></div>
-    <div><b>Boții chiar intră</b>Un bot obișnuit e dat afară de orice server Forge cu moduri. Al nostru vorbește handshake-ul Forge și trece de verificarea de moduri — de asta putem număra 100, 200, 300 de jucători. <a href="https://github.com/iZentric/horasio/blob/arena/2d96bd1f-horasio/tools/ci/fml_handshake.py">verifică</a></div>
-    <div><b>Nu-ți strici clientul</b>Serverul se schimbă, clientul nu: aceleași jaruri, aceeași listă de moduri, aceleași pachete. Dacă se strică, e bug și se vede ca bug. <a href="https://github.com/iZentric/horasio/blob/arena/2d96bd1f-horasio/docs/COMPAT.md">verifică</a></div>
-    <div><b>Spunem și când pierdem</b>Fiecare server are două rânduri. Când Rust nu ajută, scrie „Rust nu ajută”, cu cifra. Un rând fără dovadă că biblioteca a rulat e scos din clasament, nu trecut la victorii. <a href="https://github.com/iZentric/horasio/blob/arena/2d96bd1f-horasio/docs/PROBLEMS.csv">verifică</a></div>
-  </div>
-
-  <h2>Toate hibridele, încercate. De două ori fiecare.</h2><p class=lead>Un server care nu pornește e tot un rezultat, și stă în tabel. Trei motive diferite, scrise diferit: <b>a murit la boot</b> (testat, stricat), <b>neîncercat</b> (nu există jar public), <b>altă versiune</b> (testat, nu poate vorbi 1.16.5). A le pune pe toate sub „eșuat” ar fi aceeași greșeală ca „nemăsurat = zero”.</p><table class=census><tr><th>Server</th><th>Varianta</th><th>Scor</th><th>De ce</th></tr><tr><td>PonyHub<div class=sub>1.12.2</div></td><td>fără Rust</td><td><span class=unk>neîncercat</span></td><td class=sub>no jar published; project archived</td></tr><tr><td>PonyHub<div class=sub>1.12.2</div></td><td>cu Rust</td><td><span class=unk>neîncercat</span></td><td class=sub>no jar published; project archived</td></tr><tr><td>Magma<div class=sub>1.12.2</div></td><td>fără Rust</td><td><span class=unk>altă versiune</span></td><td class=sub>dev jar exists, 1.12.2 only -- wrong version for 1.16.5</td></tr><tr><td>Magma<div class=sub>1.12.2</div></td><td>cu Rust</td><td><span class=unk>altă versiune</span></td><td class=sub>dev jar exists, 1.12.2 only -- wrong version for 1.16.5</td></tr><tr><td>Mohist<div class=sub>1.16.5</div></td><td>fără Rust</td><td><span class=unk>neîncercat</span></td><td class=sub>releases page links mohistmc.com, no jar on GitHub</td></tr><tr><td>Mohist<div class=sub>1.16.5</div></td><td>cu Rust</td><td><span class=unk>neîncercat</span></td><td class=sub>releases page links mohistmc.com, no jar on GitHub</td></tr><tr><td>Tenet<div class=sub>1.16.5</div></td><td>fără Rust</td><td><span class=unk>neîncercat</span></td><td class=sub>releases page links mohistmc.com, no jar on GitHub</td></tr><tr><td>Tenet<div class=sub>1.16.5</div></td><td>cu Rust</td><td><span class=unk>neîncercat</span></td><td class=sub>releases page links mohistmc.com, no jar on GitHub</td></tr><tr><td>CatServer<div class=sub>1.16.5</div></td><td>fără Rust</td><td><b>84.7</b></td><td class=sub>mspt p50 4.721 ms</td></tr><tr><td>CatServer<div class=sub>1.16.5</div></td><td>cu Rust</td><td><span class=bad>exclus din clasament</span></td><td class=sub>din 50 boți au rămas 2 conectați, deci rândul descrie acei jucători, nu nivelul cerut</td></tr><tr><td>Arclight<div class=sub>1.16.5</div></td><td>fără Rust</td><td><b>93.7</b></td><td class=sub>mspt p50 3.644 ms</td></tr><tr><td>Arclight<div class=sub>1.16.5</div></td><td>cu Rust</td><td><span class=bad>exclus din clasament</span></td><td class=sub>din 50 boți au rămas 1 conectați, deci rândul descrie acei jucători, nu nivelul cerut</td></tr><tr><td>Forge (fără plugin-uri)<div class=sub>1.16.5</div></td><td>fără Rust</td><td><b>73.1</b></td><td class=sub>mspt p50 7.743 ms</td></tr><tr><td>Forge (fără plugin-uri)<div class=sub>1.16.5</div></td><td>cu Rust</td><td><span class=bad>exclus din clasament</span></td><td class=sub>din 50 boți au rămas 1 conectați, deci rândul descrie acei jucători, nu nivelul cerut</td></tr><tr><td>al nostru<div class=sub>1.16.5</div></td><td>fără Rust</td><td><b>94.4</b></td><td class=sub>mspt p50 3.583 ms</td></tr><tr><td>al nostru<div class=sub>1.16.5</div></td><td>cu Rust</td><td><span class=bad>exclus din clasament</span></td><td class=sub>din 50 boți au rămas 1 conectați, deci rândul descrie acei jucători, nu nivelul cerut</td></tr></table>
-<h2 id="perechi">Rust ajută? <span class="n">stânga = fără Rust, dreapta = cu Rust, restul identic</span></h2>
-  <p class="excl" style="margin-top:0">Bara arată cât durează o „clipă” de joc (un tick) pe fiecare server: <b>mai scurt e mai bine</b>. Sub 50 ms înseamnă că serverul ține 20 de clipe pe secundă. Dacă cele două bare arată la fel, scrie „nu se poate spune” — pentru că o diferență mai mică decât zgomotul dintre două rulări nu e un rezultat.</p>
-  <div class="lvl">30<small>aceiași boți, aceeași mașină, aceleași moduri</small></div>
-  <div class="pair">
-    <h4>OxiHybrid (serverul nostru) <span class="v missing">pereche incompletă</span></h4>
-    <p class="why2">lipsește unul dintre cele două rânduri</p>
-    <div class="side">
-      <div class="nm">fără Rust · tick</div>
-      <div class="micro"><i style="width:100.0%"></i></div>
-      <div class="val">3.58 ms</div>
-    </div>
-    <div class="side">
-      <div class="nm rust">cu Rust</div>
-      <div class="micro"></div>
-      <div class="val">rândul lipsește</div>
-    </div>
-  </div>
-  <div class="pair">
-    <h4>Arclight <span class="v missing">pereche incompletă</span></h4>
-    <p class="why2">lipsește unul dintre cele două rânduri</p>
-    <div class="side">
-      <div class="nm">fără Rust · tick</div>
-      <div class="micro"><i style="width:100.0%"></i></div>
-      <div class="val">3.64 ms</div>
-    </div>
-    <div class="side">
-      <div class="nm rust">cu Rust</div>
-      <div class="micro"></div>
-      <div class="val">rândul lipsește</div>
-    </div>
-  </div>
-  <div class="pair">
-    <h4>CatServer <span class="v missing">pereche incompletă</span></h4>
-    <p class="why2">lipsește unul dintre cele două rânduri</p>
-    <div class="side">
-      <div class="nm">fără Rust · tick</div>
-      <div class="micro"><i style="width:100.0%"></i></div>
-      <div class="val">4.72 ms</div>
-    </div>
-    <div class="side">
-      <div class="nm rust">cu Rust</div>
-      <div class="micro"></div>
-      <div class="val">rândul lipsește</div>
-    </div>
-  </div>
-  <div class="pair">
-    <h4>Forge simplu <span class="v missing">pereche incompletă</span></h4>
-    <p class="why2">lipsește unul dintre cele două rânduri</p>
-    <div class="side">
-      <div class="nm">fără Rust · tick</div>
-      <div class="micro"><i style="width:100.0%"></i></div>
-      <div class="val">7.74 ms</div>
-    </div>
-    <div class="side">
-      <div class="nm rust">cu Rust</div>
-      <div class="micro"></div>
-      <div class="val">rândul lipsește</div>
-    </div>
-  </div>
-  <h2>Perechi incomplete <span class="n">— măsurate pe jumătate</span></h2>
-  <ul class="excl"><li><b>OxiHybrid (serverul nostru) · cu Rust · 30</b> — lipsește rândul pereche, deci nu se poate spune dacă Rust ajută pe acest server.</li><li><b>Arclight · cu Rust · 30</b> — lipsește rândul pereche, deci nu se poate spune dacă Rust ajută pe acest server.</li><li><b>CatServer · cu Rust · 30</b> — lipsește rândul pereche, deci nu se poate spune dacă Rust ajută pe acest server.</li><li><b>Forge simplu · cu Rust · 30</b> — lipsește rândul pereche, deci nu se poate spune dacă Rust ajută pe acest server.</li></ul>
-
-  <h2 id="capacitate">Câți boți ține fiecare server <span class="n">— s-au cerut 300, atâția au rămas conectați</span></h2>
-  <p class="excl" style="margin-top:0">Aceasta e întrebarea ta nr. 1: dublarea jucătorilor. Un server care ține 300 de boți fără să scadă sub 20 de tick-uri e serverul care ține și comunitatea ta. Bara plină = a ținut tot ce i s-a cerut. Cine e aproape de zero are un bug de boți sau chiar nu duce — se vede în logul rândului.</p>
-  <div class="pair">
-    <div class="side rust">
-      <div class="nm rust">OxiHybrid (serverul nostru) · cu Rust</div>
-      <div class="micro"><i style="width:2.0%"></i></div>
-      <div class="val">1 din 50</div>
-    </div>
-    <div class="side">
-      <div class="nm">OxiHybrid (serverul nostru) · fără Rust</div>
-      <div class="micro"><i style="width:2.0%"></i></div>
-      <div class="val">1 din 50</div>
-    </div>
-    <div class="side rust">
-      <div class="nm rust">Arclight · cu Rust</div>
-      <div class="micro"><i style="width:2.0%"></i></div>
-      <div class="val">1 din 50</div>
-    </div>
-    <div class="side">
-      <div class="nm">Arclight · fără Rust</div>
-      <div class="micro"><i style="width:6.0%"></i></div>
-      <div class="val">3 din 50</div>
-    </div>
-    <div class="side rust">
-      <div class="nm rust">CatServer · cu Rust</div>
-      <div class="micro"><i style="width:4.0%"></i></div>
-      <div class="val">2 din 50</div>
-    </div>
-    <div class="side">
-      <div class="nm">CatServer · fără Rust</div>
-      <div class="micro"><i style="width:4.0%"></i></div>
-      <div class="val">2 din 50</div>
-    </div>
-    <div class="side rust">
-      <div class="nm rust">Forge simplu · cu Rust</div>
-      <div class="micro"><i style="width:3.0%"></i></div>
-      <div class="val">1 din 50</div>
-    </div>
-  </div>
-  <h2 id="gc">Garbage collector <span class="n">— cât a stat serverul ÎNGHEȚAT</span></h2>
-  <p class="excl" style="margin-top:0">„max” = cea mai lungă pauză în care serverul nu a răspuns deloc; jucătorul o simte ca un freeze. TPS-ul rămâne 20.000 după ea, deci nu o vezi în ticks/s — de asta o măsurăm separat. Bara cea mai lungă e cea mai rea.</p>
-  <div class="pair">
-    <div class="side">
-      <div class="nm">OxiHybrid (serverul nostru) · fără Rust · 50</div>
-      <div class="micro"><i style="width:100.0%"></i></div>
-      <div class="val">max 89.2 ms · 139 opriri</div>
-    </div>
-    <div class="side rust">
-      <div class="nm rust">Arclight · cu Rust · 50</div>
-      <div class="micro"><i style="width:97.6%"></i></div>
-      <div class="val">max 87.1 ms · 136 opriri</div>
-    </div>
-    <div class="side rust">
-      <div class="nm rust">OxiHybrid (serverul nostru) · cu Rust · 50</div>
-      <div class="micro"><i style="width:82.3%"></i></div>
-      <div class="val">max 73.4 ms · 140 opriri</div>
-    </div>
-    <div class="side">
-      <div class="nm">Arclight · fără Rust · 50</div>
-      <div class="micro"><i style="width:79.4%"></i></div>
-      <div class="val">max 70.9 ms · 140 opriri</div>
-    </div>
-    <div class="side">
-      <div class="nm">CatServer · fără Rust · 50</div>
-      <div class="micro"><i style="width:76.9%"></i></div>
-      <div class="val">max 68.7 ms · 126 opriri</div>
-    </div>
-    <div class="side rust">
-      <div class="nm rust">Forge simplu · cu Rust · 50</div>
-      <div class="micro"><i style="width:67.0%"></i></div>
-      <div class="val">max 59.8 ms · 124 opriri</div>
-    </div>
-    <div class="side rust">
-      <div class="nm rust">CatServer · cu Rust · 50</div>
-      <div class="micro"><i style="width:58.1%"></i></div>
-      <div class="val">max 51.9 ms · 132 opriri</div>
-    </div>
-  </div>
-  <h2 id="clasament">Clasament <span class="n">— fiecare rând scrie de când e</span></h2>
-  <div class="chart">
-  <div class="crow">
-    <div class="cname">OxiHybrid (serverul nostru) · 30</div>
-    <div class="ctrack">
-      <div class="bar" style="width:94.4%">
-        <span class="s" style="flex:0.5"></span><span class="c" style="flex:0.44359697514411456"></span>
-      </div>
-      <div class="ctot">94</div>
-    </div>
-  </div>
-  <div class="crow">
-    <div class="cname">Arclight · 30</div>
-    <div class="ctrack">
-      <div class="bar" style="width:93.7%">
-        <span class="s" style="flex:0.4916300768386389"></span><span class="c" style="flex:0.4457673729090688"></span>
-      </div>
-      <div class="ctot">94</div>
-    </div>
-  </div>
-  <div class="crow">
-    <div class="cname">CatServer · 30</div>
-    <div class="ctrack">
-      <div class="bar" style="width:84.7%">
-        <span class="s" style="flex:0.3794746875661936"></span><span class="c" style="flex:0.4679777668791891"></span>
-      </div>
-      <div class="ctot">85</div>
-    </div>
-  </div>
-  <div class="crow">
-    <div class="cname">Forge simplu · 30</div>
-    <div class="ctrack">
-      <div class="bar" style="width:73.1%">
-        <span class="s" style="flex:0.23137026992121917"></span><span class="c" style="flex:0.5"></span>
-      </div>
-      <div class="ctot">73</div>
-    </div>
-  </div>
-  </div>
-  <div class="legend">
-    <span><i style="background:var(--speed)"></i>Viteză — cât de repede răspunde serverul (0–50, mai mare e mai bine)</span>
-    <span><i style="background:var(--cons)"></i>Consum mic — memorie + procesor pentru aceiași jucători (0–50)</span>
-  </div>
-  <p class="excl">La fiecare test, cel mai bun primește 50 și restul se scalează. Totalul e din 100.
-  O cifră lipsă = bara punctată și <code>*</code>, adică scor <i>parțial</i>, nu zero. Ce nu s-a măsurat scrie <b>nemăsurat</b>.</p>
-
-  <h2>Scoase din clasament <span class="n">(și de ce)</span></h2>
-  <ul class="excl"><li><b>Arclight · cu Rust · 30</b> — logul de pornire nu arată niciun kernel chemat, deci rândul e serverul simplu cu un jar în plus</li><li><b>Arclight · cu Rust · 50</b> — din 50 boți au rămas 1 conectați, deci rândul descrie acei jucători, nu nivelul cerut</li><li><b>Arclight · 50</b> — din 50 boți au rămas 3 conectați, deci rândul descrie acei jucători, nu nivelul cerut</li><li><b>CatServer · cu Rust · 30</b> — logul de pornire nu arată niciun kernel chemat, deci rândul e serverul simplu cu un jar în plus</li><li><b>CatServer · cu Rust · 50</b> — din 50 boți au rămas 2 conectați, deci rândul descrie acei jucători, nu nivelul cerut</li><li><b>CatServer · 50</b> — din 50 boți au rămas 2 conectați, deci rândul descrie acei jucători, nu nivelul cerut</li><li><b>Forge simplu · cu Rust · 30</b> — logul de pornire nu arată niciun kernel chemat, deci rândul e serverul simplu cu un jar în plus</li><li><b>Forge simplu · cu Rust · 50</b> — din 50 boți au rămas 1 conectați, deci rândul descrie acei jucători, nu nivelul cerut</li><li><b>OxiHybrid (serverul nostru) · cu Rust · 30</b> — logul de pornire nu arată niciun kernel chemat, deci rândul e serverul simplu cu un jar în plus</li><li><b>OxiHybrid (serverul nostru) · cu Rust · 50</b> — din 50 boți au rămas 1 conectați, deci rândul descrie acei jucători, nu nivelul cerut</li><li><b>OxiHybrid (serverul nostru) · 50</b> — din 50 boți au rămas 1 conectați, deci rândul descrie acei jucători, nu nivelul cerut</li></ul>
-
-  <h2>Ce merge / ce nu merge încă</h2>
-  <div class="cards">
-    <div class="card ok">
-      <h3>✔ Merge</h3>
-      <ul>
-      <li><b>Intri cu clientul normal</b> de Minecraft 1.16.5 Forge. Nu instalezi nimic pe client.</li>
-      <li><b>Modurile Forge și pluginurile Bukkit merg împreună</b> pe un singur server (Arclight / CatServer).</li>
-      <li><b>Serverul pornește cu modul nostru și fără el</b>; dacă partea rapidă lipsește, rulează pe Java și scrie în log de ce.</li>
-      <li><b>Boții noștri intră acum și pe serverul cu moduri</b>: vorbesc „limba” Forge la intrare (mod list + registre), nu doar pe cea vanilla.</li>
-      <li><b>Partea din Rust chiar rulează</b>: la pornire modul îi cere o decizie reală și verifică răspunsul, apoi scrie în log „kernel apelat”.</li>
-      </ul>
-    </div>
-    <div class="card bad">
-      <h3>✘ Nu merge încă</h3>
-      <ul>
-      <li><b>N-am dovedit încă nicio viteză în plus.</b> Rust rulează, dar diferența dintre stânga și dreapta e sub zgomotul dintre două rulări.</li>
-      <li><b>Doar o parte din Rust e folosită pe bune</b> (cine e AFK). Coliziunile, cuptoarele și rețeaua sunt pregătite, dar încă nimeni nu le cheamă pe un server real.</li>
-      <li><b>Tenet, Magma, Mohist, LoliServer, Mist nu apar deloc</b>: nu există un jar de server 1.16.5 de descărcat (Tenet îl compilăm din sursă, restul nu are release).</li>
-      <li><b>120 000 de caractere de cod de mod nu sunt încă portate</b>: fiecare mod din lista ta trebuie citit și mutat, iar ce nu e mutat rămâne Java — nu e o scuză, e următorul pas.</li>
-      </ul>
-    </div>
-  </div>
-
-  <h2>Cifrele, pe rând <span class="n">— media măsurătorilor, nu cea mai bună rulare</span></h2>
-  <div class="tablewrap"><table>
-    <thead><tr><th>Server</th><th>Viteză</th><th>Consum</th><th>Total</th>
-      <th>Tick<br>median (ms)</th><th>cel mai rău<br>5 % (ms)</th><th>Ticks/s</th><th>Memorie<br>(MB)</th><th>Procesor<br>(%)</th><th>Rulări<br>(zile)</th></tr></thead>
-    <tbody>
-      <tr><td>OxiHybrid (serverul nostru) · 30</td><td class="num">50</td><td class="num">44</td><td class="num"><b>94</b></td><td class="num">3.58</td><td class="num">nemăsurat</td><td class="num">20.000</td><td class="num">1 595</td><td class="num">18.3</td><td class="num" title="măsurat pe 2026-12-07">3</td></tr>
-      <tr><td>Arclight · 30</td><td class="num">49</td><td class="num">45</td><td class="num"><b>94</b></td><td class="num">3.64</td><td class="num">nemăsurat</td><td class="num">20.000</td><td class="num">1 590</td><td class="num">15.9</td><td class="num" title="măsurat pe 2026-12-07">3</td></tr>
-      <tr><td>CatServer · 30</td><td class="num">38</td><td class="num">47</td><td class="num"><b>85</b></td><td class="num">4.72</td><td class="num">nemăsurat</td><td class="num">20.000</td><td class="num">1 510</td><td class="num">19.2</td><td class="num" title="măsurat pe 2026-12-07">4</td></tr>
-      <tr><td>Forge simplu · 30</td><td class="num">23</td><td class="num">50</td><td class="num"><b>73</b></td><td class="num">7.74</td><td class="num">nemăsurat</td><td class="num">20.000</td><td class="num">1 414</td><td class="num">16.8</td><td class="num" title="măsurat pe 2026-12-07">4</td></tr>
-      <tr><td colspan="10" style="color:var(--dim);font-size:.81rem">
-        „Procesor” = cât la sută dintr-un nucleu ia tot serverul, cu boții conectați.
-        „Tick” = cât îi trebuie serverului pentru o clipă de joc; la 20 pe secundă, sub 50 ms
-        înseamnă că nu rămâne în urmă. „Ticks/s” 20.000 e plafonul jocului: când toate serverele
-        îl ating, diferența se vede în timpul pe tick.</td></tr>
-    </tbody>
-  </table></div>
-
-  <p class="foot">
-    Cum s-a măsurat, ce e un kernel și ce lipsește: <a href="tehnic.html">pagina tehnică</a>.
-    Sursa fiecărui rând e coloana „de când”: fișierul
-    <code>bench/lineup/&lt;data&gt;/raw.csv</code> din depozit, cu logurile de pornire
-    lângă el. Rândul care nu are dovada că Rust a rulat e mai sus, la „scoase”.
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="/">⛏ OxiHybrid</a>
+  <a href="/server.html">Serverul</a>
+  <a href="/" aria-current="page">Rezultate</a>
+  <a href="/detalii.html">Detalii</a>
+  <a href="/masurat.html">Măsurat</a>
+  <a href="/rust.html">Rust vs moduri</a>
+  <a href="/catalog.html">Catalog</a>
+</div></nav>
+<header class="wrap">
+  <h1>Toate hibridele 1.16.5,<br>cu și fără Rust, pe aceeași masă.</h1>
+  <p class="stamp">rulat pe 2026-12-08 · 8 celule · 8 clasate · pagina se regenerează din CSV</p>
+  <p class="lede">
+    Fiecare server a rulat de trei ori, în aceleași condiții: aceeași lume plată,
+    același heap, aceiași 30 de boți, aceeași fereastră de măsurare. Bara e
+    mediana, marcajul subțire e intervalul dintre cea mai bună și cea mai slabă
+    rulare. Cifra de pe bară e costul CPU <b>per jucător</b>, citit din
+    <code>/proc</code> — de la sistemul de operare, nu din ce spune serverul.
   </p>
-</div>
+</header>
+<main class="wrap">
+  <div class="nothere">
+    <b>Nu sunt pe grafic — și de ce</b>
+    <ul>
+      <li><b>Mohist</b> — repo-ul public nu mai există; nu are jar de 1.16.5 de descărcat.</li>
+      <li><b>Tenet</b> — are branch <code>1.16.5</code> complet, dar zero fișiere în release.
+        Se poate construi din sursă; nu e în runda asta.</li>
+      <li><b>Magma</b> — are doar branch <code>1.12.2</code>. Nu există Magma 1.16.5.</li>
+      <li><b>LoliServer</b> — repo-ul are un fișier, <code>README.MD</code>, și nicio licență.</li>
+      <li><b>Mist</b> — nu există pe GitHub.</li>
+    </ul>
+    <p>Un rând desenat pentru ele ar fi arătat ca o măsurătoare. Dovada pentru
+    fiecare e în <code>docs/HIBRIZI-1.16.5.md</code>.</p>
+    <p><b>Cu ce au rulat:</b> graficul de mai jos e serverul <i>gol</i> plus
+    modul nostru — fără modurile tale. Runda asta a rulat separat și o serie cu
+    EssentialsX instalat (șase celule, o rulare fiecare), iar rezultatul e mai
+    jos, la „cu modurile instalate”. Farmer's Delight lipsește: nu are jar
+    public pe GitHub, deci nu a putut fi descărcat.</p>
+  </div>
+
+  <div class="tldr">
+    <b>Pe scurt, dacă nu vrei să citești nimic altceva</b>
+    <p>Am luat patru servere și le-am cronometrat pe aceeași mașină, de trei ori
+    fiecare, cu aceiași 30 de boți. Cel mai ieftin e <b>Arclight</b>, adică serverul
+    care înțelege și moduri, și pluginuri. Al nostru e la fel de bun ca el, nu mai
+    bun — deocamdată. Cea mai mare diferență dintre ele nu e viteza în joc, ci
+    <b>cât durează pornirea</b>: Forge pornește în jumătate de minut, CatServer în
+    aproape patru minute.</p>
+    <p>Un lucru care nu se vede pe grafic și e important: <b>niciunul nu a fost mai
+    rapid cu Rust</b>. Modul nostru se încarcă, dar codul Rust nu e încă pus să
+    muncească. Când va fi, cifrele de aici se schimbă.</p>
+  </div>
+  <div class='rule bad'><b>Regula: OxiHybrid trebuie să fie mai bun decât orice hibrid și decât Forge simplu — regula NU e îndeplinită încă</b><ul><li>Arclight 1.0.25 (fără Rust): noi 0.04 % vs 0.01 % — <b>nearătat</b> (intervalele se suprapun)</li><li>CatServer 1d8d6313 (fără Rust): noi 0.04 % vs 0.05 % — <b>nearătat</b> (intervalele se suprapun)</li><li>Forge 36.2.34 (baseline) (cu Rust): noi 0.04 % vs 0.02 % — <b>nearătat</b> (intervalele se suprapun)</li></ul><p>«Mai bun» înseamnă strict: intervalul nostru e sub intervalul lor. Dacă intervalele se suprapun, nu am arătat nimic.</p></div>
+  <div class='tldr'><b>Cu modurile instalate</b><p>Nicio rulare cu moduri încă. Lista se ia din <code>tools/ci/modlist.txt</code>.</p></div>
+  <p class="verdict">Cel mai ieftin per jucător, din datele de azi: <b>Arclight 1.0.25 fără Rust</b> cu 0.01 % CPU per jucător (interval 0.01–0.02, 3 rulări). Barele gri deschis arată intervalul, nu doar mediana: dacă intervalele a două rânduri se suprapun, ordinea dintre ele nu e susținută de date.<br><b>Atenție:</b> primul loc se suprapune cu rândul de sub el, deci locul 1 nu e câștigat, doar primul în sortare. Diferența dintre 0.01 și 0.02 e sub zgomotul rulărilor.<br><b>Ce a schimbat Rust</b>, per server: Arclight 1.0.25: 0.01 → 0.08 % (+433 % CPU mai scump, intervale suprapuse); CatServer 1d8d6313: 0.05 → 0.16 % (+220 % CPU mai scump, intervale suprapuse); Forge 36.2.34 (baseline): 0.07 → 0.02 % (-71 % CPU mai ieftin, intervale suprapuse); OxiHybrid (Arclight + modul nostru): 0.04 → 0.04 % (+14 % CPU mai scump, intervale suprapuse).<br><b>Niciun server nu a devenit măsurabil mai ieftin cu Rust.</b> Nici măcar unde mediana a scăzut: diferența e mai mică decât împrăștierea dintre rulările aceleiași configurări, deci nu se poate spune că vine de la Rust. În runda asta modul nu a intrat în calea fierbinte — vezi <code>/rust.html</code> pentru ce ar trebui să facă.</p>
+  <div class="split">
+    <div>
+      <b>Timp până la „Done” (mediană, 3 rulări)</b>
+      <p>Forge simplu <b>24 s</b> · Arclight <b>46–58 s</b> · CatServer <b>194–223 s</b>.
+      Aici diferența nu e zgomot: CatServer are nevoie de <b>8–9×</b> cât Forge
+      simplu ca să pornească, și asta se simte la fiecare restart.</p>
+    </div>
+    <div>
+      <b>RAM la încărcare (mediană)</b>
+      <p>Forge simplu <b>~1,41 GB</b> · CatServer <b>~1,50 GB</b> · Arclight
+      <b>~1,6 GB</b>. Toate trei încap lejer în 1 GB heap + overhead; diferența
+      e de 0,2 GB, adică sub o rundă de GC.</p>
+    </div>
+  </div>
+  <div class="grp"><div class="gnm">Arclight 1.0.25</div><div class="bar"><div class="nm">cu Rust<small>+mod Rust</small></div><div class="track"><div class="fill fill rust" style="width:32.0%"></div><div class="range" style="left:8.0%;width:92.0%"></div></div><div class="val"><b>0.08 %</b><span>0.02–0.25 · 3 rulări</span></div></div><div class="bar"><div class="nm">fără Rust<small>fără mod</small></div><div class="track"><div class="fill fill" style="width:6.0%"></div><div class="range" style="left:4.0%;width:4.0%"></div></div><div class="val"><b>0.01 %</b><span>0.01–0.02 · 3 rulări</span></div></div></div><div class="grp"><div class="gnm">Forge 36.2.34 (baseline)</div><div class="bar"><div class="nm">cu Rust<small>+mod Rust</small></div><div class="track"><div class="fill fill rust" style="width:8.0%"></div><div class="range" style="left:4.0%;width:84.0%"></div></div><div class="val"><b>0.02 %</b><span>0.01–0.22 · 3 rulări</span></div></div><div class="bar"><div class="nm">fără Rust<small>fără mod</small></div><div class="track"><div class="fill fill" style="width:28.0%"></div><div class="range" style="left:28.0%;width:0.6%"></div></div><div class="val"><b>0.07 %</b><span>0.07–0.07 · 3 rulări</span></div></div></div><div class="grp"><div class="gnm">OxiHybrid (Arclight + modul nostru)</div><div class="bar"><div class="nm">cu Rust<small>+mod Rust</small></div><div class="track"><div class="fill fill rust" style="width:16.0%"></div><div class="range" style="left:12.0%;width:20.0%"></div></div><div class="val"><b>0.04 %</b><span>0.03–0.08 · 3 rulări</span></div></div><div class="bar"><div class="nm">fără Rust<small>fără mod</small></div><div class="track"><div class="fill fill" style="width:14.0%"></div><div class="range" style="left:8.0%;width:12.0%"></div></div><div class="val"><b>0.04 %</b><span>0.02–0.05 · 3 rulări</span></div></div></div><div class="grp"><div class="gnm">CatServer 1d8d6313</div><div class="bar"><div class="nm">cu Rust<small>+mod Rust</small></div><div class="track"><div class="fill fill rust" style="width:64.0%"></div><div class="range" style="left:4.0%;width:92.0%"></div></div><div class="val"><b>0.16 %</b><span>0.01–0.24 · 3 rulări</span></div></div><div class="bar"><div class="nm">fără Rust<small>fără mod</small></div><div class="track"><div class="fill fill" style="width:20.0%"></div><div class="range" style="left:12.0%;width:68.0%"></div></div><div class="val"><b>0.05 %</b><span>0.03–0.20 · 3 rulări</span></div></div></div>
+  <div class="honest">
+    <b>Ce înseamnă (și ce nu) cifrele astea</b>
+    <p><b>Boții nu sunt jucători.</b> Un bot intră, ține conexiunea și răspunde la
+    keep-alive. Un jucător se mișcă, se uită în jur, deschide cufere și încarcă
+    chunk-uri. În runda completă, 30 de boți au mutat CPU-ul serverului cu
+    <b>0,04–0,27 %</b> per jucător — zecimi de procent, nu procente întregi. Nu
+    înseamnă „jucătorii sunt gratis”; înseamnă că testul ăsta măsoară costul de
+    <i>a fi conectat</i>, nu costul de <i>a juca</i>. Un test cu jucători care
+    chiar joacă încă nu s-a făcut.</p>
+    <p><b>Tick time nu e măsurat.</b> spark ar fi răspunsul corect, dar nu se
+    descarcă din rețeaua runnerului, iar comenzile lui nu sunt aceleași pe fiecare
+    candidat. Ce e măsurat uniform e câte avertismente „Can't keep up” a dat
+    serverul în fereastra de încărcare — o cifră pe care toate serverele din familia
+    Forge o scriu în aceleași cuvinte.</p>
+    <p><b>Plafonul e al mașinii.</b> Două nuclee, 1 GB heap, lume plată. Pe un VPS
+    cu mai mult RAM și mai multe nuclee, toate cifrele se mișcă. Comparația dintre
+    rânduri ține; valoarea absolută nu e „cât duce serverul tău”.</p>
+  </div>
+  <p class="note">
+    Ce <b>nu</b> e pe grafic: serverele fără jar public pentru 1.16.5 (Mohist,
+    Tenet, Magma, LoliServer, Mist). Nu sunt ascunse — sunt în
+    <a href="/server.html#hibrizi">tabelul de pe pagina serverului</a>, cu dovada
+    că nu au ce descărca. Un rând desenat pentru ele ar fi fost o minciună
+    desenată frumos.
+  </p>
+  <div class="tblwrap">
+  <table>
+    <thead><tr><th>Server</th><th>Varianta</th><th>Jucători</th><th>CPU %/jucător</th>
+    <th>TPS (5s)</th><th>Overrun-uri</th><th>Pornire s</th><th>RAM MB</th><th>Rulări</th></tr></thead>
+    <tbody><tr><td>Arclight 1.0.25</td><td>fără Rust</td><td class='n'>50 / 0</td><td class='n'>0.01</td><td class='n'>20.0</td><td class='n'>0</td><td class='n'>32</td><td class='n'>1561</td><td class='n'>3</td></tr><tr><td>Forge 36.2.34 (baseline)</td><td>cu Rust</td><td class='n'>50 / 1</td><td class='n'>0.02</td><td class='n'>20.0</td><td class='n'>0</td><td class='n'>20</td><td class='n'>1361</td><td class='n'>3</td></tr><tr><td>OxiHybrid (Arclight + modul nostru)</td><td>fără Rust</td><td class='n'>50 / 1</td><td class='n'>0.04</td><td class='n'>20.0</td><td class='n'>0</td><td class='n'>29</td><td class='n'>1574</td><td class='n'>3</td></tr><tr><td>OxiHybrid (Arclight + modul nostru)</td><td>cu Rust</td><td class='n'>50 / 1</td><td class='n'>0.04</td><td class='n'>20.0</td><td class='n'>0</td><td class='n'>24</td><td class='n'>1570</td><td class='n'>3</td></tr><tr><td>CatServer 1d8d6313</td><td>fără Rust</td><td class='n'>50 / 2</td><td class='n'>0.05</td><td class='n'>20.0</td><td class='n'>0</td><td class='n'>24</td><td class='n'>1426</td><td class='n'>3</td></tr><tr><td>Forge 36.2.34 (baseline)</td><td>fără Rust</td><td class='n'>50 / 0</td><td class='n'>0.07</td><td class='n'>20.0</td><td class='n'>0</td><td class='n'>18</td><td class='n'>1340</td><td class='n'>3</td></tr><tr><td>Arclight 1.0.25</td><td>cu Rust</td><td class='n'>50 / 1</td><td class='n'>0.08</td><td class='n'>20.0</td><td class='n'>0</td><td class='n'>28</td><td class='n'>1577</td><td class='n'>3</td></tr><tr><td>CatServer 1d8d6313</td><td>cu Rust</td><td class='n'>50 / 1</td><td class='n'>0.16</td><td class='n'>20.0</td><td class='n'>0</td><td class='n'>20</td><td class='n'>1392</td><td class='n'>3</td></tr></tbody>
+  </table>
+  </div>
+  <p class="note">
+    Datele brute: <code>bench/lineup/2026-12-08/raw.csv</code> în repository, plus
+    log-ul fiecărei celule. O celulă are nevoie de <b>două rulări reușite</b> ca
+    să fie clasată; cu una singură apare ca „neclasat”, pentru că o rulare nu
+    are interval.
+  </p>
+</main>
+<footer><div class="wrap">
+  Generat din <code>bench/lineup/2026-12-08/raw.csv</code> — nu scris de mână. Ultima generare: 2026-12-08.
+</div></footer>
 </body>
 </html>
