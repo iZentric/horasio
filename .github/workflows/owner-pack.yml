@@ -98,6 +98,18 @@ jobs:
           # the wrong server is worse than no profile, because it looks like data.
           n=$(ls -1 srv-owner/mods/*.jar 2>/dev/null | wc -l)
           echo "mods in srv-owner/mods: $n"
+          # THE PROOF GOES WHERE IT CAN BE READ WITHOUT THE LOG. Run 48149958533
+          # passed every step while its log -- the only place the mod count was
+          # printed -- could not be downloaded from the artifact store. "The job
+          # was green" and "the owner's 19 mods were on the server" are different
+          # claims, and the second one is the one that matters.
+          {
+            echo "### mods staged: $n"
+            echo ""
+            echo '```'
+            ls -1 srv-owner/mods/ 2>/dev/null || echo "(none)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
           test "$n" -ge 19 || { echo "only $n mods staged, expected 19+; refusing to profile an empty server"; exit 1; }
           # The hybrid jar, as the owner plays it today. Ours is not built yet;
           # the point of this job is the baseline everyone compares against.
