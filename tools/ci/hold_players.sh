@@ -1,0 +1,177 @@
+#!/usr/bin/env bash
+# Boot every jar that downloaded, then hold N players on it.
+#
+# TWO QUESTIONS, ASKED IN ORDER
+# -----------------------------
+#   1. Does it reach "Done ("?  A downloaded file that never boots is not a
+#      server, and no number measured on it means anything. Every jar gets its
+#      own directory, because two Forge-based servers sharing libraries/ is a
+#      way to measure a broken install and call it a slow server.
+#   2. How many players does it hold?  Join them, keep them alive, and count
+#      who is still connected at the end. The verdict names the side that
+#      failed: SERVER-REFUSED, BOTS-DIED, or HELD.
+#
+# WHY THE VERDICT STRUCTURE MATTERS MORE THAN THE NUMBER
+# ------------------------------------------------------
+# A previous run reported 30 players on a 300-bot request and that was written
+# up as a server cap. The report from that same run says joined=300,
+# still_connected=0, ticks_sent=600 of 1440000, BrokenPipeError. The bots died
+# and the server was blamed. If this script ever prints BOTS-DIED, the number
+# next to it is the bot process's, not the server's.
+#
+# Usage: hold_players.sh [players] [seconds]
+set -uo pipefail
+
+PLAYERS="${1:-30}"
+SECONDS_TO_HOLD="${2:-90}"
+JARS=srv/jars
+OUT=srv/hold
+RECEIPT="$OUT/RAPORT.txt"
+
+mkdir -p "$OUT"
+rm -f "$RECEIPT"
+
+say() { echo "$*" | tee -a "$RECEIPT"; }
+
+say "cine tine cati jucatori, pe jarurile reale"
+say "data: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+say "boți ceruți: $PLAYERS, ținuți: ${SECONDS_TO_HOLD}s"
+say ""
+
+shopt -s nullglob
+jars=("$JARS"/*.jar)
+if [ ${#jars[@]} -eq 0 ]; then
+  say "NICIO problemă de măsurat: nu s-a descărcat niciun jar."
+  exit 1
+fi
+
+verdicts=()
+
+for jar in "${jars[@]}"; do
+  name=$(basename "$jar" .jar)
+  dir="$OUT/$name"
+  rm -rf "$dir"
+  mkdir -p "$dir"
+
+  say "=== $name ==============================================="
+
+  # Forge's installer produces a launcher, not a runnable jar in place. Detect
+  # it by the absence of a main class rather than by the filename, because the
+  # filename is whatever the mirror called it.
+  cp "$jar" "$dir/server.jar"
+  echo "eula=true" > "$dir/eula.txt"
+  cat > "$dir/server.properties" <<'PROPS'
+online-mode=false
+max-players=400
+spawn-protection=0
+view-distance=8
+simulation-distance=8
+network-compression-threshold=256
+level-name=world
+sync-chunk-writes=false
+enable-command-block=false
+motd=oxihybrid hold
+PROPS
+
+  if ! python3 - "$dir/server.jar" <<'PY'
+import sys, zipfile
+z = zipfile.ZipFile(sys.argv[1])
+sys.exit(0 if "META-INF/MANIFEST.MF" in z.namelist() and
+         any(n.endswith("Main.class") or n == "net/minecraft/server/Main.class"
+             for n in z.namelist()) else 1)
+PY
+  then
+    say "  nu pare a avea o clasă principală -- încerc installerul Forge"
+    ( cd "$dir" && java -jar server.jar --installServer >>install.log 2>&1 ) || true
+    # After --installServer, Forge leaves a launcher jar named like forge-*.jar
+    launcher=$(find "$dir" -maxdepth 1 -name 'forge-*.jar' ! -name '*installer*' | head -1)
+    if [ -n "$launcher" ]; then
+      say "  installerul a produs $(basename "$launcher")"
+      cp "$launcher" "$dir/server.jar"
+    fi
+  fi
+
+  # --- boot ---------------------------------------------------------------
+  start=$(date +%s)
+  ( cd "$dir" && exec java -Xms1024M -Xmx1024M -XX:+UseG1GC \
+      -Xlog:gc*:file=gc.log:time,uptime,level,tags \
+      -jar server.jar nogui > boot.log 2>&1 ) &
+  pid=$!
+  done_s=0
+  for _ in $(seq 1 330); do          # 330 x 2s = 11 min ceiling
+    if grep -q 'Done (' "$dir/boot.log" 2>/dev/null; then
+      done_s=$(( $(date +%s) - start )); break
+    fi
+    if ! kill -0 "$pid" 2>/dev/null; then
+      say "  PROCESUL A MURIT înainte de Done"
+      break
+    fi
+    sleep 2
+  done
+
+  if [ "$done_s" -eq 0 ]; then
+    say "  BOOT: nu a ajuns la Done -- nu se măsoară jucători pe el"
+    say "  ultimele linii:"
+    tail -8 "$dir/boot.log" 2>/dev/null | sed 's/^/    /' | tee -a "$RECEIPT"
+    tail -40 "$dir/boot.log" > "$dir/tail.log" 2>/dev/null || true
+    verdicts+=("$name: NU A BOOTAT (vezi $dir/boot.log)")
+    kill "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+    continue
+  fi
+  say "  BOOT: Done în ${done_s}s"
+
+  # --- hold ---------------------------------------------------------------
+  python3 tools/ci/loadbot.py \
+    --port 25565 --count "$PLAYERS" --seconds "$SECONDS_TO_HOLD" \
+    --play hold --warmup 10 --report "$dir/hold.json" \
+    > "$dir/hold.txt" 2>&1 || true
+
+  verdict=$(python3 - "$name" "$dir/hold.json" <<'PY'
+import json, pathlib, sys
+name, path = sys.argv[1], pathlib.Path(sys.argv[2])
+if not path.is_file():
+    print(f"{name}: BOT-PROCESUL N-A SCRIS NIMIC -- nu e o măsurătoare")
+    raise SystemExit
+r = json.loads(path.read_text())
+req = r.get("requested", 0)
+joined = r.get("joined", 0)
+alive = r.get("still_connected", 0)
+errs = r.get("errors") or []
+ticks = r.get("ticks_sent", 0)
+expect = r.get("ticks_expected", 0)
+print(f"{name}: ceruți {req}, intrați {joined}, încă conectați {alive}, "
+      f"tick-uri bot {ticks}/{expect}")
+if errs:
+    print(f"{name}: erori bot ({len(errs)}): {errs[:3]}")
+if joined < req:
+    print(f"{name}: SERVER-A REFUZAT {req-joined} din {req} la intrare")
+elif alive < joined:
+    print(f"{name}: BOȚII AU MURIT -- {joined-alive} au căzut după ce au "
+          f"intrat; rândul NU măsoară un plafon al serverului")
+else:
+    print(f"{name}: A ȚINUT -- toți {joined} încă conectați")
+PY
+)
+  say "$verdict"
+  say ""
+  verdicts+=("$verdict")
+
+  kill "$pid" 2>/dev/null || true
+  for _ in $(seq 1 15); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+  kill -9 "$pid" 2>/dev/null || true
+  wait "$pid" 2>/dev/null || true
+
+  if [ -s "$dir/gc.log" ]; then
+    say "  GC: $(python3 tools/ci/gc_parse.py "$dir/gc.log" 2>&1 | head -3 | tr '\n' ' ')"
+  else
+    say "  GC: nemăsurat (fără gc.log) -- nu zero"
+  fi
+  say ""
+done
+
+say "================ REZUMAT ================"
+for v in "${verdicts[@]}"; do say "  $v"; done
+say ""
+say "Fișierele fiecărui jar sunt în $OUT/<nume>/ (boot.log, hold.json, gc.log)."
+say "Un rând BOTS-DIED nu spune nimic despre server: spune despre procesul de boți."
