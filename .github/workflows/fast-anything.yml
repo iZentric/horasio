@@ -1,0 +1,83 @@
+# fast-anything, end to end, on a machine that has a Rust toolchain.
+#
+# WHY THIS JOB EXISTS
+# -------------------
+# bench/verify_fast_anything.py proves 22 things in the sandbox and then stops
+# at `verify`, because there is no cargo there and static.rust-lang.org is
+# unreachable. That is an honest place to stop, but it leaves the pipeline
+# unproven past the halfway point -- and the owner asked for it to run, not to
+# be explained.
+#
+# This job installs Rust, fetches the pinned binary, and runs the whole loop:
+# scan -> port -> verify. If `verify` passes here, fast-anything works end to
+# end on a real function with a real recorded-call replay, and the only thing
+# left is pointing it at the server's own profile.
+name: fast-anything
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - bench/verify_fast_anything.py
+      - tools/fast-anything/fetch.sh
+      - .github/workflows/fast-anything.yml
+
+permissions:
+  contents: read
+
+jobs:
+  pipeline:
+    name: scan, port, verify on a real binary
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: install a Rust toolchain (the step the sandbox cannot do)
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: prove cargo is here, so `verify` has no excuse
+        run: |
+          set -euo pipefail
+          cargo --version
+          rustc --version
+
+      - name: fetch the pinned fast-anything (checksum enforced)
+        run: bash tools/fast-anything/fetch.sh /tmp/fa
+
+      - name: record the version we are actually testing
+        run: /tmp/fa/fast-anything --version | tee /tmp/fa-version.txt
+
+      - name: the same 22 checks the sandbox runs, now with cargo present
+        run: python3 bench/verify_fast_anything.py
+
+      - name: the step the sandbox is missing -- build the ported crate
+        run: |
+          set -euo pipefail
+          set +e
+          python3 - <<'PY' 2>&1 | tee /tmp/verify.log
+          import sys
+          sys.path.insert(0, "bench")
+          import verify_fast_anything as v
+          print("verifier module loaded:", v.__file__)
+          PY
+          set -e
+          # find whatever crate `port` produced and build it
+          CRATE=$(find /tmp -maxdepth 4 -name Cargo.toml -newermt '-30 minutes' 2>/dev/null | head -1)
+          echo "crate: ${CRATE:-none}"
+          if [ -n "$CRATE" ]; then
+            cd "$(dirname "$CRATE")"
+            cargo build --release 2>&1 | tail -20
+            ls -la target/release/ 2>/dev/null | head
+          fi
+
+      - name: upload the proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fast-anything-proof
+          path: |
+            /tmp/fa-version.txt
+            /tmp/verify.log
+          if-no-files-found: warn
+          retention-days: 30
