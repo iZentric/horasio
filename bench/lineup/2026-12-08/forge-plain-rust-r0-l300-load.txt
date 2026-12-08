@@ -1,25 +1,24 @@
-connected 300/300 in 104.7s
+connected 300/300 in 104.6s
 {
   "requested": 300,
   "joined": 300,
-  "join_seconds": 104.67,
+  "join_seconds": 104.6,
   "seconds_held": 240.0,
   "play": "full",
-  "ticks_sent": 14382,
+  "ticks_sent": 300,
   "ticks_expected": 1440000,
-  "still_connected": 3,
-  "teleports_confirmed": 13,
-  "bots_with_server_position": 3,
-  "reader_started_at_login": 300,
+  "still_connected": 0,
+  "teleports_confirmed": 300,
+  "bots_with_server_position": 300,
   "bad_packets": 0,
   "errors": [
-    "kicked after join: b'\\xb8\\x01{\"translate\":\"disconnect.genericReason\",\"with\":[\"Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out'",
-    "kicked after join: b'\\xb8\\x01{\"translate\":\"disconnect.genericReason\",\"with\":[\"Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out'",
-    "kicked after join: b'\\xb8\\x01{\"translate\":\"disconnect.genericReason\",\"with\":[\"Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out'",
-    "kicked after join: b'\\xb8\\x01{\"translate\":\"disconnect.genericReason\",\"with\":[\"Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out'",
-    "kicked after join: b'\\xb8\\x01{\"translate\":\"disconnect.genericReason\",\"with\":[\"Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out'"
+    "ConnectionResetError: [Errno 104] Connection reset by peer",
+    "ConnectionResetError: [Errno 104] Connection reset by peer",
+    "BrokenPipeError: [Errno 32] Broken pipe",
+    "BrokenPipeError: [Errno 32] Broken pipe",
+    "ConnectionResetError: [Errno 104] Connection reset by peer"
   ],
-  "rtt_samples": 69,
-  "rtt_p50_ms": 0.03,
-  "rtt_p95_ms": 0.07
+  "rtt_samples": 0,
+  "rtt_p50_ms": null,
+  "rtt_p95_ms": null
 }
