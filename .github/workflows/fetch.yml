@@ -30,6 +30,10 @@ on:
         description: "how long to hold them"
         type: string
         default: "90"
+      jars:
+        description: "comma list: forge,arclight,catserver,oxihybrid"
+        type: string
+        default: "forge,catserver"
   push:
     paths:
       - tools/ci/fetch_servers.sh
@@ -133,7 +137,35 @@ jobs:
           distribution: temurin
           java-version: "11"
 
-      - name: boot every jar, then hold players on it
+      # ---------------------------------------------------------------
+      # THE MEASUREMENT THAT MATTERS, WITH A REAL CLIENT
+      #
+      # The steps above use tools/ci/loadbot.py, a hand-written 1.16.5 client.
+      # It had five protocol bugs in one afternoon and every one looked like a
+      # server dropping a player. mineflayer is what everyone else uses for
+      # protocol 754; its login, compression, keep-alive and teleport confirm
+      # are its problem. The comparison whose numbers go on the page is this
+      # one.
+      # ---------------------------------------------------------------
+      - uses: actions/setup-node@v4
+        if: always()
+        with:
+          node-version: "20"
+
+      - name: mineflayer, pinned
+        if: always()
+        run: |
+          mkdir -p /tmp/bot && cd /tmp/bot
+          npm init -y >/dev/null 2>&1
+          npm install --no-audit --no-fund mineflayer@4.20.1 2>&1 | tail -2
+          node -e "console.log('mineflayer', require('mineflayer/package.json').version)"
+
+      - name: join with mineflayer, hold, and let the server say how it is
+        if: always()
+        timeout-minutes: 50
+        run: bash tools/ci/mf_hold.sh "${{ inputs.players }}" "${{ inputs.seconds }}" "${{ inputs.jars }}"
+
+      - name: boot every jar, then hold players on it (hand-written client)
         if: always()
         timeout-minutes: 30
         run: bash tools/ci/hold_players.sh "${{ inputs.players }}" "${{ inputs.seconds }}"
