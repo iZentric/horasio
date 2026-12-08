@@ -1,19 +1,23 @@
-connected 300/300 in 105.6s
+connected 300/300 in 105.3s
 {
   "requested": 300,
   "joined": 300,
-  "join_seconds": 105.56,
+  "join_seconds": 105.29,
   "seconds_held": 240.0,
   "play": "full",
-  "ticks_sent": 600,
+  "ticks_sent": 0,
   "ticks_expected": 1440000,
   "still_connected": 0,
+  "teleports_confirmed": 0,
+  "bots_with_server_position": 0,
+  "reader_started_at_login": 300,
+  "bad_packets": 0,
   "errors": [
-    "BrokenPipeError: [Errno 32] Broken pipe",
-    "BrokenPipeError: [Errno 32] Broken pipe",
-    "BrokenPipeError: [Errno 32] Broken pipe",
-    "BrokenPipeError: [Errno 32] Broken pipe",
-    "BrokenPipeError: [Errno 32] Broken pipe"
+    "kicked after join: b'\\xb8\\x01{\"translate\":\"disconnect.genericReason\",\"with\":[\"Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out'",
+    "kicked after join: b'\\xb8\\x01{\"translate\":\"disconnect.genericReason\",\"with\":[\"Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out'",
+    "kicked after join: b'\\xb8\\x01{\"translate\":\"disconnect.genericReason\",\"with\":[\"Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out'",
+    "kicked after join: b'\\xb8\\x01{\"translate\":\"disconnect.genericReason\",\"with\":[\"Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out'",
+    "kicked after join: b'\\xb8\\x01{\"translate\":\"disconnect.genericReason\",\"with\":[\"Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out'"
   ],
   "rtt_samples": 0,
   "rtt_p50_ms": null,
