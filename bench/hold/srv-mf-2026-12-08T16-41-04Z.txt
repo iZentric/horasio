@@ -1,0 +1,22 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-08T16:40:57Z
+boți: 30, ținuți: 90s
+
+=== paper ===============================================
+  Paper API: HTTP 410
+    {"ok":false,"error":"sunset","message":"This API version has been sunset and is no longer available. To continue using the service, please upgrade to a supported API version."}  Paper: n-am putut afla ultimul build
+=== fabric ===============================================
+  Fabric loader 0.20.1 (installer 1.1.2)
+  installerul Fabric n-a produs un launcher utilizabil
+    Downloading library net.fabricmc:intermediary:1.16.5
+    Downloading library net.fabricmc:fabric-loader:0.20.1
+    Generating server launch JAR
+    Downloading Minecraft server
+    Done
+    Done, start server by running fabric-server-launch.jar
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.
