@@ -134,12 +134,32 @@ for name in forge arclight catserver oxihybrid paper fabric; do
       # Fabric is the other reference, and the one that matters more for the
       # owner's use case because it loads mods at all. The server launcher is a
       # jar produced by fabric-installer; the launcher downloads the rest.
-      fi=$(curl -fsSL --retry 3 -m 60 "https://meta.fabricmc.net/v2/versions/installer" \
-           | python3 -c "import json,sys;print(json.load(sys.stdin)[0]['version'])" 2>/dev/null)
-      if [ -z "$fi" ]; then say "  Fabric: meta API nu a răspuns"; continue; fi
+      # 0.20.x is a 2025 loader and dies on 1.16.5 in Knot.init. The 1.16.5 era
+      # is the 0.11/0.12 line. Filter to <=0.12 by numeric compare on the first
+      # two components; refuse rather than fall back to "latest", because
+      # "latest" is precisely what failed three runs in a row.
       loaderv=$(curl -fsSL --retry 3 -m 60 "https://meta.fabricmc.net/v2/versions/loader/1.16.5" \
-           | python3 -c "import json,sys;print(json.load(sys.stdin)[0]['loader']['version'])" 2>/dev/null)
-      say "  Fabric loader $loaderv (installer $fi)"
+           | python3 -c "
+import json,sys
+want=(0,12)
+for e in json.load(sys.stdin):
+    v=e['loader']['version']
+    try: mm=tuple(int(x) for x in v.split('.')[:2])
+    except ValueError: continue
+    if mm<=want:
+        print(v); break
+" 2>/dev/null)
+      if [ -z "$loaderv" ]; then say "  Fabric: n-am găsit un loader <=0.12 pentru 1.16.5"; continue; fi
+      # installer that shipped with that era; 1.0.0 is the oldest listed and is
+      # what the 0.11/0.12 loaders were installed with.
+      fi=$(curl -fsSL --retry 3 -m 60 "https://meta.fabricmc.net/v2/versions/installer" \
+           | python3 -c "
+import json,sys
+c=[e['version'] for e in json.load(sys.stdin)]
+print(sorted(c, key=lambda s:[int(x) for x in s.split('.')])[0])
+" 2>/dev/null)
+      if [ -z "$fi" ]; then say "  Fabric: meta API nu a răspuns"; continue; fi
+      say "  Fabric loader $loaderv (installer $fi, ambele din epoca 1.16.5)"
       curl -fsSL --retry 3 -m 300 -o /tmp/fabric-installer.jar \
         "https://maven.fabricmc.net/net/fabricmc/fabric-installer/$fi/fabric-installer-$fi.jar" \
         || { say "  installer Fabric: descărcare eșuată"; continue; }
@@ -204,9 +224,14 @@ PY
 
   if [ "$booted" -eq 0 ]; then
     say "  NU A BOOTAT -- nu se măsoară jucători pe el"
-    grep -aoE "Fail to launch|Critical injection failure|ExceptionInInitializerError|UnsupportedClassVersionError" \
-      "$dir/stdout.log" 2>/dev/null | sort | uniq -c | head -3 | sed 's/^/    /' | tee -a "$RECEIPT"
-    tail -4 "$dir/stdout.log" 2>/dev/null | cut -c1-150 | sed 's/^/    /' | tee -a "$RECEIPT"
+    # The last four lines of a Fabric crash are Knot.init frames -- the bottom
+    # of the stack, which says nothing about why. The reason is the first
+    # "Caused by" or the first line carrying an exception class name.
+    grep -am3 -E "Caused by|Exception|Error:" "$dir/stdout.log" 2>/dev/null \
+      | cut -c1-200 | sed 's/^/    cauza: /' | tee -a "$RECEIPT"
+    grep -aoE "Fail to launch|Critical injection failure|ExceptionInInitializerError|UnsupportedClassVersionError|NoSuchMethodError|ClassNotFoundException" \
+      "$dir/stdout.log" 2>/dev/null | sort | uniq -c | head -3 | sed 's/^/    tip: /' | tee -a "$RECEIPT"
+    tail -4 "$dir/stdout.log" 2>/dev/null | cut -c1-150 | sed 's/^/    coada: /' | tee -a "$RECEIPT"
     kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
     say ""
     continue
