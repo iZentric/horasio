@@ -85,14 +85,25 @@ function finish(code) {
 sock.setNoDelay(true);
 sock.on('connect', () => {
   out.steps.push({ step: 'tcp', note: 'connected' });
-  // protocol 754 = 1.16.5. The host field carries \0FML\0 right after the host,
-  // which is the marker Forge looks for before it treats us as vanilla.
+  // protocol 754 = 1.16.5.
+  //
+  // THE BUG THIS REPLACED, AND WHY IT MATTERED: the first version appended
+  // \0FML\0 AFTER the next-state varint, i.e. outside the packet body. The
+  // receiver ignores trailing bytes, so the marker was never read and BOTH
+  // probes were vanilla. The control still looked correct because mineflayer's
+  // own connection got rejected -- the rejection belonged to mineflayer, not to
+  // the probe. A control is only a control if the thing being controlled is
+  // what actually changes.
+  //
+  // Correct shape, from the 1.16.5 handshake: protocol, address, port (unsigned
+  // short, big endian), next state, and the extra address data as the FINAL
+  // field of the body.
+  const address = NO_FML ? host : host + '\0FML\0';
   const hs = Buffer.concat([
     varint(754),
-    str(host),
-    Buffer.from([0x00, 0x00]), // port 25565, big endian
+    str(address),
+    Buffer.from([0x63, 0xdd]), // 25565, big endian
     varint(2),                 // next state: login
-    ...(NO_FML ? [] : [Buffer.from('\0FML\0', 'utf8')]),
   ]);
   sock.write(packet(0x00, hs));
   out.steps.push({ step: 'handshake',
