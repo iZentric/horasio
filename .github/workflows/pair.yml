@@ -94,7 +94,9 @@ jobs:
           path: modjar
 
       - name: the bots are proven against a strict server first
-        run: python3 bench/verify_loadbot_survives.py
+        run: |
+          python3 bench/verify_loadbot_survives.py
+          python3 bench/verify_fml_handshake.py
 
       - name: fetch the jar
         run: |

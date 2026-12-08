@@ -148,6 +148,14 @@ class Client:
         self.got_teleport = False
         self.teleports_confirmed = 0
         self.x = self.y = self.z = 0.0
+        # Forge mod negotiation state. See tools/ci/fml_handshake.py for the
+        # sequence and where each id comes from.
+        self.fml = False
+        self.fml_mods: list[str] = []
+        self.fml_channels: dict[str, str] = {}
+        self.fml_registries: list[str] = []
+        self.fml_pending: list[tuple[int, bytes]] = []
+        self.fml_acked = 0
 
     def _send(self, pid: int, payload: bytes) -> None:
         # One place that knows about compression, so no call site can forget.
@@ -158,7 +166,11 @@ class Client:
         try:
             self.sock = socket.create_connection((self.host, self.port), timeout=timeout)
             # handshake: protocol, address, port, next state = login (2)
-            hs = (varint(PROTOCOL_1165) + pack_string(self.host)
+            # A Forge server with channel mods refuses a handshake whose address
+            # has no \0FML\0 marker. That single string is the difference between
+            # "VANILLA connection attempt" and a mod negotiation.
+            addr = self.host + ("\0FML\0" if self.fml else "")
+            hs = (varint(PROTOCOL_1165) + pack_string(addr)
                   + struct.pack(">H", self.port) + varint(2))
             self._send(0x00, hs)
             self._send(0x00, pack_string(self.name))
@@ -190,6 +202,11 @@ class Client:
         deadline = time.time() + 30
         while time.time() < deadline:
             pid, body = self._read_packet()
+            if pid == 0x04 and self.fml:
+                # Login Plugin Message on fml:handshake. This is the negotiation
+                # that decides whether we are allowed in at all.
+                self._handle_fml_login(body)
+                continue
             # 0x02 = Login Success, 0x00 = Disconnect
             if pid == 0x02:
                 self._send_client_settings()
@@ -391,6 +408,79 @@ class Client:
     def send_chat(self, text: str) -> None:
         # chat: String message (max 256). A server with EssentialsX will answer.
         self._send(self.SB["chat"], pack_string(text[:256]))
+
+    # ------------------------------------------------------------------
+    # FORGE'S MOD NEGOTIATION, in the bot
+    # ------------------------------------------------------------------
+    # Without this, every bot on a modded server is thrown out with
+    #   "This server has mods that require Forge to be installed on the client"
+    # and a measurement of the owner's real server is impossible. The sequence
+    # and every message id here come from Forge 1.16.x source:
+    #   NetworkInitialization: S2CModList=1, C2SModListReply=2, S2CRegistry=3,
+    #                          S2CConfigData=4, C2SAcknowledge=99
+    #   FMLHandshakeHandler.handleClientModListOnServer: validateServerChannels
+    #     rejects a reply whose channel versions do not match; the version the
+    #     server itself published is the only one a bot without jars can send.
+    FML_CHANNEL = "fml:handshake"
+
+    def _handle_fml_login(self, body: bytes) -> None:
+        i = 0
+        n, i = read_varint_bytes(body, i)
+        chan = body[i:i + n].decode("utf-8", "replace")
+        i += n
+        if chan != self.FML_CHANNEL:
+            return
+        idx, i = read_varint_bytes(body, i)
+        msg, i = read_varint_bytes(body, i)
+        if msg == 1:                       # S2CModList
+            cnt, i = read_varint_bytes(body, i)
+            self.fml_mods = []
+            for _ in range(cnt):
+                ln, i = read_varint_bytes(body, i)
+                self.fml_mods.append(body[i:i + ln].decode("utf-8", "replace"))
+                i += ln
+            cnt, i = read_varint_bytes(body, i)
+            self.fml_channels = {}
+            for _ in range(cnt):
+                ln, i = read_varint_bytes(body, i)
+                key = body[i:i + ln].decode("utf-8", "replace")
+                i += ln
+                ln, i = read_varint_bytes(body, i)
+                ver = body[i:i + ln].decode("utf-8", "replace")
+                i += ln
+                self.fml_channels[key] = ver
+            cnt, i = read_varint_bytes(body, i)
+            self.fml_registries = []
+            for _ in range(cnt):
+                ln, i = read_varint_bytes(body, i)
+                self.fml_registries.append(body[i:i + ln].decode("utf-8", "replace"))
+                i += ln
+            self.fml_got_modlist = True
+            self._fml_reply(idx)
+        elif msg == 3:                     # S2CRegistry
+            self._fml_ack(idx)
+            self.fml_registries_done = getattr(self, "fml_registries_done", 0) + 1
+        elif msg == 4:                     # S2CConfigData
+            self._fml_ack(idx)
+        else:
+            self._fml_ack(idx)
+
+    def _fml_reply(self, idx: int) -> None:
+        """C2SModListReply: echo the server's mods and channel versions."""
+        out = bytearray()
+        out += varint(len(self.fml_mods))
+        for m in self.fml_mods:
+            out += pack_string(m)
+        out += varint(len(self.fml_channels))
+        for k, v in self.fml_channels.items():
+            out += pack_string(k) + pack_string(v)
+        out += varint(0)
+        # envelope: channel, index, message id 2, payload
+        self._send(0x04, pack_string(self.FML_CHANNEL) + varint(idx) + varint(2) + bytes(out))
+
+    def _fml_ack(self, idx: int) -> None:
+        self._send(0x04, pack_string(self.FML_CHANNEL) + varint(idx) + varint(99) + varint(idx))
+        self.fml_acked += 1
 
     def _send_client_settings(self) -> None:
         """Client Settings (0x05): what every client sends right after login.
@@ -614,11 +704,15 @@ def main() -> int:
     # the default any more.
     ap.add_argument("--play", choices=("full", "move", "hold"), default="full",
                     help="full = move+dig+place+chat, move = walk only, hold = keep-alives")
+    ap.add_argument("--fml", action="store_true",
+                    help="speak Forge's mod negotiation (required for servers with channel mods)")
     ap.add_argument("--warmup", type=float, default=15.0,
                     help="seconds of play before sampling starts")
     a = ap.parse_args()
 
     clients = [Client(a.host, a.port, f"OxiBot{i:02d}") for i in range(a.count)]
+    for c in clients:
+        c.fml = a.fml
     t0 = time.time()
     joined = 0
     for c in clients:
@@ -669,6 +763,9 @@ def main() -> int:
         "bots_with_server_position": sum(1 for c in clients if c.got_teleport),
         "reader_started_at_login": sum(1 for c in clients if c._reader_thread is not None),
         "bad_packets": sum(c.bad_packets for c in clients),
+        "fml": bool(a.fml),
+        "fml_mods_known": max((len(c.fml_mods) for c in clients), default=0),
+        "fml_registries_acked": sum(c.fml_acked for c in clients),
         "errors": errors[:5],
         # Latency as the bots felt it. Not TPS: a server can hold 20 TPS and
         # still take 300 ms to answer, and that is the number a player calls

@@ -226,8 +226,15 @@ echo "level: $LEVEL players, $RUN_SECONDS s of play"
 # Is the load real? The bots report how many ticks they actually sent. If that
 # is far under players*seconds*20 the bottleneck was the bot process, not the
 # server, and the row is marked so nobody reads it as a server limit.
+# --fml WHEN THE SERVER IS MODDED. A Forge server with channel mods disconnects
+# any client that does not negotiate the mod list, and that is not a server
+# limit -- it is a bot that speaks vanilla. Detected from the row itself: a
+# "mods" row on a Forge-family jar has channel mods by definition.
+FMLFLAG=""
+if [ "$VERSIONS" = "mods" ]; then FMLFLAG="--fml"; fi
+echo "loadbot flags: $FMLFLAG"
 python3 tools/ci/loadbot.py --port "$PORT" --count "$BOTS" --seconds "$RUN_SECONDS" \
-  --play full --warmup 20 \
+  --play full --warmup 20 $FMLFLAG \
   --report "$OUT/$NAME-$VARIANT-r$REP-l$LEVEL-load.json" \
   > "$OUT/$NAME-$VARIANT-r$REP-l$LEVEL-load.txt" 2>&1 &
 BOTPID=$!
