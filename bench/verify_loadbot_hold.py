@@ -111,6 +111,21 @@ def main() -> int:
         for fn in ast.walk(tree) if isinstance(fn, ast.FunctionDef)
         and fn.name in ("_login", "_login_compressed"))
 
+    # THE SHORT-FRAME RULE, checked on the whole file: every place that builds
+    # a keep-alive reply from a received payload must pad it to 8 bytes. The
+    # server reads exactly one i64 and throws IndexOutOfBoundsException when it
+    # gets three bytes -- log in, lost connection, same second, on every jar
+    # including plain Forge, which is how a bot bug reads as four broken
+    # servers.
+    whole = src
+    unpadded = []
+    for i, line in enumerate(whole.splitlines(), 1):
+        if "keep_id = body[:8]" in line and "ljust" not in line:
+            unpadded.append(i)
+    checks["every keep-alive reply is padded to 8 bytes"] = not unpadded
+    if unpadded:
+        print(f"  [..] unpadded keep_id at lines {unpadded}")
+
     bad = 0
     for name, ok in checks.items():
         print(f"  [{'ok  ' if ok else 'FAIL'}] {name}")

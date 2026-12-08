@@ -604,7 +604,20 @@ class Client:
                 self.bad_packets += 1
                 continue
             if pid == self.CB["keep_alive"]:
-                keep_id = body[:8]
+                # A keep-alive payload is a fixed 8-byte i64. Copying
+                # `body[:8]` blindly sends fewer than 8 bytes whenever the
+                # frame is shorter than we expect -- and the server, which
+                # reads exactly one i64, then throws:
+                #
+                #   DecoderException: java.lang.IndexOutOfBoundsException:
+                #     Index 5 out of bounds for length 3
+                #
+                # That throw happens on the server thread before the player is
+                # ever ticked: log in, lost connection, same second. It was
+                # read here as a hybrid being fragile, on all of them, and the
+                # reason it looked identical everywhere is that the packet was.
+                # Pad to 8 so the shape is always what the protocol says.
+                keep_id = body[:8].ljust(8, b"\x00")
                 if keep_id == self._last_keep:
                     continue
                 self._last_keep = keep_id
