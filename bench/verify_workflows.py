@@ -81,6 +81,18 @@ def main() -> int:
             continue
         check(f"{rel.name}: parses as YAML", True)
 
+        # An empty mapping is valid YAML and invalid Actions. It happened for
+        # real: removing the last variable from a shared env: block left
+        # "env:" with nothing under it, the file parsed, verify_workflows said
+        # 238 checks passed, and GitHub rejected the workflow with ZERO jobs and
+        # no log at all -- a red run with nothing to read.
+        for section in ("env", "permissions"):
+            if section in doc:
+                check(f"{rel.name}: {section}: is not empty",
+                      bool(doc[section]),
+                      "an empty mapping is valid YAML but Actions rejects the "
+                      "whole workflow; the run has zero jobs")
+
         check(f"{rel.name}: has a name", isinstance(doc.get("name"), str) and doc["name"])
         jobs = doc.get("jobs") or {}
         check(f"{rel.name}: has jobs", bool(jobs), "no jobs = an empty red run")
