@@ -42,6 +42,10 @@ on:
         description: "also run the old hand-written client (slower, known bugs)"
         type: boolean
         default: false
+      rustsrc:
+        description: "also compile these Rust servers from their own source: pumpkin,ferrumc,steelmc,coral (empty = skip)"
+        type: string
+        default: ""
   push:
     paths:
       - tools/ci/fetch_servers.sh
@@ -195,6 +199,68 @@ jobs:
         if: inputs.legacy_bot == 'true' || inputs.legacy_bot == true
         timeout-minutes: 30
         run: bash tools/ci/hold_players.sh "${{ inputs.players }}" "${{ inputs.seconds }}"
+
+      # Compile the Rust servers at their own source, clean clone, their
+      # toolchain, their default features. This lives here rather than in its
+      # own workflow because a workflow file that is newly added to a branch is
+      # not registered by GitHub: the file appears on the remote and
+      # workflow_dispatch answers 404 forever. fetch.yml is already registered,
+      # so a new STEP inside it runs the first time.
+      - name: compile the Rust servers from their own source, if asked
+        if: inputs.rustsrc != ''
+        timeout-minutes: 60
+        run: |
+          set -u
+          OUT="bench/rust-servers"
+          mkdir -p "$OUT"
+          RECEIPT="$OUT/BUILD.txt"
+          : > "$RECEIPT"
+          {
+            echo "rust servers built from their own source"
+            echo "data: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "rustc: $(rustc --version)"
+            echo
+          } >> "$RECEIPT"
+
+          build_one() {
+            name="$1"; url="$2"
+            echo "=== $name ===============================================" | tee -a "$RECEIPT"
+            dir="/tmp/rsrc/$name"
+            rm -rf "$dir"
+            if ! git clone --depth 1 "$url" "$dir" >/dev/null 2>&1; then
+              echo "  clone eșuat: privat, redenumit, sau fără acces" | tee -a "$RECEIPT"
+              echo "" >> "$RECEIPT"
+              return
+            fi
+            echo "  commit: $(git -C "$dir" rev-parse --short HEAD) -- $(git -C "$dir" log -1 --format=%s | cut -c1-80)" | tee -a "$RECEIPT"
+            start=$(date +%s)
+            if ( cd "$dir" && cargo build --release >build.out 2>&1 ); then
+              secs=$(( $(date +%s) - start ))
+              bin=$(find "$dir/target/release" -maxdepth 1 -type f -executable 2>/dev/null | head -1)
+              echo "  COMPILAT în ${secs}s" | tee -a "$RECEIPT"
+              [ -n "$bin" ] && echo "  binar: $(basename "$bin") ($(stat -c%s "$bin") B)" | tee -a "$RECEIPT"
+              [ -n "$bin" ] && cp "$bin" "$OUT/$name" 2>/dev/null
+            else
+              secs=$(( $(date +%s) - start ))
+              echo "  NU COMPILEAZĂ (${secs}s)" | tee -a "$RECEIPT"
+              grep -m4 -E "^error(\[|:)" "$dir/build.out" 2>/dev/null | cut -c1-150 | sed 's/^/    /' | tee -a "$RECEIPT" || true
+              tail -4 "$dir/build.out" 2>/dev/null | cut -c1-150 | sed 's/^/    /' | tee -a "$RECEIPT" || true
+            fi
+            echo "" >> "$RECEIPT"
+          }
+
+          case_list="$(echo "${{ inputs.rustsrc }}" | tr ',' ' ')"
+          for p in $case_list; do
+            case "$p" in
+              pumpkin) build_one pumpkin https://github.com/Pumpkin-MC/Pumpkin ;;
+              ferrumc) build_one ferrumc https://github.com/ferrumc-rs/ferrumc ;;
+              steelmc) build_one steelmc https://github.com/Steel-Foundation/SteelMC ;;
+              coral)   build_one coral   https://github.com/Rinny-Inc/Coral ;;
+              valence) build_one valence https://github.com/valence-rs/valence ;;
+              *) echo "  necunoscut: $p" | tee -a "$RECEIPT" ;;
+            esac
+          done
+          cat bench/rust-servers/BUILD.txt >> "$GITHUB_STEP_SUMMARY" || true
 
       - name: the receipt in the job summary, which cannot lose a push race
         if: always()
