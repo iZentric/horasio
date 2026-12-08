@@ -752,6 +752,8 @@ def page(ranked, excluded, day, src_rel, state=None, stock=None) -> str:
     <span class="brand">OxiHybrid</span>
     <a href="#perechi">Rust ajută?</a>
     <a href="#clasament">Clasament</a>
+    <a href="/">Rezultate</a>
+    <a href="detalii.html" aria-current="page">Detalii</a>
     <a href="tehnic.html">Cum s-a măsurat</a>
     <a href="catalog.html">Catalog</a>
   </div>

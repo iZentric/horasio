@@ -190,7 +190,7 @@ def main() -> int:
     order = [h for h in known if h != "HEAD"]
     cited = [h for h in order if any(known[h][0] == r["commit"][:7] for r in rels)]
     newest = cited[0] if cited else None
-    check_overview(html)
+    check_overview(html, rels)
 
     # Commits that do not ship anything: CI's own log pushes (`.live/`, `bench/`
     # output), runner state files, the daily bench fetch. Counting them as
@@ -221,7 +221,7 @@ def main() -> int:
     return report()
 
 
-def check_overview(html: str) -> None:
+def check_overview(html: str, rels: list[dict]) -> None:
     """The kernelos shape: a latest-release box, a contents list, and per-
     component headings. Those three things are what make their page readable
     as a release rather than as a git log. A page that has the boxes and not
@@ -232,8 +232,19 @@ def check_overview(html: str) -> None:
     if overview is not None:
         body = overview.group(1)
         check("the overview has a heading", "<h2>" in body)
-        check("the overview links to the newest release",
-              re.search(r'href="#rel-([0-9a-f]{7,40})"', body) is not None)
+        # AND IT MUST LINK TO THE NEWEST ONE. This check used to accept any
+        # release link in the box, so the page kept a "latest version" panel
+        # advertising v0.35 while v0.36 was the card at the top of the grid --
+        # the two disagreed on a page whose whole job is to say what is newest.
+        # The newest release is rels[0]: parse_releases walks the HTML in order,
+        # and the grid is written newest-first.
+        first = re.search(r'href="#rel-([0-9a-f]{7,40})"', body)
+        newest_rel = rels[0]["commit"] if rels else None
+        check("the overview links to the newest release, not an older one",
+              first is not None and newest_rel is not None
+              and newest_rel.startswith(first.group(1)[:7]),
+              f"overview points at {(first.group(1) if first else 'nothing')}, "
+              f"newest release is {newest_rel}")
         toc = re.findall(r'<li[^>]*><a href="#rel-([0-9a-f]{7,40})"', body)
         check("the contents list has at least three releases", len(toc) >= 3,
               f"{len(toc)} entries")

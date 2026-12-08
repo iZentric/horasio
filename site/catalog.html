@@ -403,19 +403,23 @@
 
   <section class="cl-overview">
     <p class="cl-kicker">Ultima versiune</p>
-    <h2>v0.35 — 30 de jucători, nouă rulări, un verdict</h2>
+    <h2>v0.36 — site-ul era live, dar butoanele lui duceau în gol</h2>
     <p>
-      Prima măsurătoare cu jucători de pe server: 30 din 30 de boți au rămas
-      conectați de fiecare dată, pe ambele hibride. CatServer costă constant mai
-      mult (0,51–0,73 % CPU per jucător). Că modul nostru ajută <b>nu</b> reiese
-      din date — intervalele se suprapun, și pagina scrie asta.
+      Pagina publică exista și era la un commit vechi: toate cele patru butoane
+      <b>„verifică”</b> de pe prima pagină trimiteau la fișiere care nu sunt pe
+      domeniu, deci erau 404 exact acolo unde promisiunea era „vino și
+      verifică-mă”. Clasamentul era intitulat cu o zi care nu producea niciun
+      rând din el, iar <code>docs/PROBLEMS.csv</code> — promis ca dovadă — nu
+      exista deloc.
     </p>
     <p>
-      Înainte: un jar de mod care se încarcă într-un server real și raportează
-      <b>nativ activ (ABI 1)</b>. Catalogul are 37 de versiuni.
+      Toate trei sunt reparate, și fiecare are acum un test care pică dacă
+      revin. Înainte: <b>v0.35</b>, prima măsurătoare cu jucători de pe server —
+      30 din 30 de boți conectați, de fiecare dată. Catalogul are 37 de versiuni.
     </p>
     <p class="cl-kicker">Cuprins</p>
     <ul class="cl-toc">
+      <li><a href="#rel-60ae039">v0.36 — site-ul era live, butoanele lui nu</a></li>
       <li><a href="#rel-2e512d4">v0.35 — 30 de jucători, nouă rulări, un verdict</a></li>
       <li><a href="#rel-c648c6d">v0.34.1 — pagina pentru jucător</a></li>
       <li><a href="#rel-ef0362d">v0.34 — capătul care lipsea între EssentialsX și Rust</a></li>

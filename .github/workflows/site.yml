@@ -53,20 +53,24 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: the page is generated from the CSV, and the two agree
-        # Fails if a number, a server name, a link or a date on the published
-        # page stops being something the CSV can produce.
+      - name: both pages are generated from the CSV, and they agree
+        # There are two pages over the same data and they answer different
+        # questions: / is the chart a player reads first (cost per player,
+        # verdicts, boot time), /detalii.html is the pair-by-pair proof.
+        # Both are generated; neither is hand-written. Regenerating both and
+        # requiring no diff is what keeps that true.
         run: |
-          python3 bench/lineup/board.py site/index.html
-          python3 bench/verify_site_matches_csv.py
-          git diff --exit-code -- site/index.html
-
-      - name: the page never offers a link that leads nowhere
-        # A separate run, because this is the failure the old workflow had and
-        # the old test could not see: it compared the page with itself.
-        run: |
+          python3 bench/lineup/chart.py bench/lineup/2026-12-08/raw.csv site/index.html
+          python3 bench/lineup/board.py site/detalii.html
           python3 bench/verify_site_matches_csv.py
           python3 bench/verify_site.py
+          git diff --exit-code -- site/index.html site/detalii.html
+
+      - name: the page never offers a link that leads nowhere
+        # The failure the old workflow had and the old test could not see: it
+        # compared the page with itself. Now every href under site/ must
+        # resolve, or deliberately leave the site.
+        run: python3 bench/verify_site_matches_csv.py
 
       - name: the scoring rules still hold on known numbers
         run: python3 bench/verify_board_scoring.py
@@ -81,7 +85,8 @@ jobs:
         if: always()
         run: |
           echo "The page is committed, not built by CI. If this failed, re-run"
-          echo "  python3 bench/lineup/board.py site/index.html"
+          echo "  python3 bench/lineup/chart.py bench/lineup/<day>/raw.csv site/index.html"
+          echo "  python3 bench/lineup/board.py site/detalii.html"
           echo "  python3 tools/ci/problems.py"
           echo "and commit the result. Then publish with the Vercel tools; this"
           echo "repository does not deploy on push."
