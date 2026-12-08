@@ -126,6 +126,31 @@ def main() -> int:
     if unpadded:
         print(f"  [..] unpadded keep_id at lines {unpadded}")
 
+    # THE LOCK RULE, on the whole file: every write to the socket goes through
+    # _send, because _send is the only place holding the per-client write lock.
+    # A bare sock.sendall outside it races the reader thread and truncates a
+    # frame -- one packet lost per join, roughly two bots in thirty surviving.
+    # The line that did this was the Client Settings sent immediately after
+    # Login Success, and it is exactly when the reader has just started.
+    # comments are not code: "sock.sendall" appears in the explanation of this
+    # very rule, and a check that trips over its own documentation teaches
+    # people to delete the documentation.
+    bare = [i for i, line in enumerate(src.splitlines(), 1)
+            if "sock.sendall" in line and "with self._wlock" not in line
+            and not line.lstrip().startswith("#")]
+    # the single legitimate one lives inside _send, guarded by the lock; find
+    # its line number so it is not counted
+    send_fn = next((n for n in ast.walk(tree)
+                    if isinstance(n, ast.FunctionDef) and n.name == "_send"), None)
+    allowed = set()
+    if send_fn is not None:
+        for i in range(send_fn.lineno, (send_fn.end_lineno or send_fn.lineno) + 1):
+            allowed.add(i)
+    stray = [n for n in bare if n not in allowed]
+    checks["every socket write goes through the locked _send"] = not stray
+    if stray:
+        print(f"  [..] unlocked writes at lines {stray}")
+
     bad = 0
     for name, ok in checks.items():
         print(f"  [{'ok  ' if ok else 'FAIL'}] {name}")

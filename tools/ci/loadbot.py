@@ -533,15 +533,22 @@ class Client:
         """
         body = (pack_string("ro_RO") + struct.pack(">b", 8) + varint(0)
                 + b"\x01" + struct.pack(">B", 0x7F) + varint(1))
-        try:
-            # A client is allowed to send this before it has seen the
-            # compression switch, so it is framed BOTH ways: the server reads
-            # whichever framing its own state says. In practice every server we
-            # measure has already switched by the time Login Success arrives.
-            thr = self.threshold if self.compression else None
-            self.sock.sendall(packet(0x05, body, thr))
-        except Exception:  # noqa: BLE001
-            pass
+        # THROUGH _send, NOT self.sock.sendall.
+        #
+        # This one call used to bypass the write lock, and it is the only
+        # packet sent after the reader thread has already started (the reader
+        # begins at login, and Client Settings goes out immediately after Login
+        # Success). So on every join there was a window where the main thread
+        # wrote this frame while the reader thread answered a keep-alive, and
+        # two interleaved writes on one socket produce exactly one truncated
+        # frame. The server's verdict, on all four jars including plain Forge:
+        #
+        #   DecoderException: IndexOutOfBoundsException:
+        #     Index 5 out of bounds for length 3
+        #
+        # Roughly two bots in thirty survived the race, which is why it looked
+        # like a flaky server rather than a deterministic bug on our side.
+        self._send(0x05, body)
 
     def send_teleport_confirm(self, teleport_id: int) -> None:
         # teleport_confirm: varint. THE PACKET THAT WAS NEVER SENT.
