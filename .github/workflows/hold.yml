@@ -123,7 +123,11 @@ jobs:
           # with "This server has mods that require Forge to be installed on
           # the client" -- measured, on CatServer, with nine mods. Forge 1.13+
           # refuses vanilla clients; that is the protocol, not a misconfiguration.
-          npm install --no-audit --no-fund minecraft-protocol-forge@1.2.0 2>&1 | tail -3
+          # Not from npm: the registry only has 1.0.0, published 2016, which
+          # speaks FML|HS (Forge 1.7-1.12). The FML3 handshake that 1.16.5 needs
+          # exists only in the repository, so it is installed from git by commit.
+          npm install --no-audit --no-fund \
+            "https://github.com/PrismarineJS/node-minecraft-protocol-forge/tarball/3d86a35acbb50c5a56e8e0ca5db5496230ad4362" 2>&1 | tail -3
           node -e "console.log('mineflayer', require('mineflayer/package.json').version)"
           node -e "const f=require('minecraft-protocol-forge'); console.log('forge handshake:', Object.keys(f).join(','))"
           # Prove resolution from the script's own directory before any server
