@@ -329,11 +329,25 @@ print(sorted(c, key=lambda s:[int(x) for x in s.split('.')])[-1] if c else '')
       python3 tools/ci/hybrid_mod_fixes.py --dir "$dir" --cell "arclight-1025" \
         || say "  AVERTISMENT: hybrid_mod_fixes.py a eșuat; rularea continuă fără fix"
       if [ "$with_mod" = "yes" ]; then
-        if [ -f "lineup-modjar/oxihybrid-core.jar" ]; then
-          cp -f "lineup-modjar/oxihybrid-core.jar" "$dir/mods/"
-          say "  mod: oxihybrid-core.jar"
+        # SEARCH, DO NOT ASSUME ONE PATH.
+        # lineup-modjar/ is in .gitignore, and the build step publishes its
+        # diagnostic with `git pull --rebase --autostash`. autostash does not
+        # restore IGNORED files, so a jar built two steps earlier can be gone by
+        # the time this line runs. That is how a run whose build step printed
+        # the jar's 1,561,576 bytes ended with "moduri pe server: 0 / FARA jar
+        # de mod -- ar fi Arclight simplu".
+        #
+        # The build writes it in two places, neither of them tracked. Look in
+        # both, and print which one was used.
+        MODJAR=""
+        for cand in lineup-modjar/oxihybrid-core.jar mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar mods/oxihybrid-core/build/libs/oxihybrid-core.jar; do
+          if [ -s "$cand" ]; then MODJAR="$cand"; break; fi
+        done
+        if [ -n "$MODJAR" ]; then
+          cp -f "$MODJAR" "$dir/mods/oxihybrid-core.jar"
+          say "  mod: oxihybrid-core.jar (din $MODJAR)"
         else
-          say "  FĂRĂ jar de mod -- ar fi Arclight simplu, deci sar peste"
+          say "  FARA jar de mod -- ar fi Arclight simplu, deci sar peste"
           continue
         fi
       fi

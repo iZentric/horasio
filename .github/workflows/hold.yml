@@ -244,6 +244,11 @@ jobs:
             bash tools/ci/commit.sh -m "hold: cargo build failed (the compiler's words)" || true
             for a in 1 2 3; do git push && break; sleep 3; git pull --rebase --autostash -q || true; done
             exit 1
+            # NOTE FOR THE NEXT READER: autostash below does not restore ignored
+            # files, and lineup-modjar/ is ignored. Any git pull between the build
+            # and the boot can delete the jar. mf_hold.sh now searches both keep
+            # locations, and the failure path above only runs when the build has
+            # already failed -- but do not add a pull to the success path.
           fi
           echo "== .so files:"
           for so in native/target/release/*.so; do printf '  %s %s bytes\n' "$(basename "$so")" "$(stat -c%s "$so")"; done
