@@ -33,6 +33,55 @@ package ro.oxihybrid.core;
  */
 final class NativeSelfTest {
 
+
+    /**
+     * Stage one packet and drain it back. Returns a note for the log line.
+     *
+     * <p>Deliberately tiny: this is the "does the boundary carry bytes" test,
+     * not a benchmark. It runs once per process, allocates one sink and frees
+     * it, and never touches a connection.
+     */
+    private static String sinkSelfTest() {
+        final long handle;
+        try {
+            handle = ro.oxihybrid.jni.NativeBindings.sinkCreate(64);
+        } catch (UnsatisfiedLinkError e) {
+            return "; net_stage: simbolul nu se leaga (" + e.getMessage() + ")";
+        } catch (Throwable t) {
+            return "; net_stage: apelul a aruncat " + t.getClass().getSimpleName();
+        }
+        if (handle <= 0) {
+            return "; net_stage: sinkCreate a refuzat (cod " + handle + ")";
+        }
+        try {
+            final byte[] payload = {0x10, 0x2A, 0x7F, 0x01};
+            final int staged = ro.oxihybrid.jni.NativeBindings.sinkStage(handle, payload, payload.length);
+            if (staged != payload.length) {
+                return "; net_stage: sinkStage a scris " + staged + " din " + payload.length;
+            }
+            final byte[] back = new byte[16];
+            final int drained = ro.oxihybrid.jni.NativeBindings.sinkDrain(handle, back, back.length);
+            if (drained != payload.length) {
+                return "; net_stage: sinkDrain a intors " + drained + ", asteptam " + payload.length;
+            }
+            for (int i = 0; i < payload.length; i++) {
+                if (back[i] != payload[i]) {
+                    return "; net_stage: byte " + i + " s-a intors " + back[i]
+                            + " in loc de " + payload[i];
+                }
+            }
+            return "; net_stage: 4 bytes dusi si intorsi identic";
+        } catch (Throwable t) {
+            return "; net_stage: " + t.getClass().getSimpleName();
+        } finally {
+            try {
+                ro.oxihybrid.jni.NativeBindings.sinkDestroy(handle);
+            } catch (Throwable ignored) {
+                // A failed destroy is a leak note, not a boot failure.
+            }
+        }
+    }
+
     /**
      * What happened when the kernel was asked to do real work.
      *
@@ -114,7 +163,18 @@ final class NativeSelfTest {
                         + "asteptat 1,1,1,0; primit " + out[0] + "," + out[1] + ","
                         + out[2] + "," + out[3] + "); NU se foloseste");
             }
-            return Report.ran("kernel apelat: 4 jucatori de proba, 3 decizii AFK si 1 in gratie");
+            // AND ONE PACKET THROUGH net_stage. The AFK kernel proved the JNI
+            // boundary; it proves nothing about the other eight crates. The
+            // sink family declared nine symbols that no jar contained until
+            // today, so the honest claim after moving them in is "and the
+            // packet path also answered", not "and therefore all of it works".
+            //
+            // Four bytes in, the same four out. A staging kernel that loses or
+            // reorders bytes is the failure that matters, and the round trip
+            // checks it at the cheapest point we have.
+            final String sinkNote = sinkSelfTest();
+            return Report.ran("kernel apelat: 4 jucatori de proba, 3 decizii AFK si 1 in gratie"
+                    + sinkNote);
         } catch (UnsatisfiedLinkError e) {
             // Loaded, symbol present, but the JVM could not bind it. Different
             // failure from a refusal: the export is missing or misnamed.

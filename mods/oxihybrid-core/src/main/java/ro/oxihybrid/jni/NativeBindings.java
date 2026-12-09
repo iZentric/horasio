@@ -3,10 +3,19 @@ package ro.oxihybrid.jni;
 /**
  * Thin declaration layer over the native symbols.
  *
- * <p>Kept separate from {@link NativeLoader} so that a class referring to a
- * native method is never initialised during a pure-Java boot. If these
- * methods were declared on the class that decides whether to load the library,
- * linking a missing symbol could fail before the decision was made.
+ * <p><b>Why this file lives in mods/ and not in hybrid/.</b> It declared every
+ * net_stage and spatial_hash symbol correctly, and no jar contained it:
+ * tools/ci/build_mod.sh compiles <code>mods/oxihybrid-core/src/main/java</code>
+ * and nothing else, so the nine sink methods and the four collision methods
+ * were symbols with no caller in any artifact that ever shipped.
+ * <code>bench/verify_jni_names.py</code> said PASS for all thirteen because it
+ * read the source tree instead of the build. The source moved here; the
+ * contract did not change.
+ *
+ * <p>Kept as its own class so that a class referring to a native method is
+ * never initialised during a pure-Java boot. If these methods were declared on
+ * the class that decides whether to load the library, linking a missing symbol
+ * could fail before the decision was made.
  *
  * <p>Every method returns a negative error code on failure rather than
  * throwing. The JVM side must check the code and fall back; nothing here is
