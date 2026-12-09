@@ -2,6 +2,7 @@ package ro.oxihybrid.core;
 
 import net.minecraftforge.fml.common.Mod;
 import ro.oxihybrid.core.backend.BackendSelector;
+import ro.oxihybrid.core.hook.EntityBoxHook;
 
 import java.util.logging.Logger;
 
@@ -71,5 +72,22 @@ public final class OxiHybridCore {
         } else {
             LOG.info("OxiHybrid kernel: nemasurat (partea nativa nu e activa)");
         }
+
+        // THE COUNTER THAT PROVES THE MIXIN APPLIED, READ ONCE AT SHUTDOWN.
+        //
+        // EntityBoxHook.summary() existed for a week with no caller, which is
+        // the same defect as a native method with no caller: a number nobody
+        // prints is a number nobody has. A shutdown hook needs no Forge event
+        // and no new import -- Runtime.addShutdownHook is JDK -- and the line
+        // it prints answers the one question the mixin cannot answer about
+        // itself: did the injector actually apply on this server?
+        //
+        // If the mixin did not apply, the counters stay at zero and the line
+        // says "0 sweeps", which is the honest reading of "we do not know".
+        // A mixin that fails to apply looks exactly like one that works until
+        // something counts.
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            LOG.info("OxiHybrid hook: " + EntityBoxHook.summary());
+        }, "oxihybrid-hook-summary"));
     }
 }
