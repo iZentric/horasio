@@ -15,6 +15,7 @@ name: jar quick (reuse a jar already on disk)
 on:
   push:
     paths:
+      - .github/workflows/jar-quick.yml
       - .github/jar-quick-request.json
 
 permissions:

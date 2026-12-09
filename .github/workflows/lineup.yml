@@ -24,6 +24,9 @@ on:
       # runs that answer the owner's actual question. Only this workflow's own
       # files and its explicit request file start it; tools/ci changes are
       # covered by the pair run and by CI.
+      - tools/ci/**
+      - mods/oxihybrid-core/**
+      - native/**
       - .github/workflows/lineup.yml
       - .github/lineup-request.json
   workflow_dispatch:

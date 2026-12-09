@@ -31,6 +31,7 @@ on:
   # include its own filename, it ran when pushed, and it became dispatchable.
   push:
     paths:
+      - tools/ci/**
       - ".github/workflows/modpack.yml"
   workflow_dispatch:
     inputs:

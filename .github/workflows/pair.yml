@@ -38,6 +38,9 @@ on:
   # to it never looks like a code change.
   push:
     paths:
+      - tools/ci/**
+      - mods/oxihybrid-core/**
+      - native/**
       - .github/workflows/pair.yml
       - .github/pair-request.json
 

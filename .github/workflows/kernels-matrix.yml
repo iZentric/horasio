@@ -21,6 +21,7 @@ name: kernels (one runner each, all at once)
 on:
   push:
     paths:
+      - .github/actions/**
       - '.github/workflows/kernels-matrix.yml'
       - 'native/**'
       - 'mods/**'

@@ -20,6 +20,8 @@ on:
   push:
     branches: [main]
     paths:
+      - .github/actions/**
+      - mods/oxihybrid-core/**
       - native/**
       - mods/**
       - tools/ci/**

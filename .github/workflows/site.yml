@@ -32,6 +32,7 @@ name: site (the page matches the CSV, and every link resolves)
 on:
   push:
     paths:
+      - tools/ci/**
       - site/**
       - bench/lineup/**/raw.csv
       - bench/lineup/board.py
