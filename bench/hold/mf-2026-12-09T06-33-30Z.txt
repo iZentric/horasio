@@ -1,0 +1,46 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-09T06:24:05Z
+boți: ramp 100, ținuți 120s fiecare
+
+=== catserver-mods ===============================================
+  moduri pe server: 9 (din bench/lineup/modpack/mods)
+  jar: 8009491 bytes
+  heap: 4G..4G 
+  nuclee: server 0-1, boți 2-3 (separate)
+  BOOT: Done în 98s
+  boți: 30 în 4 procese
+  consum: CPU 2.6 nuclee (65% din 4 nuclee) | RSS 4740 MB | 60 eșantioane în 3.0 min
+  shard VERDICT catserver-mods-s2: HELD all 100 for 120s
+  shard VERDICT catserver-mods-s3: BROKE at 100 -- held 74 of 100
+  shard VERDICT catserver-mods-s0: BROKE at 100 -- held 78 of 100
+  shard VERDICT catserver-mods-s1: HELD all 100 for 120s
+  ceruți 400, intrați 94, încă conectați 352  (4 procese)
+  bot: kicked: {"text":"You logged in from another location"}
+  bot: kicked: {"translate":"multiplayer.disconnect.slow_login"}
+  rust: nemăsurat (modul nu a scris niciun verdict)
+  GC: pauses     82 total      4717.335 ms 
+
+=== oxihybrid ===============================================
+  moduri pe server: 9 (din bench/lineup/modpack/mods)
+  mod: oxihybrid-core.jar
+  jar: 8009491 bytes
+  heap: 4G..4G 
+  nuclee: server 0-1, boți 2-3 (separate)
+  BOOT: Done în 104s
+  boți: 30 în 4 procese
+  consum: CPU 2.8 nuclee (69% din 4 nuclee) | RSS 4726 MB | 60 eșantioane în 3.0 min
+  shard VERDICT oxihybrid-s0: BROKE at 100 -- held 95 of 100
+  shard VERDICT oxihybrid-s1: BROKE at 100 -- held 97 of 100
+  shard VERDICT oxihybrid-s2: HELD all 100 for 120s
+  shard VERDICT oxihybrid-s3: HELD all 100 for 120s
+  ceruți 400, intrați 60, încă conectați 392  (4 procese)
+  bot: kicked: {"text":"You logged in from another location"}
+  rust: INFO: OxiHybrid backend: nativ activ (ABI 1)
+  GC: pauses     114 total      5071.266 ms 
+
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.

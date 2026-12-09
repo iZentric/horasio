@@ -1,0 +1,93 @@
+# The page is generated from the CSV -- prove it on every change, publish it
+# through Vercel.
+#
+# WHY GITHUB PAGES IS GONE FROM THIS FILE
+# ---------------------------------------
+# This workflow used to end with configure-pages / upload-pages-artifact /
+# deploy-pages. It failed on every single run, at `configure-pages`, because
+# Pages was never switched on for this repository (has_pages=false, and the API
+# refuses to enable it with the token the sandbox has). A workflow that is red
+# all the time teaches everyone to ignore red, which is worse than not having it.
+#
+# The public site is https://oxihybrid-status.vercel.app, served by Vercel from
+# this repo's `site/` directory (rootDirectory=site, buildCommand=echo static).
+# Vercel builds on deploy, not on push here, so publishing is an explicit step
+# done with the Vercel tools -- not something a workflow can do with this token.
+#
+# WHAT IS LEFT, AND WHY IT IS STILL WORTH RUNNING
+# -----------------------------------------------
+# The part that failed silently before was never the deploy: it was the page.
+# So this verifies the page, and it verifies it the way a reader would:
+#
+#   * regenerate index.html from the CSV and require the committed page to be
+#     byte-identical to it -- otherwise the page is a hand-edited copy of data;
+#   * every link on every page under site/ resolves, or deliberately leaves the
+#     site (http:, mailto:, minecraft:);
+#   * a date in the chart heading belongs to the rows underneath it;
+#   * docs/PROBLEMS.csv is what the CSV says it is, not what we remember.
+#
+# When this is green, `site/` is fit to deploy. The deploy itself is one call.
+name: site (the page matches the CSV, and every link resolves)
+
+on:
+  push:
+    paths:
+      - tools/ci/**
+      - site/**
+      - bench/lineup/**/raw.csv
+      - bench/lineup/board.py
+      - tools/ci/problems.py
+      - bench/verify_site_matches_csv.py
+      - .github/workflows/site.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: both pages are generated from the CSV, and they agree
+        # There are two pages over the same data and they answer different
+        # questions: / is the chart a player reads first (cost per player,
+        # verdicts, boot time), /detalii.html is the pair-by-pair proof.
+        # Both are generated; neither is hand-written. Regenerating both and
+        # requiring no diff is what keeps that true.
+        run: |
+          python3 bench/lineup/chart.py bench/lineup/2026-12-08/raw.csv site/index.html
+          python3 bench/lineup/board.py site/detalii.html
+          python3 bench/verify_site_matches_csv.py
+          python3 bench/verify_site.py
+          git diff --exit-code -- site/index.html site/detalii.html
+
+      - name: the page never offers a link that leads nowhere
+        # The failure the old workflow had and the old test could not see: it
+        # compared the page with itself. Now every href under site/ must
+        # resolve, or deliberately leave the site.
+        run: python3 bench/verify_site_matches_csv.py
+
+      - name: the scoring rules still hold on known numbers
+        run: python3 bench/verify_board_scoring.py
+
+      - name: docs/PROBLEMS.csv is generated, and still true
+        run: |
+          python3 tools/ci/problems.py
+          python3 tools/ci/problems.py --self-test
+          git diff --exit-code -- docs/PROBLEMS.csv
+
+      - name: what to do next, in the log, for whoever sees red
+        if: always()
+        run: |
+          echo "The page is committed, not built by CI. If this failed, re-run"
+          echo "  python3 bench/lineup/chart.py bench/lineup/<day>/raw.csv site/index.html"
+          echo "  python3 bench/lineup/board.py site/detalii.html"
+          echo "  python3 tools/ci/problems.py"
+          echo "and commit the result. Then publish with the Vercel tools; this"
+          echo "repository does not deploy on push."

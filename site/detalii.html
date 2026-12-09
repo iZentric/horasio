@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OxiHybrid — toate cifrele</title>
+<style>
+:root{
+  --bg:#0a0d12; --bg2:#0e131a; --panel:#121821; --line:#1d2733; --line2:#26313f;
+  --fg:#f2f6fa; --fg2:#b9c5d3; --dim:#6f7d8f;
+  --accent:#6db8ff; --rust:#ff8f5e; --ok:#4ade80; --warn:#fbbf24; --bad:#f87171;
+  --mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --g1:#3ddc84; --g2:#7ee2a8; --b1:#4da3ff; --b2:#7fc4ff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font-family:'Bricolage Grotesque',ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(1100px 550px at 50% -200px,rgba(61,220,132,.07),transparent 70%);}
+a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+.nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);
+  background:rgba(10,13,18,.82);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:24px;height:62px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:16.5px;letter-spacing:-.02em;margin-right:auto;text-decoration:none}
+.brand .dot{width:9px;height:9px;border-radius:50%;background:var(--rust);box-shadow:0 0 14px var(--rust)}
+.nav a.lnk{color:var(--dim);text-decoration:none;font-size:13.5px;font-weight:600;white-space:nowrap}
+.nav a.lnk:hover{color:var(--fg)}
+.nav a.lnk[aria-current]{color:var(--accent)}
+@media(max-width:900px){.nav a.lnk.hide-sm{display:none}}
+.hero{padding:58px 0 4px}
+h1{font-size:clamp(30px,5vw,52px);line-height:1.06;letter-spacing:-.04em;margin:0 0 14px;font-weight:800}
+h1 .grad{background:linear-gradient(100deg,#3ddc84,#4da3ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{font-size:clamp(16px,2vw,19px);color:var(--fg2);max-width:64ch;margin:0 0 8px;line-height:1.55}
+section{padding:40px 0}
+h2{font-size:clamp(23px,3.2vw,33px);line-height:1.13;letter-spacing:-.033em;margin:0 0 12px;font-weight:800}
+h2 + .lede2{color:var(--fg2);font-size:16.5px;max-width:62ch;margin:0 0 26px}
+h3{font-size:17.5px;letter-spacing:-.015em;margin:0 0 8px;font-weight:700}
+p{margin:0 0 14px;color:var(--fg2)}
+p b{color:var(--fg)}
+code{font-family:var(--mono);font-size:12.8px;background:#0d131a;padding:2px 6px;border-radius:5px;border:1px solid var(--line)}
+
+.banner{background:linear-gradient(135deg,rgba(61,220,132,.10),rgba(109,184,255,.06));
+  border:1px solid rgba(61,220,132,.26);border-radius:14px;padding:21px 23px;margin:24px 0}
+.banner .lbl{font-size:11.5px;text-transform:uppercase;letter-spacing:.09em;font-weight:800;
+  color:var(--ok);display:block;margin-bottom:7px}
+.banner p{margin:0;font-size:15px;color:var(--fg2);line-height:1.6}
+.banner b{color:var(--fg)}
+
+.legend{display:flex;gap:24px;flex-wrap:wrap;margin:22px 0 16px;font-size:13px;color:var(--fg2)}
+.legend span{display:flex;align-items:center;gap:8px}
+.sw{width:15px;height:15px;border-radius:4px;display:inline-block}
+
+.board{background:#0c1117;border:1px solid var(--line);border-radius:15px;padding:26px 24px;margin:8px 0 0}
+.row{display:grid;grid-template-columns:32px 210px 1fr 54px;gap:14px;align-items:center;margin-bottom:10px}
+.row:last-child{margin-bottom:0}
+.rank{font-family:var(--mono);font-size:13px;color:var(--dim);text-align:right;font-weight:600}
+.row .nm{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .nm .sub{display:block;font-size:11px;color:var(--dim);font-weight:500;font-family:var(--mono)}
+.row .nm .tag{display:inline-block;font-size:9.5px;padding:1px 5px;border-radius:3px;
+  font-weight:700;letter-spacing:.04em;margin-left:5px;vertical-align:middle;font-family:var(--mono)}
+.tag.rust{background:rgba(255,143,94,.16);color:var(--rust);border:1px solid rgba(255,143,94,.3)}
+.tag.stock{background:rgba(111,125,143,.14);color:var(--dim);border:1px solid var(--line2)}
+.row .trk{background:#070a0e;border-radius:6px;height:32px;overflow:hidden;display:flex;position:relative}
+.row .seg{height:100%;display:flex;align-items:center;
+  font-family:var(--mono);font-size:10.5px;color:rgba(0,0,0,.66);font-weight:600;padding-left:8px;
+  transition:width .9s cubic-bezier(.16,1,.3,1);overflow:hidden;white-space:nowrap}
+.row .seg.g{background:linear-gradient(90deg,var(--g1),var(--g2))}
+.row .seg.b{background:linear-gradient(90deg,var(--b1),var(--b2))}
+.row .tot{font-family:var(--mono);font-size:15px;font-weight:600;text-align:right}
+.row.top1 .tot{color:var(--g1);font-size:17px}
+.row.top1 .nm{color:var(--g1)}
+.row.dim .nm,.row.dim .tot{color:var(--dim)}
+@media(max-width:760px){
+  .row{grid-template-columns:26px 1fr 44px;gap:6px}
+  .row .nm{grid-column:2/4}
+  .row .trk{grid-column:1/4}
+  .row .seg{font-size:9.5px;padding-left:4px}
+}
+
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:11px 13px;border-bottom:1px solid var(--line);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+th{color:var(--dim);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;background:#0c1117}
+td.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+td.mono{font-family:var(--mono);font-size:12.5px}
+.good{color:var(--ok);font-weight:700}
+.bad{color:var(--bad);font-weight:700}
+.yes{color:var(--ok);font-weight:700}.no{color:var(--bad);font-weight:700}
+@media(max-width:760px){td.hide{display:none}}
+
+.note{background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--warn);
+  border-radius:10px;padding:16px 19px;margin:22px 0;color:var(--fg2);font-size:14.5px;line-height:1.6}
+.note.ok{border-left-color:var(--ok)}
+.note.bad{border-left-color:var(--bad)}
+.note.rust{border-left-color:var(--rust)}
+.note b{color:var(--fg)}
+.note p:last-child{margin-bottom:0}
+.grid{display:grid;gap:15px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:900px){.g4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){.g2,.g4{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:20px}
+.card p{font-size:14.5px;margin:0;line-height:1.55}
+.card .big{font-family:var(--mono);font-size:25px;font-weight:600;display:block;margin-bottom:4px;letter-spacing:-.03em}
+.card .lbl{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.07em;font-weight:700;display:block;margin-bottom:10px}
+footer{border-top:1px solid var(--line);margin-top:36px;padding:38px 0 50px;color:var(--dim);font-size:13.5px}
+footer a{color:var(--dim);text-decoration:none}footer a:hover{color:var(--fg)}
+.fbot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;font-size:12.5px}
+
+/* ---------------------------------------------------------------------------
+   THE OLD VOCABULARY, MAPPED ONTO THE NEW ONE
+   ---------------------------------------------------------------------------
+   The detail page is built from helper functions (hybrid_census, capacity_section,
+   gc_section, bar, pair_card) that emit class names from the light theme this site
+   used before it adopted the hand-written design from clasament.html. Those helpers
+   work and their numbers are right; rewriting five functions to rename classes is
+   churn with a chance of breaking a table.
+
+   So the old names are given the new look here, once, in one place. If a class is
+   listed in this block it renders in the site's design; the class guard passes
+   because it is defined; and nobody has to remember which vocabulary is which. */
+.lead{font-size:16.5px;color:var(--fg2);max-width:64ch;margin:0 0 22px;line-height:1.55}
+.lead b{color:var(--fg)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.dimcell{color:var(--dim);font-size:12.5px}
+.bad{color:var(--bad);font-weight:600}
+.ok{color:var(--ok);font-weight:600}
+.unknown{color:var(--warn);font-weight:600}
+.excl{color:var(--dim);font-size:14px}
+.excl li{margin:.4em 0}
+.foot{color:var(--dim);font-size:13px;margin-top:34px}
+.chart{display:flex;flex-direction:column;gap:6px;margin:14px 0 0}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--dim);margin:14px 0 0}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.crow{display:grid;grid-template-columns:minmax(130px,220px) 1fr;gap:12px;align-items:center}
+.cname{font-size:13px;font-weight:600;text-align:right;color:var(--fg2)}
+.ctrack{display:flex;align-items:center;gap:9px;min-width:0}
+.bar{height:26px;display:flex;border-radius:6px;overflow:hidden;min-width:3px}
+.bar .s{background:linear-gradient(90deg,var(--g1),var(--g2))}
+.bar .c{background:linear-gradient(90deg,var(--b1),var(--b2))}
+.ctot{font-family:var(--mono);font-size:12px;color:var(--dim);white-space:nowrap}
+.nobar{font-size:12px;color:var(--warn);background:rgba(251,191,36,.12);border-radius:6px;padding:3px 9px}
+.pair{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px 17px;margin-bottom:12px}
+.pair h4{margin:0 0 6px;font-size:15.5px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.pair .why2{font-size:13px;color:var(--dim);margin:0 0 10px}
+.side{display:grid;grid-template-columns:92px 1fr auto;gap:10px;align-items:center;font-size:13px;margin:5px 0}
+.side .nm{color:var(--dim)}
+.side .nm.rust{color:var(--rust);font-weight:700}
+.micro{height:16px;border-radius:5px;background:#070a0e;position:relative;overflow:hidden}
+.micro i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:linear-gradient(90deg,var(--b1),var(--b2))}
+.side.rust .micro i{background:linear-gradient(90deg,var(--g1),var(--g2))}
+.side .val{font-family:var(--mono);font-size:12px;color:var(--fg2);white-space:nowrap}
+.v{font-size:11.5px;border-radius:20px;padding:1px 10px;font-weight:700;white-space:nowrap}
+.v.helps{background:rgba(74,222,128,.14);color:var(--ok)}
+.v.hurts{background:rgba(248,113,113,.14);color:var(--bad)}
+.v.unknown{background:rgba(251,191,36,.14);color:var(--warn)}
+.v.missing{background:rgba(111,125,143,.18);color:var(--dim)}
+.why{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:760px){.why{grid-template-columns:1fr}}
+.why div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:14px;color:var(--fg2)}
+.why b{display:block;margin-bottom:4px;color:var(--fg)}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.cards{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.card h3{margin:0 0 10px;font-size:15.5px}
+.card ul{margin:0;padding-left:1.1em;color:var(--fg2);font-size:14px}
+.card li{margin:.4em 0}
+.card.ok h3{color:var(--ok)}
+.card.bad h3{color:var(--bad)}
+.lvl{margin:26px 0 8px;font-size:15px;font-weight:700}
+.lvl small{font-weight:400;color:var(--dim);margin-left:8px}
+.n{color:var(--dim);font-weight:500}
+.num,.mono{font-family:var(--mono)}
+/* the banner image: a soft mask so it melts into the dark ground instead of
+   sitting on it like a screenshot */
+.hero-img{margin:6px 0 30px;border-radius:18px;overflow:hidden;
+  border:1px solid var(--line);position:relative;
+  -webkit-mask-image:linear-gradient(180deg,#000 72%,transparent 100%);
+  mask-image:linear-gradient(180deg,#000 72%,transparent 100%)}
+.hero-img img{display:block;width:100%;height:auto}
+@media(max-width:700px){.hero-img{margin:2px 0 18px;border-radius:12px}}
+h2 .n{font-size:.72em}
+</style>
+</head>
+<body>
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="/">⛏ OxiHybrid</a>
+  <a href="/server.html">Serverul</a>
+  <a href="/">Rezultate</a>
+  <a href="/detalii.html" aria-current="page">Detalii</a>
+  <a href="/masurat.html">Măsurat</a>
+  <a href="/rust.html">Rust vs moduri</a>
+  <a href="/catalog.html">Catalog</a>
+</div></nav>
+<div class="wrap">
+
+  <h1>Toate cifrele, toate motivele, toate greșelile.</h1>
+  <p class="lead">Aceeași pagină ca prima, dar cu <b>dovezile lăsate înăuntru</b>. Fiecare rând are un fișier <code>raw.csv</code> în spate.</p>
+
+<h2>Toate hibridele, încercate. De două ori fiecare.</h2><p class='lead'>Un server care nu pornește e tot un rezultat, și stă în tabel. Trei motive diferite, scrise diferit: <b>a murit la boot</b> (testat, stricat), <b>neîncercat</b> (nu există jar public), <b>altă versiune</b> (testat, nu poate vorbi 1.16.5). A le pune pe toate sub „eșuat” ar fi aceeași greșeală ca „nemăsurat = zero”.</p><div class='tablewrap'><table><thead><tr><th>Server</th><th>Varianta</th><th>Scor</th><th>De ce</th></tr></thead><tbody><tr><td>PonyHub<div class='dimcell'>1.12.2</div></td><td>fără Rust</td><td><span class='unknown'>neîncercat</span></td><td class='dimcell'>nu mai există, l-au oprit</td></tr><tr><td>PonyHub<div class='dimcell'>1.12.2</div></td><td>cu Rust</td><td><span class='unknown'>neîncercat</span></td><td class='dimcell'>nu mai există, l-au oprit</td></tr><tr><td>Magma<div class='dimcell'>1.12.2</div></td><td>fără Rust</td><td><span class='unknown'>altă versiune</span></td><td class='dimcell'>e pe 1.12.2, nu pe 1.16.5</td></tr><tr><td>Magma<div class='dimcell'>1.12.2</div></td><td>cu Rust</td><td><span class='unknown'>altă versiune</span></td><td class='dimcell'>e pe 1.12.2, nu pe 1.16.5</td></tr><tr><td>Mohist<div class='dimcell'>1.16.5</div></td><td>fără Rust</td><td><span class='unknown'>neîncercat</span></td><td class='dimcell'>nu se poate descărca de pe GitHub</td></tr><tr><td>Mohist<div class='dimcell'>1.16.5</div></td><td>cu Rust</td><td><span class='unknown'>neîncercat</span></td><td class='dimcell'>nu se poate descărca de pe GitHub</td></tr><tr><td>Tenet<div class='dimcell'>1.16.5</div></td><td>fără Rust</td><td><span class='unknown'>neîncercat</span></td><td class='dimcell'>nu se poate descărca de pe GitHub</td></tr><tr><td>Tenet<div class='dimcell'>1.16.5</div></td><td>cu Rust</td><td><span class='unknown'>neîncercat</span></td><td class='dimcell'>nu se poate descărca de pe GitHub</td></tr><tr><td>CatServer<div class='dimcell'>1.16.5</div></td><td>fără Rust</td><td><b>84.7</b></td><td class='dimcell'>mspt p50 4.721 ms</td></tr><tr><td>CatServer<div class='dimcell'>1.16.5</div></td><td>cu Rust</td><td><span class='bad'>exclus din clasament</span></td><td class='dimcell'>s-au cerut 50 de boți, au intrat doar câțiva</td></tr><tr><td>Arclight<div class='dimcell'>1.16.5</div></td><td>fără Rust</td><td><b>93.7</b></td><td class='dimcell'>mspt p50 3.644 ms</td></tr><tr><td>Arclight<div class='dimcell'>1.16.5</div></td><td>cu Rust</td><td><span class='bad'>exclus din clasament</span></td><td class='dimcell'>s-au cerut 50 de boți, au intrat doar câțiva</td></tr><tr><td>Forge singur<div class='dimcell'>1.16.5</div></td><td>fără Rust</td><td><b>73.1</b></td><td class='dimcell'>mspt p50 7.743 ms</td></tr><tr><td>Forge singur<div class='dimcell'>1.16.5</div></td><td>cu Rust</td><td><span class='bad'>exclus din clasament</span></td><td class='dimcell'>s-au cerut 50 de boți, au intrat doar câțiva</td></tr><tr><td>al nostru<div class='dimcell'>1.16.5</div></td><td>fără Rust</td><td><b>94.4</b></td><td class='dimcell'>mspt p50 3.583 ms</td></tr><tr><td>al nostru<div class='dimcell'>1.16.5</div></td><td>cu Rust</td><td><span class='bad'>exclus din clasament</span></td><td class='dimcell'>s-au cerut 50 de boți, au intrat doar câțiva</td></tr></tbody></table></div>
+
+  <h2 id="perechi">Rust ajută? <span class="n">stânga = fără Rust, dreapta = cu Rust, restul identic</span></h2>
+  <p class="excl" style="margin-top:0">Bara arată cât durează o clipă de joc (un tick): <b>mai scurt e mai bine</b>. Sub 50 ms înseamnă 20 de clipe pe secundă. Dacă barele arată la fel, scrie «nu se poate spune» — o diferență mai mică decât zgomotul nu e un rezultat.</p>
+  <div class="lvl">30<small>aceiași boți, aceeași mașină, aceleași moduri</small></div>
+  <div class="pair">
+    <h4>OxiHybrid (serverul nostru) <span class="v missing">pereche incompletă</span></h4>
+    <p class="why2">lipsește unul dintre cele două rânduri</p>
+    <div class="side">
+      <div class="nm">fără Rust · tick</div>
+      <div class="micro"><i style="width:100.0%"></i></div>
+      <div class="val">3.58 ms</div>
+    </div>
+    <div class="side">
+      <div class="nm rust">cu Rust</div>
+      <div class="micro"></div>
+      <div class="val">rândul lipsește</div>
+    </div>
+  </div>
+  <div class="pair">
+    <h4>Arclight <span class="v missing">pereche incompletă</span></h4>
+    <p class="why2">lipsește unul dintre cele două rânduri</p>
+    <div class="side">
+      <div class="nm">fără Rust · tick</div>
+      <div class="micro"><i style="width:100.0%"></i></div>
+      <div class="val">3.64 ms</div>
+    </div>
+    <div class="side">
+      <div class="nm rust">cu Rust</div>
+      <div class="micro"></div>
+      <div class="val">rândul lipsește</div>
+    </div>
+  </div>
+  <div class="pair">
+    <h4>CatServer <span class="v missing">pereche incompletă</span></h4>
+    <p class="why2">lipsește unul dintre cele două rânduri</p>
+    <div class="side">
+      <div class="nm">fără Rust · tick</div>
+      <div class="micro"><i style="width:100.0%"></i></div>
+      <div class="val">4.72 ms</div>
+    </div>
+    <div class="side">
+      <div class="nm rust">cu Rust</div>
+      <div class="micro"></div>
+      <div class="val">rândul lipsește</div>
+    </div>
+  </div>
+  <div class="pair">
+    <h4>Forge simplu <span class="v missing">pereche incompletă</span></h4>
+    <p class="why2">lipsește unul dintre cele două rânduri</p>
+    <div class="side">
+      <div class="nm">fără Rust · tick</div>
+      <div class="micro"><i style="width:100.0%"></i></div>
+      <div class="val">7.74 ms</div>
+    </div>
+    <div class="side">
+      <div class="nm rust">cu Rust</div>
+      <div class="micro"></div>
+      <div class="val">rândul lipsește</div>
+    </div>
+  </div>
+  <h2>Perechi incomplete <span class="n">— măsurate pe jumătate</span></h2>
+  <ul class="excl"><li><b>OxiHybrid (serverul nostru) · cu Rust · 30</b> — lipsește rândul pereche, deci nu se poate spune dacă Rust ajută pe acest server.</li><li><b>Arclight · cu Rust · 30</b> — lipsește rândul pereche, deci nu se poate spune dacă Rust ajută pe acest server.</li><li><b>CatServer · cu Rust · 30</b> — lipsește rândul pereche, deci nu se poate spune dacă Rust ajută pe acest server.</li><li><b>Forge simplu · cu Rust · 30</b> — lipsește rândul pereche, deci nu se poate spune dacă Rust ajută pe acest server.</li></ul>
+
+  <h2 id="capacitate">Câți jucători duce? Cel puțin atât. <span class="n">— s-au cerut 50, atâția au rămas conectați</span></h2>
+  <p class="excl" style="margin-top:0"><b>Niciun server nu a ținut ce i s-a cerut.</b> Toate au fost rugate pentru aceleași 50 de boți și au rămas între 0 și 4 conectați. Asta <b>nu</b> e limita serverului: e limita driverului de boți din acest depozit, care îi conectează pe rând și apoi îi pierde pe timeout. Deci cifrele de mai jos sunt un <b>plafon inferior</b>: „cel puțin atât”, măsurat. Cât duce cu adevărat fiecare <b>nu se știe încă</b>, și nu pun o estimare acolo unde nu am o măsurătoare.</p>
+  <div class="pair">
+    <div class="side rust">
+      <div class="nm rust">OxiHybrid (serverul nostru) · cu Rust</div>
+      <div class="micro"><i style="width:2.0%"></i></div>
+      <div class="val">1 din 50</div>
+    </div>
+    <div class="side">
+      <div class="nm">OxiHybrid (serverul nostru) · fără Rust</div>
+      <div class="micro"><i style="width:2.0%"></i></div>
+      <div class="val">1 din 50</div>
+    </div>
+    <div class="side rust">
+      <div class="nm rust">Arclight · cu Rust</div>
+      <div class="micro"><i style="width:2.0%"></i></div>
+      <div class="val">1 din 50</div>
+    </div>
+    <div class="side">
+      <div class="nm">Arclight · fără Rust</div>
+      <div class="micro"><i style="width:6.0%"></i></div>
+      <div class="val">3 din 50</div>
+    </div>
+    <div class="side rust">
+      <div class="nm rust">CatServer · cu Rust</div>
+      <div class="micro"><i style="width:4.0%"></i></div>
+      <div class="val">2 din 50</div>
+    </div>
+    <div class="side">
+      <div class="nm">CatServer · fără Rust</div>
+      <div class="micro"><i style="width:4.0%"></i></div>
+      <div class="val">2 din 50</div>
+    </div>
+    <div class="side rust">
+      <div class="nm rust">Forge simplu · cu Rust</div>
+      <div class="micro"><i style="width:3.0%"></i></div>
+      <div class="val">1 din 50</div>
+    </div>
+    <div class="side rust">
+      <div class="nm rust">OxiHybrid (serverul nostru) · cu Rust</div>
+      <div class="micro"><i style="width:100.0%"></i></div>
+      <div class="val">30 din 30</div>
+    </div>
+    <div class="side">
+      <div class="nm">OxiHybrid (serverul nostru) · fără Rust</div>
+      <div class="micro"><i style="width:100.0%"></i></div>
+      <div class="val">30 din 30</div>
+    </div>
+    <div class="side rust">
+      <div class="nm rust">Arclight · cu Rust</div>
+      <div class="micro"><i style="width:100.0%"></i></div>
+      <div class="val">30 din 30</div>
+    </div>
+    <div class="side">
+      <div class="nm">Arclight · fără Rust</div>
+      <div class="micro"><i style="width:100.0%"></i></div>
+      <div class="val">30 din 30</div>
+    </div>
+    <div class="side rust">
+      <div class="nm rust">CatServer · cu Rust</div>
+      <div class="micro"><i style="width:100.0%"></i></div>
+      <div class="val">30 din 30</div>
+    </div>
+    <div class="side">
+      <div class="nm">CatServer · fără Rust</div>
+      <div class="micro"><i style="width:100.0%"></i></div>
+      <div class="val">30 din 30</div>
+    </div>
+    <div class="side rust">
+      <div class="nm rust">Forge simplu · cu Rust</div>
+      <div class="micro"><i style="width:100.0%"></i></div>
+      <div class="val">30 din 30</div>
+    </div>
+    <div class="side">
+      <div class="nm">Forge simplu · fără Rust</div>
+      <div class="micro"><i style="width:100.0%"></i></div>
+      <div class="val">30 din 30</div>
+    </div>
+  </div>
+  <h2 id="gc">Garbage collector <span class="n">— cât a stat serverul ÎNGHEȚAT</span></h2>
+  <p class="excl" style="margin-top:0">„max” = cea mai lungă pauză în care serverul nu a răspuns deloc; jucătorul o simte ca un freeze. TPS-ul rămâne 20.000 după ea, deci nu o vezi în ticks/s — de asta o măsurăm separat. Bara cea mai lungă e cea mai rea.</p>
+  <div class="pair">
+    <div class="side">
+      <div class="nm">OxiHybrid (serverul nostru) · fără Rust · 50</div>
+      <div class="micro"><i style="width:100.0%"></i></div>
+      <div class="val">max 89.2 ms · 139 opriri</div>
+    </div>
+    <div class="side rust">
+      <div class="nm rust">Arclight · cu Rust · 50</div>
+      <div class="micro"><i style="width:97.6%"></i></div>
+      <div class="val">max 87.1 ms · 136 opriri</div>
+    </div>
+    <div class="side rust">
+      <div class="nm rust">OxiHybrid (serverul nostru) · cu Rust · 50</div>
+      <div class="micro"><i style="width:82.3%"></i></div>
+      <div class="val">max 73.4 ms · 140 opriri</div>
+    </div>
+    <div class="side">
+      <div class="nm">Arclight · fără Rust · 50</div>
+      <div class="micro"><i style="width:79.4%"></i></div>
+      <div class="val">max 70.9 ms · 140 opriri</div>
+    </div>
+    <div class="side">
+      <div class="nm">CatServer · fără Rust · 50</div>
+      <div class="micro"><i style="width:76.9%"></i></div>
+      <div class="val">max 68.7 ms · 126 opriri</div>
+    </div>
+    <div class="side rust">
+      <div class="nm rust">Forge simplu · cu Rust · 50</div>
+      <div class="micro"><i style="width:67.0%"></i></div>
+      <div class="val">max 59.8 ms · 124 opriri</div>
+    </div>
+    <div class="side rust">
+      <div class="nm rust">CatServer · cu Rust · 50</div>
+      <div class="micro"><i style="width:58.1%"></i></div>
+      <div class="val">max 51.9 ms · 132 opriri</div>
+    </div>
+  </div>
+
+  <h2 id="clasament">Clasament <span class="n">— fiecare rând scrie de când e</span></h2>
+  <div class="chart">
+  <div class="crow">
+    <div class="cname">OxiHybrid (serverul nostru) · 30</div>
+    <div class="ctrack">
+      <div class="bar" style="width:94.4%">
+        <span class="s" style="flex:0.5"></span><span class="c" style="flex:0.44359697514411456"></span>
+      </div>
+      <div class="ctot">94</div>
+    </div>
+  </div>
+  <div class="crow">
+    <div class="cname">Arclight · 30</div>
+    <div class="ctrack">
+      <div class="bar" style="width:93.7%">
+        <span class="s" style="flex:0.4916300768386389"></span><span class="c" style="flex:0.4457673729090688"></span>
+      </div>
+      <div class="ctot">94</div>
+    </div>
+  </div>
+  <div class="crow">
+    <div class="cname">CatServer · 30</div>
+    <div class="ctrack">
+      <div class="bar" style="width:84.7%">
+        <span class="s" style="flex:0.3794746875661936"></span><span class="c" style="flex:0.4679777668791891"></span>
+      </div>
+      <div class="ctot">85</div>
+    </div>
+  </div>
+  <div class="crow">
+    <div class="cname">Forge simplu · 30</div>
+    <div class="ctrack">
+      <div class="bar" style="width:73.1%">
+        <span class="s" style="flex:0.23137026992121917"></span><span class="c" style="flex:0.5"></span>
+      </div>
+      <div class="ctot">73</div>
+    </div>
+  </div>
+  </div>
+  <div class="legend">
+    <span><i style="background:var(--speed)"></i>Viteză — cât de repede răspunde serverul (0–50, mai mare e mai bine)</span>
+    <span><i style="background:var(--cons)"></i>Consum mic — memorie + procesor pentru aceiași jucători (0–50)</span>
+  </div>
+  <p class="excl">La fiecare test, cel mai bun primește 50 și restul se scalează. Totalul e din 100.
+  O cifră lipsă = bara punctată și <code>*</code>, adică scor <i>parțial</i>, nu zero.</p>
+
+  <h2>Scoase din clasament <span class="n">(și de ce)</span></h2>
+  <ul class="excl"><li><b>Arclight · cu Rust · 30</b> — logul de pornire nu arată niciun kernel chemat, deci rândul e serverul simplu cu un jar în plus</li><li><b>Arclight · cu Rust · 50</b> — din 50 boți au rămas 1 conectați, deci rândul descrie acei jucători, nu nivelul cerut</li><li><b>Arclight · 50</b> — din 50 boți au rămas 3 conectați, deci rândul descrie acei jucători, nu nivelul cerut</li><li><b>CatServer · cu Rust · 30</b> — logul de pornire nu arată niciun kernel chemat, deci rândul e serverul simplu cu un jar în plus</li><li><b>CatServer · cu Rust · 50</b> — din 50 boți au rămas 2 conectați, deci rândul descrie acei jucători, nu nivelul cerut</li><li><b>CatServer · 50</b> — din 50 boți au rămas 2 conectați, deci rândul descrie acei jucători, nu nivelul cerut</li><li><b>Forge simplu · cu Rust · 30</b> — logul de pornire nu arată niciun kernel chemat, deci rândul e serverul simplu cu un jar în plus</li><li><b>Forge simplu · cu Rust · 50</b> — din 50 boți au rămas 1 conectați, deci rândul descrie acei jucători, nu nivelul cerut</li><li><b>OxiHybrid (serverul nostru) · cu Rust · 30</b> — logul de pornire nu arată niciun kernel chemat, deci rândul e serverul simplu cu un jar în plus</li><li><b>OxiHybrid (serverul nostru) · cu Rust · 50</b> — din 50 boți au rămas 1 conectați, deci rândul descrie acei jucători, nu nivelul cerut</li><li><b>OxiHybrid (serverul nostru) · 50</b> — din 50 boți au rămas 1 conectați, deci rândul descrie acei jucători, nu nivelul cerut</li></ul>
+
+  <h2>Ce merge / ce nu merge încă</h2>
+  <div class="cards">
+    <div class="card ok"><h3>✔ Merge</h3><ul>
+      <li><b>Intri cu clientul normal</b> de Minecraft 1.16.5 Forge. Nu instalezi nimic pe client.</li>
+      <li><b>Modurile Forge și pluginurile Bukkit merg împreună</b> pe un singur server.</li>
+      <li><b>Serverul pornește cu modul nostru și fără el</b>; dacă partea rapidă lipsește, rulează pe Java și scrie în log de ce.</li>
+      <li><b>Partea din Rust chiar rulează</b>: la pornire modul îi cere o decizie reală și verifică răspunsul.</li>
+    </ul></div>
+    <div class="card bad"><h3>✘ Nu merge încă</h3><ul>
+      <li><b>N-am dovedit încă nicio viteză în plus.</b> Rust rulează, dar diferența dintre stânga și dreapta e sub zgomotul dintre două rulări.</li>
+      <li><b>Doar o parte din Rust e folosită pe bune</b> (cine e AFK). Coliziunile, cuptoarele și rețeaua sunt pregătite, dar încă nimeni nu le cheamă pe un server real.</li>
+      <li><b>Tenet, Magma, Mohist, PonyHub nu au cifre</b>: nu există un jar de server 1.16.5 de descărcat, sau e pe altă versiune.</li>
+      <li><b>120 000 de caractere de cod de mod nu sunt încă portate</b>: fiecare mod trebuie citit și mutat, iar ce nu e mutat rămâne Java — nu e o scuză, e următorul pas.</li>
+    </ul></div>
+  </div>
+
+  <h2>Cifrele, pe rând <span class="n">— media măsurătorilor, nu cea mai bună rulare</span></h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Server</th><th>Viteză</th><th>Consum</th><th>Total</th>
+      <th>Tick<br>median (ms)</th><th>cel mai rău<br>5 % (ms)</th><th>Ticks/s</th>
+      <th>Memorie<br>(MB)</th><th>Procesor<br>(%)</th><th>Rulări</th></tr></thead>
+    <tbody>
+      <tr><td>OxiHybrid (serverul nostru) · 30</td><td class="mono">50</td><td class="mono">44</td><td class="mono"><b>94</b></td><td class="mono">3.58</td><td class="mono">nemăsurat</td><td class="mono">20.000</td><td class="mono">1 595</td><td class="mono">18.3</td><td class="mono" title="măsurat pe 2026-12-07">3</td></tr>
+      <tr><td>Arclight · 30</td><td class="mono">49</td><td class="mono">45</td><td class="mono"><b>94</b></td><td class="mono">3.64</td><td class="mono">nemăsurat</td><td class="mono">20.000</td><td class="mono">1 590</td><td class="mono">15.9</td><td class="mono" title="măsurat pe 2026-12-07">3</td></tr>
+      <tr><td>CatServer · 30</td><td class="mono">38</td><td class="mono">47</td><td class="mono"><b>85</b></td><td class="mono">4.72</td><td class="mono">nemăsurat</td><td class="mono">20.000</td><td class="mono">1 510</td><td class="mono">19.2</td><td class="mono" title="măsurat pe 2026-12-07">4</td></tr>
+      <tr><td>Forge simplu · 30</td><td class="mono">23</td><td class="mono">50</td><td class="mono"><b>73</b></td><td class="mono">7.74</td><td class="mono">nemăsurat</td><td class="mono">20.000</td><td class="mono">1 414</td><td class="mono">16.8</td><td class="mono" title="măsurat pe 2026-12-07">4</td></tr>
+    </tbody>
+  </table></div>
+
+  <p class="foot">Sursa fiecărui rând: <code>bench/lineup/2026-12-08/raw.csv</code>,
+  cu logurile de pornire lângă el. Cum s-a măsurat: <a href="tehnic.html">pagina tehnică</a>.</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,25 @@
+name: rust toolchain
+description: >
+  Rust 1.88 plus clippy, and a rust-cache keyed on native/.
+
+# Why a composite action and not three copies of two steps:
+#
+#  1. `dtolnay/rust-toolchain@1.88` is not a branch name, and the action works
+#     by being the ref itself. Once more than one workflow used it, GitHub
+#     began naming the run after the workflow FILE (".github/workflows/build.yml")
+#     instead of after `name:`, which is what one of those broken runs showed.
+#  2. The pin and the cache key are the two things that must never drift
+#     between the job that tests the kernels and the job that calls the built
+#     .so. One copy cannot drift from itself.
+
+runs:
+  using: composite
+  steps:
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        toolchain: "1.88"
+        components: clippy
+
+    - uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: native

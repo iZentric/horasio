@@ -1,0 +1,29 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-09T04:35:30Z
+boți: ramp 100, ținuți 120s fiecare
+
+=== arclight ===============================================
+  jar: 9954594 bytes
+  heap: 0G..1G (+ extra flags)
+  BOOT: Done în 56s
+  VERDICT arclight: BROKE at 100 -- held 13 of 100
+  ceruți 100, intrați 31, încă conectați 13
+  bot: kicked: {"extra":[{"text":"Timed out"}],"text":""}
+  bot: kicked: {"extra":[{"text":"Timed out"}],"text":""}
+  bot: kicked: {"extra":[{"text":"Timed out"}],"text":""}
+  GC: pauses     480 total      5812.555 ms 
+
+=== catserver ===============================================
+  jar: 8009491 bytes
+  heap: 0G..1G (+ extra flags)
+  BOOT: Done în 72s
+  VERDICT catserver: HELD all 100 for 120s
+  ceruți 100, intrați 100, încă conectați 100
+  GC: pauses     482 total      3047.876 ms 
+
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.

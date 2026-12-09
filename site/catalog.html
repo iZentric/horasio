@@ -1,0 +1,1320 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Catalog — OxiHybrid</title>
+<meta name="description" content="Ce s-a schimbat, commit cu commit, verificat față de git.">
+<meta name="theme-color" content="#0b0e13">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛏</text></svg>">
+<style>
+  :root{
+    --bg:#0b0e13; --bg2:#0f141b; --panel:#141a23; --panel2:#1a2230;
+    --line:#1f2937; --line2:#2b3648;
+    --fg:#eef3f8; --fg2:#c2ccd8; --dim:#7d8b9c;
+    --accent:#5eb3ff; --accent2:#8b7bff;
+    --ok:#3ddc84; --warn:#f5b547; --bad:#ff5c5c;
+    --r:14px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.65 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;overflow-x:hidden;
+  }
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 22px}
+
+  /* ---------- hero ---------- */
+  header{position:relative;padding:88px 0 72px;overflow:hidden}
+  header::before{
+    content:"";position:absolute;inset:-40% -20% auto -20%;height:150%;
+    background:
+      radial-gradient(60% 50% at 22% 18%, rgba(94,179,255,.20), transparent 60%),
+      radial-gradient(50% 45% at 82% 8%, rgba(139,123,255,.16), transparent 60%);
+    pointer-events:none;
+  }
+  header::after{
+    content:"";position:absolute;inset:0;
+    background-image:linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);
+    background-size:52px 52px;
+    mask-image:radial-gradient(70% 60% at 50% 0%,#000 30%,transparent 78%);
+    -webkit-mask-image:radial-gradient(70% 60% at 50% 0%,#000 30%,transparent 78%);
+    pointer-events:none;
+  }
+  .hero{position:relative;z-index:1}
+  .kicker{
+    display:inline-flex;align-items:center;gap:9px;
+    font-size:12.5px;font-weight:650;letter-spacing:.09em;text-transform:uppercase;
+    color:var(--accent);background:rgba(94,179,255,.09);
+    border:1px solid rgba(94,179,255,.25);padding:6px 13px;border-radius:999px;
+    margin-bottom:26px;
+  }
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);
+       box-shadow:0 0 0 0 rgba(94,179,255,.7);animation:pulse 2.4s infinite}
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(94,179,255,.55)}
+    70%{box-shadow:0 0 0 9px rgba(94,179,255,0)}
+    100%{box-shadow:0 0 0 0 rgba(94,179,255,0)}
+  }
+  h1{
+    font-size:clamp(34px,6vw,62px);line-height:1.04;margin:0 0 22px;
+    letter-spacing:-.035em;font-weight:800;
+  }
+  h1 .grad{
+    background:linear-gradient(100deg,var(--accent) 8%,var(--accent2) 92%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .lede{
+    font-size:clamp(17px,2.2vw,20.5px);color:var(--fg2);max-width:660px;
+    margin:0 0 34px;line-height:1.62;
+  }
+  .lede strong{color:var(--fg);font-weight:650}
+  .cta{display:flex;flex-wrap:wrap;gap:13px;align-items:center}
+  .btn{
+    display:inline-flex;align-items:center;gap:9px;
+    padding:13px 24px;border-radius:11px;font-weight:650;font-size:15.5px;
+    border:1px solid transparent;transition:transform .14s,box-shadow .14s,background .14s;
+  }
+  .btn:hover{text-decoration:none;transform:translateY(-1px)}
+  .btn-primary{
+    background:linear-gradient(100deg,var(--accent),var(--accent2));color:#08111d;
+    box-shadow:0 8px 26px -8px rgba(94,179,255,.55);
+  }
+  .btn-primary:hover{box-shadow:0 12px 32px -8px rgba(94,179,255,.7)}
+  .btn-ghost{background:var(--panel);border-color:var(--line2);color:var(--fg)}
+  .btn-ghost:hover{background:var(--panel2)}
+
+  /* ---------- stat strip ---------- */
+  .strip{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+    gap:1px;background:var(--line);border:1px solid var(--line);
+    border-radius:var(--r);overflow:hidden;margin-top:58px;position:relative;z-index:1;
+  }
+  .strip div{background:var(--bg2);padding:20px 22px}
+  .strip b{display:block;font-size:23px;letter-spacing:-.02em;margin-bottom:3px}
+  .strip span{font-size:13px;color:var(--dim);line-height:1.45;display:block}
+
+  /* ---------- sections ---------- */
+  section{padding:76px 0}
+  section.tight{padding:52px 0}
+  .eyebrow{
+    font-size:12.5px;font-weight:650;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--dim);margin:0 0 12px;
+  }
+  h2{
+    font-size:clamp(25px,3.6vw,36px);line-height:1.16;margin:0 0 16px;
+    letter-spacing:-.025em;font-weight:750;
+  }
+  .sub{color:var(--fg2);font-size:17px;max-width:640px;margin:0 0 40px}
+
+  /* pain / want cards */
+  .cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(268px,1fr))}
+  .card{
+    background:linear-gradient(180deg,var(--panel),var(--bg2));
+    border:1px solid var(--line);border-radius:var(--r);padding:24px;
+    transition:border-color .16s,transform .16s;
+  }
+  .card:hover{border-color:var(--line2);transform:translateY(-2px)}
+  .card .ico{
+    width:38px;height:38px;border-radius:10px;display:grid;place-items:center;
+    font-size:19px;margin-bottom:15px;
+    background:rgba(94,179,255,.10);border:1px solid rgba(94,179,255,.20);
+  }
+  .card h3{margin:0 0 8px;font-size:16.5px;letter-spacing:-.01em;font-weight:680}
+  .card p{margin:0;color:var(--dim);font-size:14.5px;line-height:1.6}
+
+  /* comparison */
+  .cmp{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:0;border:1px solid var(--line);
+       border-radius:var(--r);overflow:hidden;font-size:14.5px}
+  .cmp > div{padding:14px 17px;border-bottom:1px solid var(--line)}
+  .cmp .h{background:var(--panel2);font-weight:660;font-size:13px;letter-spacing:.02em;
+          color:var(--fg2);text-transform:uppercase}
+  .cmp .lbl{color:var(--fg2)}
+  .cmp .yes{color:var(--ok)}
+  .cmp .no{color:var(--bad)}
+  .cmp .ours{background:rgba(94,179,255,.055)}
+  .cmp > .note{border-bottom:0}
+
+  /* legend for the comparison table: a tick with no key is a picture, not data */
+  .legend{
+    display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 14px;
+    font-size:13px;color:var(--dim);
+  }
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .legend b{font-weight:700;font-size:14px;line-height:1}
+  .lg-yes{color:var(--ok)}
+  .lg-no{color:var(--bad)}
+  .lg-dash{color:var(--dim)}
+  .lg-part{color:var(--ok);font-size:12px;font-weight:640}
+
+  /* pull-quote, used in the Rust section */
+  .quote{
+    border-left:2px solid var(--accent);padding:4px 0 4px 22px;margin:34px 0 0;
+    max-width:660px;
+  }
+  .quote p{margin:0 0 10px;font-size:18.5px;line-height:1.55;color:var(--fg);
+           font-weight:520;letter-spacing:-.01em}
+  .quote span{font-size:13.5px;color:var(--dim);line-height:1.5;display:block}
+
+  /* kill-switch / marketing section */
+  .kill{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:8px}
+  .kill > div{border:1px solid var(--line);border-radius:12px;padding:18px 20px;background:var(--panel)}
+  .kill b{display:block;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);margin-bottom:7px;font-weight:640}
+  .kill span{font-size:14.5px;color:var(--fg2);line-height:1.55;display:block}
+  .bigq{font-size:clamp(21px,3vw,29px);line-height:1.35;letter-spacing:-.02em;font-weight:700;
+        max-width:760px;margin:0 0 30px}
+  .bigq em{color:var(--accent);font-style:normal}
+
+  /* honesty block */
+  .honest{
+    border:1px solid var(--line2);border-radius:var(--r);overflow:hidden;
+    background:var(--panel);
+  }
+  .honest-head{
+    display:flex;gap:11px;align-items:center;padding:17px 22px;
+    background:linear-gradient(90deg,rgba(245,181,71,.10),transparent);
+    border-bottom:1px solid var(--line);
+  }
+  .honest-head b{font-size:15px}
+  .honest-body{padding:8px 22px 20px}
+  .hrow{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+  .hrow:last-child{border-bottom:0}
+  .hrow .t{flex:0 0 130px;font-weight:620;font-size:14.5px;color:var(--fg)}
+  .hrow .d{flex:1;color:var(--dim);font-size:14.5px;line-height:1.6}
+  .hrow .t.no{color:var(--bad)}
+  .hrow .t.ok{color:var(--ok)}
+
+  /* roadmap */
+  .road{position:relative;padding-left:30px}
+  .road::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;
+                background:linear-gradient(180deg,var(--accent),var(--line) 55%,var(--line))}
+  .step{position:relative;padding:0 0 26px}
+  .step:last-child{padding-bottom:0}
+  .step::before{
+    content:"";position:absolute;left:-29px;top:6px;width:12px;height:12px;
+    border-radius:50%;background:var(--bg);border:2px solid var(--line2);
+  }
+  .step.done::before{background:var(--ok);border-color:var(--ok)}
+  .step.now::before{background:var(--warn);border-color:var(--warn);
+                    box-shadow:0 0 0 4px rgba(245,181,71,.16)}
+  .step b{display:block;font-size:15.5px;margin-bottom:3px;font-weight:640}
+  .step p{margin:0;color:var(--dim);font-size:14px}
+  .step .pill{font-size:11.5px;font-weight:640;letter-spacing:.03em;
+              padding:2px 8px;border-radius:5px;margin-left:8px;vertical-align:1px}
+  .pill.done{background:rgba(61,220,132,.13);color:var(--ok)}
+  .pill.now{background:rgba(245,181,71,.13);color:var(--warn)}
+  .pill.next{background:rgba(125,139,156,.13);color:var(--dim)}
+
+  /* cta band */
+  .band{
+    border:1px solid var(--line2);border-radius:18px;padding:44px 36px;text-align:center;
+    background:
+      radial-gradient(80% 130% at 50% 0%,rgba(94,179,255,.13),transparent 65%),
+      linear-gradient(180deg,var(--panel),var(--bg2));
+  }
+  .band h2{margin-bottom:12px}
+  .band p{color:var(--fg2);max-width:520px;margin:0 auto 28px;font-size:16.5px}
+  .band .cta{justify-content:center}
+
+  footer{border-top:1px solid var(--line);padding:34px 0 54px;margin-top:34px}
+  .foot{display:flex;flex-wrap:wrap;gap:18px;justify-content:space-between;
+        align-items:center;font-size:13.5px;color:var(--dim)}
+  .foot a{color:var(--fg2)}
+  .legal{font-size:12.5px;color:#5c6878;margin-top:18px;line-height:1.65;max-width:720px}
+
+  @media (max-width:640px){
+    header{padding:60px 0 48px}
+    section{padding:56px 0}
+    .cmp{grid-template-columns:1fr;font-size:14px}
+    .cmp .h{display:none}
+    .cmp > div{border-bottom:1px solid var(--line)!important}
+    .hrow{flex-direction:column;gap:4px}
+    .hrow .t{flex:none}
+    .band{padding:34px 22px}
+  }
+
+  /* ---------- changelog, in the shape KernelOS uses ---------- */
+  /* Their page works because each release is the same four things: what
+     changed, what was measured, what was fixed, what was decided. The tags
+     come first, so a reader scans the verbs and skips the prose. */
+  .cl-overview{
+    border:1px solid var(--line);border-left:3px solid var(--accent);
+    border-radius:var(--r);background:var(--bg2);padding:22px 24px;margin:0 0 22px;
+  }
+  .cl-overview h2{margin:0 0 10px;font-size:19px;letter-spacing:-.015em}
+  .cl-overview p{margin:0 0 16px;font-size:15px;line-height:1.7;color:var(--fg2)}
+  .cl-kicker{
+    font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;
+    color:var(--dim);margin:0 0 8px;
+  }
+  .cl-toc{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+  .cl-toc li{font-size:14.5px}
+  .cl-toc li.cl-more{margin-top:6px;font-size:13px}
+  .cl-sect{
+    margin:34px 0 16px;font-size:12px;font-weight:700;letter-spacing:.09em;
+    text-transform:uppercase;color:var(--dim);
+  }
+  .cl-filter{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px}
+  .cl-filter button{
+    font:inherit;font-size:13px;font-weight:620;letter-spacing:.02em;
+    padding:7px 14px;border-radius:999px;cursor:pointer;
+    border:1px solid var(--line2);background:var(--panel);color:var(--fg2);
+    transition:border-color .14s,color .14s,background .14s;
+  }
+  .cl-filter button:hover{border-color:var(--accent);color:var(--fg)}
+  .cl-filter button[aria-pressed="true"]{
+    background:rgba(94,179,255,.13);border-color:rgba(94,179,255,.45);color:var(--accent);
+  }
+  .rel{
+    border:1px solid var(--line);border-radius:var(--r);background:var(--bg2);
+    padding:22px 24px;margin:0 0 14px;transition:border-color .16s;
+  }
+  .rel:hover{border-color:var(--line2)}
+  .rel-head{display:flex;flex-wrap:wrap;align-items:center;gap:11px;margin-bottom:14px}
+  .rel-ver{
+    font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--accent);
+    background:rgba(94,179,255,.11);border:1px solid rgba(94,179,255,.28);
+    padding:3px 9px;border-radius:6px;
+  }
+  .rel-head h3{margin:0;font-size:17.5px;font-weight:700;letter-spacing:-.015em;flex:1 1 260px}
+  .rel-sha{font-size:12px;color:var(--dim);background:var(--panel2);
+           border:1px solid var(--line);padding:2px 7px;border-radius:5px}
+  .rel-head time{font-size:12.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+  /* One heading per component, the way kernelos breaks a release into
+     "## KernelOS ISO" / "## KernelOS Toolbox": a release is not a flat list of
+     commits, it is "the kernel changed this, the server changed that". */
+  .rel-foot{
+    margin:18px 0 0;padding-top:14px;border-top:1px solid var(--line);
+    font-size:13.5px;color:var(--dim);font-style:italic;
+  }
+  .rel-group{
+    margin:20px 0 0;padding-top:16px;border-top:1px solid var(--line);
+    font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;
+    color:var(--dim);
+  }
+  .rel-group:first-of-type{margin-top:0;padding-top:0;border-top:0}
+  .rel-list{margin:0;padding:0;list-style:none}
+  .rel-list li{
+    display:flex;gap:11px;align-items:flex-start;
+    font-size:14.5px;line-height:1.6;color:var(--fg2);
+    padding:7px 0;border-top:1px solid var(--line);
+  }
+  .rel-list li:first-child{border-top:0}
+  .rel-list code{font-size:13px;color:var(--fg);background:var(--panel2);
+                 padding:1px 5px;border-radius:4px}
+  .tag{
+    flex:0 0 74px;font-size:11px;font-weight:680;letter-spacing:.03em;
+    text-transform:uppercase;padding:2px 0;margin-top:2px;
+  }
+  .tag.add{color:var(--accent)} .tag.num{color:var(--warn)}
+  .tag.fix{color:var(--bad)}    .tag.ok{color:var(--ok)}
+  .tag.quote{color:var(--accent2)} .tag.dec{color:var(--dim)}
+  .cl-note{font-size:13.5px;color:var(--dim);margin:22px 0 0;line-height:1.6}
+  @media (max-width:640px){
+    .tag{flex:0 0 62px;font-size:10px}
+    .rel{padding:18px 16px}
+  }
+
+  /* The grid of small update boxes, one per release -- what KernelOS does
+     with its release cards, and the only part of the page you can scan in
+     three seconds. */
+  .cl-grid{
+    display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));
+    margin:0 0 30px;
+  }
+  .cl-card{
+    display:block;padding:15px 17px;border-radius:11px;
+    border:1px solid var(--line);background:var(--panel);
+    color:var(--fg);transition:border-color .15s,transform .15s,background .15s;
+  }
+  .cl-card:hover{text-decoration:none;border-color:rgba(94,179,255,.45);
+                 transform:translateY(-2px);background:var(--panel2)}
+  .cl-card span{display:block;font-size:11.5px;font-weight:700;letter-spacing:.06em;
+                color:var(--accent);margin-bottom:6px}
+  .cl-card b{display:block;font-size:14px;line-height:1.35;font-weight:640;margin-bottom:7px}
+  .cl-card code{font-size:11.5px;color:var(--dim)}
+
+  /* ---------- one nav, on every page ---------- */
+  /* A single-file page of 110 KB has no "where am I". The nav is the answer:
+     five links, current one marked, and the word OxiHybrid always returns
+     home. Deliberately sticky -- the changelog is long enough that scrolling
+     back up to find out which page you are on is a real cost. */
+  .nav{
+    position:sticky;top:0;z-index:50;
+    background:rgba(11,14,19,.82);backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-in{display:flex;align-items:center;gap:20px;height:56px}
+  .brand{
+    display:inline-flex;align-items:center;gap:7px;
+    font-weight:750;font-size:15.5px;letter-spacing:-.02em;color:var(--fg);
+  }
+  .brand:hover{text-decoration:none;color:var(--accent)}
+  .nav-links{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+  .nav-links a{
+    font-size:13.5px;font-weight:600;color:var(--dim);
+    padding:7px 12px;border-radius:8px;transition:color .14s,background .14s;
+  }
+  .nav-links a:hover{color:var(--fg);background:var(--panel);text-decoration:none}
+  .nav-links a[aria-current="page"]{color:var(--accent);background:rgba(94,179,255,.10)}
+  @media (max-width:640px){
+    .nav-in{height:auto;padding:9px 0;flex-wrap:wrap;gap:8px}
+    .nav-links{width:100%;margin:0;gap:2px}
+    .nav-links a{padding:5px 8px;font-size:12.5px}
+  }
+
+  /* ---------- sub-pages: same shell, narrower column ---------- */
+  .page-head{padding:56px 0 20px}
+  .page-head h1{font-size:clamp(28px,4.4vw,44px);margin-bottom:14px}
+  .page-head .lede{font-size:17.5px;max-width:640px}
+  .back{
+    display:inline-flex;align-items:center;gap:7px;font-size:13.5px;
+    color:var(--dim);margin-bottom:22px;font-weight:600;
+  }
+  .back:hover{color:var(--accent);text-decoration:none}
+
+</style></head>
+<body>
+
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="/">⛏ OxiHybrid</a>
+  <a href="/server.html">Serverul</a>
+  <a href="/">Rezultate</a>
+  <a href="/detalii.html">Detalii</a>
+  <a href="/masurat.html">Măsurat</a>
+  <a href="/rust.html">Rust vs moduri</a>
+  <a href="/catalog.html" aria-current="page">Catalog</a>
+</div></nav>
+
+<main>
+<div class="wrap page-head">
+  <a class="back" href="/">← Acasă</a>
+  <h1>Catalog</h1>
+  <p class="lede">Fiecare cutie are hash-ul commit-ului, verificat față de git la fiecare rulare.</p>
+
+  <section class="cl-overview">
+    <p class="cl-kicker">Ultima versiune</p>
+    <h2>v0.38 — nouă funcții native trăiau într-un arbore care nu intră în jar</h2>
+    <p>
+      Toate verificările din proiect citeau sursele; niciuna nu deschidea
+      jar-ul construit. Modul promitea în <code>mods.toml</code> un fișier de
+      mixin pe care build-ul nu-l copia, iar familia <code>net_stage</code> —
+      nouă metode native — trăia într-un arbore care nu intră în jar. Simbolurile
+      existau, apelanții nu, iar verificarea care trebuia să prindă asta citea
+      exact sursa greșită.
+    </p>
+    <p>
+      Verificatorul nou deschide artefactul; cele patru fișiere de clasă și două
+      jar-uri din propriul lui test au prins două bug-uri în el. Înainte:
+      <b>v0.36</b>, site-ul era live dar butoanele lui duceau în gol. Catalogul
+      are 39 de versiuni.
+    </p>
+    <p class="cl-kicker">Cuprins</p>
+    <ul class="cl-toc">
+      <li><a href="#rel-1521628">v0.38 — net_stage, mutat în produs</a></li>
+      <li><a href="#rel-3dd9cdd">v0.37 — jar-ul, verificat ca produs</a></li>
+      <li><a href="#rel-60ae039">v0.36 — site-ul era live, butoanele lui nu</a></li>
+      <li><a href="#rel-2e512d4">v0.35 — 30 de jucători, nouă rulări, un verdict</a></li>
+      <li><a href="#rel-c648c6d">v0.34.1 — pagina pentru jucător</a></li>
+      <li><a href="#rel-ef0362d">v0.34 — capătul care lipsea între EssentialsX și Rust</a></li>
+      <li><a href="#rel-bf8a293">v0.33 — modul se încărca pe un server fără mod</a></li>
+      <li><a href="#rel-2bc0919">v0.32 — sonda căuta lângă jar ce jar-ul ține în el</a></li>
+      <li><a href="#rel-cdba3e2">v0.31 — primul jar, fără ForgeGradle</a></li>
+      <li><a href="#rel-18b6591">v0.30 — Rust-ul compilează</a></li>
+      <li><a href="#rel-21bbf4d">v0.29 — regulile de scriere, verificate</a></li>
+      <li><a href="#rel-e64c33b">v0.28 — 0,00 bytes pe tick</a></li>
+      <li><a href="#rel-a8d6ada">v0.27 — două hibride pornite, nu opt promise</a></li>
+      <li><a href="#rel-72dab6a">v0.26 — cât ar lua: 2–4 săptămâni, 4–8 luni, sau niciodată</a></li>
+      <li><a href="#rel-7c66841">v0.25 — unde merge proiectul, și de ce nu tot Rust</a></li>
+      <li><a href="#rel-a6dbce1">v0.24 — unelte verificate de registru</a></li>
+      <li><a href="#rel-301145e">v0.23 — testele se măsurau pe ele însele</a></li>
+      <li><a href="#rel-586ba6d">v0.22 — prima cifră de RAM de pe un server real</a></li>
+      <li><a href="#rel-dd1d540">v0.21 — RAM măsurat, nu recomandat</a></li>
+      <li class="cl-more"><a href="#toate">toate cele 38 de versiuni</a></li>
+    </ul>
+  </section>
+</div>
+<section class="tight"><div class="wrap">
+<div class="cl-grid">
+      <a class="cl-card" href="#rel-1521628">
+        <span>v0.38</span>
+        <b>net_stage, mutat în produs</b>
+        <code>1521628</code>
+      </a>
+      <a class="cl-card" href="#rel-3dd9cdd">
+        <span>v0.37</span>
+        <b>Jar-ul, verificat ca produs</b>
+        <code>3dd9cdd</code>
+      </a>
+      <a class="cl-card" href="#rel-60ae039">
+        <span>v0.36</span>
+        <b>Site-ul era live, butoanele lui nu</b>
+        <code>60ae039</code>
+      </a>
+      
+      <a class="cl-card" href="#rel-2e512d4">
+        <span>v0.35</span>
+        <b>30 de jucători, nouă rulări, un verdict</b>
+        <code>2e512d4</code>
+      </a>
+      <a class="cl-card" href="#rel-c648c6d">
+        <span>v0.34.1</span>
+        <b>Pagina pentru jucător, nu pentru fondator</b>
+        <code>c648c6d</code>
+      </a>
+      <a class="cl-card" href="#rel-ef0362d">
+        <span>v0.34</span>
+        <b>Capătul care lipsea între EssentialsX și Rust</b>
+        <code>ef0362d</code>
+      </a>
+      <a class="cl-card" href="#rel-bf8a293">
+        <span>v0.33</span>
+        <b>Modul se încărca pe un server fără mod</b>
+        <code>bf8a293</code>
+      </a>
+      <a class="cl-card" href="#rel-2bc0919">
+        <span>v0.32</span>
+        <b>Sonda căuta lângă jar ce jar-ul ține în el</b>
+        <code>2bc0919</code>
+      </a>
+      <a class="cl-card" href="#rel-cdba3e2">
+        <span>v0.31</span>
+        <b>Primul jar de mod, fără ForgeGradle</b>
+        <code>cdba3e2</code>
+      </a>
+      <a class="cl-card" href="#rel-18b6591">
+        <span>v0.30</span>
+        <b>Rust-ul compilează pentru prima dată</b>
+        <code>18b6591</code>
+      </a>
+      <a class="cl-card" href="#rel-21bbf4d">
+        <span>v0.29</span>
+        <b>Regulile de scriere, verificate de un linter</b>
+        <code>21bbf4d</code>
+      </a>
+      <a class="cl-card" href="#rel-e64c33b">
+        <span>v0.28</span>
+        <b>0,00 bytes pe tick. Și cât de aproape poți fi de „fără GC"</b>
+        <code>e64c33b</code>
+      </a>
+      <a class="cl-card" href="#rel-a8d6ada">
+        <span>v0.27</span>
+        <b>Două hibride pornite, nu opt promise</b>
+        <code>a8d6ada</code>
+      </a>
+      <a class="cl-card" href="#rel-72dab6a">
+        <span>v0.26</span>
+        <b>Cât ar lua: 2–4 săptămâni, 4–8 luni, sau niciodată</b>
+        <code>72dab6a</code>
+      </a>
+      <a class="cl-card" href="#rel-7c66841">
+        <span>v0.25</span>
+        <b>Unde merge proiectul, cu cifre. Și de ce nu tot Rust</b>
+        <code>7c66841</code>
+      </a>
+      <a class="cl-card" href="#rel-a6dbce1">
+        <span>v0.24</span>
+        <b>java-wasm era nefixat, și nimic nu ar fi spus asta</b>
+        <code>a6dbce1</code>
+      </a>
+      <a class="cl-card" href="#rel-301145e">
+        <span>v0.23</span>
+        <b>Patru joburi verzi, și un test care se măsura pe alt thread</b>
+        <code>301145e</code>
+      </a>
+      <a class="cl-card" href="#rel-586ba6d">
+        <span>v0.22</span>
+        <b>Prima cifră de RAM de pe un server real</b>
+        <code>586ba6d</code>
+      </a>
+      <a class="cl-card" href="#rel-dd1d540">
+        <span>v0.21</span>
+        <b>RAM: 1741 MB cu G1, 6469 MB cu ZGC</b>
+        <code>dd1d540</code>
+      </a>
+      <a class="cl-card" href="#rel-22a6dca">
+        <span>v0.20</span>
+        <b>Șase din șase</b>
+        <code>22a6dca</code>
+      </a>
+      <a class="cl-card" href="#rel-62ae8cc">
+        <span>v0.19</span>
+        <b>JVM-ul poate ajunge la kerneluri</b>
+        <code>62ae8cc</code>
+      </a>
+      <a class="cl-card" href="#rel-fca0859">
+        <span>v0.18</span>
+        <b>Reîncercarea depindea de ordinea apelurilor</b>
+        <code>fca0859</code>
+      </a>
+      <a class="cl-card" href="#rel-d959e60">
+        <span>v0.17</span>
+        <b>cargo test + clippy: verde</b>
+        <code>d959e60</code>
+      </a>
+      <a class="cl-card" href="#rel-2c07677">
+        <span>v0.16</span>
+        <b>Un pachet de jumătate de cutie nu e „nicio ciocnire”</b>
+        <code>2c07677</code>
+      </a>
+      <a class="cl-card" href="#rel-7607c12">
+        <span>v0.15</span>
+        <b>O felie de un element = „toți jucătorii”</b>
+        <code>7607c12</code>
+      </a>
+      <a class="cl-card" href="#rel-942f32a">
+        <span>v0.14</span>
+        <b>Primul CI verde din istoria repo-ului</b>
+        <code>942f32a</code>
+      </a>
+      <a class="cl-card" href="#rel-e0b095e">
+        <span>v0.13</span>
+        <b>Prima compilare reușită a părții Java</b>
+        <code>e0b095e</code>
+      </a>
+      <a class="cl-card" href="#rel-6c09367">
+        <span>v0.12</span>
+        <b>CI care rulează, și defectul pe care l-a găsit</b>
+        <code>6c09367</code>
+      </a>
+      <a class="cl-card" href="#rel-d0adaa8">
+        <span>v0.11</span>
+        <b>Doar Java + Rust</b>
+        <code>d0adaa8</code>
+      </a>
+      <a class="cl-card" href="#rel-c261ad0">
+        <span>v0.10</span>
+        <b>Patru pagini, un nav</b>
+        <code>c261ad0</code>
+      </a>
+      <a class="cl-card" href="#rel-f77a122">
+        <span>v0.9</span>
+        <b>Catalog: regula ta, scrisă ca regulă</b>
+        <code>f77a122</code>
+      </a>
+      <a class="cl-card" href="#rel-2be0888">
+        <span>v0.8</span>
+        <b>Changelog pe site, verificat față de git</b>
+        <code>2be0888</code>
+      </a>
+      <a class="cl-card" href="#rel-bd5576d">
+        <span>v0.7</span>
+        <b>Pachetele, scrise o singură dată</b>
+        <code>bd5576d</code>
+      </a>
+      <a class="cl-card" href="#rel-e478479">
+        <span>v0.6</span>
+        <b>Biblioteca care se poate vinde, nu doar harness-ul</b>
+        <code>e478479</code>
+      </a>
+      <a class="cl-card" href="#rel-a6862db">
+        <span>v0.5</span>
+        <b>Toate serverele Rust verificate</b>
+        <code>a6862db</code>
+      </a>
+      <a class="cl-card" href="#rel-db06aca">
+        <span>v0.4</span>
+        <b>Rețeaua: 72% din problemă, mutată</b>
+        <code>db06aca</code>
+      </a>
+      <a class="cl-card" href="#rel-1c491e3">
+        <span>v0.3</span>
+        <b>Unde se duce memoria, de fapt</b>
+        <code>1c491e3</code>
+      </a>
+      <a class="cl-card" href="#rel-b9ca5fd">
+        <span>v0.2</span>
+        <b>Farmer&#x27;s Delight, luat linie cu linie</b>
+        <code>b9ca5fd</code>
+      </a>
+      <a class="cl-card" href="#rel-bc45006">
+        <span>v0.1</span>
+        <b>Primul kernel care chiar rulează</b>
+        <code>bc45006</code>
+      </a>
+    </div>
+
+    <h2 class="cl-sect" id="toate">Toate versiunile</h2>
+
+    <div class="cl-filter" role="group" aria-label="Filtrează după tip">
+      <button type="button" data-filter="all" aria-pressed="true">toate</button>
+      <button type="button" data-filter="add" aria-pressed="false">adăugat</button>
+      <button type="button" data-filter="num" aria-pressed="false">măsurat</button>
+      <button type="button" data-filter="fix" aria-pressed="false">reparat</button>
+      <button type="button" data-filter="ok" aria-pressed="false">verificat</button>
+      <button type="button" data-filter="quote" aria-pressed="false">citat</button>
+      <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
+    </div>
+
+    <div class="rel" id="rel-1521628" data-commit="1521628" data-date="2026-12-09">
+      <div class="rel-head">
+        <span class="rel-ver">v0.38</span>
+        <h3>Nouă funcții native erau într-un arbore care nu intră în jar.</h3>
+        <code class="rel-sha">1521628</code>
+        <time>2026-12-09</time>
+      </div>
+      <h4 class="rel-group">net_stage, mutat în produs</h4>
+      <ul class="rel-list">
+        <li><span class="tag fix">reparat</span>declarațiile <code>sinkCreate</code>…<code>sinkAnnounce</code> stăteau în <code>hybrid/src/main/java</code>, iar <code>build_mod.sh</code> compilează doar <code>mods/</code>. Nouă simboluri exportate, zero clase în jar care să le cheme. S-au mutat în <code>mods/oxihybrid-core/src/main/java/ro/oxihybrid/jni/</code>, împreună cu <code>NativeLoader</code> și pachetul <code>parity</code></li>
+        <li><span class="tag fix">reparat</span><code>NativeLoader</code> căuta <b>o</b> bibliotecă numită <code>oxihybrid_native-&lt;os&gt;-&lt;arch&gt;.so</code>, pe care build-ul nu a produs-o niciodată — el împachetează nouă fișiere <code>natives/liboxihybrid_*.so</code>. Răspundea „resource not bundled” pe un jar care le avea pe toate nouă</li>
+        <li><span class="tag fix">reparat</span>pe server, <code>net_stage</code> a răspuns <b>„sinkStage a scris 0 din 4”</b>. <code>PacketSink::stage</code> întoarce offsetul unde a scris — 0 pentru primul pachet din fiecare tick — iar <code>sinkStage</code> e documentat să întoarcă lungimea totală. Octeții erau corecți; numărul care spune „a mers” era greșit. Granița JNI întoarce acum totalul, iar un test în <code>lib.rs</code> ține cele două valori separate</li>
+        <li><span class="tag num">măsurat</span><code>verify_jni_names.py</code> tipărea „NOT SHIPPED: 13 declarații stau într-un arbore pe care build-ul nu-l compilează”. Nu mai tipărește asta: toate cele 13 au clasă în jar și simbol în <code>.so</code></li>
+        <li><span class="tag add">adăugat</span><code>NativeSelfTest</code> trece patru octeți prin sink și îi întoarce, o dată per proces. Nu e un benchmark și nu e pe calea de tick — afirmă doar că octeții traversează granița și se întorc în ordine</li>
+        <li><span class="tag add">adăugat</span><code>tools/ci/check_java8_api.py</code>: două apeluri Java 9+ (<code>Arrays.equals</code> cu interval, <code>Optional.isEmpty</code>) au intrat odată cu mutarea fișierelor și au picat build-ul. Verificarea prinde clasa asta într-o secundă, nu în șapte minute de runner</li>
+      </ul>
+      <p class="rel-foot">Ce nu e încă adevărat: kernelul nu e pe calea de tick. E în jar, e chemat, și atât.</p>
+    </div>
+    <div class="rel" id="rel-3dd9cdd" data-commit="3dd9cdd" data-date="2026-12-09">
+      <div class="rel-head">
+        <span class="rel-ver">v0.37</span>
+        <h3>Jar-ul era verificat ca sursă, nu ca produs.</h3>
+        <code class="rel-sha">3dd9cdd</code>
+        <time>2026-12-09</time>
+      </div>
+      <h4 class="rel-group">Ce nu putea fi prins citind sursele</h4>
+      <ul class="rel-list">
+        <li><span class="tag fix">reparat</span><code>build_mod.sh</code> copia <code>mods.toml</code> și <code>pack.mcmeta</code> și nimic altceva: manifestul numea <code>oxihybrid-core.mixins.json</code> de la primul mixin, iar fișierul nu era în niciun jar. Un jar care trimite la un fișier ce nu există în el pică la încărcare, și doar atât — modul părea că s-a încărcat</li>
+        <li><span class="tag fix">reparat</span>configul de mixin declara un <code>refmap</code>. Refmap-ul îl scrie procesorul de adnotări dintr-un build ForgeGradle, care aici nu există: numele trimitea la un fișier care nu se genera niciodată, iar Mixin raporta eroarea ca pe o metodă greșită. Absent e starea corectă</li>
+        <li><span class="tag add">adăugat</span><code>tools/ci/verify_jar_reachability.py</code> deschide jar-ul terminat și întreabă două lucruri: are fiecare declarație <code>native</code> un simbol în <code>.so</code>-ul împachetat, și o cheamă cineva? Răspunsul se citește din fișierele de clasă, nu din surse</li>
+        <li><span class="tag num">măsurat</span>13 declarații native trăiau în <code>hybrid/src/main/java</code>, un arbore pe care build-ul modului nu-l compilează. <code>bench/verify_jni_names.py</code> raporta PASS pentru toate, pentru că citea sursa, nu artefactul</li>
+        <li><span class="tag fix">reparat</span><code>EntityBoxHook.summary()</code> exista fără niciun apelant — un contor pe care nimeni nu-l tipărea. Acum e citit de un shutdown hook și apare în log la oprirea serverului, iar jobul îl caută</li>
+        <li><span class="tag ok">verificat</span>aceleași verificări au propriile cazuri: 8 pentru verificatorul de jar (4 fișiere de clasă construite de mână, 2 jar-uri reale cu tabelă de simboluri), dintre care două au prins bug-uri reale în el însuși — un prefiltru care arunca exact clasele căutate și o căutare de apelant care găsea doar semnături</li>
+      </ul>
+      <p class="rel-foot">Ce nu e încă măsurat: dacă mixin-ul se aplică pe un server real. Jobul are acum un bot care merge și citește contorul la oprire; rularea care răspunde nu s-a terminat încă.</p>
+    </div>
+    <div class="rel" id="rel-60ae039" data-commit="60ae039" data-date="2026-12-08">
+      <div class="rel-head">
+        <span class="rel-ver">v0.36</span>
+        <h3>Site-ul exista, dar butoanele lui „verifică” duceau în gol.</h3>
+        <code class="rel-sha">60ae039</code>
+        <time>2026-12-08</time>
+      </div>
+      <h4 class="rel-group">Pagina publicată, și de ce nu putea fi citită</h4>
+      <ul class="rel-list">
+        <li><span class="tag fix">reparat</span>site-ul nu era publicat deloc; acum e pe <b>oxihybrid-status.vercel.app</b>, construit din <code>site/</code> la fiecare deploy, nu dintr-un HTML scris de mână</li>
+        <li><span class="tag fix">reparat</span>toate cele patru butoane <b>„verifică”</b> de pe prima pagină duceau la fișiere care nu sunt pe domeniu (<code>docs/COMPAT.md</code>, <code>bench/lineup/</code>, <code>tools/ci/</code>): serverul publică doar directorul <code>site/</code>, deci erau 404. Acum trimit la sursa din depozit, unde chiar există</li>
+        <li><span class="tag fix">reparat</span>clasamentul era intitulat <b>„2026-12-08”</b> și dădea ca sursă fișierul zilei de 08, dar toate cele patru rânduri fuseseră măsurate pe <b>07</b>. Cine deschidea fișierul numit nu găsea cifrele de sub grafic. Acum fiecare rând își scrie ziua</li>
+        <li><span class="tag add">adăugat</span><code>docs/PROBLEMS.csv</code> exista doar ca link mort, deși era promis ca dovadă. Acum e generat din CSV: <b>15 probleme</b>, fiecare cu fișierul care o dovedește, zero fără dovadă</li>
+        <li><span class="tag add">adăugat</span><code>tools/ci/problems.py</code>, cu 6 verificări proprii: un rând care trimite la un fișier inexistent pică testul, nu pagina</li>
+        <li><span class="tag fix">reparat</span>celula „cel mai rău 5 %” scria <b>„nemăsurat ms”</b> — o absență cu unitate de măsură, adică o citire greșită. Unitatea stă acum în antetul coloanei, unde nu se amestecă cu absența</li>
+        <li><span class="tag ok">verificat</span>testul care apără pagina compara pagina <b>cu ea însăși</b>, deci nu putea prinde nici linkul mort, nici data mincinoasă. Acum verifică fiecare link și cere ca data din titlul graficului să fie a rândurilor de sub el — dovedit prin stricarea fiecărei reguli pe rând</li>
+      </ul>
+      <p class="rel-foot">Ce urmează: rularea completă, toate hibridele, cu GC în log — și abia apoi primele cifre care pot fi puse una lângă alta.</p>
+    </div>
+
+    <div class="rel" id="rel-2e512d4" data-commit="2e512d4" data-date="2026-12-07">
+      <div class="rel-head">
+        <span class="rel-ver">v0.35</span>
+        <h3>30 de jucători, nouă rulări, și verdictul pe care datele îl susțin.</h3>
+        <code class="rel-sha">2e512d4</code>
+        <time>2026-12-07</time>
+      </div>
+      <h4 class="rel-group">Măsurat cu jucători, pentru prima dată</h4>
+      <ul class="rel-list">
+        <li><span class="tag num">măsurat</span>cost CPU per jucător, trei rulări pentru fiecare configurație: Arclight fără mod <b>0,38 · 0,31 · 0,46</b>, Arclight + modul nostru <b>0,24 · 0,31 · 0,47</b>, CatServer <b>0,51 · 0,73 · 0,65</b></li>
+        <li><span class="tag ok">verificat</span><b>30 din 30 de boți au rămas conectați</b> în toate cele nouă rulări, pe ambele hibride — prima dovadă că serverul chiar ține jucătorii, nu doar că pornește</li>
+        <li><span class="tag dec">hotărât</span>CatServer e constant mai scump: intervalul lui nu atinge niciuna dintre celelalte două. Asta e o concluzie</li>
+        <li><span class="tag fix">reparat</span>„modul nostru ajută” <b>nu</b> e susținut: medianele diferă (0,31 față de 0,38), dar intervalele se suprapun aproape complet, iar diferența dintre două rulări ale aceleiași configurații e mai mare decât cea dintre configurații</li>
+        <li><span class="tag fix">reparat</span>prima rulare dăduse <b>−4,51 %</b> CPU per jucător: „gol” era măsurat imediat după pornire, când încă se generau chunk-uri. Un număr negativ nu e un rezultat, e o fereastră stricată</li>
+        <li><span class="tag add">adăugat</span><code>tools/ci/loadbot.py</code>: client 1.16.5 offline-mode în ~200 de linii de Python standard, plus <code>players_bench.sh</code> care citește CPU și RSS din <code>/proc</code>, nu din raportul serverului</li>
+        <li><span class="tag fix">reparat</span>nouă configurații au rulat, patru rânduri au apărut: job-urile care mureau la pornire nu publicau nimic. Acum rândul scrie <code>status=running</code> din prima secundă și <code>status=failed</code> cu <code>boot.log</code> lângă el</li>
+      </ul>
+      <p class="rel-foot">Ce ar face diferența vizibilă: un server cu moduri grele și pluginuri. Modul mută în Rust buclele pe care pluginurile le fac pe tick; pe o lume plată goală nu are ce să mute.</p>
+    </div>
+    <div class="rel" id="rel-c648c6d" data-commit="c648c6d" data-date="2026-12-07">
+      <div class="rel-head">
+        <span class="rel-ver">v0.34.1</span>
+        <h3>Pagina pentru jucător, nu pentru fondator.</h3>
+        <code class="rel-sha">c648c6d</code>
+        <time>2026-12-07</time>
+      </div>
+      <h4 class="rel-group">Site</h4>
+      <ul class="rel-list">
+        <li><span class="tag add">adăugat</span><code>site/server.html</code>: toate cele șapte hibride 1.16.5 pe nume, care are jar și care nu (și de ce), ce optimizare Rust are fiecare, ce instalezi ca să intri</li>
+        <li><span class="tag fix">reparat</span>tabelul vechi avea bifă fără legendă și fără nume de proiect: un „✓” fără subiect nu spune nici ce proiect, nici ce coloană, nici dacă înseamnă „merge” sau „e optimizat”. Acum fiecare căsuță scrie în cuvinte</li>
+        <li><span class="tag ok">verificat</span>legendă care separă <b>● verificat pe un server real</b> de <b>◐ scris, dar nerulat pe jar-ul respectiv</b> — un „da” fără rulare e o părere</li>
+      </ul>
+    </div>
+    <div class="rel" id="rel-ef0362d" data-commit="ef0362d" data-date="2026-12-07">
+      <div class="rel-head">
+        <span class="rel-ver">v0.34</span>
+        <h3>Lanțul EssentialsX → Rust are acum un capăt care lipsea.</h3>
+        <code class="rel-sha">ef0362d</code>
+        <time>2026-12-07</time>
+      </div>
+      <h4 class="rel-group">Partea nativă, legată de plugin</h4>
+      <ul class="rel-list">
+        <li><span class="tag fix">reparat</span>bridge-ul EssentialsX cerea un kernel pe calea de servicii și, negăsindu-l, rula Java pentru fiecare jucător — corect și complet tăcut. Nu exista niciun provider: patch-ul putea sta săptămâni fără ca partea nativă să ruleze o dată</li>
+        <li><span class="tag add">adăugat</span><code>NativeLibrary.afkDecideAll</code> declarat <code>native</code>, iar kernelul Rust exportă exact simbolul pe care JVM-ul îl calculează: <code>Java_ro_oxihybrid_core_NativeLibrary_afkDecideAll</code></li>
+        <li><span class="tag add">adăugat</span><code>EssentialsAfkProvider</code> construiește kernelul la runtime ca <code>java.lang.reflect.Proxy</code>: dacă ar numi interfața într-un <code>implements</code>, modul nu s-ar mai lega pe un server fără EssentialsX — iar acolo trebuie să se încarce</li>
+        <li><span class="tag ok">verificat</span><code>tools/ci/test_afk_bridge.sh</code> compilează bridge-ul chiar împotriva jar-ului EssentialsX publicat și rulează tot lanțul, verificând <b>codurile</b>, nu linia de log: „enabled" urmat de fiecare jucător trimis înapoi la Java arată identic cu succesul</li>
+        <li><span class="tag fix">reparat</span>verificatorul interzicea orice reflecție în bridge; acum interzice doar accesul la câmpuri străine (<code>setAccessible</code>, <code>getDeclaredField</code>) și cere ca <code>Class.forName</code> să fie într-un <code>try</code> care numește cazul absent — verificat, nu presupus</li>
+      </ul>
+      <p class="rel-foot">Ce nu e încă măsurat: cât economisește asta pe tick, cu jucători reali. Lanțul funcționează; cifra nu există încă.</p>
+    </div>
+    <div class="rel" id="rel-bf8a293" data-commit="bf8a293" data-date="2026-12-07">
+      <div class="rel-head">
+        <span class="rel-ver">v0.33</span>
+        <h3>Modul se încărca în fiecare rulare pe un server fără mod.</h3>
+        <code class="rel-sha">bf8a293</code>
+        <time>2026-12-07</time>
+      </div>
+      <h4 class="rel-group">De ce log-ul nu arăta nimic</h4>
+      <ul class="rel-list">
+        <li><span class="tag fix">reparat</span><code>cp modjar/*.jar srv/mods/</code> cu <code>2&gt;/dev/null</code>: artifactul se despachetează pe calea lui din repo, globul nu prindea nimic, eroarea mergea în <code>/dev/null</code>, iar serverul pornea cu <code>mods/</code> gol. Toate rulările de până acum analizau un server care nu avea modul</li>
+        <li><span class="tag ok">verificat</span>job-ul caută acum jar-ul, pică dacă nu-l găsește, și tipărește ce e în <code>mods/</code> înainte și după</li>
+        <li><span class="tag fix">reparat</span>grep-ul care căuta linia noastră folosea <code>oxihybrid|native|Loading</code> cu <code>head -40</code>; log-ul Arclight e plin de „Native" (netty, patch-uri NativeImage), deci fereastra se umplea cu altceva. Acum un grep per întrebare, iar job-ul pică dacă linia lipsește</li>
+        <li><span class="tag fix">reparat</span>verificatoarele picau pe un cod corect: ghilimelele curbe erau raportate ca erori de compilare deși erau în comentarii, iar <code>mods/</code> era declarat „doar Java" fără <code>.gradle</code></li>
+      </ul>
+      <p class="rel-foot">Ce nu e măsurat încă: timpul de tick cu jucători. Următoarea rulare spune dacă modul se încarcă și ce backend raportează.</p>
+    </div>
+    <div class="rel" id="rel-2bc0919" data-commit="2bc0919" data-date="2026-12-07">
+      <div class="rel-head">
+        <span class="rel-ver">v0.32</span>
+        <h3>Sonda căuta lângă jar o bibliotecă pe care jar-ul o ține în el.</h3>
+        <code class="rel-sha">2bc0919</code>
+        <time>2026-12-07</time>
+      </div>
+      <h4 class="rel-group">Partea nativă, găsită</h4>
+      <ul class="rel-list">
+        <li><span class="tag fix">reparat</span><code>NativeProbe</code> căuta doar un fișier pe disc, dar build-ul împachetează <code>.so</code>-urile la <code>natives/</code> <b>în</b> jar. Sonda răspundea „absent" pe un jar care chiar avea partea nativă — un mod care raportează absent ceva ce are e mai rău decât unul care nu verifică deloc</li>
+        <li><span class="tag add">adăugat</span>extragere atomică din jar într-un director per-ABI, cu verificare de mărime: copia de pe disc se refolosește doar dacă e identică cu resursa din jar, ca un upgrade să nu ruleze veșnic biblioteca veche</li>
+        <li><span class="tag add">adăugat</span><code>oxihybrid-native.properties</code>, scris de build doar când bibliotecile chiar sunt împachetate</li>
+        <li><span class="tag fix">reparat</span><code>mods.toml</code> lipsea din jar: <code>cp</code> într-un <code>META-INF/</code> care nu exista. Build-ul tipărește acum listarea completă și pică la orice intrare lipsă</li>
+      </ul>
+      <p class="rel-foot">Un jar fără <code>mods.toml</code> nu are nume, nu are versiune și nu are dependențe: Forge nu l-ar fi citit niciodată.</p>
+    </div>
+    <div class="rel" id="rel-cdba3e2" data-commit="cdba3e2" data-date="2026-12-07">
+      <div class="rel-head">
+        <span class="rel-ver">v0.31</span>
+        <h3>Primul jar de mod, construit fără ForgeGradle.</h3>
+        <code class="rel-sha">cdba3e2</code>
+        <time>2026-12-07</time>
+      </div>
+      <h4 class="rel-group">Build</h4>
+      <ul class="rel-list">
+        <li><span class="tag add">adăugat</span><code>tools/ci/build_mod.sh</code>: <code>javac --release 8</code> plus <code>jar</code>, fără ForgeGradle. Modul importă exact un simbol Forge — adnotarea <code>@Mod</code> — și nicio clasă Minecraft, deci un toolchain de joc decompliat e greutate degeaba</li>
+        <li><span class="tag fix">reparat</span>ForgeGradle nu a rulat o singură dată cu succes și a costat trei rulări. JDK 8 nu poate rula Gradle 9; se compilează pe 17 și se emite bytecode 8</li>
+        <li><span class="tag fix">reparat</span>excluderea clasei <code>@Mod</code> ca să nu fie nevoie de toolchain a produs exact eroarea așteptată: <code>constructed 0 mods: [], but had 1 mods specified</code></li>
+        <li><span class="tag num">măsurat</span>jar <b>713 330 bytes</b>, 18 intrări, patru biblioteci native înăuntru</li>
+      </ul>
+    </div>
+    <div class="rel" id="rel-18b6591" data-commit="18b6591" data-date="2026-12-07">
+      <div class="rel-head">
+        <span class="rel-ver">v0.30</span>
+        <h3>Rust-ul compilează, pe un calculator care are cargo.</h3>
+        <code class="rel-sha">18b6591</code>
+        <time>2026-12-07</time>
+      </div>
+      <h4 class="rel-group">Kernelurile</h4>
+      <ul class="rel-list">
+        <li><span class="tag num">măsurat</span><code>cargo build --release --workspace</code> exit 0 în <b>4,23 s</b>: patru <code>.so</code> de 403–410 KB pentru <code>afk_idle</code>, <code>net_stage</code>, <code>spatial_hash</code>, <code>stove_cook</code></li>
+        <li><span class="tag fix">reparat</span>un newline literal într-un <code>-m</code> de commit într-un bloc YAML a produs un workflow invalid pe care GitHub l-a ignorat în tăcere, deși parsarea locală trecea</li>
+        <li><span class="tag ok">verificat</span><code>bench/verify_jni_names.py</code>: fiecare metodă <code>native</code> declarată în Java are un simbol exportat în Rust, comparat la fiecare push</li>
+      </ul>
+      <p class="rel-foot">Ce nu spune build-ul: dacă serverul chiar încarcă biblioteca. Asta se vede într-un log de server, nu într-un exit code.</p>
+    </div>
+    <div class="rel" id="rel-21bbf4d" data-commit="21bbf4d" data-date="2026-12-06">
+      <div class="rel-head">
+        <span class="rel-ver">v0.29</span>
+        <h3>Umplutura nu mai trece de un verificator.</h3>
+        <code class="rel-sha">21bbf4d</code>
+        <time>2026-12-06</time>
+      </div>
+      <h4 class="rel-group">Cum comunicăm</h4>
+      <ul class="rel-list">
+        <li><span class="tag add">adăugat</span><code>AGENTS.md</code>: nouă reguli de scriere preluate din <a href="https://github.com/JuliusBrussee/caveman">caveman</a> (Apache-2.0) — răspunsul primul, fără ceremonie, fără cuvinte de umplutură, codul și erorile <b>verbatim</b></li>
+        <li><span class="tag dec">hotărât</span>regulile se opresc în șapte situații, între care <b>avertismente de securitate</b>, <b>acțiuni ireversibile</b> și <b>orice ajunge într-un artifact</b>: catalogul, documentele și mesajele de commit rămân proză completă</li>
+        <li><span class="tag ok">verificat</span><code>tools/ci/caveman_lint.py</code> scanează 38 de fișiere: umplutură, ceremonie, afirmații fără comandă în spate. Codul, comenzile și erorile citate sunt scoase înainte de verificare</li>
+        <li><span class="tag fix">reparat</span>linter-ul a prins propriul document scris în aceeași oră — de trei ori. Normal: verificarea nu e decor</li>
+        <li><span class="tag dec">hotărât</span>CLI-ul lor are nevoie de binare publicate ca release assets, iar accesul la ele e blocat aici. Fără ele, <code>cave</code> face passthrough — 0% compresie — și scrie singur asta. Regulile, care sunt text, funcționează</li>
+        <li><span class="tag dec">hotărât</span>compresia de memorie <b>nu</b> s-a preluat: trimite textul fișierelor la un provider de model, iar fișierele acestea conțin analize de licență și infrastructură</li>
+      </ul>
+      <p class="rel-foot">Ce nu acoperă linter-ul: o propoziție cu două citiri, tonul, un tabel decorativ. Alea rămân verificare manuală, scrisă pas cu pas în <code>AGENTS.md</code>.</p>
+    </div>
+    <div class="rel" id="rel-e64c33b" data-commit="e64c33b" data-date="2026-12-06">
+      <div class="rel-head">
+        <span class="rel-ver">v0.28</span>
+        <h3>Aproape de zero: 0,00 bytes pe tick, măsurat de JVM, nu de noi.</h3>
+        <code class="rel-sha">e64c33b</code>
+        <time>2026-12-06</time>
+      </div>
+      <h4 class="rel-group">Alocări per tick, măsurate de JVM</h4>
+      <ul class="rel-list">
+        <li><span class="tag num">măsurat</span><b>0,00 bytes/tick</b> la decizia AFK (40 jucători), la cuptor (6 sloturi) și la perechile de coliziune (1024 entități)</li>
+        <li><span class="tag num">măsurat</span><b>0,04 bytes/tick</b> pe tick-ul de arena — adică <b>2,9 MB pe oră de joc</b>, la 20 tick/s. Nu e arena: e apelantul care scrie într-un <code>long[]</code> al lui, memorie care există deja</li>
+        <li><span class="tag dec">hotărât</span>bugetul e <b>1 byte/tick</b>, nu zero: un zero nu poate distinge „arena a început să aloce" de „apelantul și-a atins propriul buffer". Un byte prinde o alocare reală și nu dă alarmă falsă</li>
+        <li><span class="tag fix">reparat</span>„fără GC" nu se poate promite — un mod Forge creează obiecte. Ce se poate: bugetul de alocări, care face ca o optimizare să nu poată fi anulată în tăcere de un refactor</li>
+      </ul>
+      <h4 class="rel-group">RAM, a treia rulare consecventă</h4>
+      <ul class="rel-list">
+        <li><span class="tag num">măsurat</span>G1 implicit <b>1741 MB</b>, setul Aikar <b>1859 MB</b>, ZGC <b>6526 MB</b> — aceleași trei valori în trei rulări, pe același jar</li>
+        <li><span class="tag ok">verificat</span>pornirea Arclight <b>și</b> CatServer, modul pe Rust și pe Java, JUnit, clippy — cinci joburi, toate verzi în aceeași rulare</li>
+      </ul>
+      <h4 class="rel-group">Pe VPS-ul prietenului</h4>
+      <ul class="rel-list">
+        <li><span class="tag add">adăugat</span><code>deploy/vps/</code>: utilizator separat, director ascuns în home-ul lui, <b>legat pe 127.0.0.1</b>, memorie limitată în unitatea systemd, fără Java instalat la nivel de sistem</li>
+        <li><span class="tag dec">hotărât</span>intrarea se face prin <b>tunel SSH</b>, nu prin port deschis: IP-ul lui nu crește niciun port nou, iar accesul se închide când închizi sesiunea</li>
+      </ul>
+      <p class="rel-foot">Ce nu spune tabelul: pauza GC în milisecunde sub jucători. Aia cere un server încărcat, și niciunul dintre numerele de mai sus nu o înlocuiește.</p>
+    </div>
+    <div class="rel" id="rel-a8d6ada" data-commit="a8d6ada" data-date="2026-12-06">
+      <div class="rel-head">
+        <span class="rel-ver">v0.27</span>
+        <h3>„Testează fiecare" înseamnă două, și amândouă sunt acum pornite.</h3>
+        <code class="rel-sha">a8d6ada</code>
+        <time>2026-12-06</time>
+      </div>
+      <h4 class="rel-group">Alegerea hibridului</h4>
+      <ul class="rel-list">
+        <li><span class="tag num">măsurat</span><code>bench/verify_hybrid_choice.py</code> întreabă API-ul: din opt hibride, <b>două</b> publică un jar 1.16.5 care poate fi pornit — Arclight și CatServer. Restul sunt arhivate, fără branch, sau ar cere un build Gradle la fiecare rulare</li>
+        <li><span class="tag dec">hotărât</span>regula e mecanică, nu opinie: <b>branch pentru versiunea noastră + jar publicat</b>. Prima versiune a regulii („a mișcat în ultimul an") a raportat că niciun hibrid nu califică — măsura vârsta lui 1.16.5, nu sănătatea proiectului</li>
+        <li><span class="tag ok">verificat</span><b>CatServer pornește</b> pe runner: a ajuns la <code>Done</code>, 380 de linii. Job separat, care raportează și nu blochează build-ul</li>
+        <li><span class="tag fix">reparat</span>markerul Forge era fals-pozitiv (un <code>FML</code> simplu apare în linii obișnuite), apoi prea strâns (Arclight nu tipărea nicio linie Forge). Acum jumătatea Forge se dovedește <b>de pe disc</b>: <code>libraries/net/minecraftforge/…/*.jar</code></li>
+        <li><span class="tag dec">hotărât</span>licența e poartă, nu notă: Arclight GPL-3.0, CatServer LGPL-3.0 — link, niciodată copiem sursă. Proiectele MIT/Apache din care <b>se poate</b> lua sunt listate în <code>bench/hybrids.py --reuse</code></li>
+      </ul>
+      <h4 class="rel-group">Ordinea de atac, în Rust</h4>
+      <ul class="rel-list">
+        <li><span class="tag add">adăugat</span><code>docs/HOTPATHS.md</code>: tabel de prioritate pe <b>11 rânduri</b> — 4 kerneluri făcute, 5 candidați (mob AI, pathfinding, light, worldgen, item ticking), și 2 rânduri marcate <b>„nu"</b></li>
+        <li><span class="tag fix">reparat</span>texturile și pachetele de resurse <b>nu</b> se mută în Rust: se încarcă o dată pe client și nu costă nimic pe server. Ce costă la multe moduri e memoria de metadata — se rezolvă prin a nu ține în RAM ce nu se folosește</li>
+      </ul>
+    </div>
+    <div class="rel" id="rel-72dab6a" data-commit="72dab6a" data-date="2026-12-06">
+      <div class="rel-head">
+        <span class="rel-ver">v0.26</span>
+        <h3>Trei cifre de timp, fiecare cu baza ei.</h3>
+        <code class="rel-sha">72dab6a</code>
+        <time>2026-12-06</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag num">măsurat</span>baza: <b>2 750 linii Rust</b> în 4 kerneluri, livrate în ~2 zile — adică <b>4–6 ore per kernel</b> cu teste, vectori de aur, paritate și linie de CI. Ritmul e luat de aici, nu ghicit</li>
+        <li><span class="tag dec">hotărât</span><b>2–4 săptămâni</b> până la primul MSPT real: profil cu boți, 2–3 kerneluri alese de profil, MSPT înainte/după</li>
+        <li><span class="tag dec">hotărât</span><b>4–8 luni</b> (1 om) pentru jumătate din <b>timpul de tick</b> — 8–15 hotspoturi × 2–4 zile, plus 1–2 luni doar infrastructura de CI pentru 20 de moduri/pluginuri</li>
+        <li><span class="tag fix">reparat</span>„jumătate din linii" e o țintă greșită: dintr-un mod pot pleca realist <b>5–15%</b> din linii. Restul e declarativ sau atinge obiecte Java. Ținta corectă e jumătate din timpul de tick</li>
+        <li><span class="tag fix">reparat</span>server pur Rust <b>cu moduri Forge</b> nu e „lung", e imposibil: Pumpkin are 28 de luni și 365 de contribuitori și tot nu rulează moduri Forge</li>
+        <li><span class="tag ok">verificat</span>fiecare cifră are baza scrisă lângă ea, iar presupunerile (8–15 hotspoturi) sunt marcate ca presupuneri</li>
+      </ul>
+    </div>
+    <div class="rel" id="rel-7c66841" data-commit="7c66841" data-date="2026-12-06">
+      <div class="rel-head">
+        <span class="rel-ver">v0.25</span>
+        <h3>Două documente: direcția, și de ce „tot Rust" nu poate avea moduri Forge.</h3>
+        <code class="rel-sha">7c66841</code>
+        <time>2026-12-05</time>
+      </div>
+      <h4 class="rel-group">Documentație</h4>
+      <ul class="rel-list">
+        <li><span class="tag add">adăugat</span><code>docs/UNDE-MERGE-PROIECTUL.md</code>: direcția, regula care nu se încalcă, și fiecare câștig măsurat <b>cu comanda care l-a produs</b></li>
+        <li><span class="tag add">adăugat</span><code>docs/TOT-RUST-PUR.md</code>: ce poate pleca din Java, ce nu poate niciodată, și de ce „server pur Rust cu moduri Forge" nu există</li>
+        <li><span class="tag dec">hotărât</span>„o parte mare" înseamnă partea mare din <b>timpul de tick</b>, nu din liniile de cod — iar cât anume nu se știe până nu profilăm. Orice procent dat acum ar fi inventat</li>
+        <li><span class="tag ok">verificat</span>Pumpkin (server scris de la zero în Rust) nu rulează pluginuri Bukkit nativ și nu rulează moduri Forge: nu are clasele în care să se agațe. PatchBukkit pune un JVM în Pumpkin și recunoaște că pluginurile care depind de NMS intern „may not function properly"</li>
+      </ul>
+      <h4 class="rel-group">Ce s-a mutat în Rust, în cod real</h4>
+      <ul class="rel-list">
+        <li><span class="tag num">măsurat</span>Farmer's Delight, cuptorul: <b>82 de linii</b> de patch. Iese numărătoarea de gătit pe 6 sloturi; rămân căutarea rețetei, spawn-ul de item, scrierea în inventar</li>
+        <li><span class="tag num">măsurat</span>EssentialsX, AFK: <b>284 de linii</b>. Iese decizia; rămân acțiunea, eventul, kick-ul, comanda. Un apel JNI per tick pentru toată lista, nu unul per jucător</li>
+        <li><span class="tag fix">reparat</span>fiecare bridge are fallback: fără librărie, <code>available()</code> e fals și rulează codul original bit cu bit. O eroare în Rust nu strică serverul, îl face la fel de rapid ca înainte</li>
+      </ul>
+      <p class="rel-foot">Ce lipsește ca „o parte" să devină „partea mare": profilul cu boți. Fără el, orice alegere de kernel e o presupunere.</p>
+    </div>
+    <div class="rel" id="rel-a6dbce1" data-commit="a6dbce1" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.24</span>
+        <h3>Unelte verificate de registru, nu de memorie.</h3>
+        <code class="rel-sha">a6dbce1</code>
+        <time>2026-12-05</time>
+      </div>
+      <h4 class="rel-group">Unelte externe</h4>
+      <ul class="rel-list">
+        <li><span class="tag fix">reparat</span><code>npm pack @live-codes/java-wasm</code> fără versiune ia ce e mai nou în momentul rulării: compilatorul de sub un test verde se putea schimba fără niciun commit. Fixat pe <code>0.1.0</code></li>
+        <li><span class="tag add">adăugat</span><code>bench/verify_tool_versions.py</code> întreabă fiecare registru și tipărește un singur tabel. Offline verifică doar că fixările există — și offline nu e niciodată „trecut" pentru o verificare de versiune</li>
+        <li><span class="tag ok">verificat</span>fast-anything <code>1.7.0</code> = cel mai nou; java-wasm <code>0.1.0</code> = cel mai nou; Arclight <code>1.0.25</code> apare o singură dată în workflow</li>
+        <li><span class="tag num">măsurat</span>java-wasm repachetuit la <code>0.1.0</code> și verificat din nou: 12/12</li>
+      </ul>
+      <h4 class="rel-group">Catalog</h4>
+      <ul class="rel-list">
+        <li><span class="tag add">adăugat</span>forma din <code>kernelos.org/changelogs</code>: o casetă pentru ultima versiune, cuprins, apoi o secțiune pe componentă, nu o listă plată de commituri</li>
+      </ul>
+    </div>
+    <div class="rel" id="rel-301145e" data-commit="301145e" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.23</span>
+        <h3>Testul care număra alocările altui test.</h3>
+        <code class="rel-sha">301145e</code>
+        <time>2026-12-05</time>
+      </div>
+      <h4 class="rel-group">Kernelul nativ (Rust)</h4>
+      <ul class="rel-list">
+        <li><span class="tag fix">reparat</span><code>cargo test</code> rulează testele din același binar pe mai multe threaduri. Contorul de alocări era global, așa că măsura alocările altui test: 1 trecut, 4 picate, niciunul despre ce spunea</li>
+        <li><span class="tag dec">hotărât</span>un mutex ar fi ascuns problema, nu ar fi reparat-o: un test care nu măsoară poate aloca în fereastra altuia. Contorul e acum <code>thread_local</code></li>
+        <li><span class="tag ok">verificat</span><code>try_with</code>, nu <code>with</code>: <code>with</code> panică la închiderea threadului, iar o panică în allocator e abort, nu un test picat</li>
+        <li><span class="tag fix">reparat</span><code>expand_into</code> ia <code>&amp;mut [u8]</code>, nu <code>&amp;mut Vec</code> — clippy, cu <code>-D warnings</code>, exact cum trebuie</li>
+      </ul>
+      <h4 class="rel-group">Integrare continuă</h4>
+      <ul class="rel-list">
+        <li><span class="tag ok">verificat</span><code>cargo test</code>, <code>clippy -D warnings</code>, <code>javac</code> + JUnit pe JDK 11, pornirea Arclight 1.16.5 și modul Farmer's Delight — toate verzi în aceeași rulare</li>
+        <li><span class="tag num">măsurat</span>G1 implicit 1803 MB și 1803 MB vârf, setul Aikar 1605 MB la repaus / 1935 MB vârf, ZGC 6494 MB — același jar, 45 s de repaus, <code>VmRSS</code> din <code>/proc</code></li>
+      </ul>
+      <p class="rel-foot">Ce lipsește: un număr de TPS și de tick time sub jucători. Asta cere un server încărcat și o mașină liniștită, și nu e ce măsoară acest tabel.</p>
+    </div>
+    <div class="rel" id="rel-586ba6d" data-commit="586ba6d" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.22</span>
+        <h3>G1: 1741 MB. ZGC: 6469 MB. Pentru RAM, răspunsul e G1.</h3>
+        <code class="rel-sha">586ba6d</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag ok">măsurat</span>același jar Arclight 1.16.5, același world, 45 s de repaus după <code>Done</code>, <code>VmRSS</code> din <code>/proc</code></li>
+        <li><span class="tag ok">măsurat</span><b>G1 implicit, 2 GB heap: 1741 MB RSS</b></li>
+        <li><span class="tag ok">măsurat</span><b>ZGC, același heap: 6469 MB RSS</b> — de 3,7× mai mult. ZGC cumpără pauze scurte și le plătește în memorie</li>
+        <li><span class="tag dec">hotărât</span>răspunsul la „optimizează RAM-ul" e G1, iar cifra are o comandă în spate: <code>tools/ci/ram_matrix.py</code></li>
+        <li><span class="tag fix">reparat</span>setul Aikar nu pornea: <code>G1NewSizePercent</code> e experimental pe JDK 17, iar <code>-XX:+UnlockExperimentalVMOptions</code> trebuie să vină primul. Găsit de matrice, nu de citit</li>
+        <li><span class="tag ok">verificat</span>arena nu-și mai copiază propriile buffere peste ele: două indicii comparate, nu 40 de jucători copiați</li>
+      </ul>
+    </div>
+    <div class="rel" id="rel-dd1d540" data-commit="dd1d540" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.21</span>
+        <h3>RAM: măsurat pe server, nu recomandat pe blog.</h3>
+        <code class="rel-sha">dd1d540</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag ok">verificat</span><code>tools/ci/ram_matrix.py</code> pornește același jar sub cinci seturi de flaguri (G1 implicit, setul Aikar, ZGC la 2G și 4G, Shenandoah) și citește <code>VmRSS</code> și <code>VmHWM</code> din <code>/proc</code>, plus colectorul și pauzele pe care le scrie JVM-ul</li>
+        <li><span class="tag dec">hotărât</span>cifrele sunt de repaus: fără jucători, fără trafic. Un server de producție e altă mașină, și fișierul o spune</li>
+        <li><span class="tag fix">reparat</span>un heredoc la coloana 0 a terminat blocul YAML: GitHub a creat o rulare cu <b>zero joburi</b>, roșie, fără log. Asta e mai rău decât orice test picat</li>
+        <li><span class="tag ok">verificat</span><code>bench/verify_workflows.py</code>: fiecare workflow se parseează, are nume, joburi, pași, acțiuni fixate pe versiune, heredoc-uri închise, zero tab-uri. Testat prin ruperea intenționată a fișierului</li>
+        <li><span class="tag fix">reparat</span>fixarea uneltei Rust era în două locuri; acum într-o singură acțiune compusă — și asta era cauza pentru care o rulare se numea după cale, nu după <code>name:</code></li>
+        <li><span class="tag ok">măsurat</span>primul număr real de RAM, pe un server pornit: același jar, 45 s de repaus. <b>G1: 1741 MB</b>. <b>ZGC: 6469 MB</b> — de 3,7× mai mult, pentru pauze mai scurte. Pentru RAM, răspunsul e G1</li>
+      </ul>
+    </div>
+    <div class="rel" id="rel-22a6dca" data-commit="22a6dca" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.20</span>
+        <h3>Șase joburi, toate verzi. Pentru prima dată.</h3>
+        <code class="rel-sha">22a6dca</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag ok">verificat</span><code>proofs</code> — toate verificările fără unealtă, plus testele Rust citite fără cargo (58)</li>
+        <li><span class="tag ok">verificat</span><code>cargo test</code> pe patru kerneluri, clippy cu avertismentele ca erori, <code>--release</code>, și verificarea simbolurilor cu <code>nm -D</code></li>
+        <li><span class="tag ok">verificat</span>Java: <code>javac</code> pe sursele care se livrează, apoi JUnit o clasă pe lansare — 33 de teste</li>
+        <li><span class="tag ok">verificat</span>server hibrid Arclight 1.16.5 pornit, Forge și Bukkit amândouă cerute explicit</li>
+        <li><span class="tag ok">verificat</span>primul mod: <code>.so</code>-ul sunat din C, 20/20 pe vectorii de aur</li>
+        <li><span class="tag ok">verificat</span>legarea JNI: cinci declarații <code>native</code>, cinci simboluri exportate, verificate cu <code>nm</code></li>
+        <li><span class="tag fix">reparat</span>trei verificări care numărau doar forma veche (<code>#[no_mangle]</code>) — raportau „0 puncte de intrare” despre fișiere cu cinci</li>
+      </ul>
+    </div>
+    <div class="rel" id="rel-62ae8cc" data-commit="62ae8cc" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.19</span>
+        <h3>JVM-ul poate ajunge la kerneluri. Cinci din cinci.</h3>
+        <code class="rel-sha">62ae8cc</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag fix">reparat</span>kernelurile exportau <code>ohi_*</code>; un JVM leagă un <code>native</code> după <code>Java_&lt;clasă&gt;_&lt;metodă&gt;</code>. Fiecare export are acum numele JVM prin <code>#[export_name]</code>, iar numele Rust rămâne citibil</li>
+        <li><span class="tag ok">verificat</span><code>bench/verify_jni_names.py</code> compară cele două liste și e din nou în poartă, nu doar raportat</li>
+        <li><span class="tag ok">verificat</span>jobul Rust verifică simbolurile cu <code>nm -D</code> după build: un <code>.so</code> care se construiește dar nu exportă e prins acolo, nu la primul tick pe server</li>
+        <li><span class="tag ok">verificat</span>fast-anything 1.7.0: cele 22 de verificări rulează pe binarul real, iar verificarea refuză orice versiune sub 1.7.0</li>
+        <li><span class="tag ok">verificat</span>JUnit: verde. Șapte teste în <code>BackendSelectorTest</code>, după ce regula de reîncercare a fost legată de sondă, nu de ordinea apelurilor</li>
+      </ul>
+    </div>
+    <div class="rel" id="rel-fca0859" data-commit="fca0859" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.18</span>
+        <h3>Un test a picat: regula de reîncercare depindea de ordinea apelurilor.</h3>
+        <code class="rel-sha">fca0859</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag fix">reparat</span><code>mayRetryLoad()</code> întorcea <b>adevărat</b> pentru o bibliotecă prezentă dar stricată, dacă nimeni nu întrebase încă backend-ul. Acum depinde doar de sondă: se reîncearcă numai când biblioteca <b>lipsește</b></li>
+        <li><span class="tag fix">reparat</span><code>describe()</code> spunea aceeași propoziție pentru două defecte diferite: „nu se încarcă” și „ABI greșit”. Un operator le repară diferit, deci logul trebuie să le deosebească</li>
+        <li><span class="tag fix">reparat</span><code>Backend.shouldRetry()</code> era mort și greșit — șters, cu motivul scris în loc</li>
+        <li><span class="tag fix">reparat</span><code>fast-anything</code> era fixat la <b>1.5.1</b> într-o lume cu <b>1.7.0</b>: verificarea măsura un binar vechi cu două versiuni. Acum e fixat la 1.7.0, cu sha256, prin npm (release-assets.githubusercontent.com e blocat aici)</li>
+        <li><span class="tag ok">verificat</span>22 de verificări pe fast-anything 1.7.0, nu pe cel vechi</li>
+      </ul>
+    </div>
+    <div class="rel" id="rel-d959e60" data-commit="d959e60" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.17</span>
+        <h3><code>cargo test</code> și clippy trec. Patru din șase joburi verzi.</h3>
+        <code class="rel-sha">d959e60</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag ok">verificat</span>Rust: <code>cargo test</code> pe toate kernelurile, apoi clippy cu avertismentele ca erori, apoi <code>--release</code></li>
+        <li><span class="tag ok">verificat</span>server hibrid, primul mod, verificările fără unealtă — toate verzi</li>
+        <li><span class="tag fix">reparat</span>clippy rula pe teste generate (<code>--all-targets</code>): 33 de observații despre stil în cod pe care nimeni nu-l scrie de mână. Codul care se livrează e linte-uit strict, testele sunt compilate și rulate</li>
+        <li><span class="tag fix">reparat</span>bucla care număra clasele picate rula într-un subshell: pasul raporta success tipărind FAIL. Lista e într-un fișier</li>
+        <li><span class="tag dec">hotărât</span>JUnit rulează acum o clasă pe lansare. Sumarul agregat spunea „33 pornite, 32 reușite, 0 picate” și ieșea cu 1 — un sumar care se contrazice nu e o dovadă</li>
+      </ul>
+    </div>
+    <div class="rel" id="rel-2c07677" data-commit="2c07677" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.16</span>
+        <h3>Un pachet de jumătate de cutie nu înseamnă „nicio ciocnire”.</h3>
+        <code class="rel-sha">2c07677</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag fix">reparat</span><code>brute_force_pairs</code> și <code>hashed_pairs</code> făceau <code>len / 6</code>. Cinci <code>f64</code> deveneau <b>zero</b> cutii, iar răspunsul era „niciun cuplu, OK”. Un zero tăcut se citește ca „nu se ciocnește nimic”</li>
+        <li><span class="tag fix">reparat</span>acum întorc <code>ERR_BOX_LAYOUT</code>. Testul din <code>parity.rs</code> care cerea asta era roșu de când fusese scris</li>
+        <li><span class="tag ok">verificat</span><code>cargo test</code> trece pe toate cele patru kerneluri — prima dată când rulează</li>
+        <li><span class="tag fix">reparat</span>clippy: două bucle care indexau cu <code>i</code> doar ca să citească <code>out[i]</code>; acum <code>iter().take(n)</code>, aceeași buclă</li>
+        <li><span class="tag fix">reparat</span>anotările JUnit erau limitate la trei pași: rămâneau trei adnotări despre nimic. Acum tot fișierul e o singură adnotare, cu numele testului scos la început</li>
+      </ul>
+    </div>
+    <div class="rel" id="rel-7607c12" data-commit="7607c12" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.15</span>
+        <h3>Arena taie <code>n</code> după prima felie. Nu trebuia.</h3>
+        <code class="rel-sha">7607c12</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag fix">reparat</span><code>Arena::tick</code> limita <code>n</code> la lungimea <b>fiecărei</b> felii. O felie de un element e felul de a spune „toți au aceeași valoare” — dar limita făcea ca tickul să decidă un singur jucător. Acum doar <code>last_activity</code> limitează; steagurile se împrăștie, fără alocare</li>
+        <li><span class="tag ok">verificat</span>patru teste proprii ale arenei au prins-o. Al cincilea, adăugat acum, fixează regula: cinci jucători, un steag, cinci decizii</li>
+        <li><span class="tag ok">verificat</span>adnotările spun acum și ce s-a întâmplat când a mers: liniile de versiune Forge/Bukkit, lista de moduri, lista de pluginuri</li>
+        <li><span class="tag fix">reparat</span>JUnit raporta „32 tests successful” din 33 fără să spună care a picat. Rulează cu <code>--details=verbose</code> și fără culori, ca numele testului să fie în text</li>
+      </ul>
+    </div>
+    <div class="rel" id="rel-942f32a" data-commit="942f32a" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.14</span>
+        <h3>Primul „verde” din istoria repo-ului — și trei semnături numărate greșit.</h3>
+        <code class="rel-sha">942f32a</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag ok">verificat</span>jobul <code>proofs</code> e verde. Până acum fiecare push pica toate cele cinci joburi</li>
+        <li><span class="tag ok">verificat</span>java: sursele se compilează cu <code>javac</code>, iar suita JUnit rulează pe 6 containere</li>
+        <li><span class="tag ok">verificat</span>server hibrid Arclight 1.16.5 pornește în Actions, cu Forge și Bukkit amândouă</li>
+        <li><span class="tag ok">verificat</span>primul mod: <code>.so</code>-ul sunat din C, 20/20 pe vectorii de aur</li>
+        <li><span class="tag fix">reparat</span><code>arena.tick</code> are <b>patru</b> felii de intrare, nu cinci: <code>combat_since</code> trăiește în <code>decide_all</code>, nu în arena. Am numărat argumentele din definiție, nu din memorie — de două ori greșit e destul</li>
+        <li><span class="tag fix">reparat</span><code>fast-anything</code> cere un binar adus de propriul <code>fetch.sh</code>: e BLOCAT ca <code>cargo</code>, nu picat</li>
+        <li><span class="tag fix">reparat</span>adnotările promovau doisprezece rânduri de <code>|</code> și <code>------</code> de la rustc și ascundeau linia care conta. Acum liniile JUnit de tipul „1 tests failed” au prioritate maximă</li>
+      </ul>
+    </div>
+    <div class="rel" id="rel-e0b095e" data-commit="e0b095e" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.13</span>
+        <h3>Partea Java compilată pentru prima dată. Serverul pornește în CI.</h3>
+        <code class="rel-sha">e0b095e</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag fix">reparat</span><code>arena.rs</code> apela <code>decide_all</code> cu semnătura veche, cu opt argumente, după ce funcția a fost schimbată să primească un <code>Batch</code> — nu compilase niciodată</li>
+        <li><span class="tag fix">reparat</span>pachetul se numea <code>ro.oxihybrid.native</code>. <code>native</code> e cuvânt rezervat în Java: declarația de pachet nu se parsa, deci <b>nimic</b> din <code>hybrid/</code> nu fusese compilat vreodată. Redenumit <code>ro.oxihybrid.jni</code></li>
+        <li><span class="tag ok">verificat</span>o a 24-a verificare în <code>verify_languages.py</code>: niciun segment de pachet să nu fie cuvânt rezervat, iar directorul să corespundă pachetului. Testată prin recrearea defectului — prins</li>
+        <li><span class="tag ok">verificat</span><b>serverul hibrid chiar pornește în GitHub Actions</b>: Arclight 1.16.5, Forge + Bukkit în același proces, ambele jumătăți cerute explicit</li>
+        <li><span class="tag ok">verificat</span>jobul „primul mod”: <code>.so</code>-ul construit de cargo, sunat din C prin contractul de pointeri — 20/20 pe vectorii de aur, plus mutantul care pică</li>
+        <li><span class="tag dec">hotărât</span>anotările înlocuiesc logurile: descărcarea logurilor și a artefactelor întoarce EOF, deci fiecare pas care poate pica își publică liniile utile ca adnotări, citibile din API</li>
+      </ul>
+    </div>
+    <div class="rel" id="rel-6c09367" data-commit="6c09367" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.12</span>
+        <h3>CI care chiar rulează — și ce a găsit în prima oră.</h3>
+        <code class="rel-sha">6c09367</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag fix">reparat</span><code>ci.yml</code> avea trei joburi care picau la primul pas pe fiecare push. Acum e împărțit: <code>ci.yml</code> (verificările fără unealtă), <code>build.yml</code> (cargo, javac, un server real), <code>jni-wiring.yml</code> (o singură verificare roșie, ca să rămână citită)</li>
+        <li><span class="tag dec">hotărât</span>jobul de server nu mai folosește un jar inventat: descarcă <b>Arclight 1.16.5</b> din release-ul GitHub al proiectului — Forge + Bukkit în același proces. CatServer n-are niciun release, Mohist n-are niciun asset</li>
+        <li><span class="tag ok">verificat</span>serverul chiar pornește: așteaptă marcajul <code>Done</code> din log, îi dă comanda <code>version</code>, și cere <b>ambele</b> jumătăți — Forge și Bukkit. Una singură nu e „hibrid”</li>
+        <li><span class="tag fix">reparat</span><b>defect găsit:</b> kernelurile exportă <code>ohi_*</code>, iar JVM-ul leagă un <code>native</code> după <code>Java_&lt;clasă&gt;_&lt;metodă&gt;</code>. Zero din 5 declarații se leagă: biblioteca se încarcă, fiecare apel aruncă, fiecare apel e prins, serverul rulează Java pur — fără să spună nimic</li>
+        <li><span class="tag ok">verificat</span><code>tools/ci/stove_so_probe.c</code> sună <code>.so</code>-ul adevărat din C, cu același contract de pointeri: 20/20 pe vectorii de aur. Mutantul (fără garda de overflow) pică la 19/20</li>
+        <li><span class="tag ok">verificat</span><code>bench/verify_rust_tests.py</code> — 58 de verificări pe testele Rust fără cargo; <code>bench/verify_jni_names.py</code> — compară lista Java cu lista Rust</li>
+      </ul>
+    </div>
+    <div class="rel" id="rel-d0adaa8" data-commit="d0adaa8" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.11</span>
+        <h3>Ce se livrează e Java + Rust. Nimic altceva.</h3>
+        <code class="rel-sha">d0adaa8</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag fix">reparat</span>un <code>.pyc</code> compilat era în git — scos</li>
+        <li><span class="tag fix">reparat</span>Python-ul din <code>mods/</code> și <code>native/</code> mutat în <code>tools/</code> și <code>bench/</code>: în cele două directoare care produc jar-ul rămâne doar Java, respectiv Rust</li>
+        <li><span class="tag fix">reparat</span>două notițe duplicate (<code>nativ/</code>, <code>fence/</code>) — un singur loc pentru Rust: <code>native/</code></li>
+        <li><span class="tag ok">verificat</span><code>bench/verify_languages.py</code> — 23 de verificări: numai Java în <code>mods/</code>+<code>hybrid/</code>, numai Rust în <code>native/</code>, zero binare, C doar ca oracle în <code>bench/</code></li>
+        <li><span class="tag ok">verificat</span>12 puncte de intrare JNI, 12 <code>catch_unwind</code> — un panic nu poate trece granița și nu poate omorî JVM-ul</li>
+      </ul>
+    </div>
+    <div class="rel" id="rel-c261ad0" data-commit="c261ad0" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.10</span>
+        <h3>Site-ul e patru pagini, cu un singur nav</h3>
+        <code class="rel-sha">c261ad0</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag add">adăugat</span>nav lipicios sus, cinci linkuri, pagina curentă marcată — ca să știi unde ești</li>
+        <li><span class="tag add">adăugat</span>pagini separate: <code>masurat.html</code>, <code>rust.html</code>, <code>catalog.html</code></li>
+        <li><span class="tag fix">reparat</span>deploy-urile intrau ca <strong>preview</strong>, deci aliasul arăta o pagină de cinci commit-uri în urmă; acum se face cu <code>target: production</code></li>
+        <li><span class="tag ok">verificat</span><code>bench/verify_site.py</code> — 64 de verificări: fiecare link duce undeva, fiecare ancoră există, niciun id pe două pagini</li>
+        <li><span class="tag dec">hotărât</span>index-ul rămâne lectura lungă, dar are un cuprins de zece linkuri deasupra</li>
+      </ul>
+    </div>
+    <div class="rel" id="rel-f77a122" data-commit="f77a122" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.9</span>
+        <h3>Catalog: regula ta, scrisă ca regulă de proiect</h3>
+        <code class="rel-sha">f77a122</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag add">adăugat</span>butonul <strong>Catalog</strong> în hero și cutii mici, una per versiune, ca la <code>kernelos.org/changelogs</code></li>
+        <li><span class="tag dec">hotărât</span>regula, în trei propoziții: modul rămâne al lui; doar funcția pură se mută în Rust; restul rămâne în Java cu un <code>if</code> în față</li>
+        <li><span class="tag add">adăugat</span><code>docs/CATALOG.md</code> — contractul, candidații buni și cei proști, fără exemple inventate</li>
+        <li><span class="tag ok">verificat</span>40 de verificări: fiecare cutie are versiune, cutiile sunt în ordinea versiunilor, ultima e <code>HEAD</code></li>
+        <li><span class="tag dec">hotărât</span>ce lipsește e lista ta de moduri și pluginuri; fără ea, catalogul are patru intrări, nu un server</li>
+      </ul>
+    </div>
+    <div class="rel" id="rel-2be0888" data-commit="2be0888" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.8</span>
+        <h3>Changelog pe site, verificat față de git</h3>
+        <code class="rel-sha">2be0888</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag add">adăugat</span>secțiunea de noutăți, fiecare versiune cu hash de commit, dată și linii etichetate</li>
+        <li><span class="tag add">adăugat</span><code>bench/verify_changelog.py</code> — <strong>32 de verificări</strong> față de git, plus self-test cu 4 mutații</li>
+        <li><span class="tag ok">verificat</span>fiecare hash există, data e a commit-ului, iar ultima versiune de pe pagină este chiar <code>HEAD</code></li>
+        <li><span class="tag fix">reparat</span>două mutații scrise greșit de mine: <code>"#changelog" in html</code> era falsă cât timp secțiunea exista; <code>&lt;li&gt;</code> → <code>&lt;p&gt;</code> cu <code>count=4</code> a atins altă secțiune</li>
+        <li><span class="tag dec">hotărât</span>structura de la KernelOS (verb concret + cifre + „trebuie să actualizezi?"), dar fiecare linie verificabilă — a lor nu e</li>
+      </ul>
+    </div>
+    <div class="rel" id="rel-bd5576d" data-commit="bd5576d" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.7</span>
+        <h3>Pachetele, scrise o singură dată</h3>
+        <code class="rel-sha">bd5576d</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag add">adăugat</span><code>packet_codec</code> — VarInt + pachet scris direct în sink, fără <code>FriendlyByteBuf</code> intermediar</li>
+        <li><span class="tag num">măsurat</span>10 000 de pachete: <strong>10 000 de alocări → 0</strong>, cu octeți identici</li>
+        <li><span class="tag add">adăugat</span><code>native/kernels/net_stage/src/codec.rs</code> — portul Rust, 7 teste, cazul <code>-1</code> (5 octeți) separat</li>
+        <li><span class="tag fix">reparat</span>o mutație scrisă greșit de mine: <code>&amp; 0x7F</code> → <code>&amp; 0xFF</code> e no-op. Rescrisă pe condiția ciclului</li>
+        <li><span class="tag ok">verificat</span>213 verificări, 20 mutații, toate ucise</li>
+      </ul>
+    </div>
+    <div class="rel" id="rel-e478479" data-commit="e478479" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.6</span>
+        <h3>Biblioteca care se poate vinde, nu doar harness-ul</h3>
+        <code class="rel-sha">e478479</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag add">adăugat</span><code>compat/kernels/net_stage.c</code> — 6 funcții, zero <code>malloc</code>, fără <code>stdio</code></li>
+        <li><span class="tag add">adăugat</span><code>bench/netstage_parity.c</code> — linkează fișierul vandabil și reverifică octeții pinuiți</li>
+        <li><span class="tag add">adăugat</span><code>native/kernels/net_stage/Cargo.toml</code> — membrul declarat în workspace nu avea manifest</li>
+        <li><span class="tag add">adăugat</span><code>bench/hybrids.py --reuse</code> — re-verifică licențele la fiecare rulare</li>
+      </ul>
+    </div>
+    <div class="rel" id="rel-a6862db" data-commit="a6862db" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.5</span>
+        <h3>Toate serverele Rust verificate</h3>
+        <code class="rel-sha">a6862db</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag ok">verificat</span>6 servere Rust: <strong>niciunul</strong> nu poate rula un mod Forge 1.16.5</li>
+        <li><span class="tag quote">citat</span>Pumpkin #129: „There are no plans to support any Java API in Rust" — autorul, 13 194★</li>
+        <li><span class="tag quote">citat</span>SteelMC README: „Forge extensions are <strong>not compatible</strong>"</li>
+      </ul>
+    </div>
+    <div class="rel" id="rel-db06aca" data-commit="db06aca" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.4</span>
+        <h3>Rețeaua: 72% din problemă, mutată</h3>
+        <code class="rel-sha">db06aca</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag add">adăugat</span><code>net_stage</code> — un buffer per conexiune, golit pe tick, niciodată realocat</li>
+        <li><span class="tag num">măsurat</span>20/100/300 jucători, 1200 tick-uri: 72 000 / 360 000 / 1 080 000 alocări → <strong>2</strong></li>
+        <li><span class="tag fix">reparat</span>walker-ul de mutații era orb la <code>{"cases":[…]}</code> și raporta mutații „prinse" care nu erau</li>
+      </ul>
+    </div>
+    <div class="rel" id="rel-1c491e3" data-commit="1c491e3" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.3</span>
+        <h3>Unde se duce memoria, de fapt</h3>
+        <code class="rel-sha">1c491e3</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag num">măsurat</span>registrul pe tick întreg: rețeaua e <strong>72,3%</strong> din bytes la 300 de jucători</li>
+        <li><span class="tag dec">hotărât</span>concluzia: nu contează alocările pe tick, contează câte<strong>2</strong> rămân după</li>
+      </ul>
+    </div>
+    <div class="rel" id="rel-b9ca5fd" data-commit="b9ca5fd" data-date="2026-12-05">
+      <div class="rel-head">
+        <span class="rel-ver">v0.2</span>
+        <h3>Farmer&#x27;s Delight, luat linie cu linie</h3>
+        <code class="rel-sha">b9ca5fd</code>
+        <time>2026-12-05</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag ok">verificat</span><code>StoveTileEntity</code> citit din sursa reală, nu din memorie</li>
+        <li><span class="tag dec">hotărât</span>portul care ar fi „mai corect" decât Java <strong>nu</strong> se repară — ar fi schimbare de gameplay</li>
+      </ul>
+    </div>
+    <div class="rel" id="rel-bc45006" data-commit="bc45006" data-date="2026-12-04">
+      <div class="rel-head">
+        <span class="rel-ver">v0.1</span>
+        <h3>Primul kernel care chiar rulează</h3>
+        <code class="rel-sha">bc45006</code>
+        <time>2026-12-04</time>
+      </div>
+      <ul class="rel-list">
+        <li><span class="tag add">adăugat</span><code>arena</code> — coliziuni pe entități, 18 cazuri de paritate</li>
+        <li><span class="tag num">măsurat</span><strong>5,36×</strong> la 4 096 de entități și <strong>0,33×</strong> la 64. Cea de-a doua e partea importantă</li>
+      </ul>
+    </div>
+
+    <p class="cl-note">
+      Etichetele nu sunt gusturi. <strong>măsurat</strong> înseamnă că există o
+      comandă în repo care produce cifra; <strong>verificat</strong> înseamnă că
+      un test executabil trece; <strong>hotărât</strong> înseamnă că am ales ceva
+      și am scris de ce. Ce nu apare deloc: cifre fără comandă.
+    </p>
+  
+</div></section>
+
+</main>
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div><strong style="color:var(--fg)">OxiHybrid</strong> · server hibrid 1.16.5</div>
+      <div>
+        <a href="https://zentric4.wordpress.com/" target="_blank" rel="noopener">Blog</a> ·
+        <a href="https://github.com/iZentric/horasio" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+    <p class="legal">
+      Proiect neafiliat și neaprobat de Mojang sau Microsoft. „Minecraft” este marcă
+      înregistrată a Mojang Studios. Nu se distribuie software de server modificat:
+      serverul se construiește local dintr-un script care descarcă jar-ul oficial.
+      Niciun număr de performanță de pe acest site nu a fost estimat — cele care
+      lipsesc sunt marcate ca lipsă.
+    </p>
+  </div>
+</footer>
+
+
+</body>
+</html>
+

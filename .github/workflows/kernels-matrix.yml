@@ -1,0 +1,169 @@
+# TWELVE MACHINES AT ONCE.
+#
+# Everything above this file runs the whole workspace in one job, one runner,
+# one queue slot: ten kernels tested in series. That is fine for correctness and
+# useless for throughput -- a change to entity_cull waits behind clumps_xp's
+# compile, and a single red kernel hides the other nine.
+#
+# This workflow is the parallel form of the same work. `strategy.matrix` gives
+# every entry its own runner, so ten kernels compile and test simultaneously on
+# ten separate machines, plus a clippy job and a job that only runs once all of
+# them have reported. Wall-clock time becomes the slowest kernel instead of the
+# sum of all of them, and a failure names itself instead of appearing as one red
+# line in a shared log.
+#
+# The aggregate job exists because `strategy.fail-fast: false` lets every matrix
+# entry finish even when one fails, and something has to say so in a form a
+# human reads. Without it, ten green ticks and one red X require opening each
+# one.
+name: kernels (one runner each, all at once)
+
+on:
+  push:
+    paths:
+      - .github/actions/**
+      - '.github/workflows/kernels-matrix.yml'
+      - 'native/**'
+      - 'mods/**'
+  workflow_dispatch:
+    inputs:
+      full:
+        description: 'also run the release build per kernel'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # One job per kernel. The matrix is written out rather than generated so that
+  # adding a kernel is a one-line diff, and so that the list is visible to
+  # anyone reading the file instead of being derived at runtime from a glob that
+  # might silently pick up a directory that is not a crate.
+  # ---------------------------------------------------------------------------
+  kernel:
+    name: ${{ matrix.dir }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      # false, not true. With fail-fast on, the first kernel to fail cancels the
+      # other nine -- which is the serial behaviour this workflow exists to
+      # avoid, wearing a matrix costume. Every kernel reports, every time.
+      fail-fast: false
+      matrix:
+        # `crate` is the PACKAGE name, and it is not always the directory name:
+        # host is `oxi-host`, and the rest use hyphens where their directories
+        # use underscores. Deriving one from the other in the workflow is how
+        # ten jobs fail at once for one spelling; the pair is written out.
+        include:
+          - crate: oxi-host
+            dir: host
+          - crate: oxihybrid-spatial-hash
+            dir: spatial_hash
+          - crate: oxihybrid-stove-cook
+            dir: stove_cook
+          - crate: oxihybrid-afk-idle
+            dir: afk_idle
+          - crate: oxihybrid-net-stage
+            dir: net_stage
+          - crate: oxihybrid-entity-cull
+            dir: entity_cull
+          - crate: oxihybrid-clumps-xp
+            dir: clumps_xp
+          - crate: oxihybrid-tick-budget
+            dir: tick_budget
+          - crate: oxihybrid-tick-loop
+            dir: tick_loop
+          - crate: oxihybrid-long-map
+            dir: long_map
+          - crate: oxihybrid-packet-zlib
+            dir: packet_zlib
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/rust-toolchain
+
+      - name: test ${{ matrix.dir }}
+        run: |
+          set +e
+          source "$HOME/.cargo/env"
+          cd native
+          # --no-fail-fast so one failing test in this crate does not hide the
+          # rest of its own results. The crate is already isolated from its
+          # siblings by being its own job.
+          cargo test -p "${{ matrix.crate }}" --no-fail-fast 2>&1 \
+            | tee "/tmp/${{ matrix.dir }}.log"
+          rc=${PIPESTATUS[0]}
+          echo "exit=$rc" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### ${{ matrix.dir }}: exit $rc"
+            echo '```'
+            grep -E "^(test result|failures:|error)" "/tmp/${{ matrix.dir }}.log" | head -20
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+
+      - name: release build ${{ matrix.dir }}
+        if: ${{ inputs.full }}
+        run: |
+          source "$HOME/.cargo/env"
+          cd native
+          cargo build --release -p "${{ matrix.crate }}" 2>&1 | tail -5
+          ls -la target/release/*.so 2>/dev/null \
+            || ls -la target/release/*.so | tail -3
+
+  # ---------------------------------------------------------------------------
+  # Clippy runs in parallel with the ten test jobs, not after them. It answers a
+  # different question (does this code have a shape worth reading) and its
+  # answer is never a reason to block a test result.
+  # ---------------------------------------------------------------------------
+  lint:
+    name: clippy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/rust-toolchain
+      - name: clippy, warnings are not errors yet
+        run: |
+          source "$HOME/.cargo/env"
+          cd native
+          # Not -D warnings. The kernels carry `allow(dead_code)` notes and
+          # JNI shims that clippy would flag for reasons that are not defects;
+          # making it fatal would train everyone to add blanket allows, which
+          # is how a linter stops being read. It reports, the summary keeps it.
+          cargo clippy --workspace --all-targets 2>&1 | tail -40 | tee /tmp/clippy.log
+          {
+            echo "### clippy"
+            echo '```'
+            grep -cE "^warning" /tmp/clippy.log || echo "0 warnings in the tail"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ---------------------------------------------------------------------------
+  # The one job a human reads. It needs the matrix, so it starts only when every
+  # kernel has reported, and it fails if any of them did.
+  # ---------------------------------------------------------------------------
+  verdict:
+    name: verdict
+    needs: [kernel]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: say what happened
+        run: |
+          echo "kernel matrix result: ${{ needs.kernel.result }}"
+          {
+            echo "## kernels"
+            echo
+            echo "matrix: \`${{ needs.kernel.result }}\`"
+            echo
+            echo "A failure here means at least one kernel is red. The per-kernel"
+            echo "job name says which one; the aggregate does not repeat it."
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ needs.kernel.result }}" != "success" ]; then
+            echo "at least one kernel failed"
+            exit 1
+          fi
+          echo "all kernels green"

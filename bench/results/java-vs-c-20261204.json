@@ -1,0 +1,44 @@
+{
+  "measured_at": "2026-12-09T07:18:06Z",
+  "machine": {
+    "cpus": 2,
+    "arch": "x86_64",
+    "cc": "gcc 12.2.0 -O2",
+    "runtime": "teavm-wasm",
+    "jdk": "Temurin 25.0.5.1"
+  },
+  "workload": {
+    "boxes": 2000,
+    "reps": 200,
+    "pairs": 241,
+    "description": "nested AxisAlignedBB#intersects loop"
+  },
+  "c_ns_median": 6650023,
+  "java_wasm_ns_median": 13308620,
+  "ratio_java_over_c": 2.001,
+  "runs": {
+    "c_ns": [
+      6934740,
+      6650006,
+      6641012,
+      6650023,
+      6668202
+    ],
+    "java_ns": [
+      13070936,
+      13308620,
+      13247135,
+      13385396,
+      13402821
+    ]
+  },
+  "claims_this_supports": [
+    "the Java loop and the C loop return the same 241 pairs",
+    "on this 2-vCPU machine, Java-on-TeaVM took 2.00x the wall time of -O2 C"
+  ],
+  "claims_this_does_not_support": [
+    "Java is slower than Rust \u2014 there is no Rust measurement",
+    "HotSpot is slower than native \u2014 this is TeaVM/Wasm, not HotSpot",
+    "MSPT will improve by any factor \u2014 this is one loop in isolation"
+  ]
+}

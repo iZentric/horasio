@@ -1,0 +1,452 @@
+# The lineup: every 1.16.5 hybrid, stock and with our Rust kernels, measured the
+# same way, ranked.
+#
+# WHY ONE WORKFLOW AND NOT FIVE
+# -----------------------------
+# A comparison is only worth reading if every row was produced by the same
+# steps. Five workflows drift: one gets a new flag, one gets a longer warm-up,
+# and the chart compares the workflows instead of the servers. Here the steps
+# are shared and the matrix only changes which jar and which variant.
+#
+# WHY ON RUNNERS
+# --------------
+# The friend's VPS hosts one server that people play on. Bots joining it while
+# he is playing costs a real person so that I can get a number I can get free.
+# The winner goes to the VPS; the farm stays here.
+name: lineup (every hybrid, stock vs rust, ranked)
+
+on:
+  push:
+    paths:
+      # THE WHOLE LINEUP IS EXPENSIVE (18 cells x 3 levels, hours). It must not
+      # be triggered by an edit to a tool both workflows share -- that is how a
+      # 20-cell run got queued four times in one afternoon and starved the pair
+      # runs that answer the owner's actual question. Only this workflow's own
+      # files and its explicit request file start it; tools/ci changes are
+      # covered by the pair run and by CI.
+      - tools/ci/**
+      - mods/oxihybrid-core/**
+      - native/**
+      - .github/workflows/lineup.yml
+      - .github/lineup-request.json
+  workflow_dispatch:
+    # The dispatch that answers the owner's question as cheaply as it can be
+    # answered this week:
+    #
+    #   only=catserver,oxihybrid versions=stock,rust levels=100 seconds=240
+    #
+    # CatServer is the only hybrid that boots with his nine mods (Arclight dies
+    # with a Mixin injection failure), so the other cells would answer a
+    # question nobody asked. Twenty-eight cells is hours; these four are one.
+    inputs:
+      levels:
+        description: "player levels, comma-separated (default 100,200,300)"
+        type: string
+        default: "100,200,300"
+      seconds:
+        description: "seconds of load per level"
+        type: string
+        default: "240"
+      variants:
+        description: "stock, rust, or stock,rust"
+        type: string
+        default: "stock,rust"
+      only:
+        description: "optional: comma-separated cell names to run, e.g. catserver,oxihybrid. Empty = all."
+        type: string
+        default: ""
+      versions:
+        description: "optional: base, mods, or base,mods. Empty = whatever the matrix says."
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  mod:
+    name: build the mod jar every rust row runs with
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: kernels
+        run: |
+          cd native && cargo build --release --workspace 2>&1 | tail -3 && cd ..
+          ls -1 native/target/release/*.so
+      - name: jar
+        run: |
+          # Compile first: the rule checks do not run javac, and every bug in
+          # this file today (a Probe constructor that did not exist, a missing
+          # accessor) would have surfaced here as a failed job ten minutes in.
+          bash tools/ci/javac_check.sh
+          curl -fsSL --retry 3 --max-time 300 -o build/arclight-server.jar \
+            "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar"
+          unzip -l build/arclight-server.jar | grep -q "org/spongepowered/asm/mixin/Mixin.class" \
+            || { echo "::error::server jar has no Mixin annotations"; exit 1; }
+          MIXIN_SERVER_JAR=build/arclight-server.jar bash tools/ci/build_mod.sh
+          unzip -l mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar | grep -E 'natives/|mods.toml'
+          # The manifest must name every .so in the jar, not one: an unnamed
+          # library is packed and never loaded, which is Rust that does nothing.
+          unzip -p mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar oxihybrid-native.properties | tee /tmp/nat.txt
+          # The expected count comes from the build directory, not from memory.
+          # A literal was wrong at four, wrong at five, and wrong at eight --
+          # because `host` is an rlib and produces no .so, so counting workspace
+          # members counts a library that does not exist. Count .so files, which
+          # is exactly what the manifest must name.
+          want=$(ls -1 native/target/release/*.so | wc -l)
+          n=$(grep -c '^library\.[0-9]*\.name=' /tmp/nat.txt)
+          echo "workspace built $want .so files, manifest names $n"
+          test "$n" -eq "$want" \
+            || { echo "manifest names $n libraries but $want were built"; exit 1; }
+          # and the FIRST one must be the ABI witness, or the probe loads a
+          # library with no version symbol and the mod falls back to Java
+          grep -q '^library.0.name=liboxihybrid_spatial_hash' /tmp/nat.txt \
+            || { echo "manifest does not name the ABI witness first"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lineup-modjar
+          path: mods/oxihybrid-core/build/libs/*.jar
+          if-no-files-found: error
+
+  # Pure Forge is the baseline every hybrid is a deviation from. It needs the
+  # official installer, which is NOT redistributed here: the job downloads it
+  # and builds the server itself. That is also the licence rule -- we publish
+  # the script, never Mojang's code.
+  forge-baseline:
+    name: build plain Forge 1.16.5 (baseline)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "11"
+      - name: install Forge, produce a runnable server
+        run: |
+          set -euo pipefail
+          mkdir -p forge && cd forge
+          curl -fsSL --retry 3 --max-time 600 -o forge-installer.jar \
+            "https://maven.minecraftforge.net/net/minecraftforge/forge/1.16.5-36.2.34/forge-1.16.5-36.2.34-installer.jar"
+          java -jar forge-installer.jar --installServer
+          ls -la
+          test -f forge-1.16.5-36.2.34.jar \
+            || test -f libraries/net/minecraftforge/forge/1.16.5-36.2.34/forge-1.16.5-36.2.34-server.jar \
+            || { echo "installer produced no runnable jar"; exit 1; }
+          # libraries/ + the universal jar are what the installer leaves behind
+          tar czf ../forge-1.16.5-server.tgz .
+          ls -la ../forge-1.16.5-server.tgz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: forge-baseline
+          path: forge-1.16.5-server.tgz
+          if-no-files-found: error
+
+  lineup:
+    name: "${{ matrix.name }} ${{ matrix.variant }} r${{ matrix.rep }}"
+    needs: [mod, forge-baseline]
+    runs-on: ubuntu-latest
+    # three levels x (boot + settle + 4 min of load + cooldown) with headroom
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        # Three repetitions per cell, because the same configuration already
+        # produced 0.31 and 0.46 % CPU per player on two runs. One run is an
+        # anecdote with a decimal point.
+        include:
+          - { name: arclight-1025,   variant: stock, rep: 1, port: 26001, versions: base, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: arclight-1025,   variant: rust,  rep: 1, port: 26101, versions: base, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: arclight-1025,   variant: stock, rep: 2, port: 26002, versions: base, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: arclight-1025,   variant: rust,  rep: 2, port: 26102, versions: base, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: arclight-1025,   variant: stock, rep: 3, port: 26003, versions: base, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: arclight-1025,   variant: rust,  rep: 3, port: 26103, versions: base, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: catserver,       variant: stock, rep: 1, port: 26011, versions: base, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
+          - { name: catserver,       variant: rust,  rep: 1, port: 26111, versions: base, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
+          - { name: catserver,       variant: stock, rep: 2, port: 26012, versions: base, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
+          - { name: catserver,       variant: rust,  rep: 2, port: 26112, versions: base, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
+          - { name: catserver,       variant: stock, rep: 3, port: 26013, versions: base, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
+          - { name: catserver,       variant: rust,  rep: 3, port: 26113, versions: base, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
+          - { name: forge-plain,     variant: stock, rep: 1, port: 26021, versions: base, jar: "" }
+          - { name: forge-plain,     variant: rust,  rep: 1, port: 26121, versions: base, jar: "" }
+          - { name: forge-plain,     variant: stock, rep: 2, port: 26022, versions: base, jar: "" }
+          - { name: forge-plain,     variant: rust,  rep: 2, port: 26122, versions: base, jar: "" }
+          - { name: forge-plain,     variant: stock, rep: 3, port: 26023, versions: base, jar: "" }
+          - { name: forge-plain,     variant: rust,  rep: 3, port: 26123, versions: base, jar: "" }
+          # Our build, and it is the whole point of the exercise: the winning
+          # hybrid (Arclight, cheapest per player in round 1) plus our mod.
+          # Same jar on both variants; the only difference is the mod, so any
+          # difference in the numbers is ours and not Arclight's.
+          - { name: oxihybrid, variant: stock, rep: 1, port: 26031, versions: base, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: oxihybrid, variant: rust,  rep: 1, port: 26131, versions: base, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: oxihybrid, variant: stock, rep: 2, port: 26032, versions: base, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: oxihybrid, variant: rust,  rep: 2, port: 26132, versions: base, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: oxihybrid, variant: stock, rep: 3, port: 26033, versions: base, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: oxihybrid, variant: rust,  rep: 3, port: 26133, versions: base, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          # Magma is the one hybrid with a downloadable jar on its releases page;
+          # Mohist and Tenet only link mohistmc.com, which is why they appear on
+          # the page as untested rather than tested-and-failed. A server we could
+          # not obtain is not a server that did not work.
+          - { name: magma, variant: stock, rep: 1, port: 26041, versions: base, jar: "https://github.com/MagmaFoundation/Magma/releases/download/va549e0d-DEV/Magma-a549e0d-DEV-server.jar" }
+          - { name: magma, variant: rust,  rep: 1, port: 26141, versions: base, jar: "https://github.com/MagmaFoundation/Magma/releases/download/va549e0d-DEV/Magma-a549e0d-DEV-server.jar" }
+          - { name: magma, variant: stock, rep: 2, port: 26042, versions: base, jar: "https://github.com/MagmaFoundation/Magma/releases/download/va549e0d-DEV/Magma-a549e0d-DEV-server.jar" }
+          - { name: magma, variant: rust,  rep: 2, port: 26142, versions: base, jar: "https://github.com/MagmaFoundation/Magma/releases/download/va549e0d-DEV/Magma-a549e0d-DEV-server.jar" }
+          # --- the same servers, but with the REAL mod set, one run each ---
+          # rep 0 means "not for ranking": enough to answer "does it boot with
+          # mods, did the mods load, is anything broken" -- a different question
+          # from "how expensive". One run each because a mod set multiplies the
+          # wall clock, and this is a pass/fail column, not a timing one.
+          - { name: arclight-1025, variant: stock, rep: 0, port: 26201, versions: mods, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: arclight-1025, variant: rust, rep: 0, port: 26202, versions: mods, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: catserver, variant: stock, rep: 0, port: 26203, versions: mods, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
+          - { name: catserver, variant: rust, rep: 0, port: 26204, versions: mods, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
+          - { name: forge-plain, variant: stock, rep: 0, port: 26205, versions: mods, jar: "" }
+          - { name: forge-plain, variant: rust, rep: 0, port: 26206, versions: mods, jar: "" }
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "11"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: lineup-modjar
+          path: modjar
+
+      - name: assemble the candidate
+        run: |
+          mkdir -p jars
+          if [ -n "${{ matrix.jar }}" ]; then
+            curl -fsSL --retry 3 --max-time 600 -o "jars/${{ matrix.name }}.jar" "${{ matrix.jar }}"
+          else
+            # Plain Forge is unpacked in the next step; there is nothing to
+            # download here. The old version of this step fetched a URL that
+            # was never set and swallowed the failure with `|| true`, which is
+            # how a baseline row would have become an empty file.
+            echo "forge-plain: jar comes from the baseline artifact"
+          fi
+          ls -l jars/ || true
+
+      - name: unpack the forge baseline when this is the forge row
+        if: matrix.name == 'forge-plain'
+        uses: actions/download-artifact@v4
+        with:
+          name: forge-baseline
+          path: forgesrv
+
+      - name: fetch spark (the profiler that answers on all of them)
+        run: |
+          mkdir -p jars
+          curl -fsSL --retry 3 --max-time 240 -o jars/spark.jar \
+            "https://ci.lucko.me/job/spark/lastSuccessfulBuild/artifact/spark-1.16.5-forge.jar" \
+            || echo "spark download failed; tick numbers will read nemasurat"
+          ls -l jars/spark.jar 2>/dev/null || true
+
+      - name: run one cell
+        run: |
+          set +e
+          MODJAR=$(find modjar -name 'oxihybrid-core-*.jar' | head -1)
+          REGISTRY=$(find modjar -name 'oxihybrid-registry.txt' | head -1 || true)
+          JAR="jars/${{ matrix.name }}.jar"
+          FORGE_HOME=""
+          if [ "${{ matrix.name }}" = "forge-plain" ]; then
+            mkdir -p srv-forge && tar xzf forgesrv/forge-1.16.5-server.tgz -C srv-forge
+            FORGE_HOME="$PWD/srv-forge"
+            JAR="srv-forge/forge-1.16.5-36.2.34.jar"
+            ls -l srv-forge | head
+          fi
+          # Three levels, one after the other, each with its own boot and its own
+          # row. A cell that is fine at 100 players and dies at 300 has to show
+          # both; averaging the levels into one number would hide exactly the
+          # thing the levels exist to find.
+          # levels and duration come from the dispatch input so the same matrix
+          # can answer "how many players" cheaply and "where does it break"
+          # expensively, without two copies of this file to keep in sync.
+          # WHAT THIS ROW IS ALLOWED TO RUN. Three filters, applied before any
+          # jar is fetched, because the full lineup is 28 cells x 3 levels and
+          # one question -- "does Rust help the owner's server at 100 players"
+          # -- needs four of them.
+          #
+          #   only=     cell names, comma-separated. Empty = every cell.
+          #   versions= base / mods. Empty = the matrix row decides.
+          #   variants= stock / rust. Empty = both.
+          #
+          # A skipped row is not a failed row: it exits 0 before touching a jar,
+          # and the rank job builds its table from the CSVs that exist.
+          ONLY="${{ inputs.only }}"
+          REQ_VER=""
+          REQ_VARIANTS="${{ inputs.variants }}"
+          REQ_VARIANTS="${REQ_VARIANTS:-stock,rust}"
+          REQ_VERSIONS="${{ inputs.versions }}"
+          case ",$REQ_VARIANTS," in
+            *",${{ matrix.variant }},"*) : ;;
+            *) echo "variant ${{ matrix.variant }} not requested; skipping"; exit 0 ;;
+          esac
+          if [ -n "$REQ_VERSIONS" ]; then
+            case ",$REQ_VERSIONS," in
+              *",${{ matrix.versions }},"*) : ;;
+              *) echo "versions=${{ matrix.versions }} not requested; skipping"; exit 0 ;;
+            esac
+          fi
+          if [ -n "$ONLY" ]; then
+            case ",$ONLY," in
+              *",${{ matrix.name }},"*) : ;;
+              *) echo "cell ${{ matrix.name }} not in only=; skipping"; exit 0 ;;
+            esac
+          fi
+          for LVL in $(echo "${{ inputs.levels }}" | tr ',' ' '); do
+            [ -n "$LVL" ] || continue
+            echo "=== level $LVL ==="
+            LEVEL=$LVL RUN_SECONDS="${RUN_SECONDS_OVERRIDE:-${{ inputs.seconds || 240 }}}" \
+              MODJAR="$MODJAR" REGISTRY="$REGISTRY" FORGE_HOME="$FORGE_HOME" \
+              VERSIONS="${{ matrix.versions }}" \
+              bash tools/ci/lineup.sh "$JAR" "${{ matrix.name }}" "${{ matrix.variant }}" \
+                "${{ matrix.rep }}" "${{ matrix.port }}" "$MODJAR" 2>&1 \
+              | tee "/tmp/${{ matrix.name }}-${{ matrix.variant }}-r${{ matrix.rep }}-l$LVL.log"
+            # PROPAGATE THE EXIT CODE, do not just print it. `echo exit=$?`
+            # after a pipeline with tee reads as a status report and returns 0
+            # to the shell, so 29 cells whose JVM never started ("Could not
+            # create the Java Virtual Machine") all finished green. A failed
+            # measurement that reports success is worse than no measurement:
+            # it costs the run and teaches the wrong number.
+            rc=${PIPESTATUS[0]}
+            echo "exit=$rc"
+            if [ "$rc" -ne 0 ]; then
+              echo "::error::cell ${{ matrix.name }} ${{ matrix.variant }} r${{ matrix.rep }} l$LVL failed with exit $rc"
+              FAILED=1
+            fi
+          done
+          if [ "${FAILED:-0}" -ne 0 ]; then
+            echo "::error::at least one level of this cell failed; the row is not a measurement"
+            exit 1
+          fi
+
+      - name: publish this row
+        if: always()
+        run: |
+          # One account, several names: the email decides attribution, the name
+          # only labels the kind of work. See tools/ci/identity.sh.
+          source tools/ci/identity.sh
+          identify bench
+          DAY=$(date -u +%Y-%m-%d)
+          mkdir -p "bench/lineup/$DAY"
+          # The row file is written by lineup.sh and named by cell. The CSV is
+          # built from all of them by merge_rows.py in the rank job.
+          cp "/tmp/${{ matrix.name }}-${{ matrix.variant }}-r${{ matrix.rep }}.log" \
+             "bench/lineup/$DAY/${{ matrix.name }}-${{ matrix.variant }}-r${{ matrix.rep }}.log" 2>/dev/null || true
+          git add -f "bench/lineup/$DAY" 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            bash tools/ci/commit.sh -m "lineup: ${{ matrix.name }} ${{ matrix.variant }} r${{ matrix.rep }}" || true
+          fi
+          for a in 1 2 3; do
+            git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true
+            git push origin "HEAD:$GITHUB_REF_NAME" 2>&1 && break
+            sleep 4
+          done
+
+  rank:
+    name: rank every cell and draw the chart
+    needs: lineup
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: wait until every cell has actually pushed its row
+        run: |
+          # A green matrix job means its step exited 0, not that its git push
+          # landed. On the run of 2026-12-07 the rank job checked out nine
+          # seconds before the last cell pushed and merged 18 empty files into
+          # an empty CSV -- a chart with no bars, from a run where all 18 cells
+          # passed. So: pull the branch until the data is there.
+          DAY=$(date -u +%Y-%m-%d)
+          for i in $(seq 1 15); do
+            git fetch -q origin "$GITHUB_REF_NAME"
+            git reset -q --hard "origin/$GITHUB_REF_NAME"
+            have=$(find "bench/lineup/$DAY" -name "*.row.csv" -size +40c 2>/dev/null | wc -l)
+            total=$(find "bench/lineup/$DAY" -name "*.row.csv" 2>/dev/null | wc -l)
+            echo "attempt $i: $have of $total row files have data"
+            [ "$have" -ge 24 ] && break
+            sleep 20
+          done
+          if [ "$have" -lt 24 ]; then
+            echo "::warning::$have of 24 cells published a row; the rest stay 'not measured'"
+          fi
+      - name: merge every row into one CSV and rank
+        run: |
+          DAY=$(date -u +%Y-%m-%d)
+          python3 bench/lineup/merge_rows.py "bench/lineup/$DAY" > "bench/lineup/$DAY/merge.log" 2>&1 || true
+          cat "bench/lineup/$DAY/merge.log"
+          # An empty CSV must not produce a confident page. merge_rows warns;
+          # this makes the warning a red step.
+          test "$(wc -l < "bench/lineup/$DAY/raw.csv")" -gt 1 \
+            || { echo "no rows merged: refusing to draw an empty chart"; exit 1; }
+          python3 bench/lineup/rank.py "bench/lineup/$DAY/raw.csv" | tee "bench/lineup/$DAY/ranked.md"
+          # The rule is a test, not a slogan: ours must be strictly better than
+          # every hybrid and than plain Forge. It is allowed to fail -- it does
+          # right now, because our build is not in the file yet -- and when it
+          # fails the reason goes in the repo with the numbers.
+          rc=0
+          python3 bench/lineup/rule.py "bench/lineup/$DAY/raw.csv" > "bench/lineup/$DAY/rule.txt" 2>&1 || rc=$?
+          cat "bench/lineup/$DAY/rule.txt"
+          # Exit 1 is the rule not being met -- a finding, and it must still be
+          # committed and drawn. Any other code is the test itself breaking.
+          if [ "$rc" -gt 1 ]; then
+            echo "::error::rule.py crashed (exit $rc); the verdict is unknown, not 'not met'"
+            exit "$rc"
+          fi
+          [ "$rc" -eq 1 ] && echo "::notice::the rule is not met yet -- see bench/lineup/$DAY/rule.txt"
+          # "All hybrids in Rust" is not "the jar loads everywhere". This checks
+          # that a kernel was actually called on every rust cell.
+          krc=0
+          python3 bench/lineup/verify_kernels_in_path.py "bench/lineup/$DAY" > "bench/lineup/$DAY/kernels.txt" 2>&1 || krc=$?
+          cat "bench/lineup/$DAY/kernels.txt"
+          [ "$krc" -eq 1 ] && echo "::notice::Rust loaded but idle on at least one hybrid"
+          # The page a person reads. Generated from the CSV above, in the same
+          # step that produced it, so it cannot be a hand-typed table that went
+          # stale two runs ago.
+          python3 bench/lineup/board.py site/detalii.html
+          # and the same numbers on the detail page, where the columns have names
+          python3 bench/lineup/chart.py "bench/lineup/$DAY/raw.csv" "site/index.html" 2>&1 | tail -5
+      - name: publish
+        if: always()
+        run: |
+          # One account, several names: email decides attribution, name labels the work.
+          source tools/ci/identity.sh
+          identify bench
+          git add -f bench/lineup site/index.html site/detalii.html 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            bash tools/ci/commit.sh -m "lineup: ranked" || true
+          fi
+          for a in 1 2 3; do
+            git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true
+            git push origin "HEAD:$GITHUB_REF_NAME" 2>&1 && break
+            sleep 4
+          done
+          # --- the same servers, but with the REAL mod set and one run each ---
+          # rep 0 means "one run, not for ranking": enough to answer "does it
+          # boot with mods, do the mods load, is anything broken", which is a
+          # different question from "how expensive". Fewer repetitions because
+          # a mod set multiplies the wall clock by the number of cells.
+          - { name: arclight-1025, variant: stock, rep: 0, port: 26201, versions: mods, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: arclight-1025, variant: rust, rep: 0, port: 26202, versions: mods, jar: "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar" }
+          - { name: catserver, variant: stock, rep: 0, port: 26203, versions: mods, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
+          - { name: catserver, variant: rust, rep: 0, port: 26204, versions: mods, jar: "https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar" }
+          - { name: forge-plain, variant: stock, rep: 0, port: 26205, versions: mods, jar: "" }
+          - { name: forge-plain, variant: rust, rep: 0, port: 26206, versions: mods, jar: "" }

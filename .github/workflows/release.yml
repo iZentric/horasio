@@ -1,0 +1,130 @@
+# Release, built from the tag itself
+#
+# WHY THIS WORKFLOW EXISTS
+# ------------------------
+# The jar can only be compiled where there is a JDK and a Rust toolchain. The
+# agent's sandbox has neither, and a jar hand-assembled somewhere else would be a
+# file nobody can reproduce. So the release is built here, from the tag, with the
+# same two scripts the lineup uses -- which makes "the jar in the release" and "the
+# jar every measured row ran with" the same jar by construction rather than by
+# promise.
+#
+# WHAT GOES IN THE RELEASE
+# ------------------------
+#   * oxihybrid-core-0.1.0.jar        the mod, with all four Rust libraries inside
+#   * bench/lineup/2026-12-07/raw.csv the measured rows that release describes
+#   * the notes from docs/releases/vX.Y.md
+#
+# WHAT IS NOT HERE
+# ----------------
+# Mojang's server, Forge's installer, Arclight, CatServer: none of them are
+# redistributed. The scripts that download them at run time are in the repo, which
+# is the licence rule from the brief.
+name: release (jar + measured rows, from the tag)
+#
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "tag to build and release"
+        required: true
+#
+permissions:
+  contents: write
+#
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.inputs.tag || github.ref }}
+#
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+#
+      - name: tag this build reports
+        id: meta
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          NOTES="docs/releases/$TAG.md"
+          if [ -f "$NOTES" ]; then
+            echo "notes=$NOTES" >> "$GITHUB_OUTPUT"
+          else
+            echo "notes=" >> "$GITHUB_OUTPUT"
+            echo "::warning::no $NOTES; the release body will be the commit list"
+          fi
+#
+      - name: build the native kernels
+        run: |
+          cd native && cargo build --release --workspace 2>&1 | tail -5 && cd ..
+          ls -1sh target/release/*.so || ls -1sh native/target/release/*.so
+#
+      - name: build the jar
+        run: |
+          # Same two scripts the lineup's mod job runs. If they disagree with
+          # what was measured, this is where it shows, not in a release nobody
+          # can reproduce.
+          bash tools/ci/javac_check.sh
+          bash tools/ci/build_mod.sh
+          ls -l mods/oxihybrid-core/build/libs/
+#
+      - name: the jar is what it claims to be
+        run: |
+          JAR=mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar
+          unzip -p "$JAR" oxihybrid-native.properties | tee /tmp/nat.txt
+          grep -c '^library\.[0-9]*\.name=' /tmp/nat.txt | xargs -I{} test {} -eq 4 \
+            || { echo "FAILED: manifest does not name all four libraries"; exit 1; }
+          grep -q '^library.0.name=' /tmp/nat.txt \
+            || { echo "FAILED: no index 0 in the manifest"; exit 1; }
+          # The first library must really export the ABI symbol. This is the
+          # check whose absence cost two rounds of 'nativ' that never ran.
+          FIRST=$(sed -n 's/^library\.0\.name=//p' /tmp/nat.txt | tr -d '\r')
+          mkdir -p /tmp/x && cd /tmp/x && unzip -o -q "$GITHUB_WORKSPACE/$JAR" "natives/$FIRST"
+          nm -D --defined-only "natives/$FIRST" \
+            | grep -q 'Java_ro_oxihybrid_core_NativeProbe_nativeAbiVersion' \
+            || { echo "FAILED: library.0 ($FIRST) does not export nativeAbiVersion"; exit 1; }
+          echo "library.0 = $FIRST exports nativeAbiVersion: ok"
+#
+      # The results file is copied, not regenerated: a release must ship the
+      # numbers that were measured, byte for byte, or it ships a new claim.
+      - name: stage the release files
+        run: |
+          mkdir -p rel
+          cp mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar rel/
+          sha256sum rel/*.jar | tee rel/oxihybrid-core-0.1.0.jar.sha256
+          DAY=$(ls -1d bench/lineup/20*-*-* | sort | tail -1)
+          cp "$DAY/raw.csv" "rel/raw-$(basename "$DAY").csv"
+          cp "$DAY/ranked.md" "rel/ranked-$(basename "$DAY").md" 2>/dev/null || true
+          ls -l rel
+#
+      - name: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          NOTES="${{ steps.meta.outputs.notes }}"
+          BODY=/tmp/body.md
+          if [ -n "$NOTES" ]; then
+            cat "$NOTES" > "$BODY"
+          else
+            { echo "Files built from $TAG."; echo; echo "## Commits at this tag"; echo;
+              git log --oneline -20 | sed 's/^/- /'; } > "$BODY"
+          fi
+          # --verify-tag: a release must point at a tag that exists, so the
+          # numbers and the jar in it can be rebuilt from that exact commit.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" rel/* --clobber
+            gh release edit "$TAG" --notes-file "$BODY"
+            echo "updated existing release $TAG"
+          else
+            gh release create "$TAG" rel/* --verify-tag --title "$TAG" --notes-file "$BODY"
+          fi

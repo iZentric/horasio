@@ -1,0 +1,14 @@
+[package]
+name = "oxihybrid-entity-cull"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Frustum culling for a batch of entity boxes. Replaces the server half of the pack's entityculling mod."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+name = "oxihybrid_entity_cull"
+
+[dependencies]
+# Zero dependencies, same reason as every other kernel: every crate is an
+# attack surface for a library that loads into the JVM.

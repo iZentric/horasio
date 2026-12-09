@@ -1,0 +1,93 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-08T21:03:48Z
+boți: 30, ținuți: 120s
+
+=== forge ===============================================
+  jar: 212563 bytes
+  BOOT: Done în 47s
+  botul n-a scris nimic -- nu e o măsurare
+  ce a spus node (primele 20 de linii):
+    node:internal/modules/cjs/loader:1210
+      throw err;
+      ^
+    
+    Error: Cannot find module 'mineflayer'
+    Require stack:
+    - /home/runner/work/horasio/horasio/tools/ci/bot/hold.js
+        at Module._resolveFilename (node:internal/modules/cjs/loader:1207:15)
+        at Module._load (node:internal/modules/cjs/loader:1038:27)
+        at Module.require (node:internal/modules/cjs/loader:1289:19)
+        at require (node:internal/modules/helpers:182:18)
+        at Object.<anonymous> (/home/runner/work/horasio/horasio/tools/ci/bot/hold.js:7:20)
+        at Module._compile (node:internal/modules/cjs/loader:1521:14)
+        at Module._extensions..js (node:internal/modules/cjs/loader:1623:10)
+        at Module.load (node:internal/modules/cjs/loader:1266:32)
+        at Module._load (node:internal/modules/cjs/loader:1091:12)
+        at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:164:12) {
+      code: 'MODULE_NOT_FOUND',
+      requireStack: [ '/home/runner/work/horasio/horasio/tools/ci/bot/hold.js' ]
+    }
+  GC: pauses     119 total      2233.311 ms 
+
+=== arclight ===============================================
+  jar: 9954594 bytes
+  BOOT: Done în 139s
+  botul n-a scris nimic -- nu e o măsurare
+  ce a spus node (primele 20 de linii):
+    node:internal/modules/cjs/loader:1210
+      throw err;
+      ^
+    
+    Error: Cannot find module 'mineflayer'
+    Require stack:
+    - /home/runner/work/horasio/horasio/tools/ci/bot/hold.js
+        at Module._resolveFilename (node:internal/modules/cjs/loader:1207:15)
+        at Module._load (node:internal/modules/cjs/loader:1038:27)
+        at Module.require (node:internal/modules/cjs/loader:1289:19)
+        at require (node:internal/modules/helpers:182:18)
+        at Object.<anonymous> (/home/runner/work/horasio/horasio/tools/ci/bot/hold.js:7:20)
+        at Module._compile (node:internal/modules/cjs/loader:1521:14)
+        at Module._extensions..js (node:internal/modules/cjs/loader:1623:10)
+        at Module.load (node:internal/modules/cjs/loader:1266:32)
+        at Module._load (node:internal/modules/cjs/loader:1091:12)
+        at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:164:12) {
+      code: 'MODULE_NOT_FOUND',
+      requireStack: [ '/home/runner/work/horasio/horasio/tools/ci/bot/hold.js' ]
+    }
+  GC: pauses     137 total      2556.841 ms 
+
+=== catserver ===============================================
+  jar: 8009491 bytes
+  BOOT: Done în 95s
+  botul n-a scris nimic -- nu e o măsurare
+  ce a spus node (primele 20 de linii):
+    node:internal/modules/cjs/loader:1210
+      throw err;
+      ^
+    
+    Error: Cannot find module 'mineflayer'
+    Require stack:
+    - /home/runner/work/horasio/horasio/tools/ci/bot/hold.js
+        at Module._resolveFilename (node:internal/modules/cjs/loader:1207:15)
+        at Module._load (node:internal/modules/cjs/loader:1038:27)
+        at Module.require (node:internal/modules/cjs/loader:1289:19)
+        at require (node:internal/modules/helpers:182:18)
+        at Object.<anonymous> (/home/runner/work/horasio/horasio/tools/ci/bot/hold.js:7:20)
+        at Module._compile (node:internal/modules/cjs/loader:1521:14)
+        at Module._extensions..js (node:internal/modules/cjs/loader:1623:10)
+        at Module.load (node:internal/modules/cjs/loader:1266:32)
+        at Module._load (node:internal/modules/cjs/loader:1091:12)
+        at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:164:12) {
+      code: 'MODULE_NOT_FOUND',
+      requireStack: [ '/home/runner/work/horasio/horasio/tools/ci/bot/hold.js' ]
+    }
+  GC: pauses     125 total      2387.892 ms 
+
+=== oxihybrid ===============================================
+  fără jar de mod -- sar peste (a se rula lineup o dată)
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.

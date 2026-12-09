@@ -1,0 +1,57 @@
+name: jni-wiring
+
+# A workflow with one job and one purpose: say, in one glanceable row, whether
+# the JVM can actually reach the Rust kernels.
+#
+# HISTORY, because it is the whole point of this file: this check was RED for
+# two rounds. Folded into `ci.yml` it made every push red for a reason
+# unrelated to whatever was being changed, which is how the old ci.yml became
+# wallpaper. As its own workflow it was one named failure that stayed visible
+# until it was fixed. It is now GREEN, and it stays as its own job so that a
+# green row here means exactly one thing.
+#
+# WHAT WAS WRONG, and what the fix is
+# -----------------------------------
+# A JVM binds `private static native int NativeProbe.nativeAbiVersion()` to the
+# symbol `Java_ro_oxihybrid_core_NativeProbe_nativeAbiVersion`, and nothing
+# else. The kernels exported `ohi_abi_version`, so:
+#
+#   System.load succeeded  ->  first call threw UnsatisfiedLinkError
+#                          ->  every call site caught Throwable
+#                          ->  the server ran pure Java, forever, silently
+#
+# The kernels were correct; the binding was missing. The fix is one attribute
+# per export:
+#
+#   #[no_mangle]
+#   #[export_name = "Java_ro_oxihybrid_jni_NativeBindings_hashedPairs"]
+#   pub unsafe extern "C" fn ohi_hashed_pairs(..)
+#
+# which keeps the readable Rust name and adds the name the JVM computes.
+on:
+  push:
+    branches: [main]
+    paths:
+      - tools/ci/**
+      - native/**
+      - mods/**
+      - .github/workflows/jni-wiring.yml
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  wiring:
+    name: every `native` declaration has an exported symbol
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: list both sides
+        run: python3 tools/ci/annotate.py --label jni -- python3 bench/verify_jni_names.py --explain
+
+      # Not `continue-on-error`. The failure is the deliverable of this job.

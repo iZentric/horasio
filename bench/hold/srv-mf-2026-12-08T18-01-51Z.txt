@@ -1,0 +1,46 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-08T17:43:29Z
+boți: ramp 30,50,80, ținuți 120s fiecare
+
+=== arclight ===============================================
+  jar: 9954594 bytes
+  BOOT: Done în 88s
+  VERDICT arclight: HELD all 80 for 120s
+  ceruți 80, intrați 80, încă conectați 80
+  GC: pauses     199 total      3632.695 ms 
+
+=== catserver ===============================================
+  jar: 8009491 bytes
+  BOOT: Done în 99s
+  VERDICT catserver: HELD all 80 for 120s
+  ceruți 80, intrați 80, încă conectați 80
+  GC: pauses     170 total      3400.466 ms 
+
+=== mohist ===============================================
+  jar: de la terț (luckysexyqueen), nu de la MohistMC -- org-ul a dispărut
+  installerul Mohist n-a produs un launcher; ce a spus:
+    	at java.desktop/javax.swing.SwingUtilities$SharedOwnerFrame.<init>(SwingUtilities.java:1919)
+    	at java.desktop/javax.swing.SwingUtilities.getSharedOwnerFrame(SwingUtilities.java:1995)
+    	at java.desktop/javax.swing.JOptionPane.getRootFrame(JOptionPane.java:1689)
+    	at java.desktop/javax.swing.JOptionPane.showOptionDialog(JOptionPane.java:868)
+    	at java.desktop/javax.swing.JOptionPane.showMessageDialog(JOptionPane.java:670)
+    	at java.desktop/javax.swing.JOptionPane.showMessageDialog(JOptionPane.java:641)
+    	at net.minecraftforge.installer.SimpleInstaller.launchGui(SimpleInstaller.java:177)
+    	at net.minecraftforge.installer.SimpleInstaller.main(SimpleInstaller.java:147)
+=== magma ===============================================
+  jar: prebuilt de la terț (gmailcom11e234234324), nu de la magmafoundation
+  installerul Magma n-a produs un launcher; ce a spus:
+      Patching com/mojang/blaze3d/platform/GlStateManager$FogState 1/1
+      Patching com/mojang/blaze3d/platform/GlStateManager 1/1
+      Patching net/minecraft/client/particle/ParticleManager$AnimatedSpriteImpl 1/1
+      Patching net/minecraft/client/renderer/entity/FishRenderer 1/1
+      Patching net/minecraft/client/renderer/entity/ItemRenderer 1/1
+      Output: /home/runner/work/horasio/horasio/srv/mf/magma/./libraries/net/minecraftforge/forge/1.16.5-36.2.8-5faa5ec-DEV/forge-1.16.5-36.2.8-5faa5ec-DEV-server.j
+    The server installed successfully
+    You can delete this installer file now if you wish
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.

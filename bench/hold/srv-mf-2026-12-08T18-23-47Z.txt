@@ -1,0 +1,55 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-08T18:16:42Z
+boți: 3, ținuți: 30s
+
+=== forge ===============================================
+  jar: 212563 bytes
+  BOOT: Done în 35s
+  VERDICT forge: HELD all 3 for 30s
+  ceruți 3, intrați 3, încă conectați 3
+  GC: pauses     127 total      2063.295 ms 
+
+=== arclight ===============================================
+  jar: 9954594 bytes
+  BOOT: Done în 53s
+  VERDICT arclight: HELD all 3 for 30s
+  ceruți 3, intrați 3, încă conectați 3
+  GC: pauses     164 total      2551.168 ms 
+
+=== catserver ===============================================
+  jar: 8009491 bytes
+  BOOT: Done în 66s
+  VERDICT catserver: HELD all 3 for 30s
+  ceruți 3, intrați 3, încă conectați 3
+  GC: pauses     130 total      2037.774 ms 
+
+=== mohist ===============================================
+  sursa: MohistMC/Mohist branch 1.16.5 (se compilează, nu se descarcă)
+  commit: 754b578
+  build eșuat după 41s; primele erori:
+    FAILURE: Build failed with an exception.
+    * What went wrong:
+=== magma ===============================================
+  jar: prebuilt de la terț (gmailcom11e234234324), nu de la magmafoundation
+  installerul Magma n-a produs un launcher; ce a spus:
+      Patching com/mojang/blaze3d/platform/GlStateManager$FogState 1/1
+      Patching com/mojang/blaze3d/platform/GlStateManager 1/1
+      Patching net/minecraft/client/particle/ParticleManager$AnimatedSpriteImpl 1/1
+      Patching net/minecraft/client/renderer/entity/FishRenderer 1/1
+      Patching net/minecraft/client/renderer/entity/ItemRenderer 1/1
+      Output: /home/runner/work/horasio/horasio/srv/mf/magma/./libraries/net/minecraftforge/forge/1.16.5-36.2.8-5faa5ec-DEV/forge-1.16.5-36.2.8-5faa5ec-DEV-server.j
+    The server installed successfully
+    You can delete this installer file now if you wish
+=== arclight-1024 ===============================================
+  jar: 9952998 bytes
+  BOOT: Done în 52s
+  VERDICT arclight-1024: HELD all 3 for 30s
+  ceruți 3, intrați 3, încă conectați 3
+  GC: pauses     150 total      2506.42 ms 
+
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.

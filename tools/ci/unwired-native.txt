@@ -1,0 +1,13 @@
+# Native-declaring classes in the jar that NOTHING in the jar calls.
+#
+# tools/ci/verify_jar_reachability.py fails the build when a class with a
+# `native` method has no caller, because that is how the whole net_stage family
+# shipped for a week: symbols exported, no Java able to call them, log green.
+#
+# This file is the exception list, and it is a debt register, not a permission
+# slip. Every line is a kernel that is measured-but-unwired, and the reason is
+# what has to change before the line can be deleted. An entry with no reason is
+# a lie with a filename.
+#
+# format: <class in the jar>  <one line: what is missing>
+ro/oxihybrid/core/NativePerf.class  wrappers for clumps_xp, tick_budget, tick_loop and random_tick exist and nothing on a tick path calls them; a caller here means a real tick hook, not a smoke test

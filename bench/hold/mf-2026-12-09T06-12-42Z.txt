@@ -1,0 +1,21 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-09T06:06:33Z
+boți: ramp 60,100, ținuți 120s fiecare
+
+=== oxihybrid ===============================================
+  moduri pe server: 9 (din bench/lineup/modpack/mods)
+  mod: oxihybrid-core.jar
+  jar: 8009491 bytes
+  heap: 4G..4G 
+  BOOT: Done în 86s
+  consum: CPU 1.1 nuclee (27% din 4 nuclee) | RSS 3655 MB | 94 eșantioane în 4.7 min
+  VERDICT oxihybrid: HELD all 100 for 120s
+  ceruți 100, intrați 100, încă conectați 100
+  GC: pauses     36 total      1126.731 ms 
+
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.

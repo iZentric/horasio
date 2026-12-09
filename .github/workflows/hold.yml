@@ -1,0 +1,399 @@
+# mineflayer: the bot I should have used from the start.
+#
+# WHY THIS REPLACES tools/ci/loadbot.py FOR THE CAPACITY QUESTION
+# --------------------------------------------------------------
+# loadbot.py is a hand-written 1.16.5 client: handshake, login, compression,
+# Forge handshake, keep-alive, teleport confirm, chunk framing. Every one of
+# those is a place to be wrong, and five separate bugs were found in it in one
+# afternoon -- a keep-alive answered on the wrong packet id, a keep-alive reply
+# sliced to three bytes, two threads reading one socket, an unlocked write, a
+# missing teleport confirm. Each one was fixed; each one was followed by
+# another. Meanwhile the owner's question was never "can you write a client",
+# it was "how many players does each server hold".
+#
+# mineflayer is the client everyone else uses. It supports protocol 754
+# (1.16.5), it does login, compression, keep-alive and teleport confirmation
+# because thousands of other people needed them, and it fails in ways that are
+# documented. Writing our own was a decision to re-derive all of that from
+# packet tables, and it cost the afternoon.
+#
+# WHAT THIS JOB MEASURES, AND WHAT IT REFUSES TO PRETEND
+# -----------------------------------------------------
+# It boots the jar, joins N bots, holds them, and reads the server's own
+# output for TPS and tick time. The verdict names the side that failed:
+# SERVER-REFUSED, BOTS-DIED, or HELD. A bot-process failure never becomes a
+# server capacity.
+name: "hold (mineflayer, real 1.16.5 clients, real jars)"
+
+on:
+  # A `push` trigger on this file, so editing it registers the workflow.
+  #
+  # GitHub registers a workflow after it has seen it in a push. A file whose
+  # only trigger is `workflow_dispatch` is not dispatchable until one run
+  # exists -- and no run can exist, so the button never appears. This project
+  # lost days to that: `gh workflow run mf-hold.yml` answered 404 while the
+  # file was tracked, valid YAML, and present in HEAD, and the question "how
+  # many players does it hold" had no job that could be started.
+  #
+  # GitHub only creates the dispatch entry for a workflow after that workflow
+  # has run at least once on this branch. A file whose paths exclude itself can
+  # never do that -- which is exactly what the first version of this fix did,
+  # and why the 404 survived it. fast-anything.yml was the proof: its paths
+  # include its own filename, it ran when pushed, and it became dispatchable.
+  push:
+    paths:
+      - tools/ci/**
+      - mods/oxihybrid-core/**
+      - ".github/workflows/hold.yml"
+      # The build lives in build_mod.sh, fetch_mixin_jar.sh and the mod sources.
+      # Until now only an edit to THIS FILE started a run, so the four commits
+      # that fixed javac never ran: the last completed run was on the commit
+      # before them. A trigger that covers one of the four files a build depends
+      # on is a trigger that reports on stale work.
+      - "tools/ci/build_mod.sh"
+      - "tools/ci/fetch_mixin_jar.sh"
+      - "tools/ci/verify_mixin_sources.py"
+      - "mods/oxihybrid-core/src/main/java/**"
+      - "native/**"
+  workflow_dispatch:
+    inputs:
+      players:
+        description: "how many bots"
+        type: string
+        default: "30"
+      seconds:
+        description: "seconds to hold"
+        type: string
+        default: "120"
+      # Arclight FIRST, because it is the base the project chose and the one
+      # whose boot with the pack was only just proven (18:41: Done in 68s, 100
+      # bots). The default used to start with forge and catserver, which spend
+      # twenty minutes booting two servers that are no longer the decision --
+      # and when a run has to be stopped early, the row that matters is the one
+      # that never started.
+      jars:
+        description: "comma list: arclight-pack,oxihybrid,forge,catserver"
+        type: string
+        default: "arclight-pack,oxihybrid"
+      ramp:
+        # The ladder is the whole answer to "how many players". One population
+        # produces one number that every server passes, which separates nothing.
+        # Walking up until one breaks produces the rung where it broke, and that
+        # rung IS the capacity -- a measurement, not an estimate.
+        #
+        # Default starts at 30 because that is what every server in the 12-08
+        # round was asked for and failed to hold, so it is the first rung that
+        # must now pass with concurrent joins.
+        description: "rungs to climb, e.g. 30,60,100,150 (empty = single hold)"
+        type: string
+        default: "30,60,100"
+      heap:
+        # Every measurement so far ran at -Xmx1024M. A hundred players on a
+        # modded hybrid in one gigabyte is a shortage, not a setting, and the
+        # 214 GC pauses totalling 3059 ms in the 100-player receipt is what the
+        # shortage looks like. The same job now takes a heap, so before and
+        # after are the same server with one thing changed.
+        description: "heap, e.g. 1024M or 8G"
+        type: string
+        default: "1024M"
+      flags:
+        description: "'aikar' = the standard G1 flags; 'none' = what we ran before"
+        type: choice
+        options: ["none", "aikar"]
+        default: "none"
+permissions:
+  contents: write
+
+jobs:
+  hold:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "11"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: mineflayer, pinned
+        run: |
+          # INSTALL INTO tools/ci/bot, WHERE THE SCRIPT ACTUALLY IS.
+          #
+          # Installing into /tmp/bot and pointing NODE_PATH at it worked by
+          # accident at best: node resolves 'mineflayer' by walking up from
+          # the script's directory, and a NODE_PATH entry must be the
+          # node_modules folder itself, not its parent. The previous run
+          # installed to /tmp/bot, the script ran in tools/ci/bot, and three
+          # servers said "Cannot find module 'mineflayer'" after booting fine.
+          # The package is next to the script now, which is the one layout that
+          # cannot be wrong.
+          cd tools/ci/bot
+          npm init -y >/dev/null 2>&1
+          # Pinned exactly: a comparison whose client changes between runs is
+          # not a comparison.
+          npm install --no-audit --no-fund mineflayer@4.20.1 2>&1 | tail -3
+          # THE FORGE HANDSHAKE. Without it a modded server answers every bot
+          # with "This server has mods that require Forge to be installed on
+          # the client" -- measured, on CatServer, with nine mods. Forge 1.13+
+          # refuses vanilla clients; that is the protocol, not a misconfiguration.
+          # Not from npm: the registry only has 1.0.0, published 2016, which
+          # speaks FML|HS (Forge 1.7-1.12). The FML3 handshake that 1.16.5 needs
+          # exists only in the repository, so it is installed from git by commit.
+          npm install --no-audit --no-fund \
+            "https://github.com/PrismarineJS/node-minecraft-protocol-forge/tarball/3d86a35acbb50c5a56e8e0ca5db5496230ad4362" 2>&1 | tail -3
+          node -e "console.log('mineflayer', require('mineflayer/package.json').version)"
+          node -e "const f=require('minecraft-protocol-forge'); console.log('forge handshake:', Object.keys(f).join(','))"
+          # Prove resolution from the script's own directory before any server
+          # boots: a missing module here costs one second, and there costs
+          # three server boots and a receipt full of stack traces.
+          ( cd "$GITHUB_WORKSPACE/tools/ci/bot" && node -e "require('mineflayer'); console.log('resolve: ok')" )
+
+      - name: the holder is the file in the repo, checked before anything boots
+        run: |
+          set -euo pipefail
+          # There were TWO hold.js in this project: one in tools/ci/bot/, fixed
+          # for concurrent joins, and one embedded in this workflow, still
+          # joining in a queue. A project with two definitions has whichever one
+          # ran last, which is how a fixed bug came back.
+          #
+          # The script runs from tools/ci/bot, where mineflayer was just
+          # installed, so there is nothing to copy anywhere -- and copying into
+          # /tmp/bot before anything created that directory is how this step
+          # failed on the run before this one.
+          test -f tools/ci/bot/hold.js
+          grep -q "Promise.all" tools/ci/bot/hold.js || {
+            echo "hold.js joins in a queue again; refusing to measure capacity with it"
+            exit 1
+          }
+          node --check tools/ci/bot/hold.js
+          ( cd tools/ci/bot && node -e "require('mineflayer'); console.log('mineflayer resolves from tools/ci/bot')" )
+          ( cd tools/ci/bot && node -e "const f=require('minecraft-protocol-forge'); if(typeof f.autoVersionForge!=='function'){console.error('no autoVersionForge');process.exit(1)}; console.log('forge handshake resolves from tools/ci/bot')" )
+          echo "holder: $(wc -l < tools/ci/bot/hold.js) lines, concurrent join present"
+
+      # BUILD THE MOD, AND THE RUST INSIDE IT
+      # -------------------------------------
+      # The jar the servers are about to load does not exist until this step.
+      # tools/ci/build_mod.sh compiles the mod against a stub @Mod, packs every
+      # built kernel .so as natives/, and writes the manifest that makes the
+      # probe load all of them -- so a jar booted without this step is a mod
+      # that reports "nativ indisponibil" and runs pure Java, which is exactly
+      # the "with Rust" row of the comparison but mislabelled.
+      #
+      # The kernels are built here rather than reused from a cache because a
+      # cached .so is a claim about a file nobody in this run compiled.
+      - name: build the Rust kernels and the mod jar that carries them
+        timeout-minutes: 25
+        run: |
+          # -x AS WELL AS -e: the last two failures of this step produced an
+          # exit code and nothing else (the job log is not downloadable from the
+          # sandbox -- the redirect goes to blob storage), so every command that
+          # ran is the only evidence there is. xtrace costs a few hundred lines
+          # in a log nobody reads until it is red.
+          set -euxo pipefail
+          curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.88.0
+          . "$HOME/.cargo/env"
+          cargo build --release --manifest-path native/Cargo.toml
+          echo "== .so files:"
+          for so in native/target/release/*.so; do printf '  %s %s bytes\n' "$(basename "$so")" "$(stat -c%s "$so")"; done
+          mkdir -p mods/oxihybrid-core/build/libs lineup-modjar
+          # The mixin compiles against the real Mixin annotations, so the build
+          # needs the server jar this mod will run beside. Arclight is the base
+          # chosen in docs/DECIZIE-HIBRID.md, and it is the jar the mixin's SRG
+          # name has to exist in.
+          # build/ IS IN .gitignore AND DOES NOT EXIST ON A FRESH CHECKOUT.
+          # curl -o build/arclight-server.jar therefore could not open its output
+          # and exited 23 (CURLE_WRITE_ERROR, "failed writing received data").
+          # Four red runs, a silent step, and the answer was a missing mkdir:
+          # the directory this line writes into is created two steps later, by
+          # build_mod.sh. The diagnostics file in bench/hold is what showed it --
+          # build/ held nothing but its own diag/ subdirectory.
+          mkdir -p build
+          curl -fsSL --retry 3 --max-time 300 -o build/arclight-server.jar \
+            "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar"
+          # The annotations live in a NESTED jar inside a Forge hybrid server, so
+          # the grep that used to be here looked at the wrong level and failed a
+          # build whose input was fine. The helper finds them either way and says
+          # which path it took.
+          bash tools/ci/fetch_mixin_jar.sh build/arclight-server.jar build/mixin-annotations.jar \
+            || { echo "::error::no Mixin annotations available";                  echo "nested jars found: $(unzip -Z1 build/arclight-server.jar | grep -ciE '\.jar$')";                  unzip -Z1 build/arclight-server.jar | head -20; exit 1; }
+          # TEE THE WHOLE BUILD. build_mod.sh exits 1 on a javac failure and its
+          # reason goes to stdout, which is the one channel this sandbox cannot
+          # read. Writing it to build/diag/ puts the compiler's own words in the
+          # repository, next to the diagnostics that already got us this far.
+          mkdir -p build/diag
+          set +e
+          OUT=mods/oxihybrid-core/build/libs \
+            MIXIN_SERVER_JAR=build/arclight-server.jar \
+            MIXIN_ANNOTATIONS=build/mixin-annotations.jar \
+            bash tools/ci/build_mod.sh 2>&1 | tee build/diag/build_mod.log
+          rc=${PIPESTATUS[0]}
+          echo "build_mod.sh exit: $rc"
+          # DO NOT exit HERE. The tee and PIPESTATUS were added to capture the
+          # compiler's words, and the 'exit $rc' that came with them sat ABOVE
+          # the three lines that publish the jar -- so the build went green, the
+          # jar was never copied to lineup-modjar/, and the oxihybrid row in the
+          # next receipt read "FĂRĂ jar de mod -- ar fi Arclight simplu, deci sar
+          # peste". A run that succeeds and measures nothing is the exact failure
+          # this project keeps repeating in new shapes.
+          [ "$rc" = "0" ] || exit "$rc"
+          cp mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar lineup-modjar/oxihybrid-core.jar
+          echo "== natives packed in the mod:"
+          unzip -l lineup-modjar/oxihybrid-core.jar | grep -E 'natives/|\.so' | head -12
+          echo "== manifest the probe reads:"
+          unzip -p lineup-modjar/oxihybrid-core.jar oxihybrid-native.properties
+          echo "== the mixin is in the jar (this is what 'sweeps seen' depends on):"
+          unzip -l lineup-modjar/oxihybrid-core.jar | grep -i mixin || \
+            { echo "::error::no mixin class in the jar"; exit 1; }
+
+      # A RED STEP WITH NO READABLE LOG
+      # ------------------------------
+      # The sandbox cannot download job logs (GitHub redirects to blob storage,
+      # outside the allowlist), so a failing build reports "exit 1" and nothing
+      # else. This step always runs, captures whatever the build left behind,
+      # and commits it -- the trace becomes a file in the repository instead of
+      # a web page only the owner's browser can open.
+      - name: dump the build diagnostics into the repo
+        if: always()
+        timeout-minutes: 3
+        run: |
+          set -uo pipefail
+          mkdir -p build/diag
+          {
+            echo "== date: $(date -u +%FT%TZ)"
+            echo "== rustc/cargo:"
+            ( . "$HOME/.cargo/env" 2>/dev/null; rustc -V; cargo -V ) 2>&1 || echo "  (no rust toolchain)"
+            echo "== cargo metadata (this is what actually fails first):"
+            ( . "$HOME/.cargo/env" 2>/dev/null; cargo metadata --no-deps --format-version 1 \
+                --manifest-path native/Cargo.toml ) 2>&1 | head -20 \
+              || echo "  ^^ cargo metadata FAILED -- the workspace cannot be read"
+            echo "== a single kernel, verbose:"
+            ( . "$HOME/.cargo/env" 2>/dev/null; cargo build --release --verbose \
+                --manifest-path native/Cargo.toml -p oxihybrid-net-stage ) 2>&1 | tail -15 \
+              || echo "  ^^ cargo build FAILED for oxihybrid-net-stage"
+            echo "== java:"
+            java -version 2>&1 | head -3
+            echo "== files:"
+            ls -la build/ 2>&1 | head -30
+            ls -la build/mod/mixin-stubs 2>&1 | head -10
+            ls -la build/mixin-annotations.jar 2>&1
+            echo "== stubs (the build writes build/mixin-stubs, NOT build/mod/mixin-stubs):"
+            find build/mixin-stubs -name '*.java' 2>&1 | head -10
+            echo "== classes javac produced before it stopped:"
+            find build/mod/classes -name '*.class' 2>/dev/null | head -30
+            echo "   ($(find build/mod/classes -name '*.class' 2>/dev/null | wc -l) class files)"
+            echo "== the jar, if it got that far:"
+            ls -la mods/oxihybrid-core/build/libs/ 2>&1
+            echo "== sources:"
+            cat build/mod-sources.txt 2>&1
+            echo
+            echo "== build_mod.log (the compiler's own words):"
+            cat build/diag/build_mod.log 2>&1 || echo "  (no build_mod.log)"
+          } > build/diag/build.txt 2>&1 || true
+          echo "diagnostics: $(wc -l < build/diag/build.txt) lines"
+
+      # THE MODPACK, AND WHY IT IS A SEPARATE STEP
+      # ------------------------------------------
+      # bench/lineup/modpack/mods did not exist: every number this project had
+      # was measured on servers with an empty mods/ directory, which is why 100
+      # players held easily on a void world. This copies the server half of the
+      # client pack, and fails loudly on a jar nobody classified.
+      # THE SERVER MODPACK COMES FROM THE MANIFEST, NOT FROM client/mods.
+      #
+      # The first version copied jars out of bench/lineup/modpack/client/mods
+      # and passed locally while failing on the runner: .gitignore excludes
+      # *.jar, so those fourteen files exist in one sandbox and nowhere else.
+      # The manifest is in git, every entry carries a URL and a SHA-1, and
+      # Modrinth's own server= field says which jars a dedicated server needs
+      # -- so the pack is rebuilt and verified instead of copied.
+      #
+      # This matters for the answer, not just for the build: FerriteCore
+      # (-40-50% RAM) and ModernFix are already server=required in the owner's
+      # own pack. They were simply never downloaded onto a server that was
+      # measured.
+      - name: rebuild the server modpack from the manifest, hashes checked
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          rm -rf bench/lineup/modpack/mods
+          python3 tools/ci/fetch_server_mods.py
+          n=$(ls -1 bench/lineup/modpack/mods/*.jar | wc -l)
+          echo "$n server mods from the manifest"
+          ls -l bench/lineup/modpack/mods | tail -n +2 | awk '{print "  " $9, $5, "bytes"}'
+          # Nine was the floor while the local jars were assumed present. They
+          # are not: fourteen of the owner's twenty-nine are kind="local", are
+          # excluded by .gitignore, and a runner has never had them. A run here
+          # measures ten of the owner's mods, and the step above prints which
+          # fourteen are absent, so the receipt can say so too. The floor stays
+          # at nine because below it the Modrinth subset itself is broken.
+          [ "$n" -ge 9 ] || { echo "::error::only $n server jars; nine are server-safe after the three renderer jars are excluded. Capacity measured on this would be a measurement of a nearly empty server."; exit 1; }
+          # The receipt must carry the caveat or the number will be quoted
+          # without it. Twelve is the Modrinth half of the owner's pack; a
+          # fourteen-jar gap is the difference between "his server" and "a
+          # server with some of his mods".
+          echo "PACK CAVEAT: $n of 29 owner jars. The local fourteen are not fetchable."
+          for m in modernfix ferritecore; do
+            ls bench/lineup/modpack/mods/ | grep -qi "$m" || { echo "::error::$m is server=required in the pack and it is not on the server"; exit 1; }
+          done
+
+      - name: boot each jar and hold players on it
+        timeout-minutes: 55
+        run: |
+          # RAMP is read by mf_hold.sh; empty means one population, one number.
+          #
+          # A push-triggered run has no inputs, so this falls back to the
+          # ladder rather than to a single rung: one population produces one
+          # number that every server passes, which is what the December round
+          # did and why it answered nothing. Walking up until one breaks
+          # produces the rung where it broke, and that rung is the capacity.
+          export RAMP="${{ inputs.ramp || '30,60,100' }}"
+          export JAVA_XMX="${{ inputs.heap || '1024M' }}"
+          if [ "${{ inputs.flags || 'none' }}" = "aikar" ]; then
+            case "$JAVA_XMX" in
+              *G) _n=${JAVA_XMX%G}; export JAVA_XMS="$((_n * 3 / 4))G" ;;
+              *M) _n=${JAVA_XMX%M}; export JAVA_XMS="$((_n * 3 / 4))M" ;;
+              *)  export JAVA_XMS="$JAVA_XMX" ;;
+            esac
+            export JAVA_EXTRA="-XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:+AlwaysPreTouch -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:G1HeapWastePercent=5 -XX:G1MixedGCCountTarget=4 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCLiveThresholdPercent=90 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 -XX:MaxTenuringThreshold=1 -XX:+PerfDisableSharedMem"
+            echo "flags: aikar, heap ${JAVA_XMS}..${JAVA_XMX}"
+          else
+            export JAVA_EXTRA=""
+            echo "flags: none (the command line every earlier receipt used)"
+          fi
+          bash tools/ci/mf_hold.sh "${{ inputs.players || '30' }}" "${{ inputs.seconds || '120' }}" "${{ inputs.jars || 'arclight-pack,oxihybrid' }}"
+
+      - name: commit the receipt
+        if: always()
+        run: |
+          # The receipt is the run's evidence and it is committed even when the
+          # build step above failed: a red run whose only trace is "exit 1" is a
+          # run nobody can learn from. build/diag/build.txt carries the rest.
+          mkdir -p bench/hold
+          dest="bench/hold/mf-$(date -u +%Y-%m-%dT%H-%M-%SZ).txt"
+          if [ -f srv/mf/RAPORT.txt ]; then
+            cp srv/mf/RAPORT.txt "$dest"
+          else
+            { echo "hold: no receipt -- the run failed before a server booted";
+              echo "diagnostics follow, from build/diag/build.txt";
+              cat build/diag/build.txt 2>/dev/null || echo "  (no diagnostics file)";
+            } > "$dest"
+          fi
+          # One account, several names: the email decides attribution, the name
+          # only labels the kind of work. See tools/ci/identity.sh.
+          source tools/ci/identity.sh
+          identify bench
+          git add "$dest"
+          bash tools/ci/commit.sh -m "hold: mineflayer, real jars ($(basename "$dest" .txt))" || true
+          for a in 1 2 3; do git push && break; sleep 3; git pull --rebase --autostash || true; done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mf-hold
+          path: srv/mf/**
+          retention-days: 30
+          if-no-files-found: warn

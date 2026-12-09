@@ -1,0 +1,42 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-09T20:15:04Z
+boți: ramp 30,60,100, ținuți 120s fiecare
+
+=== arclight-pack ===============================================
+  moduri pe server: 10 (din bench/lineup/modpack/mods)
+  jar: 9954594 bytes
+  heap: 1024M..1024M 
+  nuclee: server 0-1, boți 2-3 (separate)
+  BOOT: Done în 70s
+  boți: 30 în 4 procese
+  consum: CPU 0.8 nuclee (20% din 4 nuclee) | RSS 1434 MB | 130 eșantioane în 6.5 min
+  shard VERDICT arclight-pack-s0: HELD all 25 for 120s
+  shard VERDICT arclight-pack-s2: HELD all 25 for 120s
+  shard VERDICT arclight-pack-s3: HELD all 25 for 120s
+  shard VERDICT arclight-pack-s1: HELD all 25 for 120s
+  ceruți 100, intrați 100, încă conectați 100  (4 procese)
+  rust: nemăsurat (modul nu a scris niciun verdict)
+  GC: pauses     84 total      2374.147 ms 
+
+=== oxihybrid ===============================================
+  moduri pe server: 10 (din bench/lineup/modpack/mods)
+  mod: oxihybrid-core.jar
+  jar: 8009491 bytes
+  heap: 1024M..1024M 
+  nuclee: server 0-1, boți 2-3 (separate)
+  procesul a murit înainte de Done
+  NU A BOOTAT -- nu se măsoară jucători pe el
+    cauza: [20:23:41] [main/FATAL]: Mixin apply failed ferritecore.blockstatecache.mixin.json:VoxelShapeAccess -> net.minecraft.util.math.shapes.VoxelShape: org.spongepowered.asm.mixin.gen.throwables.InvalidAcce
+    cauza: org.spongepowered.asm.mixin.gen.throwables.InvalidAccessorException: No candidates were found matching field_197768_g:Lnet/minecraft/util/math/shapes/VoxelShapePart; in net/minecraft/util/math/shapes/
+    cauza: Exception in thread "main" [20:23:41] [main/INFO]: [java.lang.ThreadGroup:uncaughtException:1050]: java.lang.reflect.InvocationTargetException
+    coada: [20:23:41] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:713]: 	at org.spongepowered.asm.mixin.transformer.TargetClassContext.apply(Target
+    coada: [20:23:41] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:713]: 	at org.spongepowered.asm.mixin.transformer.TargetClassContext.applyMixins(
+    coada: [20:23:41] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:713]: 	at org.spongepowered.asm.mixin.transformer.MixinProcessor.applyMixins(Mixi
+    coada: [20:23:41] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:713]: 	... 41 more
+
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.

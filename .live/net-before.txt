@@ -1,0 +1,55 @@
+== uname / uptime
+Linux vmi3774777 6.8.0-151-generic #151-Ubuntu SMP PREEMPT_DYNAMIC Wed Nov 11 01:28:36 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+ 10:21:46 up 14 days, 16:55,  0 user,  load average: 4.80, 4.84, 4.89
+
+== ufw
+ERROR: You need to be root to run this script
+
+== nftables
+Operation not permitted (you must be root)
+netlink: Error: cache initialization failed: Operation not permitted
+
+== iptables -S (first 40)
+iptables v1.8.10 (nf_tables): Could not fetch rule set generation id: Permission denied (you must be root)
+
+== addresses (private IP here means the machine is behind NAT,
+   and the public IP that ipify reports is the router, not this box)
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+eth0             UP             169.58.65.236/17 2a02:c207:2377:4777::1/64 fe80::250:56ff:fe69:c752/64 
+docker0          DOWN           172.17.0.1/16 
+pterodactyl0     UP             172.18.0.1/16 fdba:17c8:6c94::1011/64 fe80::3423:7bff:fec2:1d0e/64 
+veth8b8ab18@if2  UP             fe80::b8d2:3bff:fe73:3df7/64 
+vethd55a4fd@if2  UP             fe80::bc15:77ff:fe96:ebd7/64 
+vethdf916de@if2  UP             fe80::8df:e9ff:fe3b:462/64 
+veth7871aa3@if2  UP             fe80::ac1c:70ff:fec0:8be0/64 
+
+== routes
+default via 169.58.0.1 dev eth0 proto static 
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 linkdown 
+172.18.0.0/16 dev pterodactyl0 proto kernel scope link src 172.18.0.1 
+
+== our public egress IP, and whether it is on this machine
+169.58.65.236
+
+== listening
+State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+LISTEN 0      4096      172.18.0.1:25566      0.0.0.0:*          
+LISTEN 0      4096      172.18.0.1:25567      0.0.0.0:*          
+LISTEN 0      4096   127.0.0.53%lo:53         0.0.0.0:*          
+LISTEN 0      511        127.0.0.1:6379       0.0.0.0:*          
+LISTEN 0      4096   169.58.65.236:25565      0.0.0.0:*          
+LISTEN 0      4096   169.58.65.236:25567      0.0.0.0:*          
+LISTEN 0      4096   169.58.65.236:25566      0.0.0.0:*          
+LISTEN 0      4096   169.58.65.236:25569      0.0.0.0:*          
+LISTEN 0      4096   169.58.65.236:25568      0.0.0.0:*          
+LISTEN 0      4096   169.58.65.236:25571      0.0.0.0:*          
+LISTEN 0      4096   169.58.65.236:25570      0.0.0.0:*          
+LISTEN 0      4096      127.0.0.54:53         0.0.0.0:*          
+LISTEN 0      80           0.0.0.0:3306       0.0.0.0:*          
+LISTEN 0      4096         0.0.0.0:22         0.0.0.0:*          
+LISTEN 0      511          0.0.0.0:80         0.0.0.0:*          
+LISTEN 0      511            [::1]:6379          [::]:*          
+LISTEN 0      4096               *:8080             *:*          
+LISTEN 0      4096            [::]:22            [::]:*          
+LISTEN 0      511             [::]:80            [::]:*          
+LISTEN 0      4096               *:2022             *:*          

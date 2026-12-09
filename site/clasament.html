@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Clasament hibride 1.16.5</title>
+<meta name="description" content="Fiecare hibrid 1.16.5, măsurat pe aceeași mașină, cu aceiași boți.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f5f1; --panel:#ffffff; --fg:#161a14; --muted:#5d6657; --line:#d9dfd3;
+  --speed:#3f9a14; --cons:#1f6fb8; --warn:#8a5a00; --warnbg:#fff3d6; --bad:#b3261e;
+  --font:Inter,system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0e110c; --panel:#171b14; --fg:#eef3e8; --muted:#97a28f; --line:#2a3125;
+  --speed:#8be32d; --cons:#4aa3ff; --warn:#ffd36b; --warnbg:#2e2608; --bad:#ff9a90;
+}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0;
+  padding:24px 16px;font-size:14px;line-height:1.5;
+  -webkit-font-smoothing:antialiased}
+main{max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-size:clamp(1.6rem,4vw,2.4rem);font-weight:800;letter-spacing:-.02em;
+  line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:1rem;margin:6px 0 0;font-weight:800}
+.sub{color:var(--muted);margin:6px 0 0;font-size:.95rem}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;
+  margin-right:6px;vertical-align:-1px}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:18px 16px;display:flex;flex-direction:column;gap:9px}
+.row{display:grid;grid-template-columns:minmax(96px,170px) 1fr;gap:12px;align-items:center}
+.name{font-size:.85rem;font-weight:600;text-align:right;min-width:0;overflow-wrap:anywhere}
+.track{height:26px;display:flex;align-items:center;gap:10px;min-width:0}
+.bar{height:100%;display:flex;border-radius:4px;overflow:hidden}
+.bar span{display:block;height:100%}
+.bar .s{background:var(--speed)} .bar .c{background:var(--cons)}
+.tot{font-family:var(--mono);font-size:.82rem;color:var(--muted);white-space:nowrap}
+.rust .name::after{content:" · Rust";color:var(--speed);font-weight:800}
+.note{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:10px 14px;
+  font-size:.88rem;line-height:1.45}
+.ok{background:color-mix(in srgb,var(--speed) 12%,transparent);color:var(--fg);
+  border:1px solid color-mix(in srgb,var(--speed) 34%,transparent);
+  border-radius:8px;padding:10px 14px;font-size:.88rem;line-height:1.45}
+.help{color:var(--muted);font-size:.85rem;line-height:1.55;margin:0}
+.tablewrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);
+  border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:480px;font-size:.88rem}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);
+  vertical-align:top}
+tr:last-child td{border-bottom:none}
+th{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+  font-weight:600}
+td b{font-weight:700}
+.mono{font-family:var(--mono);font-size:.82rem}
+.muted{color:var(--muted)}
+.nav{display:flex;gap:16px;flex-wrap:wrap;align-items:baseline;
+  font-size:.88rem;padding-bottom:2px}
+.nav a{color:var(--muted);text-decoration:none;font-weight:600}
+.nav a:hover{color:var(--fg)}
+.nav a[aria-current]{color:var(--fg)}
+.nav .brand{font-weight:800;color:var(--fg);margin-right:auto;letter-spacing:-.02em}
+.nav .brand i{display:inline-block;width:9px;height:9px;border-radius:50%;
+  background:var(--speed);margin-right:7px;vertical-align:0}
+.foot{color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);
+  padding-top:14px;margin-top:8px}
+.foot a{color:var(--fg)}
+ul.plain{margin:0;padding-left:18px;color:var(--muted);font-size:.9rem;line-height:1.7}
+ul.plain b{color:var(--fg)}
+@media(max-width:480px){.row{grid-template-columns:84px 1fr}.name{font-size:.75rem}}
+@media(max-width:640px){.nav .hide-sm{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <nav class="nav"><div class="wrap">
+  <a class="brand" href="/">⛏ OxiHybrid</a>
+  <a href="/server.html">Serverul</a>
+  <a href="/" aria-current="page">Rezultate</a>
+  <a href="/detalii.html">Detalii</a>
+  <a href="/masurat.html">Măsurat</a>
+  <a href="/rust.html">Rust vs moduri</a>
+  <a href="/catalog.html">Catalog</a>
+</div></nav>
+  <header>
+    <h1>Clasament hibride 1.16.5</h1>
+    <p class="sub">Aceleași două teste pentru fiecare server: viteza (MSPT/TPS) și
+    consumul (RAM/CPU). Cu Rust și fără.</p>
+  </header>
+
+<div class="note"><b>CIFRE REALE.</b> Fiecare server a rulat cu aceleași moduri, pe aceeași mașină, cu o mulțime de <b>30 boți</b> care a fost ținută pe server toată măsurătoarea, de <b>4 ori</b>. Rulările aceluiași server se împrăștie cu până la <b>70 %</b> între ele, așa că diferențele mici de pe listă sunt zgomot, nu rezultat. Unde nu s-a putut măsura, scrie că nu s-a putut.</div>
+  <div class="legend">
+    <span><i style="background:var(--speed)"></i>Viteză — cât de repede gândește serverul (0–50, mai mult e mai bine)</span>
+    <span><i style="background:var(--cons)"></i>Consum — cât de puțin RAM și procesor mănâncă (0–50, mai mult e mai bine)</span>
+  </div>
+<section class="chart" aria-label="Clasament"><div class="row"><div class="name">OxiHybrid (serverul nostru)</div><div class="track"><div class="bar" style="width:calc(94.4% - 62px)"><span class="s" style="flex:50.0"></span><span class="c" style="flex:44.4"></span></div><span class="tot">94</span></div></div><div class="row"><div class="name">Arclight</div><div class="track"><div class="bar" style="width:calc(93.7% - 62px)"><span class="s" style="flex:49.2"></span><span class="c" style="flex:44.6"></span></div><span class="tot">94</span></div></div><div class="row"><div class="name">CatServer</div><div class="track"><div class="bar" style="width:calc(84.7% - 62px)"><span class="s" style="flex:37.9"></span><span class="c" style="flex:46.8"></span></div><span class="tot">85</span></div></div><div class="row"><div class="name">Forge simplu</div><div class="track"><div class="bar" style="width:calc(73.1% - 62px)"><span class="s" style="flex:23.1"></span><span class="c" style="flex:50.0"></span></div><span class="tot">73</span></div></div></section>
+
+  <h2>Scoase din clasament, cu motivul scris</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Server</th><th>Timp/tick</th><th>De ce nu e în clasament</th></tr></thead>
+    <tbody>
+      <tr><td><b>Arclight</b> · Rust</td><td class="mono">4,084</td><td class="muted">Rust s-a încărcat, dar jurnalul nu arată nicio dovadă că a rulat cod</td></tr>
+      <tr><td><b>CatServer</b> · Rust</td><td class="mono">4,355</td><td class="muted">Rust s-a încărcat, dar jurnalul nu arată nicio dovadă că a rulat cod</td></tr>
+      <tr><td><b>Forge simplu</b> · Rust</td><td class="mono">5,785</td><td class="muted">Rust s-a încărcat, dar jurnalul nu arată nicio dovadă că a rulat cod</td></tr>
+      <tr><td><b>OxiHybrid (serverul nostru)</b> · Rust</td><td class="mono">4,325</td><td class="muted">Rust s-a încărcat, dar jurnalul nu arată nicio dovadă că a rulat cod</td></tr>
+      <tr><td><b>Arclight</b> · Rust</td><td class="mono">0,831</td><td class="muted">s-au cerut boți, au rămas prea puțini conectați — cifra descrie un server aproape gol</td></tr>
+      <tr><td><b>Arclight</b></td><td class="mono">0,122</td><td class="muted">s-au cerut boți, au rămas prea puțini conectați — cifra descrie un server aproape gol</td></tr>
+      <tr><td><b>CatServer</b> · Rust</td><td class="mono">0,946</td><td class="muted">s-au cerut boți, au rămas prea puțini conectați — cifra descrie un server aproape gol</td></tr>
+      <tr><td><b>CatServer</b></td><td class="mono">0,082</td><td class="muted">s-au cerut boți, au rămas prea puțini conectați — cifra descrie un server aproape gol</td></tr>
+      <tr><td><b>Forge simplu</b> · Rust</td><td class="mono">0,211</td><td class="muted">s-au cerut boți, au rămas prea puțini conectați — cifra descrie un server aproape gol</td></tr>
+      <tr><td><b>OxiHybrid (serverul nostru)</b> · Rust</td><td class="mono">0,176</td><td class="muted">s-au cerut boți, au rămas prea puțini conectați — cifra descrie un server aproape gol</td></tr>
+      <tr><td><b>OxiHybrid (serverul nostru)</b></td><td class="mono">0,219</td><td class="muted">s-au cerut boți, au rămas prea puțini conectați — cifra descrie un server aproape gol</td></tr>
+    </tbody>
+  </table></div>
+
+  <p class="help">Cum se calculează: la fiecare capitol, cel mai bun server primește 50 și
+  restul se scalează proporțional. Viteza vine din timpul median pe o clipă de joc
+  (mai mic e mai bine), consumul din RAM plus procesor sub aceeași încărcare
+  (mai mic e mai bine). Un server care nu ține boții nu primește scor, ca să nu câștige
+  pe un server gol.</p>
+  <p class="foot">Cifrele, jurnalele și greșelile, pe rând:
+    <a href="clasament.html">Clasament</a> ·
+    <a href="comparatie.html">Cu/fără Rust</a> ·
+    <a href="detalii.html">Detalii</a>.</p>
+</main>
+</body>
+</html>

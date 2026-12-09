@@ -1,0 +1,132 @@
+--- a/Essentials/src/main/java/com/earth2me/essentials/EssentialsTimer.java
++++ b/Essentials/src/main/java/com/earth2me/essentials/EssentialsTimer.java
+@@ -1,5 +1,6 @@
+ package com.earth2me.essentials;
+ 
++import com.earth2me.essentials.oxi.OxiAfkBridge;
+ import net.ess3.api.IEssentials;
+ import org.bukkit.entity.Player;
+ 
+@@ -43,9 +44,20 @@
+             history.add(tps);
+         }
+         lastPoll = startTime;
++
++        // OxiHybrid: resolve this tick's activity decisions in one native call.
++        // `null` means the native path is off (every non-OxiHybrid server, on
++        // every tick), and the loop below runs exactly as upstream.
++        final byte[] afkDecisions = decideAfkNatively(startTime, currentTime);
++
+         int count = 0;
+         onlineUsers.clear();
++        // Explicit index because `afkDecisions` is indexed by player position,
++        // while upstream's `count` also advances for skipped players. Keeping
++        // the two apart is the whole reason this loop is written with `i`.
++        int pi = -1;
+         for (final Player player : ess.getOnlinePlayers()) {
++            pi++;
+             count++;
+             if (skip1 > 0) {
+                 skip1--;
+@@ -61,6 +73,14 @@
+                 final User user = ess.getUser(player);
+                 onlineUsers.add(user.getBase().getUniqueId());
+                 user.setLastOnlineActivity(currentTime);
++                // OxiHybrid: `afkDecisions` is null on any non-OxiHybrid
++                // server, so this is one reference check per player and then
++                // upstream's call, unchanged.
++                if (afkDecisions != null && pi < afkDecisions.length
++                        && afkDecisions[pi] == OxiAfkBridge.NONE) {
++                    // Already decided as "nothing to do" this tick.
++                    continue;
++                }
+                 user.checkActivity();
+             } catch (final Exception e) {
+                 ess.getLogger().log(Level.WARNING, "EssentialsTimer Error:", e);
+@@ -100,6 +120,86 @@
+         }
+     }
+ 
++    /**
++     * OxiHybrid: one native call for the whole online list.
++     *
++     * <p>Returns one decision byte per online player, index-for-index with
++     * {@code ess.getOnlinePlayers()}, or {@code null} when the native path is
++     * unavailable and the caller must use upstream's per-player path.
++     *
++     * <p>Two upstream details are reproduced rather than corrected:
++     *
++     * <ol>
++     *   <li><b>The skip window.</b> Upstream's loop breaks out of the player
++     *       pass when ten players in it has taken more than half the tick
++     *       budget, and remembers where it stopped in {@code skip1}. Skipping
++     *       a player here matters: they must not be decided, because upstream
++     *       would not have decided them this tick. {@code skip1} is consumed
++     *       here and the loop below is left to consume the same value, so both
++     *       paths advance it identically.</li>
++     *   <li><b>The grace guard.</b> Upstream returns from
++     *       {@code checkActivity()} before deciding when
++     *       {@code now - lastActivity <= 10000}. Those players get no entry;
++     *       {@link Decision#NONE} below is inserted for them so the returned
++     *       array still lines up with the player list.</li>
++     * </ol>
++     */
++    private byte[] decideAfkNatively(final long startTime, final long currentTime) {
++        final OxiAfkBridge bridge = OxiAfkBridge.get();
++        final java.util.List<? extends Player> online = ess.getOnlinePlayers();
++        if (!bridge.beginBatch(online.size(), currentTime)) {
++            return null;
++        }
++        final long autoAfkSecs = ess.getSettings().getAutoAfk();
++        final long autoKickSecs = ess.getSettings().getAutoAfkTimeout();
++
++        // Index i of `decisions` always refers to `online.get(i)`.
++        final byte[] decisions = new byte[online.size()];
++        final int[] slot = new int[online.size()];
++        java.util.Arrays.fill(slot, -1);
++
++        // Upstream's `count` starts at 0 and is incremented for EVERY player,
++        // including the ones skipped by `skip1`. Mirroring that here is what
++        // lets the two passes agree on which player is the tenth player and on
++        // the value written back to `skip1`.
++        int count = 0;
++        for (int i = 0; i < online.size(); i++) {
++            count++;
++            if (this.skip1 > 0) {
++                this.skip1--;
++                continue;
++            }
++            if (count % 10 == 0 && System.nanoTime() - startTime > maxTime / 2) {
++                // Budget exhausted. Refuse the whole batch: a partial batch is
++                // not a batch. `skip1` is NOT written here — the loop below
++                // reaches the same point with the same `count` and writes it,
++                // exactly as upstream does.
++                return null;
++            }
++            final User user = ess.getUser(online.get(i));
++            if (user == null) {
++                continue;
++            }
++            slot[i] = bridge.offer(user.getLastActivityTime(),
++                    !user.isAfk(),
++                    user.isAuthorizedCached("essentials.afk.auto"),
++                    user.isAuthorized("essentials.kick.exempt")
++                            || user.isAuthorized("essentials.afk.kickexempt"));
++        }
++
++        final byte[] decided = bridge.finishBatch(autoAfkSecs, autoKickSecs);
++        if (decided == null) {
++            return null;
++        }
++        for (int i = 0; i < slot.length; i++) {
++            // -1: the bridge declined this player (inside the grace window, or
++            // unreadable). Leave NONE; the loop below will call checkActivity()
++            // on them, which is upstream's behaviour anyway.
++            decisions[i] = slot[i] < 0 ? OxiAfkBridge.NONE : decided[slot[i]];
++        }
++        return decisions;
++    }
++
+     public double getAverageTPS() {
+         double avg = 0;
+         for (final Double f : history) {

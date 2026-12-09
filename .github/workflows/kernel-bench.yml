@@ -1,0 +1,82 @@
+name: kernel-bench
+
+# Java vs the Rust kernel that ships, on the same function, in one process.
+#
+# This exists because the only Java-vs-native number this project has is
+# bench/results/java-vs-c-20261204.json, which is Java against a C transcription
+# -- its own header says "NOT Java vs Rust". It says 2.00x. That is a fact about
+# C, and quoting it as a Rust result is exactly the kind of borrowed number this
+# project keeps getting caught on.
+#
+# The push filter names this file so the workflow registers. A push filter that
+# excludes the workflow's own file leaves it invisible to GitHub, which cost
+# this project several days of believing CI was broken when it was unregistered.
+on:
+  push:
+    paths:
+      - tools/ci/**
+      - .github/actions/**
+      - bench/java/**
+      - native/**
+      - ".github/workflows/kernel-bench.yml"
+      - "bench/java/KernelBench.java"
+      - "bench/native/hashbench.rs"
+      - "native/kernels/spatial_hash/**"
+      - "native/kernels/long_map/**"
+      - "bench/java/LongMapBench.java"
+      - "bench/java/NativeLongMap.java"
+      - "tools/ci/bench_kernel.sh"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/2d96bd1f-horasio
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "11"
+
+      - uses: ./.github/actions/rust-toolchain
+
+      - name: build the kernel, compare, time
+        run: bash tools/ci/bench_kernel.sh bench/results/kernel-java-vs-rust.txt
+
+      - name: the number, in the summary
+        if: always()
+        run: |
+          set -uo pipefail
+          f=bench/results/kernel-java-vs-rust.txt
+          [ -s "$f" ] && cat "$f"
+          {
+            echo "## Java vs Rust, same function, same process"
+            echo '```'
+            grep -E "pairs:|median|speed of java|plain rust" "$f" 2>/dev/null || echo "no result"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: commit the result
+        if: always()
+        run: |
+          set -uo pipefail
+          f=bench/results/kernel-java-vs-rust.txt
+          [ -s "$f" ] || { echo "nothing to commit"; exit 0; }
+          # One account, several names: the email decides attribution, the name
+          # only labels the kind of work. See tools/ci/identity.sh.
+          source tools/ci/identity.sh
+          identify bench
+          git add "$f"
+          git diff --cached --quiet && { echo "identical to the last run"; exit 0; }
+          bash tools/ci/commit.sh -m "kernel-bench: the measured number ($(date -u +%FT%TZ))"
+          for i in 1 2 3; do
+            git pull --rebase --autostash -q origin arena/2d96bd1f-horasio || true
+            git push -q origin HEAD:arena/2d96bd1f-horasio && break || sleep 6
+          done

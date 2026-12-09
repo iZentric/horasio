@@ -1,0 +1,290 @@
+#!/usr/bin/env bash
+# Build the mod jar with nothing but a JDK.
+#
+# The mod needs exactly one Forge symbol -- the @Mod annotation -- and no
+# Minecraft class. ForgeGradle exists to compile mods that import Minecraft; this
+# one does not, so pulling in a decompiled game to build it is unnecessary weight
+# that had already cost three failed runs.
+#
+# The Forge annotation is compiled against any jar that contains FML: the
+# Arclight server jar is one, it is downloadable from GitHub, and it is the same
+# thing the jar will run beside.
+set -uo pipefail
+
+OUT="${OUT:-mods/oxihybrid-core/build/libs}"
+FML_JAR="${FML_JAR:-}"
+WORK=build/mod
+mkdir -p "$WORK/classes" "$OUT" build
+
+# The @Mod annotation is a marker with no members and no behaviour. Forge itself
+# is not reachable from every environment (maven.minecraftforge.net is blocked in
+# the agent's sandbox and not guaranteed on a runner), and a build that depends
+# on a specific host to compile two empty lines is fragile for no reason.
+#
+# So the stub below is compiled into a classpath-only directory. The jar that
+# ships does NOT contain it: at runtime Forge provides the real annotation, and a
+# duplicate class in a mod jar is how class-loading conflicts start.
+mkdir -p "$WORK/stub/net/minecraftforge/fml/common"
+cat > "$WORK/stub/net/minecraftforge/fml/common/Mod.java" <<'EOF'
+package net.minecraftforge.fml.common;
+import java.lang.annotation.*;
+/* Compile-only stub, empty on purpose: the members mirror the real annotation. */
+@Retention(RetentionPolicy.RUNTIME)
+@Target(ElementType.TYPE)
+public @interface Mod {
+    String value();
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target({})
+    @interface EventBusSubscriber { String modid() default ""; }
+}
+EOF
+echo "compiling the @Mod stub"
+javac --release 8 -nowarn -d "$WORK/stub-classes" \
+  "$WORK/stub/net/minecraftforge/fml/common/Mod.java" || exit 1
+CP="$WORK/stub-classes"
+echo "the stub is compile-only; the shipped jar does not contain it, because at"
+echo "runtime Forge provides the real annotation and a duplicate class in a mod"
+echo "jar is how class-loading conflicts start"
+
+# 2. compile. --release 8 so the jar loads on a 1.16.5 server running JDK 8,
+#    even though the build itself may run on 17.
+# THE MIXIN IS IN THE JAR NOW, AND IT WAS NOT BEFORE.
+#
+# Every jar this project has ever shipped excluded */mixin/* from compilation:
+# the reason was that a Mixin needs net.minecraft.* and org.spongepowered.asm,
+# and this build was deliberately dependency-free. The consequence was measured
+# on a real server and printed by our own code:
+#
+#     OxiHybrid hook: collision sweeps seen: 0, of which 0 were big enough
+#
+# Zero. Not "few" -- the class was not in the jar, so it could not apply. Three
+# weeks of a Rust kernel with parity and 819 holdout vectors, and the one file
+# that would let it see a tick was never compiled.
+#
+# The fix is not to add ForgeGradle (three runs died there). It is to compile
+# the mixin against:
+#   * Minecraft types: stubs, generated from verify_mixin_sources.py's own dict
+#     so the build and the checker cannot disagree, never packed into the jar;
+#   * Mixin annotations: the REAL ones, out of the server jar the mod runs
+#     beside -- the same jar that is downloaded for every CI cell.
+# A stub for org.spongepowered.asm.mixin would be a second copy of a class Forge
+# provides, and a duplicate class in a mod jar is how class conflicts start.
+#
+# The mixin config gains "refmap": false at the same time. Without a refmap Mixin
+# resolves the method name literally, and "func_241457_a_" is the SRG name that
+# exists in the obfuscated server jar -- which is exactly what runs in
+# production. The config carried a comment saying this; the comment was not a
+# setting.
+find mods/oxihybrid-core/src/main/java -name '*.java' > build/mod-sources.txt
+echo "sources include the mixin: $(grep -c '/mixin/' build/mod-sources.txt) file(s)"
+MAIN_SOURCES=build/mod-main-sources.txt
+MIXIN_SOURCES=build/mod-mixin-sources.txt
+grep -v '/mixin/' build/mod-sources.txt > "$MAIN_SOURCES" || true
+grep    '/mixin/' build/mod-sources.txt > "$MIXIN_SOURCES" || true
+
+echo "compiling $(wc -l < "$MAIN_SOURCES") sources (decision layer)"
+javac --release 8 -encoding UTF-8 -nowarn \
+      -cp "$CP" -d "$WORK/classes" @"$MAIN_SOURCES" || {
+        echo "FAILED: javac"; exit 1; }
+
+# The Mixin needs Minecraft types and org.spongepowered.asm. Both are compile-
+# only: the stubs are never packed, and the annotations come from the server
+# jar, which at runtime Forge already provides.
+if [ -s "$MIXIN_SOURCES" ]; then
+  MIXIN_OK=1
+  MIXIN_ANNOTATIONS="${MIXIN_ANNOTATIONS:-${MIXIN_SERVER_JAR:-}}"
+  if [ -z "${MIXIN_SERVER_JAR:-}" ] || [ ! -f "${MIXIN_SERVER_JAR:-}" ]; then
+    echo "no MIXIN_SERVER_JAR: the mixin cannot be compiled, and this build"
+    echo "will produce a jar WITHOUT it. The reachability check below fails"
+    echo "that jar, on purpose: a mod that reports 'native active' and sees"
+    echo "zero sweeps is the exact failure this script was changed for."
+    MIXIN_OK=0
+  fi
+  if [ "$MIXIN_OK" = "1" ]; then
+    # Refresh the stubs from the checker's own table, so a signature that moves
+    # in one place moves everywhere.
+    python3 - <<'PYS' || { echo "FAILED: cannot write mixin stubs"; exit 1; }
+import sys, pathlib
+sys.path.insert(0, "tools/ci")
+import verify_mixin_sources as v
+out = pathlib.Path("build/mixin-stubs")
+for rel, body in v.STUBS.items():
+    # ONLY the Minecraft types. verify_mixin_sources carries stubs for
+    # org.spongepowered.asm as well, because its own check compiles in a
+    # temporary directory with nothing else on the classpath -- but writing
+    # those out here would compile our mixin against a FAKE @Mixin while the
+    # real annotations sat unused in MIXIN_SERVER_JAR, which is the opposite of
+    # what this build promises. A fake annotation produces a class that loads
+    # and does nothing at runtime: the exact "0 sweeps" bug, once more.
+    if "/spongepowered/" in rel:
+        continue
+    f = out / rel
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(body, encoding="utf-8")
+print("minecraft stubs only; the annotations come from the real jar")
+PYS
+    # $WORK/classes is on the classpath and it was NOT before: the mixin calls
+    # EntityBoxHook.observeSweep, that class is compiled a few lines above into
+    # $WORK/classes, and javac was given only the stubs and the server jar --
+    # so the internal build answered "cannot find symbol: EntityBoxHook" and the
+    # whole step failed before a single server booted. Our own classes are not
+    # imports from elsewhere; they are what the jar is made of.
+    # -proc:none IS THE FIX, AND IT TOOK A STACK TRACE TO SEE
+    # ------------------------------------------------------
+    # org.spongepowered:mixin ships an ANNOTATION PROCESSOR (the obfuscation
+    # service that generates refmaps). javac discovers any processor on the
+    # classpath and runs it, and Mixin's processor immediately needs
+    # org.objectweb.asm.tree.MethodNode, which a mixin jar does not carry:
+    #
+    #   An annotation processor threw an uncaught exception.
+    #   java.lang.NoClassDefFoundError: org/objectweb/asm/tree/MethodNode
+    #     at org.spongepowered.asm.mixin.injection.struct.InjectionInfo...
+    #   FAILED: javac (mixin)
+    #
+    # So the compiler died on a service we never asked for. It is also a service
+    # we do not want: the mixin config sets "refmap": false, because there is no
+    # refmap in this build and Mixin resolves the SRG name directly -- so the
+    # processor has nothing to write.
+    #
+    # -proc:none turns annotation processing off entirely. If a refmap is ever
+    # needed, the alternative is adding ASM to the classpath, not removing this.
+    javac --release 8 -encoding UTF-8 -nowarn -proc:none \
+          -cp "$CP:$MIXIN_ANNOTATIONS:$WORK/classes:$MIXIN_SERVER_JAR" \
+          -d "$WORK/classes" \
+          $(find build/mixin-stubs -name '*.java') \
+          @"$MIXIN_SOURCES" || { echo "FAILED: javac (mixin)"; exit 1; }
+    echo "mixin compiled against $(basename "$MIXIN_SERVER_JAR")"
+    echo "mixin annotations from $(basename "$MIXIN_ANNOTATIONS")"
+  fi
+fi
+
+# 3. the native libraries, if they were built. A jar without them is still a
+#    valid mod: NativeProbe reports the native side absent and Java runs.
+NATIVES=""
+if ls native/target/release/*.so >/dev/null 2>&1; then
+  mkdir -p "$WORK/classes/natives"
+  cp native/target/release/*.so "$WORK/classes/natives/"
+  NATIVES=$(ls native/target/release/*.so | wc -l)
+  echo "packed $NATIVES native libraries"
+else
+  echo "no native libraries built: the jar will run Java-only, by design"
+fi
+
+# 3a. EVERY library has to be loadable by name, not just the one the manifest
+#     names. NativeProbe loads exactly `natives/<library.name>`; the other three
+#     .so files were packed and never loaded, which is why 'backend: native'
+#     never appeared in a server log even though the jar contained Rust.
+#     One probe per .so, one manifest line per .so.
+if [ -n "$NATIVES" ]; then
+  # The ABI witness is the library that EXPORTS nativeAbiVersion, and the
+  # manifest must name it first. The first version named whatever `ls` returned
+  # first, so the probe loaded afk_idle as the witness, found no ABI symbol
+  # there, and the mod logged 'backend EROARE ... ruleaza pe Java pur' -- Rust
+  # present in the jar, refused at boot. A witness is not a file, it is a file
+  # with the symbol.
+  WITNESS=""
+  for so in native/target/release/*.so; do
+    if nm -D --defined-only "$so" 2>/dev/null | grep -q 'Java_ro_oxihybrid_core_NativeProbe_nativeAbiVersion'; then
+      WITNESS=$(basename "$so"); break
+    fi
+  done
+  [ -n "$WITNESS" ] || { echo "FAILED: no .so exports nativeAbiVersion; the probe has nothing to load first"; exit 1; }
+  echo "ABI witness: $WITNESS"
+  {
+    echo "# Written by tools/ci/build_mod.sh. Not edited by hand."
+    echo "library.count=$NATIVES"
+    # witness first, it is index 0 by construction
+    echo "library.0.name=$WITNESS"
+    echo "library.0.platform=linux-x86_64"
+    i=1
+    for so in native/target/release/*.so; do
+      base=$(basename "$so")
+      [ "$base" = "$WITNESS" ] && continue
+      echo "library.$i.name=$base"
+      echo "library.$i.platform=linux-x86_64"
+      i=$((i+1))
+    done
+    # kept for the older single-library reader
+    echo "library.name=$WITNESS"
+    echo "library.platform=linux-x86_64"
+    echo "native.count=$NATIVES"
+  } > "$WORK/classes/oxihybrid-native.properties"
+  cat "$WORK/classes/oxihybrid-native.properties"
+fi
+
+# 4. jar
+# META-INF does not exist in the classes dir until something creates it: javac only
+# writes package directories. The first jar shipped without mods.toml because of
+# this, and a mod jar without mods.toml has no name, no version and no dependencies.
+# 3b. the manifest the probe reads. Written by the build, next to the natives it
+#     describes, so it cannot claim a library the jar does not have:
+#     NativeProbe treats a manifest promising a missing file as a build error,
+#     which is exactly what it is.
+
+
+# 3c. the resource pack descriptor. Forge warns twice per boot without it.
+cp mods/oxihybrid-core/src/main/resources/pack.mcmeta "$WORK/classes/pack.mcmeta"
+
+mkdir -p "$WORK/classes/META-INF"
+cp mods/oxihybrid-core/src/main/resources/META-INF/mods.toml "$WORK/classes/META-INF/mods.toml"
+[ -s "$WORK/classes/META-INF/mods.toml" ] || { echo "FAILED: mods.toml missing"; exit 1; }
+
+# 3d. THE MIXIN CONFIG, WHICH mods.toml NAMES AND THE JAR DID NOT CARRY.
+#     mods.toml has said `mixins="oxihybrid-core.mixins.json"` since the mixin
+#     landed, and this script copied mods.toml and pack.mcmeta and nothing else.
+#     A jar whose manifest points at a config it does not contain fails at load
+#     with "mixin config refers to a missing file" -- and only that, so the
+#     mod still looked like it loaded. Checked by name, not by a glob: a copied
+#     file with the wrong name is the same failure with a greener log.
+MIXIN_CFG=mods/oxihybrid-core/src/main/resources/oxihybrid-core.mixins.json
+if [ -f "$MIXIN_CFG" ]; then
+  cp "$MIXIN_CFG" "$WORK/classes/oxihybrid-core.mixins.json"
+  echo "packed the mixin config: $(basename "$MIXIN_CFG")"
+fi
+JAR="$OUT/oxihybrid-core-0.1.0.jar"
+rm -f "$JAR"
+jar --create --file "$JAR" --manifest /dev/null -C "$WORK/classes" . 2>/dev/null \
+  || (cd "$WORK/classes" && jar cf "$OLDPWD/$JAR" .)
+echo "== built $JAR ($(stat -c%s "$JAR") bytes)"
+unzip -l "$JAR"
+
+# The listing above is the evidence: every line below must be present, and a
+# missing one is a failed build, not a warning. `unzip -l | tail` had already
+# hidden which natives were packed once; grepping for the exact names cannot.
+echo "== checks"
+# Every .so the workspace built must be in the jar, and the check derives its
+# list from the build directory instead of naming four libraries by hand. The
+# hand-written list was correct for four kernels and silently wrong at five and
+# eight -- it would have passed while three kernels sat unpacked and unreachable.
+NEEDED="META-INF/mods.toml pack.mcmeta oxihybrid-native.properties ro/oxihybrid/core/OxiHybridCore.class"
+# The config mods.toml names, when one exists. Without this line the file above
+# could be copied and still absent from the jar and this build would pass.
+if [ -f "$MIXIN_CFG" ]; then NEEDED="$NEEDED oxihybrid-core.mixins.json"; fi
+if [ "${MIXIN_OK:-0}" = "1" ]; then
+  NEEDED="$NEEDED ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.class"
+  NEEDED="$NEEDED ro/oxihybrid/core/hook/EntityBoxHook.class"
+fi
+for so in native/target/release/*.so; do
+  NEEDED="$NEEDED natives/$(basename "$so")"
+done
+for need in $NEEDED; do
+  if unzip -l "$JAR" | grep -q " $need\$"; then
+    echo "ok   $need"
+  else
+    echo "MISS $need"
+    MISSING=1
+  fi
+done
+[ "${MISSING:-0}" = "0" ] || { echo "FAILED: jar is missing files listed above"; exit 1; }
+echo "all required entries present"
+
+# 4. AND CAN ANY OF IT BE CALLED? The NEEDED list above passes for a jar whose
+#    every .so is packed and whose every class predates the native path. It
+#    cannot see that nine JNI sink declarations live in hybrid/src/main/java,
+#    which this script does not compile: symbols present, callers absent, Rust
+#    idle. The checker opens the finished jar and reads its class files, so it
+#    answers about the artifact rather than the source tree.
+if ! python3 tools/ci/verify_jar_reachability.py "$JAR"; then
+  echo "FAILED: the jar contains Rust that nothing in it can call"
+  exit 1
+fi

@@ -1,0 +1,24 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-08T16:58:45Z
+boți: 30, ținuți: 90s
+
+=== fabric ===============================================
+  Fabric loader 0.12.12 (installer 1.1.2, ambele din epoca 1.16.5)
+  launcher: fabric-server-launch.jar (709 B)
+  jar: 709 bytes
+  procesul a murit înainte de Done
+  NU A BOOTAT -- nu se măsoară jucători pe el
+    cauza: java.lang.RuntimeException: An exception occurred when launching the server!
+    cauza: Caused by: java.lang.reflect.InvocationTargetException
+    cauza: Caused by: java.lang.RuntimeException: Minecraft game provider couldn't locate the game! The game may be absent from the class path, lacks some expected files, suffers from jar corruption or is of an 
+    coada: 	at net.fabricmc.loader.impl.launch.knot.Knot.init(Knot.java:125)
+    coada: 	at net.fabricmc.loader.impl.launch.knot.Knot.launch(Knot.java:71)
+    coada: 	at net.fabricmc.loader.impl.launch.knot.KnotServer.main(KnotServer.java:23)
+    coada: 	... 5 more
+
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.

@@ -1,0 +1,10 @@
+PORT=25569
+Traceback (most recent call last):
+  File "/opt/actions-runner-horasio/_work/horasio/horasio/tools/ci/mc_status.py", line 214, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/opt/actions-runner-horasio/_work/horasio/horasio/tools/ci/mc_status.py", line 209, in main
+    serve(port, deadline)
+  File "/opt/actions-runner-horasio/_work/horasio/horasio/tools/ci/mc_status.py", line 105, in serve
+    srv.bind(("0.0.0.0", port))
+OSError: [Errno 98] Address already in use

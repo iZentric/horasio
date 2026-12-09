@@ -1,0 +1,17 @@
+[package]
+name = "oxihybrid-long-map"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Open-addressing long-key map, dense in cache, for the hot lookups the profile ranks first. Replaces fastutil's Long2ObjectLinkedOpenHashMap.get in server code paths that call it millions of times per tick."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+name = "oxihybrid_long_map"
+
+# The JNI module pulls in the shared header from native/. It uses only the
+# C-ABI primitives in that file, so nothing extra is needed here.
+
+[dependencies]
+# Zero dependencies, same reason as every other kernel: each crate is an attack
+# surface for a library that loads into the JVM.

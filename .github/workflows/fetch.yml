@@ -1,0 +1,483 @@
+# Get every 1.16.5 hybrid server jar and keep it as an artifact.
+#
+# WHY A WORKFLOW AND NOT A SANDBOX COMMAND
+# ----------------------------------------
+# The environment this repo is edited in can reach github.com and nothing else:
+# cdn.modrinth.com, maven.minecraftforge.net and maven.mohistmc.com all return
+# 000 there. The runner has no such restriction. So the jars are fetched here,
+# once, and uploaded as an artifact that the benchmark job downloads instead of
+# hitting the network for every cell.
+#
+# WHY THE SIZE IS CHECKED
+# -----------------------
+# `curl -f` treats a 200 that contains an HTML error page as success. Every
+# download is required to be larger than 10 KB and to be a readable zip, so a
+# soft 404 cannot be measured as a server.
+name: fetch (every 1.16.5 hybrid server jar)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tenet:
+        description: "also try to build Tenet 1.16.5 from source (slow, ~20 min)"
+        type: boolean
+        default: false
+      players:
+        description: "how many bots to hold on each jar after it boots"
+        type: string
+        default: "30"
+      ramp:
+        description: "comma list of bot counts to walk up on one boot, e.g. 30,60,100,150 (empty = single hold)"
+        type: string
+        default: ""
+      seconds:
+        description: "how long to hold them"
+        type: string
+        default: "90"
+      jars:
+        description: "comma list: forge,arclight,catserver,oxihybrid,paper,fabric,mohist,magma,arclight-1024"
+        type: string
+        default: "forge,catserver"
+      legacy_bot:
+        description: "also run the old hand-written client (slower, known bugs)"
+        type: boolean
+        default: false
+      rustsrc:
+        description: "compile from source: pumpkin,ferrumc,steelmc,coral,valence,hyperion,temper,spinel,picotmlimbo,oxide,pkmc,bamboo,infrarust,feather,mchprs,translator,j2rust (empty = skip)"
+        type: string
+        default: ""
+  push:
+    paths:
+      - tools/ci/**
+      - mods/oxihybrid-core/**
+      - tools/ci/fetch_servers.sh
+      - .github/workflows/fetch.yml
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: download what exists, name what does not
+        run: bash tools/ci/fetch_servers.sh
+
+      - name: every file must be a real zip with classes in it
+        # A jar is a zip. A hybrid server jar has thousands of entries. This is
+        # the check that separates "the download worked" from "the server is
+        # runnable", and it is cheap.
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys, zipfile
+          bad = 0
+          for j in sorted(pathlib.Path("srv/jars").glob("*.jar")):
+              try:
+                  with zipfile.ZipFile(j) as z:
+                      n = len(z.namelist())
+                  ok = n > 100
+                  print(f"{j.name:24} {j.stat().st_size:>12} B  {n:>6} entries  "
+                        f"{'OK' if ok else 'TOO FEW ENTRIES'}")
+                  bad += 0 if ok else 1
+              except zipfile.BadZipFile:
+                  print(f"{j.name:24} NOT A ZIP")
+                  bad += 1
+          print(f"\n{len(list(pathlib.Path('srv/jars').glob('*.jar')))} jar(s), {bad} bad")
+          sys.exit(1 if bad else 0)
+          PY
+
+      - name: how many of the seven exist right now
+        run: |
+          cat > srv/jars/STARE.txt <<'EOF'
+          Starea fiecărui server hibrid 1.16.5, verificată pe 2026-12-08 din API.
+
+          AVEM JAR
+            Forge 36.2.34      -- installer de la maven.minecraftforge.net
+            Arclight 1.0.25    -- github release 1.16/1.0.25, 22 oct 2023
+            CatServer 1d8d6313 -- github release 23.05.26-1, 2 mai 2022
+
+          NU AVEM JAR (si de ce, nu ca scuza -- ca lipsa)
+            Mohist   -- branch 1.16.5 intretinut (ultimul commit 13 nov 2025),
+                        dar singurul release GitHub are 0 assets, iar
+                        maven.mohistmc.com nu e accesibil nici de aici.
+                        Build din sursa: gradle, posibil.
+            Tenet    -- branch 1.16.5 intretinut (13 nov 2025), 1505 stele,
+                        fara release. Se construieste din sursa; vezi inputul
+                        `tenet` al acestui workflow.
+            LoliServer 1.16 -- repo-ul are UN fisier, README.MD, 176 bytes.
+                        Nu exista cod. Nu e "mort", e gol.
+            Magma    -- nu a existat niciodata pentru 1.16.5; doar 1.12.2.
+          EOF
+          cat srv/jars/STARE.txt
+
+      - name: Tenet 1.16.5 from source, if asked
+        if: inputs.tenet == 'true' || inputs.tenet == true
+        continue-on-error: true
+        run: |
+          # Deliberately continue-on-error: a build that fails is information,
+          # not a reason to lose the three jars that did download.
+          git clone --depth 1 -b 1.16.5 \
+            https://github.com/TiangongCraft/Tenet.git /tmp/tenet || exit 1
+          cd /tmp/tenet
+          ls
+          # Their build is a gradle wrapper; JDK 11 because 1.16.5 predates 17.
+          java -version
+          chmod +x ./gradlew 2>/dev/null || true
+          ./gradlew build -x test --no-daemon 2>&1 | tail -40 || true
+          find . -name '*.jar' -size +10M -not -name '*-sources*' \
+               -not -name '*-javadoc*' | head -20
+          cp -v $(find . -name '*.jar' -size +10M -not -name '*-sources*' \
+                  -not -name '*-javadoc*' | head -1) \
+                "$GITHUB_WORKSPACE/srv/jars/tenet-1.16.5.jar" 2>/dev/null || \
+            echo "Tenet: build produced no server jar -- see the log above"
+
+      # ---------------------------------------------------------------
+      # DOES IT BOOT, AND HOW MANY PLAYERS DOES IT HOLD
+      #
+      # The 300-bot run reported 30 still connected and I read it as a server
+      # limit. Its own report says otherwise: requested 300, joined 300,
+      # still_connected 0, ticks_sent 600 of 1440000, BrokenPipeError x5. All
+      # 300 joined and then the bot process broke. Bots that fall over cannot
+      # measure a server, so every verdict below names the side that failed.
+      #
+      # Each jar gets a clean directory: two Forge-based servers sharing a
+      # libraries/ folder is a way to measure a corrupted install.
+      # ---------------------------------------------------------------
+      - uses: actions/setup-java@v4
+        if: always()
+        with:
+          distribution: temurin
+          java-version: "11"
+
+      # ---------------------------------------------------------------
+      # THE MEASUREMENT THAT MATTERS, WITH A REAL CLIENT
+      #
+      # The steps above use tools/ci/loadbot.py, a hand-written 1.16.5 client.
+      # It had five protocol bugs in one afternoon and every one looked like a
+      # server dropping a player. mineflayer is what everyone else uses for
+      # protocol 754; its login, compression, keep-alive and teleport confirm
+      # are its problem. The comparison whose numbers go on the page is this
+      # one.
+      # ---------------------------------------------------------------
+      - uses: actions/setup-node@v4
+        if: always()
+        with:
+          node-version: "20"
+
+      - name: mineflayer, pinned, installed where the holder looks for it
+        if: always()
+        run: |
+          # IN tools/ci/bot, next to hold.js. It used to be installed in
+          # /tmp/bot, and hold.js was written there by a step that only exists
+          # in a workflow GitHub never registered -- so the holder ran in a
+          # directory with no holder and no module, and its stack trace was
+          # read as "the server dropped the bots".
+          cd tools/ci/bot
+          cat > package.json <<'JSON'
+          {"name":"oxi-hold","private":true,"version":"1.0.0","dependencies":{"mineflayer":"4.20.1"}}
+          JSON
+          npm install --no-audit --no-fund 2>&1 | tail -2
+          node -e "console.log('mineflayer', require('mineflayer/package.json').version)"
+          # the holder must at least parse before it is trusted with a server
+          node --check hold.js && echo "holder syntax ok"
+
+      - name: join with mineflayer, hold, and let the server say how it is
+        if: always()
+        timeout-minutes: 50
+        env:
+          # a ramp holds several populations against one booted server, so it
+          # costs one boot instead of one per count
+          RAMP: ${{ inputs.ramp }}
+        run: bash tools/ci/mf_hold.sh "${{ inputs.players }}" "${{ inputs.seconds }}" "${{ inputs.jars }}"
+
+      # NOT by default. It still runs when asked, because its receipts in
+      # bench/hold/ are the evidence for why mineflayer is here, but it adds
+      # twenty minutes and its rows come from a client with five known
+      # protocol bugs. A default that costs time and produces untrustworthy
+      # numbers is the worst of both.
+      - name: boot each jar with the hand-written client, if asked
+        if: inputs.legacy_bot == 'true' || inputs.legacy_bot == true
+        timeout-minutes: 30
+        run: bash tools/ci/hold_players.sh "${{ inputs.players }}" "${{ inputs.seconds }}"
+
+      # Horizon-Translator is the one that matters most: it converts Java
+      # mods into Rust for Horizon. It is Java + a Rust half and its own
+      # build.sh wants JDK 21, so the JDK has to be here before it builds.
+      # setup-java is already used further down for the server holds, and this
+      # step is idempotent.
+      - name: JDK 21 for the translator, if asked
+        if: inputs.rustsrc != '' && contains(inputs.rustsrc, 'translator')
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # Compile the Rust servers at their own source, clean clone, their
+      # toolchain, their default features. This lives here rather than in its
+      # own workflow because a workflow file that is newly added to a branch is
+      # not registered by GitHub: the file appears on the remote and
+      # workflow_dispatch answers 404 forever. fetch.yml is already registered,
+      # so a new STEP inside it runs the first time.
+      - name: compile the Rust servers from their own source, if asked
+        if: inputs.rustsrc != ''
+        timeout-minutes: 60
+        run: |
+          set -u
+          OUT="bench/rust-servers"
+          mkdir -p "$OUT"
+          RECEIPT="$OUT/BUILD.txt"
+          : > "$RECEIPT"
+          {
+            echo "rust servers built from their own source"
+            echo "data: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "rustc: $(rustc --version)"
+            echo
+          } >> "$RECEIPT"
+
+          build_one() {
+            name="$1"; url="$2"
+            echo "=== $name ===============================================" | tee -a "$RECEIPT"
+            dir="/tmp/rsrc/$name"
+            rm -rf "$dir"
+            if ! git clone --depth 1 "$url" "$dir" >/dev/null 2>&1; then
+              echo "  clone eșuat: privat, redenumit, sau fără acces" | tee -a "$RECEIPT"
+              echo "" >> "$RECEIPT"
+              return
+            fi
+            echo "  commit: $(git -C "$dir" rev-parse --short HEAD) -- $(git -C "$dir" log -1 --format=%s | cut -c1-80)" | tee -a "$RECEIPT"
+            start=$(date +%s)
+            if ( cd "$dir" && cargo build --release >build.out 2>&1 ); then
+              secs=$(( $(date +%s) - start ))
+              bin=$(find "$dir/target/release" -maxdepth 1 -type f -executable 2>/dev/null | head -1)
+              echo "  COMPILAT în ${secs}s" | tee -a "$RECEIPT"
+              [ -n "$bin" ] && echo "  binar: $(basename "$bin") ($(stat -c%s "$bin") B)" | tee -a "$RECEIPT"
+              [ -n "$bin" ] && cp "$bin" "$OUT/$name" 2>/dev/null
+            else
+              secs=$(( $(date +%s) - start ))
+              echo "  NU COMPILEAZĂ (${secs}s)" | tee -a "$RECEIPT"
+              grep -m4 -E "^error(\[|:)" "$dir/build.out" 2>/dev/null | cut -c1-150 | sed 's/^/    /' | tee -a "$RECEIPT" || true
+              tail -4 "$dir/build.out" 2>/dev/null | cut -c1-150 | sed 's/^/    /' | tee -a "$RECEIPT" || true
+            fi
+            echo "" >> "$RECEIPT"
+          }
+
+          case_list="$(echo "${{ inputs.rustsrc }}" | tr ',' ' ')"
+          for p in $case_list; do
+            case "$p" in
+              pumpkin) build_one pumpkin https://github.com/Pumpkin-MC/Pumpkin ;;
+              ferrumc) build_one ferrumc https://github.com/ferrumc-rs/ferrumc ;;
+              steelmc) build_one steelmc https://github.com/Steel-Foundation/SteelMC ;;
+              coral)   build_one coral   https://github.com/Rinny-Inc/Coral ;;
+              valence) build_one valence https://github.com/valence-rs/valence ;;
+              translator)
+                # Horizon-Translator: Java mods -> Rust, for Horizon. Not cargo:
+                # its own build.sh drives javac. Built exactly as its script
+                # says, in its mod-converter directory.
+                echo "=== horizon-translator ==================================" | tee -a "$RECEIPT"
+                tdir=/tmp/rsrc/translator
+                rm -rf "$tdir"
+                if ! git clone --depth 1 https://github.com/merenotnoonereal/Horizon-Translator "$tdir" >/dev/null 2>&1; then
+                  echo "  clone eșuat" | tee -a "$RECEIPT"
+                else
+                  echo "  commit: $(git -C "$tdir" rev-parse --short HEAD)" | tee -a "$RECEIPT"
+                  tstart=$(date +%s)
+                  if ( cd "$tdir/mod-converter" && bash build.sh >build.out 2>&1 ); then
+                    echo "  COMPILAT în $(( $(date +%s) - tstart ))s" | tee -a "$RECEIPT"
+                    [ -f "$tdir/mod-converter/build/horizon-port.jar" ] && \
+                      echo "  jar: $(stat -c%s "$tdir/mod-converter/build/horizon-port.jar") B" | tee -a "$RECEIPT"
+                  else
+                    echo "  NU COMPILEAZĂ ($(( $(date +%s) - tstart ))s)" | tee -a "$RECEIPT"
+                    grep -m3 -E "error:" "$tdir/mod-converter/build.out" 2>/dev/null | cut -c1-150 | sed 's/^/    /' | tee -a "$RECEIPT" || true
+                    tail -4 "$tdir/mod-converter/build.out" 2>/dev/null | cut -c1-150 | sed 's/^/    /' | tee -a "$RECEIPT" || true
+                  fi
+                fi
+                echo "" >> "$RECEIPT"
+                ;;
+              j2rust)
+                # Snowiiii/j2rust: Java -> Rust converter. Small, and the only
+                # one of the five with any stars; the rest are one-file
+                # experiments and their build is worth knowing but not
+                # trusting.
+                echo "=== j2rust ==============================================" | tee -a "$RECEIPT"
+                jdir=/tmp/rsrc/j2rust
+                rm -rf "$jdir"
+                if ! git clone --depth 1 https://github.com/Snowiiii/j2rust "$jdir" >/dev/null 2>&1; then
+                  echo "  clone eșuat" | tee -a "$RECEIPT"
+                elif ( cd "$jdir" && cargo build --release >b.out 2>&1 ); then
+                  echo "  COMPILAT" | tee -a "$RECEIPT"
+                else
+                  echo "  NU COMPILEAZĂ" | tee -a "$RECEIPT"
+                  grep -m3 -E "^error" "$jdir/b.out" 2>/dev/null | cut -c1-140 | sed 's/^/    /' | tee -a "$RECEIPT" || true
+                fi
+                echo "" >> "$RECEIPT"
+                ;;
+              hyperion) build_one hyperion https://github.com/hyperion-mc/hyperion ;;
+              temper)   build_one temper   https://github.com/temper-mc/temper ;;
+              spinel)   build_one spinel   https://github.com/Spinel-MC/Spinel ;;
+              picotmlimbo) build_one picotmlimbo https://github.com/Quozul/PicoLimbo ;;
+              oxide)    build_one oxide    https://github.com/T-x-T/oxide ;;
+              pkmc)     build_one pkmc     https://github.com/Vulae/pkmc ;;
+              bamboo)   build_one bamboo   https://github.com/macmv/bamboo ;;
+              infrarust) build_one infrarust https://github.com/Shadowner/Infrarust ;;
+              feather)  build_one feather  https://github.com/feather-rs/feather ;;
+              mchprs)   build_one mchprs   https://github.com/MCHPR/MCHPRS ;;
+              horizon)
+                # The main repo answers 404 while orgs/horizon-rust lists it, so
+                # it is private. GoyDevv's Android port is a 160 MB checkout of
+                # the same workspace: horizon-protocol, horizon-server,
+                # horizon-mods and horizon-port-pack are all in its Cargo.toml.
+                # Building it here is the only public way to get at that source.
+                echo "=== horizon (via the public port) ========================" | tee -a "$RECEIPT"
+                hdir=/tmp/rsrc/horizon
+                rm -rf "$hdir"
+                if ! git clone --depth 1 https://github.com/GoyDevv/Horizon-Android "$hdir" >/dev/null 2>&1; then
+                  echo "  clone eșuat" | tee -a "$RECEIPT"
+                else
+                  echo "  commit: $(git -C "$hdir" rev-parse --short HEAD)" | tee -a "$RECEIPT"
+                  echo "  crates găsite:" | tee -a "$RECEIPT"
+                  grep -oE '"crates/[a-z0-9-]+"' "$hdir/Cargo.toml" 2>/dev/null | tr -d '"' | sed 's/^/    /' | tee -a "$RECEIPT" | head -40
+                  # a full workspace build needs the Android NDK; building one
+                  # crate is the honest claim we can make here
+                  hstart=$(date +%s)
+                  if ( cd "$hdir" && timeout 2400 cargo check -p horizon-protocol >hb.out 2>&1 ); then
+                    echo "  horizon-protocol: cargo check TRECE în $(( $(date +%s) - hstart ))s" | tee -a "$RECEIPT"
+                  else
+                    echo "  horizon-protocol: cargo check nu trece ($(( $(date +%s) - hstart ))s)" | tee -a "$RECEIPT"
+                    grep -m3 -E "^error" "$hdir/hb.out" 2>/dev/null | cut -c1-140 | sed 's/^/    /' | tee -a "$RECEIPT" || true
+                  fi
+                fi
+                echo "" >> "$RECEIPT"
+                ;;
+              modjar)
+                # The strategy, built. The mod compiles with nothing but a JDK --
+                # its build.gradle excludes the one Forge-touching file and
+                # targets --release 8, so a 1.16.5 server on JDK 8 can load it.
+                # Producing the jar here, on a machine with a JDK, is the whole
+                # point: the sandbox that wrote it never had one.
+                echo "=== modjar ===============================================" | tee -a "$RECEIPT"
+                if [ ! -d mods/oxihybrid-core ]; then
+                  echo "  mods/oxihybrid-core lipsește" | tee -a "$RECEIPT"
+                else
+                  echo "  java: $(java -version 2>&1 | head -1)" | tee -a "$RECEIPT"
+                  if ( cd mods/oxihybrid-core && timeout 1200 bash build.sh >mj.out 2>&1 ); then
+                    jar=$(find mods/oxihybrid-core/build -name '*.jar' 2>/dev/null | head -1)
+                    if [ -n "$jar" ]; then
+                      echo "  JAR: $jar ($(stat -c%s "$jar" 2>/dev/null || echo '?') bytes)" | tee -a "$RECEIPT"
+                      echo "  conținut:" | tee -a "$RECEIPT"
+                      unzip -l "$jar" 2>/dev/null | awk 'NR>3 && $4!="" {print "    "$4}' | head -20 | tee -a "$RECEIPT"
+                      # The jar must be visible to the hold run that puts it in a
+                      # real mods/ folder. A path under bench/rust-servers/ is
+                      # not where that script looks, and a build artefact in
+                      # bench/ would be committed to git. lineup-modjar/ is the
+                      # path mf_hold.sh already reads, and it is ignored.
+                      mkdir -p lineup-modjar
+                      cp "$jar" lineup-modjar/oxihybrid-core.jar
+                      echo "  copiat în lineup-modjar/oxihybrid-core.jar" | tee -a "$RECEIPT"
+                    else
+                      echo "  build.sh a trecut dar n-a produs jar" | tee -a "$RECEIPT"
+                    fi
+                  else
+                    echo "  build eșuat; primele erori:" | tee -a "$RECEIPT"
+                    grep -m6 -E "error|EROARE|FAIL" mods/oxihybrid-core/mj.out 2>/dev/null | cut -c1-140 | sed 's/^/    /' | tee -a "$RECEIPT" || true
+                  fi
+                fi
+                echo "" >> "$RECEIPT"
+                ;;
+              patchbukkit) build_one patchbukkit https://github.com/Pumpkin-MC/PatchBukkit ;;
+              chunkedge) build_one chunkedge https://github.com/ChunkEdge/ChunkEdge ;;
+              *) echo "  necunoscut: $p" | tee -a "$RECEIPT" ;;
+            esac
+          done
+          cat bench/rust-servers/BUILD.txt >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: the receipt in the job summary, which cannot lose a push race
+        if: always()
+        run: |
+          # The push below keeps losing to the lineup workflow, which commits
+          # to this branch from many jobs at once. A receipt that exists and is
+          # unreachable is the same as no receipt, so it goes into the run's
+          # summary first: that always succeeds, it is attached to the run, and
+          # it needs no branch.
+          for f in srv/mf/RAPORT.txt srv/hold/RAPORT.txt; do
+            if [ -s "$f" ]; then
+              {
+                echo "## $f"
+                echo '```'
+                cat "$f"
+                echo '```'
+              } >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+
+      - name: commit the receipt, because a log I cannot open is not evidence
+        if: always()
+        run: |
+          # The sandbox this repo is edited from cannot read blob-hosted job
+          # logs (every fetch returns an auth-signed URL and then EOF), so a
+          # report that only exists in a log or an artifact is a report nobody
+          # can read. Writing it into the branch makes it reachable.
+          # BOTH receipts, by name. This step used to check only the
+          # hand-written client's file, so a run with legacy_bot=false "found
+          # no receipt", exited 0, and reported success -- while
+          # srv/mf/RAPORT.txt, the one that mattered, sat next to it unread.
+          # A step that succeeds by looking in the wrong place is worse than
+          # one that fails.
+          found=0
+          for src in srv/mf/RAPORT.txt srv/hold/RAPORT.txt; do
+            [ -s "$src" ] || continue
+            found=1
+            tag=$(dirname "$src" | tr '/' '-')
+            mkdir -p bench/hold
+            cp "$src" "bench/hold/$tag-$(date -u +%Y-%m-%dT%H-%M-%SZ).txt"
+          done
+          if [ "$found" -eq 0 ]; then
+            echo "::error::neither receipt exists; nothing was measured"
+            exit 1
+          fi
+          mkdir -p bench/hold
+          # one file per run, so a later run cannot quietly overwrite the
+          # finding that contradicted it
+          # bound what enters git: logs are evidence, 300 MB of loop is not
+          find srv/hold srv/mf -name '*.log' -size +2M -delete 2>/dev/null || true
+          # One account, several names: email decides attribution, name labels the work.
+          source tools/ci/identity.sh
+          identify bench
+          git add bench/hold
+          bash tools/ci/commit.sh -m "hold: what the real jars did ($(date -u +%Y-%m-%dT%H:%MZ))" || true
+          # best effort: the lineup workflow commits to this branch from many
+          # jobs at once and the push usually loses. The summary above and the
+          # artifact are the durable copies; this one is a convenience.
+          for a in 1 2 3; do
+            git push && { echo "pushed"; break; }
+            echo "push refused (attempt $a); the receipt is in the run summary"
+            git pull --rebase --autostash 2>/dev/null || true
+            sleep 3
+          done
+
+      - name: keep the evidence even when the run failed
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: boot-and-hold
+          path: |
+            srv/hold/**/*.txt
+            srv/hold/**/*.json
+            srv/hold/**/gc.log
+            srv/hold/**/boot-head.log
+            srv/hold/**/boot-tail.log
+            srv/hold/**/logs/latest.log
+            srv/mf/**/*.txt
+            srv/mf/**/*.json
+            srv/mf/**/gc.log
+            srv/mf/**/stdout.log
+          retention-days: 30
+          if-no-files-found: warn
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: server-jars
+          path: srv/jars/**
+          retention-days: 30
+          if-no-files-found: error

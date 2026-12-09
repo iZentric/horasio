@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rust ajută? — OxiHybrid</title>
+<meta name="description" content="Cu și fără Rust, pe aceeași mașină, aceiași boți, aceleași moduri.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f5f1; --panel:#ffffff; --fg:#161a14; --muted:#5d6657; --line:#d9dfd3;
+  --speed:#3f9a14; --cons:#1f6fb8; --warn:#8a5a00; --warnbg:#fff3d6; --bad:#b3261e;
+  --font:Inter,system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0e110c; --panel:#171b14; --fg:#eef3e8; --muted:#97a28f; --line:#2a3125;
+  --speed:#8be32d; --cons:#4aa3ff; --warn:#ffd36b; --warnbg:#2e2608; --bad:#ff9a90;
+}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0;
+  padding:24px 16px;font-size:14px;line-height:1.5;
+  -webkit-font-smoothing:antialiased}
+main{max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-size:clamp(1.6rem,4vw,2.4rem);font-weight:800;letter-spacing:-.02em;
+  line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:1rem;margin:6px 0 0;font-weight:800}
+.sub{color:var(--muted);margin:6px 0 0;font-size:.95rem}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;
+  margin-right:6px;vertical-align:-1px}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:18px 16px;display:flex;flex-direction:column;gap:9px}
+.row{display:grid;grid-template-columns:minmax(96px,170px) 1fr;gap:12px;align-items:center}
+.name{font-size:.85rem;font-weight:600;text-align:right;min-width:0;overflow-wrap:anywhere}
+.track{height:26px;display:flex;align-items:center;gap:10px;min-width:0}
+.bar{height:100%;display:flex;border-radius:4px;overflow:hidden}
+.bar span{display:block;height:100%}
+.bar .s{background:var(--speed)} .bar .c{background:var(--cons)}
+.tot{font-family:var(--mono);font-size:.82rem;color:var(--muted);white-space:nowrap}
+.rust .name::after{content:" · Rust";color:var(--speed);font-weight:800}
+.note{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:10px 14px;
+  font-size:.88rem;line-height:1.45}
+.ok{background:color-mix(in srgb,var(--speed) 12%,transparent);color:var(--fg);
+  border:1px solid color-mix(in srgb,var(--speed) 34%,transparent);
+  border-radius:8px;padding:10px 14px;font-size:.88rem;line-height:1.45}
+.help{color:var(--muted);font-size:.85rem;line-height:1.55;margin:0}
+.tablewrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);
+  border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:480px;font-size:.88rem}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);
+  vertical-align:top}
+tr:last-child td{border-bottom:none}
+th{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+  font-weight:600}
+td b{font-weight:700}
+.mono{font-family:var(--mono);font-size:.82rem}
+.muted{color:var(--muted)}
+.nav{display:flex;gap:16px;flex-wrap:wrap;align-items:baseline;
+  font-size:.88rem;padding-bottom:2px}
+.nav a{color:var(--muted);text-decoration:none;font-weight:600}
+.nav a:hover{color:var(--fg)}
+.nav a[aria-current]{color:var(--fg)}
+.nav .brand{font-weight:800;color:var(--fg);margin-right:auto;letter-spacing:-.02em}
+.nav .brand i{display:inline-block;width:9px;height:9px;border-radius:50%;
+  background:var(--speed);margin-right:7px;vertical-align:0}
+.foot{color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);
+  padding-top:14px;margin-top:8px}
+.foot a{color:var(--fg)}
+ul.plain{margin:0;padding-left:18px;color:var(--muted);font-size:.9rem;line-height:1.7}
+ul.plain b{color:var(--fg)}
+@media(max-width:480px){.row{grid-template-columns:84px 1fr}.name{font-size:.75rem}}
+@media(max-width:640px){.nav .hide-sm{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <nav class="nav"><div class="wrap">
+  <a class="brand" href="/">⛏ OxiHybrid</a>
+  <a href="/server.html">Serverul</a>
+  <a href="/" aria-current="page">Rezultate</a>
+  <a href="/detalii.html">Detalii</a>
+  <a href="/masurat.html">Măsurat</a>
+  <a href="/rust.html">Rust vs moduri</a>
+  <a href="/catalog.html">Catalog</a>
+</div></nav>
+  <header>
+    <h1>Rust ajută?</h1>
+    <p class="sub">Aceeași întrebare pentru fiecare server: aceeași mașină, aceiași boți,
+    aceleași moduri. Diferența dintre cele două rânduri ar fi doar kernelul Rust.</p>
+  </header>
+
+  <div class="note"><b>Răspunsul de acum: nu se poate spune, și iată de ce.</b>
+  Modul nostru se încarcă în toate serverele — scrie „nativ activ” în jurnal. Dar în
+  niciun jurnal de până acum nu apare linia pe care o scrie un kernel când e chemat
+  pentru un calcul real. Un server cu modul încărcat și fără kernel chemat e serverul
+  simplu cu un fișier în plus. A raporta o diferență între ele ar fi să raportăm
+  zgomotul dintre două rulări ale aceluiași lucru.</div>
+
+  <h2>Ce s-a măsurat totuși: serverele, fără Rust</h2>
+    <div class="legend">
+    <span><i style="background:var(--speed)"></i>Viteză — cât de repede gândește serverul (0–50, mai mult e mai bine)</span>
+    <span><i style="background:var(--cons)"></i>Consum — cât de puțin RAM și procesor mănâncă (0–50, mai mult e mai bine)</span>
+  </div>
+<section class="chart" aria-label="Clasament"><div class="row"><div class="name">OxiHybrid (serverul nostru)</div><div class="track"><div class="bar" style="width:calc(94.4% - 62px)"><span class="s" style="flex:50.0"></span><span class="c" style="flex:44.4"></span></div><span class="tot">94</span></div></div><div class="row"><div class="name">Arclight</div><div class="track"><div class="bar" style="width:calc(93.7% - 62px)"><span class="s" style="flex:49.2"></span><span class="c" style="flex:44.6"></span></div><span class="tot">94</span></div></div><div class="row"><div class="name">CatServer</div><div class="track"><div class="bar" style="width:calc(84.7% - 62px)"><span class="s" style="flex:37.9"></span><span class="c" style="flex:46.8"></span></div><span class="tot">85</span></div></div><div class="row"><div class="name">Forge simplu</div><div class="track"><div class="bar" style="width:calc(73.1% - 62px)"><span class="s" style="flex:23.1"></span><span class="c" style="flex:50.0"></span></div><span class="tot">73</span></div></div></section>
+  <p class="help">Am preferat să pun pe pagină ce e sigur decât să pun o săgeată verde
+  lângă un lucru nedovedit. Când un kernel va scrie în jurnal că a fost chemat sub
+  încărcare, coloana „cu Rust” apare singură aici, calculată din aceleași fișiere.</p>
+  <p class="foot">Cifrele, jurnalele și greșelile, pe rând:
+    <a href="clasament.html">Clasament</a> ·
+    <a href="comparatie.html">Cu/fără Rust</a> ·
+    <a href="detalii.html">Detalii</a>.</p>
+</main>
+</body>
+</html>

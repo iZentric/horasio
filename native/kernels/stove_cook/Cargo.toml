@@ -1,0 +1,14 @@
+[package]
+name = "oxihybrid-stove-cook"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Farmer's Delight StoveTileEntity cook loop, ported. Integers in, integers out. No world access."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+name = "oxihybrid_stove_cook"
+
+[dependencies]
+# Zero. Same reason as the spatial hash: a library that loads into the JVM
+# should not pull a dependency tree behind it.

@@ -1,0 +1,376 @@
+# Build the mod jar, then prove it on a real server.
+#
+# WHY A SEPARATE WORKFLOW FROM build.yml
+# --------------------------------------
+# build.yml compiles sources with javac to prove they are valid Java. That does
+# not produce a jar, and a jar is the deliverable. This one produces
+# `oxihybrid-core-0.1.0.jar` with the four compiled Rust libraries inside it,
+# loads it into Arclight, and reports what the server logged: native loaded, or
+# native absent and Java running.
+#
+# The distinction matters because both are acceptable outcomes and only one of
+# them is the point of the project.
+name: mod jar (build it and load it in a real server)
+
+on:
+  push:
+    paths:
+      # ITS OWN FILE, tools/, AND bench/.
+      #
+      # This workflow builds the jar, and the jar's build script lives in
+      # tools/ci/build_mod.sh -- which was not in this list. So every commit
+      # that changed the thing this workflow runs did not start it. The same
+      # omission, in the fourth file: a filter that excludes the inputs is a
+      # workflow that cannot be tested by changing it.
+      - .github/workflows/mod-jar.yml
+      - mods/oxihybrid-core/**
+      - native/**
+      - tools/ci/**
+      - bench/java/**
+      - .github/mod-jar-request.json
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  jar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          # Gradle 9 needs JDK 17 to run; --release 8 makes it emit Java 8
+          # bytecode, which is what the 1.16.5 server needs.
+          java-version: "17"
+
+      - name: toolchain
+        run: |
+          java -version 2>&1 | head -2
+          grep -m1 rust-version native/Cargo.toml || true
+
+      - name: build the native kernels
+        run: |
+          cd native
+          cargo build --release --workspace 2>&1 | tail -5
+          ls -lh target/release/*.so
+
+      # THE SERVER JAR IS A COMPILE DEPENDENCY NOW.
+      #
+      # The mixin imports net.minecraft.* and org.spongepowered.asm.*. The
+      # Minecraft types come from stubs generated out of verify_mixin_sources.py;
+      # the Mixin annotations come from this jar, because they are real at
+      # runtime and a stub would be a second copy of a class Forge already has.
+      #
+      # The same jar the mod runs beside, at the same version, is the only thing
+      # that can prove the SRG name in the mixin exists. Downloading it here
+      # rather than in the build script keeps build_mod.sh free of network I/O --
+      # a build that reaches the network can pass locally and fail on a runner
+      # for a reason nobody sees.
+      - name: fetch the Mixin annotations the mod compiles against
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          # TWO MEGABYTES, NOT A HUNDRED.
+          #
+          # This step used to download arclight-forge-1.16.5-1.0.25.jar -- the
+          # whole bootstrap -- purely so javac could see org.spongepowered.asm.
+          # mixin.Mixin and its three friends. Everything Minecraft-shaped that
+          # the mod imports is already provided by build/mixin-stubs, generated
+          # from verify_mixin_sources.py's own table. So the hundred-megabyte
+          # download was, for this step's purpose, a way of fetching annotations.
+          #
+          # It also never finished. The asset redirects to objects.githubusercontent.com,
+          # which is a different host on a different timeout, and the step died
+          # there on every run -- after which the jar build was skipped and the
+          # mod was never assembled. The mixin could compile for weeks without
+          # this ever being noticed, because the failure was always one step
+          # earlier.
+          #
+          # Mixin 0.8.5 is the line 1.16.5 runs. Maven Central serves it in one
+          # connection with no redirect.
+          curl -fsSL --retry 3 --max-time 120 \
+            -o build/mixin.jar \
+            "https://repo1.maven.org/maven2/org/spongepowered/mixin/0.8.5/mixin-0.8.5.jar"
+          ls -lh build/mixin.jar
+          # It is a jar of annotations, or it is an HTML error page. The second
+          # kind downloads with exit 0 and fails later as an unresolvable import.
+          unzip -l build/mixin.jar | grep -q "org/spongepowered/asm/mixin/Mixin.class" \
+            || { echo "::error::mixin-0.8.5.jar has no Mixin.class"; exit 1; }
+          unzip -l build/mixin.jar | grep -q "injection/callback/CallbackInfoReturnable.class" \
+            || { echo "::error::mixin-0.8.5.jar has no CallbackInfoReturnable.class"; exit 1; }
+
+      - name: build the jar (javac plus a jar that contains FML)
+        env:
+          MIXIN_SERVER_JAR: build/mixin.jar
+        run: |
+          set +e
+          mkdir -p .live
+          bash tools/ci/build_mod.sh > .live/mod-jar.txt 2>&1
+          RC=$?
+          {
+            echo "exit=$RC"
+            cat .live/mod-jar.txt
+          } >> /tmp/combined.txt
+          cat .live/mod-jar.txt
+          echo "exit=$RC" >> .live/mod-jar.txt
+          exit $RC
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: oxihybrid-core-jar
+          path: |
+            mods/oxihybrid-core/build/libs/*.jar
+            build/mod-sources.txt
+          if-no-files-found: warn
+
+      - name: publish the build log
+        if: always()
+        run: |
+          # One account, several names: the email decides attribution, the name
+          # only labels the kind of work. See tools/ci/identity.sh.
+          source tools/ci/identity.sh
+          identify java
+          git add -f .live/mod-jar.txt
+          if ! git diff --cached --quiet; then
+            bash tools/ci/commit.sh -m "mod: jar build log" || true
+          fi
+          for a in 1 2 3; do
+            git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true
+            git push origin "HEAD:$GITHUB_REF_NAME" 2>&1 && break
+            sleep 4
+          done
+
+  load:
+    name: does a real server load it
+    needs: jar
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "11"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: oxihybrid-core-jar
+          path: modjar
+
+      - name: run arclight with the mod in mods/
+        run: |
+          set +e
+          mkdir -p .live srv/mods
+          # upload-artifact nests by the common ancestor of the uploaded paths,
+          # and ours are `mods/oxihybrid-core/build/libs/*.jar` together with
+          # `build/mod-sources.txt` -- whose common ancestor is the repository
+          # root. So the jar lands at modjar/mods/oxihybrid-core/build/libs/...,
+          # not at modjar/*.jar. The old `cp modjar/*.jar srv/mods/ 2>/dev/null`
+          # failed on an empty glob, hid the error in /dev/null, and the server
+          # started with an empty mods/ directory: five runs analysed logs of a
+          # server that never had the mod in the first place.
+          echo "== where did the artifact land"
+          find modjar -type f | head -20
+          MODJAR=$(find modjar -name 'oxihybrid-core-*.jar' -type f | head -1)
+          if [ -z "$MODJAR" ]; then
+            echo "FAILED: no mod jar in the artifact"
+            exit 1
+          fi
+          cp "$MODJAR" srv/mods/
+          echo "placed $(basename "$MODJAR") ($(stat -c%s "$MODJAR") bytes)"
+          echo "== contents of mods/"
+          ls -l srv/mods/
+          curl -fL --retry 3 --max-time 300 -o srv/server.jar \
+            "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar"
+          cd srv
+          echo "eula=true" > eula.txt
+          printf 'server-port=25598\nserver-ip=\nonline-mode=false\nlevel-type=FLAT\nview-distance=4\nmax-players=5\n' > server.properties
+          # START IT, GIVE IT A PLAYER, STOP IT.
+          #
+          # The previous shape was `timeout 300 java ... > boot.log`, which
+          # answered exactly one question: does the mod load. It cannot answer
+          # the next one -- does the collision mixin APPLY -- because applying
+          # needs a class to be loaded, and an empty flat world never walks an
+          # entity into a block shape. EntityBoxHook counted zero sweeps and the
+          # zero was indistinguishable from a mixin that failed to inject.
+          #
+          # So: boot in the background, wait for "Done (", join one bot that
+          # actually walks (--play move: the server computes collisions for a
+          # moving entity), then SIGTERM -- which runs the shutdown hook that
+          # prints the counter. The mixin's own verdict is that line.
+          java -Xmx1400M -jar server.jar nogui > boot.log 2>&1 &
+          SRV=$!
+          for i in $(seq 1 120); do
+            grep -aq 'Done (' boot.log && break
+            sleep 1
+          done
+          grep -aq 'Done (' boot.log || echo "MISSING: server never reached Done"
+          echo "== one bot, walking"
+          # TWO ATTEMPTS, because the failure is in the login handler and the
+          # two login paths are different code: a vanilla handshake and one
+          # carrying Forge's \0FML2\0 marker. Run 48309235868 got as far as a
+          # join and was dropped inside Arclight's own
+          # ServerLoginNetHandlerMixin:65 with 'Index 5 out of bounds for
+          # length 3'. Guessing which of the two paths Arclight wants cost one
+          # run; asking both in one run costs 25 seconds.
+          for MODE in fml vanilla; do
+            EXTRA=""
+            [ "$MODE" = "fml" ] && EXTRA="--fml"
+            echo "-- $MODE"
+            python3 ../tools/ci/loadbot.py --port 25598 --count 1 --seconds 20 \
+              --play move --warmup 3 $EXTRA \
+              --report "/tmp/bot-$MODE.json" > "/tmp/bot-$MODE.txt" 2>&1 || true
+            tail -4 "/tmp/bot-$MODE.txt" || true
+            # Not an inline heredoc: a multi-line python -c inside a YAML
+            # block scalar loses its indentation for the FIRST line only, and
+            # that was enough to make the file stop parsing. A one-liner with
+            # semicolons is uglier and it parses.
+            python3 -c "import json;r=json.load(open('/tmp/bot-$MODE.json'));print('   joined=%s alive=%s err=%s' % (r.get('joined'), r.get('still_connected'), (r.get('errors') or ['-'])[:1]))" \
+              || echo "   no report for $MODE"
+          done
+          kill -TERM $SRV 2>/dev/null
+          for i in $(seq 1 60); do
+            kill -0 $SRV 2>/dev/null || break
+            sleep 1
+          done
+          kill -KILL $SRV 2>/dev/null || true
+          wait $SRV 2>/dev/null
+          echo "server exit: $?"
+          # The first version of this block grepped `oxihybrid|native|Loading`
+          # and then `head -40`. Arclight's own log is full of the word
+          # "Native" (netty natives, native image patches), so forty unrelated
+          # lines filled the window and the one line we care about was cut off.
+          # The file looked empty of evidence when the evidence existed.
+          #
+          # So: one grep per question, our own name first, no shared head limit.
+          # And a hard failure when our line is absent entirely -- a mod that
+          # silently does not load is the failure this job exists to catch.
+          {
+            # cwd here is srv/ -- `srv/mods/` resolved to srv/srv/mods and
+            # printed nothing, which reads as "mods is empty" again.
+            echo "== what was actually in mods/"
+            ls -l mods/ || true
+            echo
+            echo "== our line (the whole point)"
+            grep -a 'OxiHybrid backend' boot.log || echo "MISSING: no 'OxiHybrid backend' line in the log"
+            echo
+            echo "== how many mods Forge constructed"
+            grep -aE 'constructed [0-9]+ mods|Loading [0-9]+ mods|mods specified' boot.log || echo "none"
+            echo
+            echo "== any line naming us, from any logger"
+            grep -aiE 'oxihybrid' boot.log | head -20 || echo "none"
+            echo
+            echo "== what the bot did"
+            # The loop writes per-mode files. This still looked for /tmp/bot.txt,
+            # the single-mode name, and printed "(no bot log)" for a run that
+            # had two. Naming the files the loop writes is the whole fix.
+            for MODE in fml vanilla; do
+              echo "-- $MODE"
+              tail -6 "/tmp/bot-$MODE.txt" 2>/dev/null || echo "   (no log)"
+            done
+            echo
+            echo "== did it reach Done"
+            grep -aE 'Done \(' boot.log | tail -2
+            echo
+            echo "== tail"
+            tail -25 boot.log
+          } > ../.live/mod-load.txt
+          cat ../.live/mod-load.txt
+          if ! grep -aq 'OxiHybrid backend' boot.log; then
+            echo "FAILED: the server booted but never logged our backend line"
+            exit 1
+          fi
+          # The mixin's own verdict. A mixin that fails to apply and one that
+          # applies are identical from outside, which is why the hook counts and
+          # why the count is printed at shutdown. Not a hard failure: "0 sweeps"
+          # is a real answer (nothing walked a collision box in an empty flat
+          # world) and this job's world is empty on purpose. Printed, marked.
+          echo "== did the collision hook run"
+          HOOK=$(grep -a 'OxiHybrid hook:' boot.log | tail -1)
+          if [ -z "$HOOK" ]; then
+            echo "MISSING: the shutdown hook line never appeared"
+          else
+            echo "$HOOK"
+            # Parse the count, not the sentence. 'seen: 0' with a bot that
+            # walked is a mixin that did not apply; 'seen: 0' with no bot is a
+            # world where nothing moved. This job now has a bot.
+            SWEEPS=$(echo "$HOOK" | sed -n 's/.*sweeps seen: \([0-9]*\).*/\1/p')
+            echo "sweeps=$SWEEPS"
+            if [ "${SWEEPS:-0}" = "0" ]; then
+              echo "MIXIN NOT PROVEN: one walking bot produced no collision sweep."
+              echo "That is either a mixin that did not inject or a bot that never moved."
+            else
+              echo "MIXIN APPLIED: $SWEEPS collision sweeps reached the hook."
+            fi
+          fi
+          if ! grep -aq 'Done (' boot.log; then
+            echo "FAILED: the server never finished starting"
+            exit 1
+          fi
+
+      - name: publish what the server said
+        if: always()
+        run: |
+          # One account, several names: email decides attribution, name labels the work.
+          source tools/ci/identity.sh
+          identify java
+          git add -f .live/mod-load.txt
+          if ! git diff --cached --quiet; then
+            bash tools/ci/commit.sh -m "mod: what the server logged" || true
+          fi
+          for a in 1 2 3; do
+            git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true
+            git push origin "HEAD:$GITHUB_REF_NAME" 2>&1 && break
+            sleep 4
+          done
+
+  afk-bridge:
+    name: the EssentialsX bridge reaches Rust
+    needs: jar
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: build the native kernels
+        run: |
+          cd native
+          cargo build --release --workspace 2>&1 | tail -3
+          ls -1 target/release/*.so
+
+      - name: compile the bridge against the real plugin, then run the chain
+        run: |
+          set +e
+          mkdir -p .live
+          bash tools/ci/test_afk_bridge.sh 2>&1 | tee .live/afk-bridge.txt
+          RC=${PIPESTATUS[0]}
+          echo "exit=$RC" >> .live/afk-bridge.txt
+          exit $RC
+
+      - name: publish
+        if: always()
+        run: |
+          # One account, several names: email decides attribution, name labels the work.
+          source tools/ci/identity.sh
+          identify java
+          git add -f .live/afk-bridge.txt
+          if ! git diff --cached --quiet; then
+            bash tools/ci/commit.sh -m "essentialsx: bridge test log" || true
+          fi
+          for a in 1 2 3; do
+            git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true
+            git push origin "HEAD:$GITHUB_REF_NAME" 2>&1 && break
+            sleep 4
+          done

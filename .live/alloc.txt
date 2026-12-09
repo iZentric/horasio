@@ -1,0 +1,38 @@
+== listening
+*:2022
+*:8080
+0.0.0.0:22
+0.0.0.0:3306
+0.0.0.0:80
+127.0.0.1:6379
+127.0.0.53%lo:53
+127.0.0.54:53
+169.58.65.236:25565
+169.58.65.236:25566
+169.58.65.236:25567
+169.58.65.236:25568
+169.58.65.236:25569
+169.58.65.236:25570
+169.58.65.236:25571
+172.18.0.1:25566
+172.18.0.1:25567
+[::1]:6379
+[::]:22
+[::]:80
+
+== docker containers (a stopped one still owns its allocation)
+
+== docker published ports (host -> container)
+
+
+listening: [22, 53, 80, 2022, 3306, 6379, 8080, 25565, 25566, 25567, 25568, 25569, 25570, 25571]
+docker-published: []
+free in 25565-25665: [25572, 25573, 25574, 25575, 25576, 25577, 25578, 25579, 25580, 25581, 25582, 25583]
+
+CANDIDATE=25572
+
+This is a guess from the machine's own state, not a panel
+allocation: a port can be allocated in the panel and not
+listening here. If the panel assigns it to somebody later,
+our server loses it -- so check the panel's Allocation page
+and prefer a number the panel shows as Unassigned.

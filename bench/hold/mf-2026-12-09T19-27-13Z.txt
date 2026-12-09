@@ -1,0 +1,56 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-09T19:03:16Z
+boți: ramp 30,60,100, ținuți 120s fiecare
+
+=== forge ===============================================
+  jar: 212563 bytes
+  heap: 1024M..1024M 
+  nuclee: server 0-1, boți 2-3 (separate)
+  BOOT: Done în 54s
+  boți: 30 în 4 procese
+  consum: CPU 1.3 nuclee (32% din 4 nuclee) | RSS 1444 MB | 132 eșantioane în 6.6 min
+  shard VERDICT forge-s0: HELD all 25 for 120s
+  shard VERDICT forge-s2: HELD all 25 for 120s
+  shard VERDICT forge-s3: HELD all 25 for 120s
+  shard VERDICT forge-s1: HELD all 25 for 120s
+  ceruți 100, intrați 100, încă conectați 100  (4 procese)
+  rust: nemăsurat (modul nu a scris niciun verdict)
+  GC: pauses     247 total      4477.761 ms 
+
+=== arclight ===============================================
+  jar: 9954594 bytes
+  heap: 1024M..1024M 
+  nuclee: server 0-1, boți 2-3 (separate)
+  BOOT: Done în 83s
+  boți: 30 în 4 procese
+  consum: CPU 1.3 nuclee (32% din 4 nuclee) | RSS 1515 MB | 130 eșantioane în 6.5 min
+  shard VERDICT arclight-s2: HELD all 25 for 120s
+  shard VERDICT arclight-s1: HELD all 25 for 120s
+  shard VERDICT arclight-s3: HELD all 25 for 120s
+  shard VERDICT arclight-s0: HELD all 25 for 120s
+  ceruți 100, intrați 100, încă conectați 100  (4 procese)
+  rust: nemăsurat (modul nu a scris niciun verdict)
+  GC: pauses     289 total      5544.634 ms 
+
+=== catserver ===============================================
+  jar: 8009491 bytes
+  heap: 1024M..1024M 
+  nuclee: server 0-1, boți 2-3 (separate)
+  BOOT: Done în 98s
+  boți: 30 în 4 procese
+  consum: CPU 1.2 nuclee (30% din 4 nuclee) | RSS 1437 MB | 129 eșantioane în 6.5 min
+  shard VERDICT catserver-s0: HELD all 25 for 120s
+  shard VERDICT catserver-s3: HELD all 25 for 120s
+  shard VERDICT catserver-s2: HELD all 25 for 120s
+  shard VERDICT catserver-s1: HELD all 25 for 120s
+  ceruți 100, intrați 100, încă conectați 100  (4 procese)
+  bot: kicked: {"text":"Invalid move player packet received"}
+  rust: nemăsurat (modul nu a scris niciun verdict)
+  GC: pauses     219 total      4391.776 ms 
+
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.

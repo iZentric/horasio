@@ -1,0 +1,93 @@
+package ro.oxihybrid.core;
+
+import net.minecraftforge.fml.common.Mod;
+import ro.oxihybrid.core.backend.BackendSelector;
+import ro.oxihybrid.core.hook.EntityBoxHook;
+
+import java.util.logging.Logger;
+
+/**
+ * The mod's entry point, deliberately the smallest class in the project.
+ *
+ * <p><b>Why it is this small.</b> Forge needs a class carrying {@code @Mod} or it
+ * reports "constructed 0 mods" and refuses to start -- which is exactly what
+ * happened when this file was excluded from the jar to avoid needing a Minecraft
+ * toolchain. The fix is not a bigger entry point; it is an entry point that
+ * imports one Forge annotation and nothing else, so it can be compiled against
+ * any jar that contains FML.
+ *
+ * <p><b>All the decisions live elsewhere.</b> {@link BackendSelector} and
+ * {@link NativeProbe} are plain Java with no Minecraft or Forge imports, which
+ * is why they can be built with a bare JDK and tested without a server. They
+ * answer one question: can the native side be used, and if not, why.
+ *
+ * <p><b>What the log line means.</b> {@code OxiHybrid backend: ...} is read by a
+ * human, not by code. "native" means the Rust library loaded and answered with
+ * the ABI this build expects; anything else means Java runs, and the message
+ * says which of the failure modes happened -- no library in the jar, a library
+ * that would not load, or a version mismatch. There is no third state and no
+ * silent fallback: the decision is taken once and printed.
+ *
+ * <p><b>Client untouched.</b> Nothing here registers packets, handlers or
+ * rendering. A vanilla Forge client connects to this server exactly as it would
+ * to any other.
+ */
+@Mod(OxiHybridCore.MODID)
+public final class OxiHybridCore {
+
+    public static final String MODID = "oxihybridcore";
+
+    /** java.util.logging, not log4j: one less thing the build has to find. */
+    private static final Logger LOG = Logger.getLogger("OxiHybrid/Core");
+
+    public OxiHybridCore() {
+        // No event registration, no extension points: this class exists so Forge
+        // can find the mod at all. The selector is built once from the real
+        // system state, its decision is forced immediately (so the answer cannot
+        // depend on who asks first), and the verdict is logged at INFO so a
+        // server operator sees it in the console without enabling anything.
+        //
+        // The probe looks for the native library beside the jar and then inside
+        // it, and asks it for its ABI version. It never throws and never stops
+        // the server: a mod whose optional half is missing must still boot.
+        final BackendSelector selector =
+                BackendSelector.forCurrentProcess(NativeProbe.probe());
+        selector.decide();
+        LOG.info("OxiHybrid backend: " + selector.describe());
+
+        // "Loaded" and "usable" are not the same claim, and confusing them cost
+        // two rounds of measurements. One real kernel call, once, on four
+        // synthetic players, checked against the answer the Java implementation
+        // would give. Only this line means Rust actually ran.
+        if (selector.decide().usesNative()) {
+            final NativeSelfTest.Report report = NativeSelfTest.run();
+            LOG.info("OxiHybrid kernel: " + report.detail);
+            if (!report.ran) {
+                // Louder on purpose. A server that fell back is not broken --
+                // it is running Java, which is correct -- but the opposite must
+                // never be written into a log quietly.
+                LOG.warning("OxiHybrid kernel NU ruleaza; serverul foloseste Java pura."
+                        + " Orice randare 'rust' fara linia de mai sus nu e o masuratoare Rust.");
+            }
+        } else {
+            LOG.info("OxiHybrid kernel: nemasurat (partea nativa nu e activa)");
+        }
+
+        // THE COUNTER THAT PROVES THE MIXIN APPLIED, READ ONCE AT SHUTDOWN.
+        //
+        // EntityBoxHook.summary() existed for a week with no caller, which is
+        // the same defect as a native method with no caller: a number nobody
+        // prints is a number nobody has. A shutdown hook needs no Forge event
+        // and no new import -- Runtime.addShutdownHook is JDK -- and the line
+        // it prints answers the one question the mixin cannot answer about
+        // itself: did the injector actually apply on this server?
+        //
+        // If the mixin did not apply, the counters stay at zero and the line
+        // says "0 sweeps", which is the honest reading of "we do not know".
+        // A mixin that fails to apply looks exactly like one that works until
+        // something counts.
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            LOG.info("OxiHybrid hook: " + EntityBoxHook.summary());
+        }, "oxihybrid-hook-summary"));
+    }
+}

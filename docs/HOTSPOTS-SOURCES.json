@@ -1,0 +1,80 @@
+{
+  "_note": "One entry per hot-spot class, keyed by the `class` hotspots.py assigns. Each row is a file that exists in a Rust project at the commit named, read through the GitHub API on 2026-12-09, plus what we do about that class. `state` is one of: shipped (kernel + parity + called from Java), measured-rejected, written-not-wired, not-started. Nothing here is a performance claim about the other project; it is the name of the file where their answer lives.",
+  "collection": {
+    "source": "none",
+    "file": "",
+    "what": "No pure-Rust server has this as a hot spot: the fastutil maps exist because Minecraft is Java and allocates entry objects. A Rust server stores block states in integer arrays and has no map to be slow.",
+    "ours": "long_map kernel, four layouts, 10/10 parity against BTreeMap. Measured 0.58-0.72x of fastutil. Rejected, verdict in bench/long_map/VERDICT.md",
+    "state": "measured-rejected"
+  },
+  "worldgen": {
+    "source": "Pumpkin (GPL-3.0; read as documentation, no code taken)",
+    "file": "crates/pumpkin-world/src/generation/",
+    "what": "Perlin/simplex noise generation with chunk_system/generation_cache.rs feeding a DAG of per-chunk build stages, so a chunk is generated once and every stage that needs it reads the cache instead of regenerating. This is the answer to NoiseChunkGenerator being 4.13% of our tick.",
+    "ours": "not started. Needs the noise generator lifted from Minecraft's Java, which is the largest single port in the project",
+    "state": "not-started"
+  },
+  "light": {
+    "source": "Starlight, then Pumpkin",
+    "file": "crates/pumpkin-world/src/lighting/engine.rs",
+    "what": "Pumpkin keeps lighting as a provider trait over a chunk cache (get_light/set_light per block position) rather than a separate engine pass, which is the Starlight idea rewritten natively. On our server Starlight already removed 9% of the tick (LightEngine 4.69 + SkyLightEngine 2.83 + LevelBasedGraph 1.23) WITHOUT any Rust.",
+    "ours": "settled by Starlight, no Rust written and none needed while the mod is installed. Proof: bench/profile/catserver/RAPORT.txt before/after",
+    "state": "measured-rejected"
+  },
+  "physics": {
+    "source": "ferrumc (MIT; code may be taken with attribution)",
+    "file": "src/bin/src/systems/physics/collisions.rs",
+    "what": "Collision resolution split into separate systems (collisions, gravity, drag, velocity, unground) so the expensive AABB sweep runs only for entities that moved. Our VoxelShapeSpliterator at 1.38% is the same sweep.",
+    "ours": "spatial_hash + entity_cull kernels exist with parity and holdout vectors, neither is called from Java (zero call sites). Arclight #1279 (players falling through water) is this exact code path computed differently between Forge and Bukkit",
+    "state": "written-not-wired"
+  },
+  "entity": {
+    "source": "ferrumc + Paper",
+    "file": "src/lib/world/src/entity.rs",
+    "what": "Entity storage keyed by id in a flat slot map rather than an object graph, which is what makes activation-range decisions cheap. Paper's answer is entity activation range; ours is entity_cull, which decides the same thing but only for rendering-adjacent pairs.",
+    "ours": "entity_cull kernel written and wired at the ABI level, never called. Also: entityculling is client-only, so the kernel has no server-side counterpart in the owner's mod list -- SERVER-REAL.md says this was known before the kernel was written",
+    "state": "written-not-wired"
+  },
+  "chunk": {
+    "source": "Pumpkin + ferrumc",
+    "file": "crates/pumpkin-world/src/chunk_system/dag.rs",
+    "what": "Chunk work as a DAG of stages with a dependency schedule, so tick work and generation work are ordered once instead of re-derived every tick. Our ServerChunkProvider.lambda$tickChunks at 1.71% is that re-derivation.",
+    "ours": "not started. ServerTickList was 5.37% before Starlight and is 0.60% after, so the cheap half of this was a mod, not a kernel",
+    "state": "not-started"
+  },
+  "net": {
+    "source": "ferrumc (MIT) + valence (MIT) + Pumpkin",
+    "file": "src/lib/net/src/compression.rs",
+    "what": "Packet compression with yazi into a reusable frame buffer, plus tokio per-connection tasks. The measured claim for us: network is 47% of per-tick memory at 100 players and 72% at 300 (bench/tick_ledger.c). This is the biggest single item in the whole project and it is also the one the profile does NOT show, because our profile runs 60 bots on one machine and CPU time is not memory traffic.",
+    "ours": "net_stage kernel: one Vec<u8> per connection, cleared and refilled, byte-identical to the reference writer in bench/netstagesim.c. No Java call site. The 47%/72% figures come from the C ledger, not from a JVM profile -- they are a model, and the model is the reason this is ranked first in docs/CLASAMENT-PROBLEME.md",
+    "state": "written-not-wired"
+  },
+  "jit": {
+    "source": "ModernFix + FerriteCore (both Java, both already on the server)",
+    "file": "",
+    "what": "ClassReader.readCode at 1.23% plus readUtf 0.57% is Forge re-reading class files at runtime. FerriteCore and ModernFix exist for exactly this and both are already in the owner's 36 mods.",
+    "ours": "nothing, and nothing is the right answer. This is a JVM-side cost that a native kernel cannot reach: the bytes are being read by ASM inside the JVM",
+    "state": "measured-rejected"
+  },
+  "math": {
+    "source": "none",
+    "file": "",
+    "what": "java/lang/Math.min at 2.67% is inlined arithmetic. fast-anything's own rule is that this class of hot spot cannot be won by moving languages: it is already one instruction.",
+    "ours": "measured and rejected by construction. The spatial_hash history is the proof: 1.09x after hoisting the divide, not 10x",
+    "state": "measured-rejected"
+  },
+  "other": {
+    "source": "",
+    "file": "",
+    "what": "",
+    "ours": "",
+    "state": "not-started"
+  },
+  "blockread": {
+    "source": "ferrumc + Pumpkin",
+    "file": "src/lib/world/src/chunk/mod.rs",
+    "what": "Block state stored as a u16 index into a global registry inside a paletted chunk section, so a block read is an array index rather than an object dereference. Minecraft 1.16.5 keeps an AbstractBlockState object per state and the world read path is 5.5% of our tick across the four AbstractBlock/IWorldReader rows.",
+    "ours": "not started, and it is the one hot-spot class that cannot be moved into a JNI kernel: the object graph is Java's, and the fix is to change what getBlockState returns, which mods call. Porting it means porting Minecraft's world storage",
+    "state": "not-started"
+  }
+}

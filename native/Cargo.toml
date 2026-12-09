@@ -1,0 +1,37 @@
+[workspace]
+resolver = "2"
+members = [
+    "kernels/host",
+    "kernels/spatial_hash",
+    "kernels/stove_cook",
+    "kernels/afk_idle",
+    "kernels/net_stage",
+    "kernels/entity_cull",
+    "kernels/clumps_xp",
+    "kernels/tick_budget",
+    "kernels/tick_loop",
+    "kernels/long_map",
+    "kernels/packet_zlib",
+]
+
+[workspace.package]
+edition = "2021"
+license = "MIT"
+rust-version = "1.88"
+
+# One profile for everything. LTO and a single codegen unit are worth the
+# build time for a library that is loaded once and called a hundred times a
+# second. No `target-cpu=native`: the artifact must run on machines other
+# than the build machine, and an illegal-instruction crash on the owner's
+# server would look like a bug in our code with no useful trace.
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "unwind"          # catch_unwind requires unwind, not abort
+overflow-checks = true    # a wrong index must panic loudly, not wrap
+debug-assertions = false
+strip = "debuginfo"
+
+[profile.bench]
+inherits = "release"

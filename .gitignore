@@ -1,0 +1,93 @@
+# JAR-uri și binare — NICIODATĂ în git
+*.jar
+*.zip
+*.rar
+*.hnmod
+
+# Build
+build/
+out/
+target/
+.gradle/
+run/
+logs/
+world/
+world_nether/
+world_the_end/
+
+# Referințe upstream (read-only, clonate local)
+vendor/
+vendor-ref/
+
+# Native
+*.so
+*.dll
+*.dylib
+
+# Java / IDE
+*.class
+.idea/
+*.iml
+.vscode/
+
+# Node
+node_modules/
+
+# Secrete, date de jucător
+*.env
+.env.*
+secrets.json
+eula.txt
+*.mca
+*.dat
+
+# Temporary
+tmp/
+.cache/
+__pycache__
+
+# fast-anything: profile/record scratch lives in .fast/. Its own .gitignore
+# already keeps the ports' generated glue out; the state, recordings and
+# profile dumps are machine-local and are not evidence anyone can re-run.
+.fast/
+
+# The live server commits its own state here; it is a channel, not source.
+.live/
+
+# the owner's 90 MB client pack is not a repo file; the extracted
+# list lives in bench/lineup/modpack/ instead
+google_drive/
+
+# mineflayer dependencies: installed by the job, never committed
+tools/ci/bot/node_modules/
+tools/ci/bot/package-lock.json
+lineup-modjar/
+*.jfr
+
+# ---------------------------------------------------------------------------
+# Boot logs and unpacked servers are artifacts, not evidence.
+#
+# bench/lineup held 321 MB, 327 of them .log files from server boots, plus an
+# unpacked CatServer with a 65k-line mappings dump inside it. None of it is
+# reproducible by reading it and all of it made every clone and every PR view
+# enormous -- the pull request for this branch came out at 2.4 million lines,
+# which is a number nobody can review.
+#
+# What IS kept: the .json and .txt receipts (kilobytes each), raw.csv, and the
+# scripts. Those are the measurements. The logs they came from can be produced
+# again by running the workflow that produced them, which is the property that
+# makes a thing evidence rather than a souvenir.
+# BOOT LOGS ONLY. The first version of this list also excluded
+# bench/lineup/modpack/ -- the CUANTIC-FULL.json manifest, which is the INPUT to
+# every measurement in that directory. Excluding it made the exclusion bigger
+# than the problem: the manifest is 50 KB and is the thing that says which 29
+# mods were tested. That is evidence, and it stays.
+bench/lineup/**/*.log
+bench/lineup/srv-live/
+# An unpacked server: 58 MB of libraries, jars and world data that the workflow
+# unpacks again on every run.
+bench/profile/*/libraries/
+bench/profile/*/mods/
+bench/profile/*/world*/
+bench/profile/*/logs/
+bench/profile/*/stdout.log

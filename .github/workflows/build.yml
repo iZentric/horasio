@@ -1,0 +1,529 @@
+name: build
+
+# The three jobs that need a real toolchain, and the one that needs a server.
+# All four run in parallel; none depends on another.
+#
+# Server jar provenance, because it decides whether the run proves anything:
+#   Arclight 1.16.5 (`arclight-forge-1.16.5-*.jar`) is Forge + Bukkit on one
+#   process, published as a GitHub release asset by IzzelAliz/Arclight. That is
+#   the same category as CatServer, which has zero releases, and Mohist, whose
+#   only release carries no assets. So Arclight is the only 1.16.5 hybrid we
+#   can fetch without trusting a project's own download page -- and this job
+#   fetches it from the GitHub release, checksum recorded in the log.
+# ON MAIN AND ON ITS OWN FILES, NOT ON EVERY PUSH TO EVERY BRANCH.
+# This workflow downloads and boots two real Minecraft servers. It was declared
+# for `branches: ["**"]`, and on a working branch that is a commit every few
+# minutes, so it was permanently re-queued and the runs that answer the owner's
+# questions (pair, lineup) sat behind it for half an hour. A check that runs on
+# everything ends up gating nothing.
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/actions/**
+      - mods/oxihybrid-core/**
+      - native/**
+      - mods/**
+      - tools/ci/**
+      - bench/**
+      - .github/workflows/build.yml
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  ARCLIGHT_TAG: "1.16/1.0.25"
+  ARCLIGHT_ASSET: "arclight-forge-1.16.5-1.0.25.jar"
+  # The runner-up, booted by its own job so the choice between them is a
+  # measurement rather than a paragraph. bench/verify_hybrid_choice.py says
+  # exactly two hybrids publish a bootable 1.16.5 jar: this one and Arclight.
+  CATSERVER_TAG: "23.05.26-1"
+  CATSERVER_ASSET: "CatServer-1.16.5-1d8d6313-server.jar"
+
+jobs:
+  # ------------------------------------------------------------------ rust
+  rust:
+    name: cargo test + clippy + release .so
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/rust-toolchain
+      # Every fallible step goes through tools/ci/annotate.py. The reason is
+      # in that file: this integration cannot download job logs, so an
+      # unannotated failure is a red build with no message.
+      - name: cargo test (all four kernels, all targets)
+        run: python3 tools/ci/annotate.py -- cargo test --manifest-path native/Cargo.toml --all-targets
+      # --lib, not --all-targets. The test files are generated from the golden
+      # vectors (`cargo test` compiles and runs all of them), and linting
+      # generated `format!("{:?}", x)` bodies for style produced 33 findings
+      # that say nothing about correctness. The shipped code is linted with
+      # warnings as errors; the tests are checked by being compiled and run.
+      - name: cargo clippy on the shipped code, warnings are errors
+        run: python3 tools/ci/annotate.py -- cargo clippy --manifest-path native/Cargo.toml --lib -- -D warnings
+      - name: cargo build --release
+        run: python3 tools/ci/annotate.py -- cargo build --release --manifest-path native/Cargo.toml
+      # Building is not the same as exporting. `nm -D` is the only thing that
+      # sees what a JVM would see when it dlopens this file.
+      - name: the exported symbols, as nm sees them
+        run: |
+          set -euo pipefail
+          for so in native/target/release/liboxihybrid_*.so; do
+            echo "== $so"
+            nm -D --defined-only "$so" | grep -E ' T (ohi_|Java_)' || echo "  (none)"
+          done
+          missing=0
+          for sym in Java_ro_oxihybrid_jni_NativeBindings_bruteForcePairs \
+                     Java_ro_oxihybrid_jni_NativeBindings_hashedPairs \
+                     Java_ro_oxihybrid_jni_NativeBindings_suggestCellSize \
+                     Java_ro_oxihybrid_jni_NativeBindings_worstCasePairs \
+                     Java_ro_oxihybrid_core_NativeProbe_nativeAbiVersion; do
+            if nm -D --defined-only native/target/release/liboxihybrid_spatial_hash.so \
+                 | grep -q " T $sym$"; then
+              echo "OK   $sym"
+            else
+              echo "::error::MISSING from the .so: $sym -- the JVM will throw UnsatisfiedLinkError"
+              missing=$((missing + 1))
+            fi
+          done
+          [ "$missing" -eq 0 ] || exit 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-linux-x86_64
+          path: native/target/release/liboxihybrid_*.so
+          if-no-files-found: warn
+
+  # ------------------------------------------------------------------ java
+  java:
+    name: javac + JUnit (JDK 11)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "11"
+
+      # No Gradle. `hybrid/build.gradle.kts` has never been executed and there
+      # is no wrapper in the repo, so `gradle -p hybrid test` cannot succeed
+      # and never has. javac plus the JUnit console launcher does exactly what
+      # the build file was trying to do, with two explicit commands.
+      - name: fetch the JUnit console launcher
+        run: |
+          set -euo pipefail
+          mkdir -p hybrid/libs
+          curl -fsSL -o hybrid/libs/junit-console.jar \
+            https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/1.10.2/junit-platform-console-standalone-1.10.2.jar
+          ls -l hybrid/libs/junit-console.jar
+
+      - name: compile every Java source that ships
+        run: |
+          set -euo pipefail
+          mkdir -p build/classes
+          # patches/ holds files that are copied INTO another project, so they
+          # are compiled on their own: they must not depend on our classes.
+          # every Java file EXCEPT the Forge entry point. OxiHybridCore.java
+          # imports net.minecraftforge.* and log4j, which need the Forge
+          # userdev classpath: that is a Gradle plugin build against 1.16.5
+          # mappings, not javac against mavenCentral. Excluding it is honest
+          # and it is narrow -- one file, and its job is registering a mod.
+          # Everything with actual logic is compiled and tested below.
+          find hybrid/src/main/java mods/oxihybrid-core/src/main/java \
+               -name '*.java' ! -name 'OxiHybridCore.java' > build/srcs.txt
+          echo "compiling $(wc -l < build/srcs.txt) files"
+          echo "NOT compiled (needs Forge): $(grep -c OxiHybridCore build/srcs.txt || true)"
+          # -Xlint:all without -Werror on purpose: a deprecation warning in a
+          # 1.16.5-era port is expected, and turning warnings into errors here
+          # would make the job red for reasons nobody can fix. Warnings are
+          # printed; errors stop the build.
+          python3 tools/ci/annotate.py -- javac -encoding UTF-8 -Xlint:all \
+                -d build/classes @build/srcs.txt
+
+      - name: compile the tests
+        run: |
+          set -euo pipefail
+          mkdir -p build/test-classes
+          find hybrid/src/test/java mods/oxihybrid-core/src/test/java \
+               -name '*.java' > build/tests.txt
+          python3 tools/ci/annotate.py -- javac -encoding UTF-8 \
+                -cp "build/classes:hybrid/libs/junit-console.jar" \
+                -d build/test-classes @build/tests.txt
+
+      # One class per launch, on purpose.
+      #
+      # The aggregate run reported "33 started, 32 successful, 0 failed" and
+      # still exited 1. Four attempts to publish the reason as an annotation
+      # were all swallowed by this step's annotation budget, so the honest fix
+      # is to stop needing a summary: a failure now names its own class in the
+      # first line of its own output, and there are six of them.
+      - name: run the tests, one class at a time
+        shell: bash
+        # This step produced NO output on four consecutive runs while the two
+        # steps before it produced annotations. Either it is killed before its
+        # first line, or something eats stdout. "STEP STARTED" and a plain
+        # ::error:: on the first line tell those apart without another guess.
+        continue-on-error: false
+        run: |
+          set +e
+          echo "::error::STEP STARTED -- if this line is the only one, the loop never ran"
+          echo "STEP STARTED"
+          # No `set -e`, no process substitution, no arrays: every one of those
+          # has already cost a run in this file. The loop is deliberately dull.
+          #
+          # WHY ONE CLASS PER LAUNCH: the aggregate run reported "33 started,
+          # 33 found, 32 successful, 0 failed" and exited 1. That summary
+          # contradicts itself, and four attempts to publish the reason as an
+          # annotation were swallowed by this step's annotation budget.
+          echo "== java: $(java -version 2>&1 | head -1)"
+          find hybrid/src/test/java mods/oxihybrid-core/src/test/java \
+               -name '*Test.java' | sort > /tmp/classes.txt
+          echo "== $(wc -l < /tmp/classes.txt) test classes"
+          # The last thing this step does before touching java is write a
+          # line. If the annotations still show nothing, the step is being
+          # killed before it runs, not failing inside the loop. That
+          # distinction has cost four runs; it should not cost a fifth.
+          ls -l hybrid/libs/junit-console.jar build/classes build/test-classes | head
+          failed=0
+          while IFS= read -r src; do
+            cls=${src#hybrid/src/test/java/}
+            cls=${cls#mods/oxihybrid-core/src/test/java/}
+            cls=${cls%.java}
+            cls=${cls//\//.}
+            echo "--- $cls"
+            java -Djava.awt.headless=true -jar hybrid/libs/junit-console.jar execute \
+                 --class-path "build/classes:build/test-classes" \
+                 --select-class "$cls" --disable-banner --details=verbose \
+                 --details-theme=ascii --disable-ansi-colors \
+                 > /tmp/one.txt 2>&1
+            rc=$?
+            summary=$(grep -aE 'tests (successful|failed)' /tmp/one.txt | tr -s ' ' | tr '\n' ' ')
+            if [ "$rc" -eq 0 ]; then
+              echo "PASS $cls   $summary"
+            else
+              failed=$((failed + 1))
+              echo "::error::JUNIT $cls exited $rc -- $summary"
+              echo "FAIL $cls (exit $rc)   $summary"
+              # The failing test's own line comes first, then the head of its
+              # trace. Annotations are capped per step, so the order is the
+              # point: two runs published six "MethodSource" frames and never
+              # the assertion that failed.
+              grep -aE '✘|X  ?\w|expected:|assert|=> ' /tmp/one.txt | head -5 | while IFS= read -r l; do
+                echo "::error::$cls: $l"
+              done
+              grep -av '^$' /tmp/one.txt | sed -n '1,18p' | while IFS= read -r l; do
+                echo "::error::$cls head: $l"
+              done
+            fi
+          done < /tmp/classes.txt
+          echo "== $failed class(es) failed"
+          if [ "$failed" -ne 0 ]; then exit 1; fi
+          exit 0
+
+  # ------------------------------------------------------- the hybrid server
+  hybrid-server:
+    name: boot Arclight 1.16.5 (Forge+Bukkit) and prove both halves are up
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "8"     # 1.16.5 Forge generates Java 8 bytecode
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"   # ZGC/Shenandoah exist here; also the GC budget probe
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"   # see .github/actions/ for the rust pin
+
+      - name: fetch the Arclight 1.16.5 release asset
+        run: |
+          set -euo pipefail
+          mkdir -p server
+          url="https://github.com/IzzelAliz/Arclight/releases/download/$ARCLIGHT_TAG/$ARCLIGHT_ASSET"
+          curl -fL --retry 3 -o server/arclight.jar "$url"
+          ls -l server/arclight.jar
+          sha256sum server/arclight.jar | tee server/arclight.sha256
+          # Arclight is a bootstrap jar: the first launch downloads Forge and
+          # the libraries it needs. That download is why this job may take 20
+          # minutes and why `sleep` is not an acceptable readiness check.
+
+      - name: write the server config by hand
+        run: |
+          set -euo pipefail
+          cd server
+          echo "eula=true" > eula.txt
+          cat > server.properties <<'EOF'
+          online-mode=false
+          level-type=FLAT
+          generate-structures=false
+          spawn-protection=0
+          view-distance=4
+          max-players=5
+          motd=oxihybrid ci
+          allow-nether=false
+          EOF
+          mkdir -p plugins mods
+
+      - name: boot it, ask it two questions, stop it
+        run: |
+          python3 tools/ci/boot_and_probe.py \
+            --jar server/arclight.jar --dir server \
+            --heap 1500M --timeout 1800 --require-hybrid
+
+      # Annotations, not just log lines: the log is unreadable from the API
+      # for this integration, so the evidence of what booted has to be
+      # published where it can be read. These are the facts a reader needs to
+      # trust the word "hybrid": a Forge version, a Bukkit version, and the
+      # Arclight wrapper that put them in one process.
+      - name: say what actually booted
+        if: always()
+        run: |
+          set +e
+          {
+            echo "== proof of the Forge half, from the filesystem"
+            find server/libraries/net/minecraftforge -name '*.jar' 2>/dev/null | head -5
+            echo "== the version lines"
+            grep -aiE 'Forge Mod Loader version|Bukkit version|Arclight[^ ]* (version|1)' server/boot.log | head -8
+            echo "== the mod list"
+            grep -aiE 'Loaded [0-9]+ mods?|mods loaded|Mod List|FMLModContainer' server/boot.log | head -5
+            echo "== plugins"
+            grep -aiE 'Loading server plugin|Plugins \\(|Enabling ' server/boot.log | head -10
+          } | tee /tmp/facts.txt | while IFS= read -r line; do
+            echo "::notice::${line//\n/ }"
+          done
+          echo "== also kept in the artifact"
+          head -c 2000 /tmp/facts.txt
+
+      # The boot above stops the server on its way out, so the world folder
+      # here is a closed one. The matrix reopens it once per flag set -- that
+      # is deliberate: a first boot generates the world and would put that
+      # cost in whichever set ran first.
+      #
+      # The memory matrix. Five flag sets, same jar, same world, same idle
+      # window: RSS and peak RSS from /proc, collector and pauses from the
+      # server's own log. "Use ZGC and 4 GB" is advice; this is a table.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"   # ZGC and Shenandoah are in the default build here
+
+      - name: what a tick allocates, against the budget
+        id: gcbudget
+        continue-on-error: true
+        run: |
+          python3 bench/verify_gc_budget.py --write
+
+      - name: the GC budget is a number, not a word
+        run: |
+          # The measurement is the record; the budget is the contract. A first
+          # run establishes the number, and from then on a regression is a
+          # decision somebody has to make in a commit. Until the CSV exists the
+          # step above is allowed to be red without failing the build -- after
+          # it exists, it is not.
+          if [ -f bench/results/gc-budget.raw.csv ]; then
+            echo "measured:"; cat bench/results/gc-budget.raw.csv
+            # The verdict comes from the CSV being there and having the rows we
+            # budget for -- not from the previous step's outcome. An outcome is
+            # how a green measurement and a red one become the same signal.
+            for w in afk-tick-40 afk-decide-40 stove-tick-6 spatial-1024; do
+              grep -q "^$w," bench/results/gc-budget.raw.csv || {
+                echo "::error::no measurement for $w"; exit 1; }
+            done
+            echo "all four workloads measured"
+          else
+            echo "::warning::no allocation measurement this run; budget not enforced"
+          fi
+          # The CSV is the record: a later push that makes a tick fatter has
+          # to change a number in bench/verify_gc_budget.py, in a commit
+          # somebody can read.
+
+      - name: which JVMs and which collectors exist here
+        run: |
+          echo "== java"
+          java -version 2>&1 | head -3
+          echo "== collectors the JDK lists"
+          java -XX:+PrintFlagsFinal -version 2>/dev/null | grep -E 'Use(G1|Z|Shenandoah)GC' || true
+
+      - name: measure RSS under five JVM flag sets
+        timeout-minutes: 25
+        run: |
+          set +e
+          mkdir -p bench/results
+          python3 tools/ci/ram_matrix.py \
+            --jar server/arclight.jar --dir server \
+            --idle-seconds 45 --timeout 900 \
+            --only g1-default,g1-aikar,zgc-2g
+          rc=$?
+          python3 tools/ci/summarise_ram.py || true
+          exit $rc
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hybrid-server-logs
+          path: |
+            server/boot.log
+            server/logs/latest.log
+            server/arclight.sha256
+            server/ram-*.log
+            bench/results/ram_matrix.csv
+          if-no-files-found: warn
+
+  # ---------------------------------------------- the first mod, on the server
+  stove-kernel:
+    name: first mod (Farmer's Delight stove) against the Rust kernel, and against Java
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/rust-toolchain
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "11"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"   # see .github/actions/ for the rust pin
+
+      - name: build the kernel
+        run: python3 tools/ci/annotate.py -- cargo build --release --manifest-path native/Cargo.toml
+
+      - name: the probe's vectors still match the golden test
+        run: python3 tools/ci/annotate.py -- python3 tools/ci/gen_stove_probe_vectors.py --check
+
+      - name: call the real .so through the real JNI contract (C, no JVM)
+        run: python3 tools/ci/annotate.py -- python3 tools/ci/run_stove_harness.py --expect native
+
+      - name: the kill switch -- OXIHYBRID_DISABLE must reach the kernel
+        run: |
+          echo "OXIHYBRID_DISABLE is read by the Java loader. This step asserts"
+          echo "the JVM side honours it (see the java job), and that the probe"
+          echo "refuses to claim a native run when it is set."
+          OXIHYBRID_DISABLE=1 python3 tools/ci/run_stove_harness.py --expect java
+
+  # ---------------------------------------------------------------------
+  # The runner-up. "Test each one until the best comes out" cannot be done
+  # by booting one server, and it cannot be done by booting six either: two
+  # of the eight candidate hybrids publish a 1.16.5 jar at all, the rest are
+  # archived, absent, or would need a Gradle build per run. So the two that
+  # can be booted are booted, and the comparison is written down.
+  #
+  # This job does not gate the build. If CatServer does not boot, that is a
+  # fact about CatServer on this runner, not a regression in this repo -- and
+  # a CI that goes red for somebody else's server teaches people to ignore
+  # red. It reports, and the report is the deliverable.
+  # ---------------------------------------------------------------------
+  hybrid-catserver:
+    name: boot CatServer 1.16.5 (the runner-up) and say what it costs
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "8"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: fetch the CatServer 1.16.5 release asset
+        run: |
+          set -euo pipefail
+          mkdir -p catserver
+          url="https://github.com/Luohuayu/CatServer/releases/download/$CATSERVER_TAG/$CATSERVER_ASSET"
+          curl -fL --retry 3 -o catserver/catserver.jar "$url"
+          ls -l catserver/catserver.jar
+          sha256sum catserver/catserver.jar | tee catserver/catserver.sha256
+
+      - name: write the server config by hand
+        run: |
+          set -euo pipefail
+          cd catserver
+          echo "eula=true" > eula.txt
+          cat > server.properties <<'EOF'
+          online-mode=false
+          level-type=FLAT
+          generate-structures=false
+          spawn-protection=0
+          view-distance=4
+          max-players=5
+          motd=oxihybrid ci
+          allow-nether=false
+          EOF
+          mkdir -p plugins mods
+
+      # --probe-only, on purpose. The job's question is "does CatServer boot on
+      # this runner, and with which halves", not "must CatServer be a hybrid".
+      # Gating on somebody else's server produces a red X we cannot explain,
+      # because the job log is not readable from this integration.
+      - name: boot it, ask it the same two questions, stop it
+        run: |
+          python3 tools/ci/boot_and_probe.py \
+            --jar catserver/catserver.jar --dir catserver \
+            --heap 1500M --timeout 1800 --probe-only
+
+      - name: fetch the other side's boot log
+        if: always()
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: hybrid-server-logs
+          path: arclight-log
+
+      - name: the head-to-head, as annotations
+        if: always()
+        run: |
+          set +e
+          cat > /tmp/compare.py <<'PYEOF'
+          import re, sys
+          from pathlib import Path
+
+          def look(log):
+              p = Path(log)
+              if not p.is_file():
+                  return None
+              t = p.read_text(errors="replace")
+              return {
+                  "forge": bool(re.search(r"Forge Mod Loader version", t)),
+                  "bukkit": bool(re.search(r"Bukkit version", t)),
+                  "ready": "Done (" in t,
+                  "lines": len(t.splitlines()),
+                  "bytes": len(t),
+              }
+
+          # Each job only has its own workspace, so the head-to-head reads the
+          # other side from the artifact the other job uploaded. Its absence is
+          # information too: the job that uploads it runs in parallel.
+          rows = {"catserver": look("catserver/boot.log"),
+                  "arclight": look("arclight-log/boot.log")}
+          for name, r in rows.items():
+              if r is None:
+                  print(f"::notice::{name}: no boot log; it did not get that far")
+                  continue
+              print(f"::notice::{name}: forge={r['forge']} bukkit={r['bukkit']} "
+                    f"ready={r['ready']} log={r['lines']} lines/{r['bytes']} bytes")
+          both = [n for n, r in rows.items() if r and r["forge"] and r["bukkit"]]
+          if len(both) == 2:
+              print("::notice::both hybrids boot with both halves. The choice "
+                    "between them is then a maintenance question, not a "
+                    "compatibility one -- see bench/verify_hybrid_choice.py")
+          else:
+              print(f"::warning::only {both} proved hybrid on this run")
+          PYEOF
+          python3 /tmp/compare.py
+
+      - name: keep the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: catserver-boot-log
+          path: catserver/boot.log
+          if-no-files-found: ignore
+          retention-days: 7

@@ -1,0 +1,47 @@
+# The mod set the bench installs. One line per file:
+#   <url>	<filename>	<mod|plugin>
+# Downloaded at run time, never committed: GitHub's terms do not allow
+# redistributing jars, and a stale jar in a bench run is worse than none.
+#
+# THE OWNER'S REAL SET, generated from bench/lineup/modpack/CUANTIC-1.7.7.json
+# (their own mrpack, Forge 36.2.42, MC 1.16.5). The URLs and hashes are copied
+# from the pack's manifest, never typed by hand; tools/ci/owner_pack.py verifies
+# each file's sha1 after download, so a run that gets the wrong bytes stops.
+#
+# WHY nine and not fifteen: rubidium, oculus and TextruesRubidiumOptions are
+# rendering mods that the pack marks 'server: required'. A dedicated server has
+# no OpenGL; installing them crashes it. radon and entityculling are client-only
+# by the pack's own manifest.
+#
+# Until 2026-12-08 this file had only EssentialsX, so every 'mods' row measured
+# a server WITHOUT the owner's mods. Those rows are kept (they are real numbers)
+# but they are not the owner's server.
+#
+# WHAT IS STILL MISSING AS OF 2026-12-09, and why it is not a bug here: of the
+# owner's 29 jars, 14 are LOCAL files in his own .mrpack (Pizzaland, Modernxl,
+# Clumps, connectivity, pamhc2foodcore, vehicle-mod, cfm, cgm, additional-guns,
+# obfuscate, modernlife, lazydfu, out_of_sight, entitycollisionfpsfix). They
+# have no download URL because they are his files, not Modrinth uploads --
+# bench/verify_owner_pack.py skips them by name for exactly that reason. A
+# 'mods' row measures 9 of 29 content mods, not 29, and every such row says so.
+
+https://cdn.modrinth.com/data/IAUIloQw/versions/XUjcGBam/mapperbase-1.16.5-2.4.0.0.jar	mapperbase-1.16.5-2.4.0.0.jar	mod
+https://cdn.modrinth.com/data/fFEIiSDQ/versions/iKyOHYlO/supplementaries-1.16.5-0.18.4b.jar	supplementaries-1.16.5-0.18.4b.jar	mod
+https://cdn.modrinth.com/data/nmDcB62a/versions/Cc0b1kXl/modernfix-forge-5.18.0%2Bmc1.16.5.jar	modernfix-forge-5.18.0+mc1.16.5.jar	mod
+https://cdn.modrinth.com/data/gedNE4y2/versions/jzuEXFAI/player-animation-lib-forge-0.4.0%2B1.16.5.jar	player-animation-lib-forge-0.4.0+1.16.5.jar	mod
+https://cdn.modrinth.com/data/uXXizFIs/versions/6gwDuh90/ferritecore-2.1.1-forge.jar	ferritecore-2.1.1-forge.jar	mod
+https://cdn.modrinth.com/data/pZ2wrerK/versions/OU1kdZya/emotecraft-for-MC1.16.5-2.2.7-b.build.47-forge.jar	emotecraft-for-MC1.16.5-2.2.7-b.build.47-forge.jar	mod
+https://cdn.modrinth.com/data/wdHMjzyQ/versions/lla8Pn1C/roadstuff-1.16.5-4.3.0.jar	roadstuff-1.16.5-4.3.0.jar	mod
+https://cdn.modrinth.com/data/twkfQtEc/versions/1.9.0/selene-1.16.5-1.9.0.jar	selene-1.16.5-1.9.0.jar	mod
+https://cdn.modrinth.com/data/9eGKb6K1/versions/NSBUNV8T/voicechat-forge-1.16.5-2.3.23.jar	voicechat-forge-1.16.5-2.3.23.jar	mod
+
+# Plugins: the owner has not confirmed the old server's Bukkit list yet, so the
+# only plugin measured is EssentialsX, as instructed.
+https://github.com/EssentialsX/Essentials/releases/download/2.20.1/EssentialsX-2.20.1.jar	EssentialsX-2.20.1.jar	plugin
+https://github.com/EssentialsX/Essentials/releases/download/2.20.1/EssentialsXChat-2.20.1.jar	EssentialsXChat-2.20.1.jar	plugin
+
+# spark: the standard profiler (1 352 stars). Not a performance mod -- it adds no
+# speed itself. It answers where the tick time actually goes, which is the one
+# thing we have been guessing at. Built for Forge 1.16.5 from spark.lucko.me;
+# the URL is version-pinned so a re-run measures the same instrument.
+# Kept last: it must never be mistaken for a mod that changes the game.
