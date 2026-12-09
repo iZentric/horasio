@@ -58,3 +58,18 @@ profil sub sarcina: catserver
 no jdk.ObjectAllocationSample events in this recording.
 Java 11 does not record allocation samples by default -- this needs
 a JDK that samples allocations, or async-profiler's --alloc mode.
+
+== ce s-a facut cu locul 1 (Long2ObjectLinkedOpenHashMap.get, 5.93%)
+   Implementat nativ in Rust, masurat, respins. Nu e mai rapid decat baseline-ul
+   Java: 0.58x-0.72x. Kernel-ul e corect (10/10 teste de paritate fata de
+   BTreeMap, aceleasi raspunsuri pe 2 milioane de probe) si mai lent.
+
+   De ce, masurat si nu presupus:
+     - granita JNI costa 4.75 ms din 63.94 ms (7%); cautarile sunt 93%
+     - ACEEASI structura scrisa in Java: 50.73 ms, mai lenta decat fastutil
+       primitiva (37.62 ms) => layout-ul e problema, nu Rust
+     - fastutil primitiva tine valorile pe 32 de biti: de doua ori mai multe
+       intrari pe linia de cache. Avantaj de model de date, nu de limbaj.
+
+   Fix-ul ieftin pentru cele 5.93%: un map primitiv fastutil la call site
+   (Long2Long/Long2Int), in Java, fara granita. Detalii: bench/long_map/VERDICT.md
