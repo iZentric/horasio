@@ -12,7 +12,18 @@ members = [
     "kernels/tick_loop",
     "kernels/long_map",
     "kernels/packet_zlib",
-    "kernels/worldgen_noise",
+    # "kernels/worldgen_noise",  -- DISABLED 2026-12-09, AND THE REASON IS HONEST.
+    # The crate is 3,433 lines of Pumpkin noise, copied 1:1, and it needs five
+    # more things than were copied with it:
+    #   super::GRADIENTS                    a table in pumpkin's simplex parent
+    #   crate::math::floor_to_i32, lerp3    two helpers from the 604-line math file
+    #   num_traits                          a real dependency
+    #   md5                                 a real dependency
+    #   atomic_try_update                   unstable in Rust 1.88
+    # Adding it to the workspace before it compiled took `cargo build` from green
+    # to red for four runs and blocked the server boot behind a kernel that is
+    # not on any tick path yet. It goes back in when it compiles, and not before.
+    # Source stays in the tree: nothing is lost, it is just not built.
 ]
 
 [workspace.package]
