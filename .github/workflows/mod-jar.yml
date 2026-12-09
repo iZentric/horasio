@@ -137,7 +137,7 @@ jobs:
           identify java
           git add -f .live/mod-jar.txt
           if ! git diff --cached --quiet; then
-            git commit -q -m "mod: jar build log" || true
+            bash tools/ci/commit.sh -m "mod: jar build log" || true
           fi
           for a in 1 2 3; do
             git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true
@@ -322,7 +322,7 @@ jobs:
           identify java
           git add -f .live/mod-load.txt
           if ! git diff --cached --quiet; then
-            git commit -q -m "mod: what the server logged" || true
+            bash tools/ci/commit.sh -m "mod: what the server logged" || true
           fi
           for a in 1 2 3; do
             git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true
@@ -367,7 +367,7 @@ jobs:
           identify java
           git add -f .live/afk-bridge.txt
           if ! git diff --cached --quiet; then
-            git commit -q -m "essentialsx: bridge test log" || true
+            bash tools/ci/commit.sh -m "essentialsx: bridge test log" || true
           fi
           for a in 1 2 3; do
             git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true

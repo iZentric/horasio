@@ -75,7 +75,7 @@ jobs:
           identify bench
           git add "$f"
           git diff --cached --quiet && { echo "identical to the last run"; exit 0; }
-          git commit -m "kernel-bench: the measured number ($(date -u +%FT%TZ))"
+          bash tools/ci/commit.sh -m "kernel-bench: the measured number ($(date -u +%FT%TZ))"
           for i in 1 2 3; do
             git pull --rebase --autostash -q origin arena/2d96bd1f-horasio || true
             git push -q origin HEAD:arena/2d96bd1f-horasio && break || sleep 6

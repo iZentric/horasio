@@ -207,7 +207,7 @@ jobs:
           git add -f bench/lineup site 2>/dev/null || true
           git add -f bench/lineup/failures 2>/dev/null || true
           if ! git diff --cached --quiet; then
-            git commit -q -m "pair: ${{ github.event.inputs.name || 'catserver' }} stock vs rust, real mods"
+            bash tools/ci/commit.sh -m "pair: ${{ github.event.inputs.name || 'catserver' }} stock vs rust, real mods"
           fi
           for a in 1 2 3; do
             git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true

@@ -47,7 +47,7 @@ jobs:
           source tools/ci/identity.sh
           identify rust
           git add -f .live/probe-tests.txt
-          git commit -q -m "probe: cargo test output (exit $rc)" || echo "nothing to commit"
+          bash tools/ci/commit.sh -m "probe: cargo test output (exit $rc)" || echo "nothing to commit"
           for i in 1 2 3; do
             git push origin "HEAD:$GITHUB_REF_NAME" && break
             sleep 3

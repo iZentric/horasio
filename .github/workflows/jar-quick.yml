@@ -152,7 +152,7 @@ jobs:
           { echo "port=$PORT"; echo "jar=$JAR"; echo "state=up"; echo "up=$(date -u +%H:%M:%SZ)"; } > ../.live/jar-quick.txt
           cd .. && source tools/ci/identity.sh && identify java
           git add -f .live/jar-quick.txt
-          git diff --cached --quiet || { git commit -q -m "jar-quick: up on $PORT"; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME"; git push -q origin "HEAD:$GITHUB_REF_NAME"; }
+          git diff --cached --quiet || { bash tools/ci/commit.sh -q -m "jar-quick: up on $PORT"; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME"; git push -q origin "HEAD:$GITHUB_REF_NAME"; }
           sleep 600
           kill $(pgrep -f "$JAR") 2>/dev/null || true
 
@@ -174,4 +174,4 @@ jobs:
           } > .live/jar-quick-log.txt
           source tools/ci/identity.sh; identify java
           git add -f .live/jar-quick-log.txt
-          git diff --cached --quiet || { git commit -q -m "jar-quick: log"; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME"; git push -q origin "HEAD:$GITHUB_REF_NAME" || true; }
+          git diff --cached --quiet || { bash tools/ci/commit.sh -q -m "jar-quick: log"; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME"; git push -q origin "HEAD:$GITHUB_REF_NAME" || true; }

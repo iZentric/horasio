@@ -98,7 +98,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "no test log to commit"
           else
-            git commit -q -m "rust: test log (exit $rc)"
+            bash tools/ci/commit.sh -m "rust: test log (exit $rc)"
             # PUSH WITHOUT REBASE FIRST. The earlier version pulled with
             # --rebase before every attempt, and hold-bot pushes a receipt on
             # almost every run, so the rebase conflicted on .live/ files that
@@ -161,7 +161,7 @@ jobs:
           [ -f .live/rust-test.txt ] && git add -f .live/rust-test.txt
           if ! git diff --cached --quiet; then
             EXIT=$(grep -m1 '^exit=' .live/rust-build.txt | cut -d= -f2)
-            git commit -q -m "rust: build log (exit $EXIT)"
+            bash tools/ci/commit.sh -m "rust: build log (exit $EXIT)"
           fi
           for attempt in 1 2 3; do
             git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true

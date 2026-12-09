@@ -387,7 +387,7 @@ jobs:
           source tools/ci/identity.sh
           identify bench
           git add "$dest"
-          git commit -m "hold: mineflayer, real jars ($(basename "$dest" .txt))" || true
+          bash tools/ci/commit.sh -m "hold: mineflayer, real jars ($(basename "$dest" .txt))" || true
           for a in 1 2 3; do git push && break; sleep 3; git pull --rebase --autostash || true; done
 
       - uses: actions/upload-artifact@v4

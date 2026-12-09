@@ -445,7 +445,7 @@ jobs:
           source tools/ci/identity.sh
           identify bench
           git add bench/hold
-          git commit -m "hold: what the real jars did ($(date -u +%Y-%m-%dT%H:%MZ))" || true
+          bash tools/ci/commit.sh -m "hold: what the real jars did ($(date -u +%Y-%m-%dT%H:%MZ))" || true
           # best effort: the lineup workflow commits to this branch from many
           # jobs at once and the push usually loses. The summary above and the
           # artifact are the durable copies; this one is a convenience.

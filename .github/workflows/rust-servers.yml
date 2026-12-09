@@ -163,7 +163,7 @@ jobs:
           identify java
           git add bench/rust-servers/BUILD.txt 2>/dev/null || true
           git diff --cached --quiet && exit 0
-          git commit -m "rust servers: build receipt $(date -u +%Y-%m-%dT%H:%MZ)"
+          bash tools/ci/commit.sh -m "rust servers: build receipt $(date -u +%Y-%m-%dT%H:%MZ)"
           for i in 1 2 3; do
             git pull --rebase --autostash origin "${{ github.ref_name }}" >/dev/null 2>&1 || true
             git push origin "HEAD:${{ github.ref_name }}" && break
