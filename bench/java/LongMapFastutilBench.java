@@ -1,0 +1,172 @@
+package ro.oxihybrid.bench;
+
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
+import ro.oxihybrid.longmap.NativeLongMap;
+
+/**
+ * The honest baseline: the class the profile actually named.
+ *
+ * <p><b>Why this file exists separately.</b> {@code LongMapBench} compares
+ * against a map I wrote in Java, which is a fair test of layout but not a fair
+ * test of <em>this server</em>. The profile's 5.93% belongs to
+ * {@code it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap}, which is
+ * what Minecraft runs. Beating a hand-written map and losing to fastutil would
+ * mean nothing on the server, so the map has to be measured against fastutil or
+ * not claimed at all.
+ *
+ * <p><b>Why it compiles separately.</b> fastutil is not a dependency of this
+ * repository and must never become one just so a bench can link. The build
+ * compiles this file only when the jar was fetched, so a run without network
+ * still produces the other two columns instead of failing.
+ *
+ * <p><b>Why both fastutil maps.</b> The profiled class stores objects. A
+ * {@code Long2ObjectLinkedOpenHashMap<Long>} charges the map for the boxing and
+ * for the linked-order bookkeeping that a server pays on every chunk it touches,
+ * and that is the real cost. {@code Long2LongOpenHashMap} is the same library's
+ * primitive map: the strongest thing fastutil can field against a primitive
+ * layout. Reporting only the first would overstate the win; only the second
+ * would hide that the server does not use it.
+ */
+public final class LongMapFastutilBench {
+
+    private static final int KEYS = 200_000;
+    private static final int OPS = 2_000_000;
+    private static final int BLOCKS = 9;
+
+    private static long x = 0x9e3779b97f4a7c15L;
+
+    private static long rnd() {
+        x ^= x << 13;
+        x ^= x >>> 7;
+        x ^= x << 17;
+        return x;
+    }
+
+    private static int idx(int n) {
+        return (int) ((rnd() >>> 1) % n);
+    }
+
+    /** Median and minimum, because a mean hides a JIT or GC spike. */
+    private static void report(String name, long[] v) {
+        long[] c = v.clone();
+        java.util.Arrays.sort(c);
+        double med = c[c.length / 2] / 1e6;
+        double min = c[0] / 1e6;
+        System.out.printf("  %-34s median %7.2f ms   min %7.2f ms%n", name, med, min);
+    }
+
+    public static void main(String[] args) {
+        String loaded = NativeLongMap.load();
+        System.out.println("  kernel: " + loaded);
+        if (!loaded.startsWith("loaded") && !loaded.startsWith("already")) {
+            System.out.println("FAILED: kernel not in this process");
+            System.exit(2);
+        }
+
+        long[] present = new long[KEYS];
+        for (int i = 0; i < KEYS; i++) {
+            long cx = (rnd() % 4096) - 2048;
+            long cz = (rnd() % 4096) - 2048;
+            present[i] = (cx << 32) ^ cz;
+        }
+        long[] probes = new long[OPS];
+        for (int i = 0; i < OPS; i++) {
+            boolean hit = (rnd() & 1) == 0;
+            long k = present[idx(KEYS)];
+            probes[i] = hit ? k : k + 1_000_003L;
+        }
+
+        Long2ObjectLinkedOpenHashMap<Long> fobj = new Long2ObjectLinkedOpenHashMap<>(KEYS);
+        Long2LongOpenHashMap fprim = new Long2LongOpenHashMap(KEYS);
+        NativeLongMap nm = new NativeLongMap(KEYS);
+        for (int i = 0; i < KEYS; i++) {
+            Long boxed = Long.valueOf(i);
+            fobj.put(present[i], boxed);
+            fprim.put(present[i], i);
+            nm.put(present[i], i);
+        }
+
+        // Parity first: absent must read as EMPTY on every path.
+        long fSum = 0, pSum = 0, nSum = 0;
+        for (int i = 0; i < OPS; i++) {
+            Long got = fobj.get(probes[i]);
+            fSum += (got == null ? Long.MIN_VALUE : got.longValue()) + 1;
+            pSum += fprim.get(probes[i]) + 1;
+            nSum += nm.get(probes[i]) + 1;
+        }
+        System.out.println("  parity: fastutil-obj=" + fSum + " fastutil-prim=" + pSum
+                + " rust=" + nSum);
+        if (fSum != pSum || pSum != nSum) {
+            System.out.println("FAILED: the maps disagree on what is present");
+            System.exit(3);
+        }
+
+        for (int w = 0; w < 4; w++) {
+            long s = 0;
+            for (int i = 0; i < OPS; i++) {
+                Long g = fobj.get(probes[i]);
+                s += g == null ? 0 : g.longValue();
+            }
+            for (int i = 0; i < OPS; i++) {
+                s += fprim.get(probes[i]);
+            }
+            for (int i = 0; i < OPS; i++) {
+                s += nm.get(probes[i]);
+            }
+            fSum ^= s;
+        }
+
+        long[] out = new long[OPS];
+        long[] tObj = new long[BLOCKS];
+        long[] tPrim = new long[BLOCKS];
+        long[] tRustScalar = new long[BLOCKS];
+        long[] tRustBatch = new long[BLOCKS];
+        for (int b = 0; b < BLOCKS; b++) {
+            long t0 = System.nanoTime();
+            long s = 0;
+            for (int i = 0; i < OPS; i++) {
+                Long g = fobj.get(probes[i]);
+                s += g == null ? 0 : g.longValue();
+            }
+            tObj[b] = System.nanoTime() - t0;
+            fSum ^= s;
+
+            t0 = System.nanoTime();
+            s = 0;
+            for (int i = 0; i < OPS; i++) {
+                s += fprim.get(probes[i]);
+            }
+            tPrim[b] = System.nanoTime() - t0;
+            pSum ^= s;
+
+            t0 = System.nanoTime();
+            s = 0;
+            for (int i = 0; i < OPS; i++) {
+                s += nm.get(probes[i]);
+            }
+            tRustScalar[b] = System.nanoTime() - t0;
+            nSum ^= s;
+
+            t0 = System.nanoTime();
+            nSum ^= nm.getMany(probes, OPS, out);
+            tRustBatch[b] = System.nanoTime() - t0;
+        }
+
+        System.out.println();
+        report("fastutil Long2ObjectLinked (server)", tObj);
+        report("fastutil Long2Long (primitive)", tPrim);
+        report("rust scalar (per-key JNI)", tRustScalar);
+        report("rust batched (getMany)", tRustBatch);
+        long[] c = tObj.clone();
+        java.util.Arrays.sort(c);
+        double base = c[0] / 1e6;
+        long[] rb = tRustBatch.clone();
+        java.util.Arrays.sort(rb);
+        System.out.printf("%n  best-case: rust batched is %.2fx the profiled class%n",
+                base / (rb[0] / 1e6));
+        System.out.println("  The profiled class is the object map: that is what 5.93% of");
+        System.out.println("  a tick was spent in. Compare against the primitive row only");
+        System.out.println("  to see how much of the win is layout and how much is boxing.");
+    }
+}
