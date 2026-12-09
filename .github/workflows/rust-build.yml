@@ -76,6 +76,22 @@ jobs:
             echo "== tail"
             tail -40 /tmp/test.log
           } > "$GITHUB_WORKSPACE/.live/rust-test.txt"
+          # COMMIT IT FROM INSIDE THE STEP, before returning non-zero.
+          #
+          # Waiting for the 'publish' step at the end does not work: when a
+          # step fails, GitHub runs the later steps only if they say
+          # `if: always()`, and the whole job aborted before reaching them on
+          # the run that first produced this file. A failure report that only
+          # exists on success is not a failure report.
+          git config user.name "oxi runner"
+          git config user.email "runner@users.noreply.github.com"
+          git add -f .live/rust-test.txt
+          git commit -q -m "rust: test log (exit $rc)" || true
+          for attempt in 1 2 3; do
+            git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true
+            git push origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null && break
+            sleep 4
+          done
           exit "$rc"
 
       - name: cargo build --release
