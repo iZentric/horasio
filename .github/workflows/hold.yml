@@ -202,7 +202,7 @@ jobs:
           # build whose input was fine. The helper finds them either way and says
           # which path it took.
           bash tools/ci/fetch_mixin_jar.sh build/arclight-server.jar build/mixin-annotations.jar \
-            || { echo "::error::no Mixin annotations available"; exit 1; }
+            || { echo "::error::no Mixin annotations available";                  echo "nested jars found: $(unzip -Z1 build/arclight-server.jar | grep -ciE '\.jar$')";                  unzip -Z1 build/arclight-server.jar | head -20; exit 1; }
           OUT=mods/oxihybrid-core/build/libs \
             MIXIN_SERVER_JAR=build/arclight-server.jar \
             MIXIN_ANNOTATIONS=build/mixin-annotations.jar \
