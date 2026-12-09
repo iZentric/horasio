@@ -237,6 +237,12 @@ pub unsafe extern "C" fn Java_ro_oxihybrid_longmap_NativeLongMap_getMany(
                 if FIRST_GET_MANY.log("long_map", "first batched lookup on the native path") {
                     log_int("long_map", written);
                 }
+                // The pinned view is a COPY of the Java array, and its drop
+                // discards writes on purpose. Without this the batch computed
+                // the right answers and threw them away -- which is exactly what
+                // the bench caught: parity on the scalar path to the digit, then
+                // "batched result differs at 0".
+                out_arr.commit();
                 written as i32
             }
             _ => ERR_BAD_HANDLE,
