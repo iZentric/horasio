@@ -69,6 +69,20 @@ on:
         description: "rungs to climb, e.g. 30,60,100,150 (empty = single hold)"
         type: string
         default: "30,60,100"
+      heap:
+        # Every measurement so far ran at -Xmx1024M. A hundred players on a
+        # modded hybrid in one gigabyte is a shortage, not a setting, and the
+        # 214 GC pauses totalling 3059 ms in the 100-player receipt is what the
+        # shortage looks like. The same job now takes a heap, so before and
+        # after are the same server with one thing changed.
+        description: "heap, e.g. 1024M or 8G"
+        type: string
+        default: "1024M"
+      flags:
+        description: "'aikar' = the standard G1 flags; 'none' = what we ran before"
+        type: choice
+        options: ["none", "aikar"]
+        default: "none"
 permissions:
   contents: write
 
@@ -143,6 +157,19 @@ jobs:
           # did and why it answered nothing. Walking up until one breaks
           # produces the rung where it broke, and that rung is the capacity.
           export RAMP="${{ inputs.ramp || '30,60,100' }}"
+          export JAVA_XMX="${{ inputs.heap || '1024M' }}"
+          if [ "${{ inputs.flags || 'none' }}" = "aikar" ]; then
+            case "$JAVA_XMX" in
+              *G) _n=${JAVA_XMX%G}; export JAVA_XMS="$((_n * 3 / 4))G" ;;
+              *M) _n=${JAVA_XMX%M}; export JAVA_XMS="$((_n * 3 / 4))M" ;;
+              *)  export JAVA_XMS="$JAVA_XMX" ;;
+            esac
+            export JAVA_EXTRA="-XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:+AlwaysPreTouch -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:G1HeapWastePercent=5 -XX:G1MixedGCCountTarget=4 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCLiveThresholdPercent=90 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 -XX:MaxTenuringThreshold=1 -XX:+PerfDisableSharedMem"
+            echo "flags: aikar, heap ${JAVA_XMS}..${JAVA_XMX}"
+          else
+            export JAVA_EXTRA=""
+            echo "flags: none (the command line every earlier receipt used)"
+          fi
           bash tools/ci/mf_hold.sh "${{ inputs.players || '30' }}" "${{ inputs.seconds || '120' }}" "${{ inputs.jars || 'forge,arclight,catserver' }}"
 
       - name: commit the receipt
