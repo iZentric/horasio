@@ -63,3 +63,25 @@ tools/ci/bot/node_modules/
 tools/ci/bot/package-lock.json
 lineup-modjar/
 *.jfr
+
+# ---------------------------------------------------------------------------
+# Boot logs and unpacked servers are artifacts, not evidence.
+#
+# bench/lineup held 321 MB, 327 of them .log files from server boots, plus an
+# unpacked CatServer with a 65k-line mappings dump inside it. None of it is
+# reproducible by reading it and all of it made every clone and every PR view
+# enormous -- the pull request for this branch came out at 2.4 million lines,
+# which is a number nobody can review.
+#
+# What IS kept: the .json and .txt receipts (kilobytes each), raw.csv, and the
+# scripts. Those are the measurements. The logs they came from can be produced
+# again by running the workflow that produced them, which is the property that
+# makes a thing evidence rather than a souvenir.
+bench/lineup/*/*.log
+bench/lineup/srv-live/
+bench/lineup/modpack/
+bench/profile/*/libraries/
+bench/profile/*/mods/
+bench/profile/*/config/
+bench/profile/*/world*/
+bench/profile/*/logs/
