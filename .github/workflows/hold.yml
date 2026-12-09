@@ -229,6 +229,23 @@ jobs:
           bash tools/ci/build_mod.sh 2>&1 | tee build/diag/build_mod.log
           rc=${PIPESTATUS[0]}
           echo "build_mod.sh exit: $rc"
+          # PUBLISH THE FAILURE FROM INSIDE THE STEP THAT SAW IT.
+          # build/diag/ is written by a later step on the runner, and a runner's
+          # filesystem is gone when the job ends. This step already has the log
+          # in $GITHUB_WORKSPACE; committing it here is the only way the error
+          # can be read from the repository.
+          if [ "$rc" != "0" ]; then
+            mkdir -p .live
+            { echo "exit=$rc"; tail -60 build/diag/build_mod.log; } > .live/hold-build.txt
+            git config user.name "oxi-java"
+            git config user.email "99556741+iZentric@users.noreply.github.com"
+            git add -f .live/hold-build.txt
+            bash tools/ci/commit.sh -m "hold: build_mod.sh exit $rc (the error, in the repo)" || true
+            for a in 1 2 3; do
+              git push origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null && break
+              sleep 4; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true
+            done
+          fi
           # DO NOT exit HERE. The tee and PIPESTATUS were added to capture the
           # compiler's words, and the 'exit $rc' that came with them sat ABOVE
           # the three lines that publish the jar -- so the build went green, the
