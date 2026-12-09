@@ -59,7 +59,7 @@ done
 # one algorithm in two languages rather than two different algorithms.
 echo "== plain Rust reference (no JNI in the path)" | tee -a "$OUT"
 if command -v rustc >/dev/null 2>&1; then
-  rustc --edition 2021 -O -o build/hashbench bench/native/hashbench.rs 2>&1 | tail -3 | tee -a "$OUT"
+  rustc --edition 2021 -O -o build/hashbench bench/native/hashbench.rs 2>&1 | tee -a "$OUT"
   ./build/hashbench | tee -a "$OUT" | sed 's/^/  plain rust: /' | tee -a "$OUT"
 else
   echo "  SKIPPED: no rustc" | tee -a "$OUT"
@@ -67,7 +67,12 @@ fi
 
 echo "== compiling the bench" | tee -a "$OUT"
 mkdir -p build/kbench
-javac -encoding UTF-8 -d build/kbench bench/java/KernelBench.java 2>&1 | tee -a "$OUT" \
+# BOTH files, named explicitly. javac resolves a cross-package reference from
+# its sourcepath, and with only KernelBench.java on the command line the
+# "package ro.oxihybrid.jni does not exist" error was a missing argument, not a
+# missing class -- the file was sitting right there.
+javac -encoding UTF-8 -d build/kbench \
+      bench/java/KernelBench.java bench/java/NativeBindings.java 2>&1 | tee -a "$OUT" \
   || { echo "FAILED: javac" | tee -a "$OUT"; exit 1; }
 
 echo "== running: -Djava.library.path=$(pwd)/native/target/release" | tee -a "$OUT"
