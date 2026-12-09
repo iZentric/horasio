@@ -460,6 +460,28 @@ PY
     # hold, otherwise the two are not comparable.
     :
   fi
+  # THE LADDER BELONGS TO THE WHOLE POPULATION, NOT TO EACH PROCESS.
+  #
+  # The first sharded run handed the full rung to every shard: four processes
+  # times a hundred bots is "ceruți 400" in the receipt, against a server asked
+  # for a hundred. Each process gets its own share of each rung instead, and the
+  # per-shard ramp is what hold.js is given.
+  shard_ramp() { # k -> comma list of that shard's share of every rung
+    printf '%s' "$1" | awk -F, -v k="$2" -v n="$3" '{
+      out = ""
+      for (i = 1; i <= NF; i++) {
+        t = $i + 0
+        if (t <= 0) continue
+        lo = int(t * k / n) + 1
+        hi = int(t * (k + 1) / n)
+        share = hi - lo + 1
+        if (share < 0) share = 0
+        out = out (out == "" ? "" : ",") share
+      }
+      print out
+    }' <<< "$1"
+  }
+
   say "  boți: $PLAYERS în $procs procese"
   : > "$dir/hold.raw.txt"
   hold_pids=""
@@ -485,9 +507,18 @@ PY
         shard_pin="taskset -c $c_lo-$c_hi"
       fi
     fi
+    # The shard's own ladder, and a name prefix so no two processes claim the
+    # same username. Both are the difference between "the server refused" and
+    # "the harness was wrong", and only one of those is worth a receipt line.
+    if [ -n "${RAMP:-}" ]; then
+      shard_ladder=$(shard_ramp "$RAMP" "$k" "$procs")
+    else
+      shard_ladder="$n"
+    fi
     (
-      cd tools/ci/bot && NODE_PATH="${NODE_PATH:-}" $shard_pin node hold.js 127.0.0.1 25565 \
-        "$n" "$SECONDS_TO_HOLD" "${name}-s$k" "${RAMP:-}"
+      cd tools/ci/bot && NODE_PATH="${NODE_PATH:-}" BOT_SHARD="s$k" \
+        $shard_pin node hold.js 127.0.0.1 25565 \
+        "$n" "$SECONDS_TO_HOLD" "${name}-s$k" "$shard_ladder"
     ) >> "$dir/hold.raw.txt" 2>&1 &
     hold_pids="$hold_pids $!"
   done

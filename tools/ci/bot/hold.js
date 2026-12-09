@@ -6,6 +6,17 @@
 // taught that a bot bug and a server limit look identical from here.
 const mineflayer = require('mineflayer')
 
+// A SHARD PREFIX, BECAUSE THE SERVER REJECTS DUPLICATE NAMES.
+//
+// With the population split across processes, every shard numbered its bots
+// from zero -- so "OxiBot01" existed four times, and an offline-mode server
+// kicks the duplicates. The run that first shipped this reported "ceruți 400,
+// intrați 94": the ladder had been handed to each of four processes in full,
+// and most of what did connect was refused for a name that was already taken.
+// Both were client bugs wearing a server's clothes.
+const SHARD = process.env.BOT_SHARD || ''
+const nameOf = (i) => 'OxiBot' + (SHARD ? SHARD : '') + String(i).padStart(2, '0')
+
 // FORGE HANDSHAKE, BECAUSE A MODDED SERVER REFUSES A VANILLA CLIENT.
 //
 // CatServer booted with nine mods and then answered every bot with
@@ -74,7 +85,7 @@ function spawnOne(i) {
     }
     const bot = mineflayer.createBot({
       host, port: parseInt(port, 10),
-      username: 'OxiBot' + String(i).padStart(2, '0'),
+      username: nameOf(i),
       auth: 'offline',
       // false, not '1.16.5': the Forge handshake has to be installed before
       // setProtocol runs. See the note at the top of this file.
