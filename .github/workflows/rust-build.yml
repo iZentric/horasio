@@ -37,6 +37,25 @@ jobs:
           echo "== the workspace declares rust-version 1.88"
           grep -A2 '\[workspace.package\]' native/Cargo.toml | grep rust-version || true
 
+      # THE TESTS BELONG HERE, NOT ONLY IN kernel-bench.
+      #
+      # rust-build compiles the workspace and publishes .live/rust-build.txt.
+      # kernel-bench runs `cargo test` and needs a JDK to compare against. That
+      # split meant a commit that broke a test went green here -- the test was
+      # simply not part of this job. Tests that only run in the job nobody
+      # watches are tests nobody has.
+      - name: cargo test --workspace
+        run: |
+          set -uo pipefail
+          source "$HOME/.cargo/env"
+          {
+            echo "== cargo test --workspace"
+            cargo test --workspace 2>&1
+          } | tee -a /tmp/test.log
+          rc=${PIPESTATUS[0]}
+          echo "cargo test exit: $rc" | tee -a /tmp/test.log
+          exit "$rc"
+
       - name: cargo build --release
         id: build
         run: |
