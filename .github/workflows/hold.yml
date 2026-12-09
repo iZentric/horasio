@@ -328,6 +328,20 @@ jobs:
             cat build/diag/build_mod.log 2>&1 || echo "  (no build_mod.log)"
           } > build/diag/build.txt 2>&1 || true
           echo "diagnostics: $(wc -l < build/diag/build.txt) lines"
+          # PUBLISH IT. Four runs of this step produced a file on a runner that
+          # was deleted when the job ended, so every failure since has been
+          # diagnosed from memory and two of the diagnoses were wrong. The same
+          # file is now written to .live/, which is committed, because a
+          # diagnostic nobody can read is not a diagnostic.
+          if [ -s build/diag/build.txt ]; then
+            mkdir -p .live
+            cp build/diag/build.txt .live/hold-diag.txt
+            source tools/ci/identity.sh 2>/dev/null || true
+            identify ci 2>/dev/null || true
+            git add -f .live/hold-diag.txt
+            bash tools/ci/commit.sh -m "hold: build diagnostics, published ($(date -u +%FT%TZ))" || true
+            for a in 1 2 3; do git push && break; sleep 3; git pull --rebase --autostash -q || true; done
+          fi
 
       # THE MODPACK, AND WHY IT IS A SEPARATE STEP
       # ------------------------------------------
