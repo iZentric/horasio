@@ -48,8 +48,9 @@ dacă nu bate vanilla, stă oprit și se notează de ce.
 
 ## Ce e gata
 
-- **11 kernel-uri Rust** compilează și trec testele (25 suite, `exit 0`)
-- **`cargo test --workspace` verde în CI**, plus 11 rulere paralele, unul per kernel
+- **10 kernel-uri Rust** (al 11-lea e `host`, fără cod de test)
+- **10 rulere paralele**, unul per kernel
+- **`cargo test --workspace`**: era `exit 101` (un `use` lipsă), reparat pe 9 decembrie
 - **patch EssentialsX** care mută decizia AFK în Rust, prin `ServiceLoader`
 - **`verify_jni_names`**: fiecare metodă `native` Java are simbol exportat în Rust
 - **`packet_zlib`**: compresie cu zlib-rs în buffere directe — **zero obiecte în GC**

@@ -138,6 +138,12 @@ pub mod jni;
 #[cfg(test)]
 mod tests {
     use super::*;
+    // read_to_end is a trait method on Read. The test compiled without it on the
+    // day the crate was written and has failed to compile ever since flate2's
+    // ZlibDecoder stopped being pulled in through another path -- which means
+    // `cargo test --workspace` has been exit 101 for at least three CI runs
+    // while the README said "25 suites, green". The build is the receipt.
+    use std::io::Read;
 
     fn sample() -> Vec<u8> {
         // Chunk-like: long runs with some variety, which is what a compressed

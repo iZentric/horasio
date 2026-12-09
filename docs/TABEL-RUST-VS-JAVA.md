@@ -59,7 +59,7 @@ mută în direcția asta, cu atât GC-ul are mai puțin de strâns.
 | bench AFK (200 jucători, paritate + timp) | scris, rulează în CI acum |
 | jar mod: 100 MB descărcare → 2 MB Maven | schimbat, netestat pe runner |
 | 10 kernel-uri, un runner fiecare | **verde** — 10 joburi paralele |
-| `cargo test --workspace` | **verde** — 25 suite |
+| `cargo test --workspace` | **era exit 101** — un `use` lipsă; reparat 2026-12-09 |
 
 ## Onest despre cifre
 
