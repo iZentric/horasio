@@ -80,6 +80,15 @@ else
   say "  ATENȚIE: bench/lineup/modpack/mods lipsește; se profilează un server gol"
 fi
 
+# STARLIGHT IS FETCHED BY fetch_server_mods.py INTO THE SAME DIRECTORY, so it is
+# already in mods/ above. Reported here so the receipt says whether the profile
+# was of a server with a rewritten light engine or of vanilla's.
+if ls "$WORK/mods/" 2>/dev/null | grep -qi starlight; then
+  say "  Starlight: DA (motor de lumină rescris)"
+else
+  say "  Starlight: NU"
+fi
+
 if [ "$JAR_KIND" = "oxihybrid" ] && [ -f lineup-modjar/oxihybrid-core.jar ]; then
   cp -f lineup-modjar/oxihybrid-core.jar "$WORK/mods/"
   say "  mod Rust: da"
