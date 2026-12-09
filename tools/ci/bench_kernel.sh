@@ -59,7 +59,7 @@ done
 # one algorithm in two languages rather than two different algorithms.
 echo "== plain Rust reference (no JNI in the path)" | tee -a "$OUT"
 if command -v rustc >/dev/null 2>&1; then
-  rustc -O -o build/hashbench bench/native/hashbench.rs 2>&1 | tail -3 | tee -a "$OUT"
+  rustc --edition 2021 -O -o build/hashbench bench/native/hashbench.rs 2>&1 | tail -3 | tee -a "$OUT"
   ./build/hashbench | tee -a "$OUT" | sed 's/^/  plain rust: /' | tee -a "$OUT"
 else
   echo "  SKIPPED: no rustc" | tee -a "$OUT"
