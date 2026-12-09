@@ -26,7 +26,11 @@ public final class LongMapBench {
 
     private static final int KEYS = 200_000;
     private static final int OPS = 2_000_000;
-    private static final int BLOCKS = 5;
+    /**
+     * Rounds, not blocks: this hardware disagreed with itself by 25% between
+     * two runs of identical code, so the bench reports a distribution.
+     */
+    private static final int BLOCKS = 15;
 
     private static long x = 0x9e3779b97f4a7c15L;
 

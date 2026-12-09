@@ -32,7 +32,16 @@ public final class LongMapFastutilBench {
 
     private static final int KEYS = 200_000;
     private static final int OPS = 2_000_000;
-    private static final int BLOCKS = 9;
+    /**
+     * Rounds, not blocks.
+     *
+     * <p>A single run of this bench on this hardware disagreed with itself by
+     * 25%: the same unmodified kernel measured 8.00 ms one run and 6.63 ms the
+     * next, so one number proves nothing. Each map is timed in every round and
+     * the per-round ratio is what gets summarised, because interleaving cancels
+     * drift that would otherwise load one side.
+     */
+    private static final int ROUNDS = 15;
 
     private static long x = 0x9e3779b97f4a7c15L;
 
@@ -118,11 +127,13 @@ public final class LongMapFastutilBench {
         }
 
         long[] out = new long[OPS];
-        long[] tObj = new long[BLOCKS];
-        long[] tPrim = new long[BLOCKS];
-        long[] tRustScalar = new long[BLOCKS];
-        long[] tRustBatch = new long[BLOCKS];
-        for (int b = 0; b < BLOCKS; b++) {
+        long[] tObj = new long[ROUNDS];
+        long[] tPrim = new long[ROUNDS];
+        long[] tRustScalar = new long[ROUNDS];
+        long[] tRustBatch = new long[ROUNDS];
+        double[] ratioObj = new double[ROUNDS];
+        double[] ratioPrim = new double[ROUNDS];
+        for (int b = 0; b < ROUNDS; b++) {
             long t0 = System.nanoTime();
             long s = 0;
             for (int i = 0; i < OPS; i++) {
@@ -151,6 +162,11 @@ public final class LongMapFastutilBench {
             t0 = System.nanoTime();
             nSum ^= nm.getMany(probes, OPS, out);
             tRustBatch[b] = System.nanoTime() - t0;
+
+            // Per-round ratios, computed while both numbers come from the same
+            // few milliseconds of machine state.
+            ratioObj[b] = (double) tObj[b] / tRustBatch[b];
+            ratioPrim[b] = (double) tPrim[b] / tRustBatch[b];
         }
 
         System.out.println();
@@ -158,13 +174,15 @@ public final class LongMapFastutilBench {
         report("fastutil Long2Long (primitive)", tPrim);
         report("rust scalar (per-key JNI)", tRustScalar);
         report("rust batched (getMany)", tRustBatch);
-        long[] c = tObj.clone();
-        java.util.Arrays.sort(c);
-        double base = c[0] / 1e6;
-        long[] rb = tRustBatch.clone();
-        java.util.Arrays.sort(rb);
-        System.out.printf("%n  best-case: rust batched is %.2fx the profiled class%n",
-                base / (rb[0] / 1e6));
+        java.util.Arrays.sort(ratioObj);
+        java.util.Arrays.sort(ratioPrim);
+        System.out.printf("%n  rust batched vs profiled class: median %.2fx   worst %.2fx   best %.2fx%n",
+                ratioObj[ROUNDS / 2], ratioObj[0], ratioObj[ROUNDS - 1]);
+        System.out.printf("  rust batched vs primitive map:  median %.2fx   worst %.2fx   best %.2fx%n",
+                ratioPrim[ROUNDS / 2], ratioPrim[0], ratioPrim[ROUNDS - 1]);
+        System.out.println("  A ratio above 1.00 means Rust was faster in that round.");
+        System.out.println("  The spread is the honest headline on this hardware; a");
+        System.out.println("  median alone would hide it.");
         System.out.println("  The profiled class is the object map: that is what 5.93% of");
         System.out.println("  a tick was spent in. Compare against the primitive row only");
         System.out.println("  to see how much of the win is layout and how much is boxing.");
