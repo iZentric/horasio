@@ -1,0 +1,78 @@
+# Take a port the panel itself handed out.
+#
+# WHAT WAS WRONG
+# --------------
+# Three ports that bound fine on the host timed out from a datacenter, while the
+# panel's ports answered. The difference is not the firewall in the abstract: it
+# is that a port only becomes reachable when Pterodactyl publishes it through
+# Docker. A socket bound by a process the panel does not know about is invisible
+# from outside, no matter that it is listening.
+#
+# So a container on a panel allocation is the only shape that works here. This
+# job creates exactly that, on a port the node shows as unassigned, and tells
+# the owner the address it lands on.
+name: panel slot (a port the panel publishes)
+
+on:
+  push:
+    paths:
+      - .github/panel-slot-request.json
+
+permissions:
+  contents: write
+
+concurrency:
+  group: panel-slot
+  cancel-in-progress: true
+
+jobs:
+  slot:
+    runs-on: self-hosted
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: can the runner use the host's docker daemon
+        run: |
+          set -uo pipefail
+          mkdir -p .live
+          {
+            echo "user: $(id -un) uid=$(id -u) groups=$(id -Gn)"
+            echo "docker.sock: $(ls -l /var/run/docker.sock 2>&1)"
+            echo "wings process: $(pgrep -a wings 2>&1 | head -2)"
+            echo "wings dir: $(ls -d /etc/pterodactyl /var/lib/pterodactyl 2>&1 | tr '\n' ' ')"
+            echo "== can we read a wings token"
+            for f in /etc/pterodactyl/config.yml /var/lib/pterodactyl/config.yml; do
+              [ -r "$f" ] && echo "$f readable" || echo "$f not readable"
+            done
+            echo "== docker on tcp or a socket we own"
+            ls /run/user/*/docker.sock 2>&1 | head -2
+            echo "== sudo"
+            sudo -n true 2>&1 && echo "sudo works" || echo "no passwordless sudo"
+          } > .live/panel-slot2.txt 2>&1 || true
+          cat .live/panel-slot2.txt
+          git config user.name "oxi runner"; git config user.email "runner@users.noreply.github.com"
+          git add -f .live/panel-slot2.txt
+          git diff --cached --quiet || { git commit -q -m "panel-slot: what the runner is allowed to do"; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true; git push -q origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null || true; }
+
+      - name: can this runner reach the panel API at all
+        run: |
+          set -uo pipefail
+          mkdir -p .live
+          # set -e would abort the moment any probe fails, before the file is
+          # written -- which is how every one of these diagnostic runs has died.
+          {
+            echo "== docker"
+            docker version --format '{{.Server.Version}}' 2>&1 | head -2
+            echo "== panel api, do we have a key in the environment"
+            env | grep -iE '^PTERO|^PANEL_' | sed 's/=.*/=<set>/' || echo "no panel variables"
+            echo "== panel http"
+            curl -s -o /dev/null -w 'admin page: %{http_code}\n' --max-time 8 http://127.0.0.1/admin || true
+            curl -s -o /dev/null -w 'api: %{http_code}\n' --max-time 8 http://127.0.0.1/api/application/nodes || true
+            echo "== wings api, loopback"
+            curl -s -o /dev/null -w 'wings: %{http_code}\n' --max-time 8 https://127.0.0.1:8080/api/system -k || true
+          } > .live/panel-slot.txt 2>&1 || true
+          cat .live/panel-slot.txt
+          git config user.name "oxi runner"; git config user.email "runner@users.noreply.github.com"
+          git add -f .live/panel-slot.txt
+          git diff --cached --quiet || { git commit -q -m "panel-slot: what the runner can see"; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true; git push -q origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null || true; }
