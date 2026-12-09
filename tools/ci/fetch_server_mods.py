@@ -77,6 +77,24 @@ import urllib.request
 MANIFEST = pathlib.Path("bench/lineup/modpack/CUANTIC-1.7.7.json")
 DEFAULT_OUT = pathlib.Path("bench/lineup/modpack/mods")
 
+# THE FOURTEEN JARS THIS SCRIPT CANNOT FETCH
+# -----------------------------------------
+# The pack has 29 files. Fifteen come from Modrinth with a URL and a hash in
+# the manifest. Fourteen have kind="local": they are the pack's own jars, and
+# they are not in git because *.jar is ignored. A runner has never seen them.
+#
+# The script used to advance over them in silence. The receipt then said
+# "moduri pe server: 10", the row was called arclight-mods, and the number read
+# as "Arclight with the owner's pack". It was Arclight with the subset of the
+# pack that happens to be on Modrinth -- no Pizzaland, no ModernXL, no
+# ModernLife, no vehicle-mod, no guns, no cfm. That is not the owner's server,
+# and a capacity number from it is not his capacity.
+#
+# So the count is checked against the manifest instead of trusted, and the
+# missing names are printed. A pack that is one third absent is a known
+# limitation; one that is one third absent without saying so is the bug.
+LOCAL_KINDS = {"local"}
+
 # The closure: every jar readManifest reports a dependency on. Kept here
 # because a mod without its library boots the server and then refuses players,
 # which looks like a capacity problem and is a packaging bug.
@@ -253,10 +271,22 @@ def main():
                 print(f"FAILED   {needer} declares {dep} and it is not in the pack")
                 failed.append(dep)
     print()
+    local_absent = [
+        e["file"] for e in manifest["files"]
+        if e.get("kind") in LOCAL_KINDS and e["file"] not in present
+    ]
     print(f"server modpack: {out}")
     print(f"  {ok} jars from the manifest, {skipped} client-only skipped")
     for name in excluded:
         print(f"  excluded {name}: {CLIENT_ON_A_SERVER[name]}")
+    if local_absent:
+        # Printed, not raised: the sandbox and the owner's machine have these
+        # and a run there is complete. A runner does not, and a receipt that
+        # omits this line is how "10 mods" got read as "the owner's pack".
+        print(f"  MISSING {len(local_absent)} local jars, not in git and not on "
+              f"Modrinth -- this server is NOT the owner's pack:")
+        for name in local_absent:
+            print(f"    {name}")
     if failed:
         print(f"  {len(failed)} FAILED: {', '.join(failed[:5])}")
         return 1
