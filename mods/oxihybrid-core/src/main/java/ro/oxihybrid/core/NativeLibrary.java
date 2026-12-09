@@ -1,5 +1,7 @@
 package ro.oxihybrid.core;
 
+import java.nio.ByteBuffer;
+
 /**
  * Native method declarations, in one class, so their JVM symbol names are
  * predictable and reviewable.
@@ -68,6 +70,45 @@ public final class NativeLibrary {
     /** @deprecated not on any hot path yet; see {@link #stoveCookStep}. */
     @Deprecated
     public static native int stoveCountReady(byte[] ready, int n);
+
+    /**
+     * Compresses {@code input_len} bytes of the direct buffer {@code input}
+     * into the direct buffer {@code output}.
+     *
+     * <p><b>Direct buffers, not arrays.</b> A {@code byte[]} reaching JNI goes
+     * through {@code GetByteArrayElements}, which is allowed to COPY. On a
+     * packet that copy is exactly the garbage this method exists to prevent, so
+     * the buffers here must be direct and are addressed in place. The JVM never
+     * moves them.
+     *
+     * <p>Returns the number of bytes written, or a negative code. On any
+     * negative return the caller must compress with the JDK's {@code Deflater}
+     * into the same output buffer; nothing was written.
+     *
+     * <p>The output buffer must have at least {@link #packetBound(int)} bytes;
+     * a smaller one is refused rather than truncated.
+     */
+    public static native int packetDeflate(ByteBuffer input, int inputLen, ByteBuffer output);
+
+    /**
+     * Decompresses the zlib stream at the start of {@code input} into
+     * {@code output}, using at most {@code outputLen} bytes of the latter.
+     *
+     * <p>Returns the decompressed length, {@code -2} when the output was too
+     * small, {@code -3} when the bytes are not a zlib stream this can read, or
+     * another negative code for a refusable call. On {@code -3} the caller must
+     * let the JDK raise the error, so the message the player sees stays
+     * vanilla's.
+     */
+    public static native int packetInflate(ByteBuffer input, int inputLen,
+                                          ByteBuffer output, int outputLen);
+
+    /**
+     * The output size to reserve for {@code inputLen} input bytes -- zlib's
+     * {@code compressBound}. Exported so nothing on the Java side hardcodes
+     * the formula.
+     */
+    public static native int packetBound(int inputLen);
 
     // ---------------------------------------------------------------------
     // State the performance kernels need. Deliberately not a getter chain:

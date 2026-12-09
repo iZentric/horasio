@@ -99,6 +99,22 @@ mod idx {
     /// `GetPrimitiveArrayCritical`: the array's elements, with NO copy when the
     /// JVM can, in exchange for a promise that the critical section is short and
     /// touches nothing else in the JVM.
+    /// `GetDirectBufferAddress`. See [`direct_available`].
+    ///
+    /// These two are NOT array accessors: they apply to `java.nio.ByteBuffer`
+    /// objects that are direct, and they return the address and capacity of
+    /// memory the JVM does not manage. No copy is made in either direction.
+    ///
+    /// The index was read out of a real `jni.h` -- `JNINativeInterface_`,
+    /// counting the four `void *reservedN` slots at the head of the table,
+    /// which is the detail that makes a naive count come out four too low. That
+    /// is how this constant was almost written as 226.
+    ///
+    /// Verified against jni.h for JDK 11 and JDK 17: the table is ABI-stable.
+    pub const GET_DIRECT_BUFFER_ADDRESS: usize = 230;
+    /// `GetDirectBufferCapacity`, the neighbour of the above.
+    pub const GET_DIRECT_BUFFER_CAPACITY: usize = 231;
+
     pub const GET_PRIMITIVE_ARRAY_CRITICAL: usize = 222;
     /// `ReleasePrimitiveArrayCritical`, the matching close.
     pub const RELEASE_PRIMITIVE_ARRAY_CRITICAL: usize = 223;
@@ -193,6 +209,44 @@ pub unsafe fn array_len(env: JniEnv, array: JObject) -> Option<usize> {
     } else {
         Some(n as usize)
     }
+}
+
+/// The address of a direct `ByteBuffer`'s memory, or null.
+///
+/// A null result means one of: the buffer is not direct, the buffer is null, or
+/// the JVM has no such memory to hand out. All three are refusals, and the
+/// caller falls back to the JDK -- which is why this returns a pointer rather
+/// than a `Result`, matching the JNI signature it wraps.
+///
+/// # Safety
+/// `env` must be the environment the JVM passed in, and `buffer` a handle to a
+/// `java.nio.ByteBuffer` or null. The returned pointer is valid only until the
+/// buffer is released or the JVM moves it, and a direct buffer is never moved.
+#[inline]
+pub unsafe fn direct_buffer_address(env: JniEnv, buffer: JObject) -> *mut std::ffi::c_void {
+    let table = *(env as *const *const usize);
+    let f = *table.add(idx::GET_DIRECT_BUFFER_ADDRESS);
+    if f as usize == 0 {
+        return std::ptr::null_mut();
+    }
+    let call: unsafe extern "C" fn(JniEnv, JObject) -> *mut std::ffi::c_void =
+        std::mem::transmute(f);
+    call(env, buffer)
+}
+
+/// The capacity of a direct `ByteBuffer`, or `-1` when it is not direct.
+///
+/// # Safety
+/// Same as [`direct_buffer_address`].
+#[inline]
+pub unsafe fn direct_buffer_capacity(env: JniEnv, buffer: JObject) -> i64 {
+    let table = *(env as *const *const usize);
+    let f = *table.add(idx::GET_DIRECT_BUFFER_CAPACITY);
+    if f as usize == 0 {
+        return -1;
+    }
+    let call: unsafe extern "C" fn(JniEnv, JObject) -> i64 = std::mem::transmute(f);
+    call(env, buffer)
 }
 
 /// A pinned view of one Java primitive array.
@@ -524,6 +578,8 @@ mod tests {
         // tools/ci/jni_layout_dump.c, and the accessor in this file calls them
         // on every pin -- a wrong number here is a call through a function
         // pointer of the wrong type, which is a segfault in somebody's server.
+        assert_eq!(idx::GET_DIRECT_BUFFER_ADDRESS, 230);
+        assert_eq!(idx::GET_DIRECT_BUFFER_CAPACITY, 231);
         assert_eq!(idx::GET_PRIMITIVE_ARRAY_CRITICAL, 222);
         assert_eq!(idx::RELEASE_PRIMITIVE_ARRAY_CRITICAL, 223);
     }

@@ -1,0 +1,28 @@
+[package]
+name = "oxihybrid-packet-zlib"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Packet and chunk compression with zlib-rs instead of the JDK's Deflater, into buffers Java already owns. The one kernel whose whole purpose is to allocate nothing."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+name = "oxihybrid_packet_zlib"
+
+# THE ONLY CRATE IN THIS WORKSPACE WITH A DEPENDENCY, and it is here for a
+# reason worth writing down.
+#
+# Every other kernel is dependency-free integer arithmetic that was ported by
+# hand, because the thing being ported was small enough to read and rewrite.
+# Deflate is not: it is a 30-year-old format with a dozen subtle decisions in it
+# (Huffman table construction, match finding, block splitting) and a
+# hand-rolled version would be a source of corruption bugs that only appear on
+# data the tests did not happen to produce.
+#
+# zlib-rs is the Rust port used by the Linux kernel's decompressor, is
+# memory-safe, and is what Horizon chose for the same job for the same reason.
+# Same version, same features, so the numbers are comparable.
+#   Horizon: pirut/horizon, crates/horizon-accel/Cargo.toml
+#   flate2 = { version = "1.1.10", default-features = false, features = ["zlib-rs", "runtime_detection"] }
+[dependencies]
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs", "runtime_detection"] }
