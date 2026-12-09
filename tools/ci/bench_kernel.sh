@@ -250,10 +250,12 @@ else
         mods/oxihybrid-core/src/main/java/ro/oxihybrid/jni/NativeLoader.java \
         mods/oxihybrid-core/src/main/java/ro/oxihybrid/jni/NativeBindings.java \
         2>&1 | tee -a "$OUT"; then
-    # oxi.lib names the exact library to load; NativeLoader's bundled-resource
-    # path does not exist outside a jar, so it is pointed at the build output.
+    # oxihybrid.natives names a DIRECTORY, because that is what a bench has.
+    # The first attempt used -Doxi.lib=<one file>, a property NativeLoader never
+    # read: it looks for jar resources, found none, and reported "resource
+    # natives/liboxihybrid_afk_idle.so not bundled" -- true, and useless.
     java -Djava.library.path="$(pwd)/native/target/release" \
-         -Doxi.lib="$AFK_SO" \
+         -Doxihybrid.natives="$(pwd)/native/target/release" \
          -cp build/afkbench ro.oxihybrid.bench.AfkBench 2>&1 | tee -a "$OUT"
     afk_rc=${PIPESTATUS[0]}
     if [ "$afk_rc" -ne 0 ]; then

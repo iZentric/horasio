@@ -89,9 +89,57 @@ public final class NativeLoader {
             return;
         }
 
+        // A DIRECTORY OF .so FILES, FOR BENCHMARKS AND FOR A SERVER THAT UNPACKS
+        // ITS OWN NATIVES.
+        //
+        // Everything below this block loads from the jar's resources, which is
+        // what a packaged mod does. The bench does not have a jar: it has
+        // native/target/release/*.so on disk, and it was failing with
+        // "resource natives/liboxihybrid_afk_idle.so not bundled" -- a true
+        // sentence about a jar that did not exist.
+        //
+        // -Doxihybrid.natives=<dir> names a directory to load from instead. That
+        // is what the bench passes. It is also what an operator gets if they
+        // want to swap one kernel without rebuilding the jar.
+        String dir = System.getProperty("oxihybrid.natives");
+        if (dir != null && !dir.isEmpty()) {
+            java.io.File d = new java.io.File(dir);
+            if (d.isDirectory()) {
+                for (String candidate : LIBRARY_CANDIDATES) {
+                    String file = candidate.substring(candidate.lastIndexOf('/') + 1);
+                    java.io.File lib = new java.io.File(d, file);
+                    if (!lib.isFile()) {
+                        continue;
+                    }
+                    try {
+                        System.load(lib.getAbsolutePath());
+                        // The same question the jar path asks below, and for the
+                        // same reason: load success is not work success. A
+                        // truncated .so, or one built against different struct
+                        // layouts, loads fine and returns garbage.
+                        long probe = NativeBindings.worstCasePairs(4);
+                        if (probe == 6L) {
+                            available = true;
+                            reason = "loaded from " + lib.getAbsolutePath();
+                            return;
+                        }
+                        lastReasonFromDir = "loaded " + file + " but its self-test returned "
+                                + probe + ", expected 6";
+                    } catch (Throwable t) {
+                        lastReasonFromDir = "could not load " + file + ": " + t;
+                    }
+                }
+                reason = "no kernel loaded from " + dir + " (" + lastReasonFromDir + ")";
+                return;
+            }
+            reason = "oxihybrid.natives=" + dir + " is not a directory";
+            return;
+        }
+
         // Try each packed kernel. Every one exports the ABI witness, so the
         // self-test below is a real check on whichever loads first.
         String lastReason = "no native library bundled";
+        String lastReasonFromDir = "nothing tried";
         for (String resource : LIBRARY_CANDIDATES) {
             try (InputStream in = NativeLoader.class.getResourceAsStream("/" + resource)) {
                 if (in == null) {
