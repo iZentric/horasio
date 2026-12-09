@@ -174,7 +174,45 @@ def selftest() -> int:
     else:
         print("  ok   mentioning 'native' in the pool is not declaring one")
 
-    print(f"\n{'self-test FAILED' if bad else 'self-test passed'}")
+    # Two end-to-end cases, on real files: a jar with a genuine ELF whose symbol
+    # table answers a class in it, once without a caller and once with one. This
+    # is the pair that proves the check can fail -- the case that found a
+    # substring prefilter silently discarding every native class.
+    import shutil, tempfile, subprocess
+    if not (shutil.which("gcc") and shutil.which("nm")):
+        print("  BLOCKED gcc/nm not in PATH; the two jar-level cases did not run")
+        print(f"\n{'self-test FAILED' if bad else 'self-test passed (4 of 6)'}")
+        return 1 if bad else 0
+
+    work = tempfile.mkdtemp()
+    so = Path(work) / "libfake.so"
+    src = Path(work) / "f.c"
+    src.write_text("int Java_A_ping(int x) { return x; }\n")
+    subprocess.run(["gcc", "-shared", "-fPIC", "-o", str(so), str(src)], check=True)
+
+    def jar_with(caller: bool) -> Path:
+        j = Path(work) / f"t{caller}.jar"
+        with zipfile.ZipFile(j, "w") as z_:
+            z_.writestr("A.class", _class_bytes(native=True))
+            z_.writestr("natives/libfake.so", so.read_bytes())
+            if caller:
+                # `LA;` is what a referring class writes: a reference, not a name.
+                z_.writestr("B.class", _class_bytes(native=False) + b"LA;")
+        return j
+
+    import io, contextlib
+    for caller, want in ((False, 1), (True, 0)):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = check_jar(jar_with(caller))
+        name = "with a caller" if caller else "with no caller"
+        if rc != want:
+            print(f"  FAIL a jar {name}: expected rc {want}, got {rc}")
+            bad += 1
+        else:
+            print(f"  ok   a jar {name}: rc {rc}")
+
+    print(f"\n{'self-test FAILED' if bad else 'self-test passed (6 of 6)'}")
     return 1 if bad else 0
 
 
@@ -217,11 +255,13 @@ def check_jar(jar: Path) -> int:
                 data = z.read(n)
             except Exception:  # noqa: BLE001
                 continue
-            if b"native" not in data:
-                # the UTF-8 constant "native" is a weak signal; the ACCESS_FLAGS
-                # bit is what matters, and java constant pools keep method names
-                # as their own strings. Cheap prefilter, exact check below.
-                continue
+            # No substring prefilter. There used to be one -- `if b"native" not
+            # in data: continue` -- and it was not a cheap version of the
+            # check, it was a DIFFERENT check: a class file does not contain the
+            # word "native" at all. It spells the method's name and descriptor
+            # and sets ACC_NATIVE. So the prefilter dropped every real native
+            # class and this file's own fixtures with them. Parsing every class
+            # costs a few hundred microseconds a jar; guessing costs the check.
             decl_classes.append((n, data))
 
         # Which of those classes export a symbol matching the declaring class?
@@ -266,14 +306,19 @@ def check_jar(jar: Path) -> int:
             print("  FAIL every .so is packed and no class in the jar can call it")
             return 1
 
-        # 3. is any of those classes actually used? search every class file for
-        #    the declaring class's internal name. This is the difference between
-        #    reachable and wired: NativeLibrary is called by NativeSelfTest, and
-        #    the sink class was called by nothing at all.
+        # 3. is any of those classes actually used? The declaring class's own
+        #    name appears in its constant pool -- this class is #2 and its name
+        #    is a Utf8 entry -- so searching for the name alone matches the file
+        #    itself even when nothing refers to it. That made the first version
+        #    of this step pass vacuously. The descriptor form `LA;` is a
+        #    reference: it is how another class names this one in a field, a
+        #    parameter or a call, and the declaring class never writes it about
+        #    itself.
         for n, want in hit:
-            internal = n[:-len(".class")].encode()
+            internal = n[:-len(".class")]
+            ref = ("L" + internal + ";").encode()
             callers = [m for m in names
-                       if m.endswith(".class") and m != n and internal in z.read(m)]
+                       if m.endswith(".class") and m != n and ref in z.read(m)]
             if not callers:
                 print(f"  FAIL {n} is in the jar and no class refers to it")
                 return 1
