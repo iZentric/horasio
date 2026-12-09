@@ -132,7 +132,37 @@ jobs:
           cd srv
           echo "eula=true" > eula.txt
           printf 'server-port=25598\nserver-ip=\nonline-mode=false\nlevel-type=FLAT\nview-distance=4\nmax-players=5\n' > server.properties
-          timeout 300 java -Xmx1400M -jar server.jar nogui > boot.log 2>&1
+          # START IT, GIVE IT A PLAYER, STOP IT.
+          #
+          # The previous shape was `timeout 300 java ... > boot.log`, which
+          # answered exactly one question: does the mod load. It cannot answer
+          # the next one -- does the collision mixin APPLY -- because applying
+          # needs a class to be loaded, and an empty flat world never walks an
+          # entity into a block shape. EntityBoxHook counted zero sweeps and the
+          # zero was indistinguishable from a mixin that failed to inject.
+          #
+          # So: boot in the background, wait for "Done (", join one bot that
+          # actually walks (--play move: the server computes collisions for a
+          # moving entity), then SIGTERM -- which runs the shutdown hook that
+          # prints the counter. The mixin's own verdict is that line.
+          java -Xmx1400M -jar server.jar nogui > boot.log 2>&1 &
+          SRV=$!
+          for i in $(seq 1 120); do
+            grep -aq 'Done (' boot.log && break
+            sleep 1
+          done
+          grep -aq 'Done (' boot.log || echo "MISSING: server never reached Done"
+          echo "== one bot, walking"
+          python3 ../tools/ci/loadbot.py --port 25598 --count 1 --seconds 25 \
+            --play move --warmup 3 --report /tmp/bot.json > /tmp/bot.txt 2>&1 || true
+          tail -3 /tmp/bot.txt || true
+          kill -TERM $SRV 2>/dev/null
+          for i in $(seq 1 60); do
+            kill -0 $SRV 2>/dev/null || break
+            sleep 1
+          done
+          kill -KILL $SRV 2>/dev/null || true
+          wait $SRV 2>/dev/null
           echo "server exit: $?"
           # The first version of this block grepped `oxihybrid|native|Loading`
           # and then `head -40`. Arclight's own log is full of the word
@@ -175,7 +205,23 @@ jobs:
           # is a real answer (nothing walked a collision box in an empty flat
           # world) and this job's world is empty on purpose. Printed, marked.
           echo "== did the collision hook run"
-          grep -a 'OxiHybrid hook:' boot.log || echo "MISSING: the shutdown hook line never appeared"
+          HOOK=$(grep -a 'OxiHybrid hook:' boot.log | tail -1)
+          if [ -z "$HOOK" ]; then
+            echo "MISSING: the shutdown hook line never appeared"
+          else
+            echo "$HOOK"
+            # Parse the count, not the sentence. 'seen: 0' with a bot that
+            # walked is a mixin that did not apply; 'seen: 0' with no bot is a
+            # world where nothing moved. This job now has a bot.
+            SWEEPS=$(echo "$HOOK" | sed -n 's/.*sweeps seen: \([0-9]*\).*/\1/p')
+            echo "sweeps=$SWEEPS"
+            if [ "${SWEEPS:-0}" = "0" ]; then
+              echo "MIXIN NOT PROVEN: one walking bot produced no collision sweep."
+              echo "That is either a mixin that did not inject or a bot that never moved."
+            else
+              echo "MIXIN APPLIED: $SWEEPS collision sweeps reached the hook."
+            fi
+          fi
           if ! grep -aq 'Done (' boot.log; then
             echo "FAILED: the server never finished starting"
             exit 1
