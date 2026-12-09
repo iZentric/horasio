@@ -16,6 +16,16 @@ name: build
 # minutes, so it was permanently re-queued and the runs that answer the owner's
 # questions (pair, lineup) sat behind it for half an hour. A check that runs on
 # everything ends up gating nothing.
+concurrency:
+  # ONE RUN PER WORKFLOW, AND THE OLD ONE DIES.
+  # Twenty-one of these files had no concurrency block, so every push
+  # started a run and no run ever yielded: the queue reached nine and the
+  # one that matters -- hold, the only workflow that boots a server with
+  # the kernel in it -- waited behind kernels and mod-jar from two commits
+  # ago. A result about a revision nobody is on is not a result.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [main]

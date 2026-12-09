@@ -29,6 +29,16 @@
 # When this is green, `site/` is fit to deploy. The deploy itself is one call.
 name: site (the page matches the CSV, and every link resolves)
 
+concurrency:
+  # ONE RUN PER WORKFLOW, AND THE OLD ONE DIES.
+  # Twenty-one of these files had no concurrency block, so every push
+  # started a run and no run ever yielded: the queue reached nine and the
+  # one that matters -- hold, the only workflow that boots a server with
+  # the kernel in it -- waited behind kernels and mod-jar from two commits
+  # ago. A result about a revision nobody is on is not a result.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     paths:

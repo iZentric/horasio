@@ -17,6 +17,16 @@ name: ci
 # working branch: scripts/verify-all.sh is available locally and CI's job is to
 # guard the branch that ships. Every push to the working branch was creating a
 # third copy of the same checks and pushing the measurement queue further back.
+concurrency:
+  # ONE RUN PER WORKFLOW, AND THE OLD ONE DIES.
+  # Twenty-one of these files had no concurrency block, so every push
+  # started a run and no run ever yielded: the queue reached nine and the
+  # one that matters -- hold, the only workflow that boots a server with
+  # the kernel in it -- waited behind kernels and mod-jar from two commits
+  # ago. A result about a revision nobody is on is not a result.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [main]
