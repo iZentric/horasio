@@ -171,7 +171,12 @@ jobs:
       - name: build the Rust kernels and the mod jar that carries them
         timeout-minutes: 25
         run: |
-          set -euo pipefail
+          # -x AS WELL AS -e: the last two failures of this step produced an
+          # exit code and nothing else (the job log is not downloadable from the
+          # sandbox -- the redirect goes to blob storage), so every command that
+          # ran is the only evidence there is. xtrace costs a few hundred lines
+          # in a log nobody reads until it is red.
+          set -euxo pipefail
           curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.88.0
           . "$HOME/.cargo/env"
           cargo build --release --manifest-path native/Cargo.toml
