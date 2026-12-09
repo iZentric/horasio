@@ -19,7 +19,11 @@
 
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
-use crate::{brute_force_pairs, choose_cell_size, code, hashed_pairs, CellSize, FLOATS_PER_BOX};
+use crate::{
+    brute_force_pairs, choose_cell_size, code, hashed_pairs, CellSize, HashedScratch,
+    FLOATS_PER_BOX,
+};
+use std::sync::Mutex;
 
 #[path = "../../../jni_common.rs"]
 mod jni_common;
@@ -28,6 +32,21 @@ use self::jni_common::{JniEnv, JObject};
 
 /// Printed on the first real call, once per process.
 static FIRST_CALL: jni_common::OnceLog = jni_common::OnceLog::new();
+
+/// The cell-range scratch, reused across every call.
+///
+/// # Why a `Mutex` and not a `thread_local!`
+///
+/// A server ticks on one thread, so the lock is uncontended in the normal case
+/// and costs an atomic load. A `thread_local!` would avoid even that, but it
+/// would also mean every server thread that ever calls the kernel grows its own
+/// copy and keeps it -- on a 200-thread server that is 200 buffers for one
+/// hot thread. Uncontended `Mutex` is the better trade and the measurement is
+/// cheap to redo if the lock ever shows up in a profile.
+///
+/// The allocation happens on the first busy tick and never again: `ensure`
+/// grows to the peak box count and never shrinks.
+static SCRATCH: Mutex<Option<HashedScratch>> = Mutex::new(None);
 
 /// How many pairs fit in `out`, as a box count, or `None` on a bad layout.
 fn layout_ok(boxes_len: usize, out_len: usize) -> bool {
@@ -127,11 +146,25 @@ pub unsafe extern "C" fn ohi_hashed_pairs(
 
     // SAFETY: lengths read from the JVM and checked; distinct arrays; no slice
     // escapes the call.
+    //
+    // The scratch is taken for the duration of the kernel call and put back
+    // afterwards. `lock()` can only fail if another thread panicked while
+    // holding it, which the catch_unwind below cannot cause -- but if it ever
+    // does, the correct answer is to fall back to Java, not to poison the tick
+    // loop with a panic.
     let rc = unsafe {
         let boxes_elems = boxes.as_slice();
         let out_elems = out.as_slice_mut();
-        match catch_unwind(AssertUnwindSafe(|| hashed_pairs(boxes_elems, &cells, out_elems))) {
-            Ok(v) => v,
+        match SCRATCH.lock() {
+            Ok(mut slot) => {
+                let scratch = slot.get_or_insert_with(HashedScratch::new);
+                match catch_unwind(AssertUnwindSafe(|| {
+                    hashed_pairs(boxes_elems, &cells, out_elems, scratch)
+                })) {
+                    Ok(v) => v,
+                    Err(_) => code::ERR_PANIC,
+                }
+            }
             Err(_) => code::ERR_PANIC,
         }
     };

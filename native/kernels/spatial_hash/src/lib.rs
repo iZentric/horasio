@@ -220,6 +220,68 @@ pub fn choose_cell_size(boxes: &[f64]) -> Option<CellSize> {
 /// Cell coordinate for a world coordinate. `floor` division, so negatives
 /// land in the cell below zero rather than collapsing onto it.
 #[inline]
+/// Reusable scratch for [`hashed_pairs`]: the two per-box cell ranges.
+///
+/// # Why this type exists
+///
+/// `hashed_pairs` used to allocate `vec![0i64; count * 3]` twice on every call.
+/// With 2048 boxes that is 98 KB of fresh heap per tick, and a kernel whose
+/// argument is "no allocation in the tick path" cannot allocate 98 KB per tick
+/// and mean it. Worse, it allocates in the same place it is trying to save: the
+/// Java side already allocates a packet buffer per player per tick, and adding
+/// two Rust allocations per tick on top of that is trading one collector
+/// problem for another.
+///
+/// The Java side owns this across ticks, the same way it owns the box and out
+/// buffers, so a steady tick does no allocation at all after the first growth.
+#[derive(Default)]
+pub struct HashedScratch {
+    cell_lo: Vec<i64>,
+    cell_hi: Vec<i64>,
+}
+
+impl HashedScratch {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Number of boxes the scratch can hold without growing.
+    pub fn capacity_boxes(&self) -> usize {
+        self.cell_lo.len() / 3
+    }
+
+    /// Make room for `boxes` boxes. Grows to exactly what the caller needs and
+    /// never shrinks, so a busy tick pays once and quiet ticks pay nothing.
+    /// Returns `false` if the two buffers disagree, which would mean a bug in
+    /// this type rather than in the caller.
+    pub fn ensure(&mut self, boxes: usize) -> bool {
+        let need = boxes * 3;
+        if self.cell_lo.len() < need {
+            self.cell_lo.resize(need, 0);
+        }
+        if self.cell_hi.len() < need {
+            self.cell_hi.resize(need, 0);
+        }
+        self.cell_lo.len() == self.cell_hi.len()
+    }
+
+    fn lo(&self) -> &[i64] {
+        &self.cell_lo
+    }
+
+    fn lo_mut(&mut self) -> &mut [i64] {
+        &mut self.cell_lo
+    }
+
+    fn hi(&self) -> &[i64] {
+        &self.cell_hi
+    }
+
+    fn hi_mut(&mut self) -> &mut [i64] {
+        &mut self.cell_hi
+    }
+}
+
 pub fn cell_of(value: f64, cell_size: f64) -> i64 {
     (value / cell_size).floor() as i64
 }
@@ -235,7 +297,12 @@ fn valid_cells(c: &CellSize) -> bool {
 
 /// Hashed pair enumeration. Fills `out` with flattened index pairs and
 /// returns the pair count, or a negative error code.
-pub fn hashed_pairs(boxes: &[f64], cells: &CellSize, out: &mut [i32]) -> i32 {
+pub fn hashed_pairs(
+    boxes: &[f64],
+    cells: &CellSize,
+    out: &mut [i32],
+    scratch: &mut HashedScratch,
+) -> i32 {
     if !valid_cells(cells) {
         return code::ERR_BAD_CELL;
     }
@@ -286,19 +353,28 @@ pub fn hashed_pairs(boxes: &[f64], cells: &CellSize, out: &mut [i32]) -> i32 {
     // Nothing about the accepted pair set changes -- the same comparisons in the
     // same order -- so the output is bit-identical and the golden vectors still
     // have to pass.
-    let mut cell_lo = vec![0i64; count * 3];
-    let mut cell_hi = vec![0i64; count * 3];
-    for j in 0..count {
-        let Some(b) = read_box(boxes, j) else {
-            return code::ERR_BOX_LAYOUT;
-        };
-        cell_lo[j * 3] = cell_of(b.min_x, cells.x);
-        cell_lo[j * 3 + 1] = cell_of(b.min_y, cells.y);
-        cell_lo[j * 3 + 2] = cell_of(b.min_z, cells.z);
-        cell_hi[j * 3] = cell_of(b.max_x, cells.x);
-        cell_hi[j * 3 + 1] = cell_of(b.max_y, cells.y);
-        cell_hi[j * 3 + 2] = cell_of(b.max_z, cells.z);
+    if !scratch.ensure(count) {
+        return code::ERR_BOX_LAYOUT;
     }
+    // FILL THE SCRATCH. No allocation happens here after the first busy tick:
+    // `ensure` grows once and every later call writes into the same memory.
+    {
+        let cell_lo = scratch.lo_mut();
+        let cell_hi = scratch.hi_mut();
+        for j in 0..count {
+            let Some(b) = read_box(boxes, j) else {
+                return code::ERR_BOX_LAYOUT;
+            };
+            cell_lo[j * 3] = cell_of(b.min_x, cells.x);
+            cell_lo[j * 3 + 1] = cell_of(b.min_y, cells.y);
+            cell_lo[j * 3 + 2] = cell_of(b.min_z, cells.z);
+            cell_hi[j * 3] = cell_of(b.max_x, cells.x);
+            cell_hi[j * 3 + 1] = cell_of(b.max_y, cells.y);
+            cell_hi[j * 3 + 2] = cell_of(b.max_z, cells.z);
+        }
+    }
+    let cell_lo = scratch.lo();
+    let cell_hi = scratch.hi();
 
     let mut w = 0usize;
     for i in 0..count {

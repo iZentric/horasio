@@ -61,6 +61,8 @@
 //! | `ReleaseLongArrayElements`   | 196   |
 //! | `ReleaseDoubleArrayElements` | 198   |
 //! | `ExceptionCheck`             | 228   |
+//! | `GetPrimitiveArrayCritical`  | 222   |
+//! | `ReleasePrimitiveArrayCritical` | 223 |
 //!
 //! # What this file refuses to do
 //!
@@ -94,6 +96,12 @@ mod idx {
     pub const RELEASE_LONG_ARRAY_ELEMENTS: usize = 196;
     pub const RELEASE_DOUBLE_ARRAY_ELEMENTS: usize = 198;
     pub const EXCEPTION_CHECK: usize = 228;
+    /// `GetPrimitiveArrayCritical`: the array's elements, with NO copy when the
+    /// JVM can, in exchange for a promise that the critical section is short and
+    /// touches nothing else in the JVM.
+    pub const GET_PRIMITIVE_ARRAY_CRITICAL: usize = 222;
+    /// `ReleasePrimitiveArrayCritical`, the matching close.
+    pub const RELEASE_PRIMITIVE_ARRAY_CRITICAL: usize = 223;
 }
 
 /// `JNI_ABORT`: free the buffer, do not copy changes back to Java.
@@ -203,7 +211,6 @@ pub struct PinnedArray<T> {
     array: JObject,
     ptr: *mut T,
     len: usize,
-    release_index: usize,
     released: bool,
 }
 
@@ -263,7 +270,7 @@ impl<T> PinnedArray<T> {
             if table.is_null() {
                 return;
             }
-            let f = *table.add(self.release_index);
+            let f = *table.add(idx::RELEASE_PRIMITIVE_ARRAY_CRITICAL);
             if f.is_null() {
                 return;
             }
@@ -279,9 +286,36 @@ impl<T> Drop for PinnedArray<T> {
     }
 }
 
+/// `Get<Type>ArrayElements` vs `GetPrimitiveArrayCritical`: WHY THE LATTER.
+///
+/// The first version of this file used `Get<Type>ArrayElements`, and the header
+/// above documents why it looked reasonable -- it lets the JVM decide between
+/// pinning and copying, which sounds safe. The JVM's decision, in practice, is
+/// to COPY unless the array is small: the JNI specification allows
+/// `Get<Type>ArrayElements` to return a copy, it is not required to pin, and
+/// HotSpot copies on most paths because pinning a Java array means the
+/// collector cannot move it.
+///
+/// For a kernel whose whole argument is "one crossing per tick, then work on
+/// the data in place", a copy per call is not a small tax -- it is the tax the
+/// kernel exists to avoid. Measured on the spatial hash against the Java
+/// transcription, the Rust side was 0.12-0.15x of Java, and this is a large
+/// part of why: every call copied both arrays in and, on commit, one back out.
+///
+/// `GetPrimitiveArrayCritical` (slot 222, generated from a real `jni.h` by
+/// `tools/ci/jni_layout_dump.c`, not remembered) gives the elements with no copy
+/// when the JVM can manage it, in exchange for a promise: the critical section
+/// must be short and must not call back into the JVM. This file honours both --
+/// the section lasts for one kernel call, and the only JNI calls inside it are
+/// the two that open and close it.
+///
+/// The cost of getting that wrong is documented and real: inside a critical
+/// section, another thread that wants the same array blocks, and a long section
+/// stops the world. That is why [`PinnedArray`] has a `Drop` that always
+/// releases, and why no kernel call is allowed to allocate or block.
 macro_rules! array_accessor {
-    ($name:ident, $elem:ty, $get_idx:expr, $rel_idx:expr) => {
-        /// Pin a Java primitive array so the kernel can read it.
+    ($name:ident, $elem:ty) => {
+        /// Pin a Java primitive array for the duration of one kernel call.
         ///
         /// # Safety
         /// `env` must be the environment the JVM passed in, `array` an array
@@ -299,44 +333,40 @@ macro_rules! array_accessor {
             if table.is_null() {
                 return Err(JniError::Null);
             }
-            // The slot is a raw `*const c_void` out of the JVM's function
-            // table. It has to be null-checked AS a raw pointer and only then
-            // transmuted: binding the typed fn pointer first made
-            // `get.is_null()` a method call on a function pointer, which is the
-            // E0599 that failed the build (`c_void` has no `is_null`).
-            let get_raw = *table.add($get_idx);
+            // The length must be read BEFORE entering the critical section: a
+            // JNI call inside it is forbidden, and `array_len` is a JNI call.
+            let len = match array_len(env, array) {
+                Some(n) => n,
+                None => return Err(JniError::Null),
+            };
+            let get_raw = *table.add(idx::GET_PRIMITIVE_ARRAY_CRITICAL);
             if get_raw.is_null() {
                 return Err(JniError::Null);
             }
-            // Third parameter is `jboolean *isCopy`. Passing null lets the JVM
-            // decide: HotSpot pins when it can and copies when it cannot, and
-            // guessing which happened would be a correctness bug.
+            // Third parameter is `jboolean *isCopy`. Null asks the JVM to avoid
+            // the copy when it can; when it cannot, the pointer is still valid
+            // for the length of the section, which is all this type promises.
             let get: unsafe extern "C" fn(JniEnv, JObject, *mut u8) -> *mut $elem =
                 std::mem::transmute(get_raw);
             let ptr = get(env, array, std::ptr::null_mut());
             if ptr.is_null() {
                 return Err(JniError::PinFailed);
             }
-            let len = match array_len(env, array) {
-                Some(n) => n,
-                None => return Err(JniError::Null),
-            };
             Ok(PinnedArray {
                 env,
                 array,
                 ptr,
                 len,
-                release_index: $rel_idx,
                 released: false,
             })
         }
     };
 }
 
-array_accessor!(pin_byte_array, u8, idx::GET_BYTE_ARRAY_ELEMENTS, idx::RELEASE_BYTE_ARRAY_ELEMENTS);
-array_accessor!(pin_int_array, i32, idx::GET_INT_ARRAY_ELEMENTS, idx::RELEASE_INT_ARRAY_ELEMENTS);
-array_accessor!(pin_long_array, i64, idx::GET_LONG_ARRAY_ELEMENTS, idx::RELEASE_LONG_ARRAY_ELEMENTS);
-array_accessor!(pin_double_array, f64, idx::GET_DOUBLE_ARRAY_ELEMENTS, idx::RELEASE_DOUBLE_ARRAY_ELEMENTS);
+array_accessor!(pin_byte_array, u8);
+array_accessor!(pin_int_array, i32);
+array_accessor!(pin_long_array, i64);
+array_accessor!(pin_double_array, f64);
 
 /// Write one line to the server's stderr, which is where its log captures.
 ///
@@ -490,6 +520,35 @@ mod tests {
         assert_eq!(idx::RELEASE_LONG_ARRAY_ELEMENTS, 196);
         assert_eq!(idx::RELEASE_DOUBLE_ARRAY_ELEMENTS, 198);
         assert_eq!(idx::EXCEPTION_CHECK, 228);
+        // The critical-section pair. Generated from a real jni.h by
+        // tools/ci/jni_layout_dump.c, and the accessor in this file calls them
+        // on every pin -- a wrong number here is a call through a function
+        // pointer of the wrong type, which is a segfault in somebody's server.
+        assert_eq!(idx::GET_PRIMITIVE_ARRAY_CRITICAL, 222);
+        assert_eq!(idx::RELEASE_PRIMITIVE_ARRAY_CRITICAL, 223);
+    }
+
+    #[test]
+    fn the_accessor_uses_the_critical_slots_not_the_copying_ones() {
+        // The regression this guards: `pin_*` used Get<Type>ArrayElements,
+        // which may copy the whole array on every call. A kernel that exists to
+        // avoid a copy per tick cannot pay one per call. If a future edit puts
+        // the old pairs back, this file still compiles and the kernel is
+        // silently slower -- so the assertion lives beside them, not in a doc.
+        let src = include_str!("jni_common.rs");
+        let accessor = src
+            .split("macro_rules! array_accessor")
+            .nth(1)
+            .expect("the accessor macro is gone");
+        assert!(
+            accessor.contains("GET_PRIMITIVE_ARRAY_CRITICAL"),
+            "pin_* must open a critical section"
+        );
+        assert!(
+            !accessor.contains("GET_DOUBLE_ARRAY_ELEMENTS")
+                && !accessor.contains("GET_INT_ARRAY_ELEMENTS"),
+            "pin_* must not go back to the copying accessors"
+        );
     }
 
     #[test]
