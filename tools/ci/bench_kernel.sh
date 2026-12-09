@@ -90,6 +90,53 @@ else
   echo "  SKIPPED: no rustc" | tee -a "$OUT"
 fi
 
+# ---- the long-keyed map: the profile's #1 method --------------------------
+#
+# Separate from the spatial-hash bench above because it answers a different
+# question. That one asked whether Rust can beat Java on arithmetic, and after
+# the divide was hoisted the answer was "barely": 1.09x. This asks whether Rust
+# can beat Java on LAYOUT, which is where the research says the win actually is
+# and where the profile put 5.93% of every tick.
+echo "" | tee -a "$OUT"
+echo "== long_map: parity + timing" | tee -a "$OUT"
+SO_MAP=$(ls native/target/release/liboxihybrid_long_map.so 2>/dev/null | head -1)
+if [ -z "$SO_MAP" ]; then
+  echo "FAILED: no liboxihybrid_long_map.so" | tee -a "$OUT"
+  exit 1
+fi
+echo "  $SO_MAP ($(stat -c%s "$SO_MAP") bytes)" | tee -a "$OUT"
+for sym in Java_ro_oxihybrid_longmap_NativeLongMap_create \
+           Java_ro_oxihybrid_longmap_NativeLongMap_getMany \
+           Java_ro_oxihybrid_longmap_NativeLongMap_put; do
+  if nm -D --defined-only "$SO_MAP" | grep -q " T $sym$"; then
+    echo "  ok   $sym" | tee -a "$OUT"
+  else
+    echo "  MISS $sym" | tee -a "$OUT"
+    exit 1
+  fi
+done
+
+# The crate's own tests first: they run the map against a BTreeMap after every
+# operation, which is the only way a hash map's real failure modes -- a value
+# for a key it does not have, an entry lost across a resize -- get caught.
+echo "-- the map against a BTreeMap, every step" | tee -a "$OUT"
+if cargo test --release --manifest-path native/Cargo.toml -p oxihybrid-long-map \
+     2>&1 | tail -14 | tee -a "$OUT"; then
+  echo "  map parity: ok" | tee -a "$OUT"
+else
+  echo "FAILED: map parity" | tee -a "$OUT"
+  exit 1
+fi
+
+echo "-- the map against a hand-written Java map, same workload" | tee -a "$OUT"
+mkdir -p build/lbench
+javac -encoding UTF-8 -d build/lbench \
+      bench/java/LongMapBench.java bench/java/NativeLongMap.java 2>&1 | tee -a "$OUT" \
+  || { echo "FAILED: javac (long map)" | tee -a "$OUT"; exit 1; }
+java -Doxi.lib="$LIBDIR/liboxihybrid_long_map.so" \
+     -cp build/lbench ro.oxihybrid.bench.LongMapBench 2>&1 | tee -a "$OUT"
+[ "${PIPESTATUS[0]}" -eq 0 ] || { echo "FAILED: long map bench" | tee -a "$OUT"; exit 1; }
+
 echo "== compiling the bench" | tee -a "$OUT"
 mkdir -p build/kbench
 # BOTH files, named explicitly. javac resolves a cross-package reference from
