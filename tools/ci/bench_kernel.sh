@@ -62,6 +62,19 @@ for sym in Java_ro_oxihybrid_jni_NativeBindings_bruteForcePairs \
   fi
 done
 
+# PARITY FIRST. bench/kernel inside the crate compares the hashed path against
+# brute force on set AND order (tests/parity.rs). If an optimization changed the
+# answer, every timing below is the timing of a different program -- so this runs
+# before anything is timed, and a failure stops the job.
+echo "== parity: hashed vs brute force, set and order" | tee -a "$OUT"
+if cargo test --release --manifest-path native/Cargo.toml -p oxihybrid-spatial-hash 2>&1 \
+     | tail -12 | tee -a "$OUT"; then
+  echo "  parity: ok" | tee -a "$OUT"
+else
+  echo "FAILED: parity -- the optimization changed the answer" | tee -a "$OUT"
+  exit 1
+fi
+
 # A THIRD IMPLEMENTATION, SHARING NO CODE WITH EITHER.
 #
 # The Java and the JNI wrapper could agree with each other and both be wrong, or
