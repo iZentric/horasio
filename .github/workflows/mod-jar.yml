@@ -188,6 +188,9 @@ jobs:
             echo "== any line naming us, from any logger"
             grep -aiE 'oxihybrid' boot.log | head -20 || echo "none"
             echo
+            echo "== what the bot did"
+            tail -6 /tmp/bot.txt 2>/dev/null || echo "(no bot log)"
+            echo
             echo "== did it reach Done"
             grep -aE 'Done \(' boot.log | tail -2
             echo
