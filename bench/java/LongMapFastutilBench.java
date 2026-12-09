@@ -56,6 +56,12 @@ public final class LongMapFastutilBench {
         return (int) ((rnd() >>> 1) % n);
     }
 
+    private static long[] sorted(long[] v) {
+        long[] c = v.clone();
+        java.util.Arrays.sort(c);
+        return c;
+    }
+
     /** Median and minimum, because a mean hides a JIT or GC spike. */
     private static void report(String name, long[] v) {
         long[] c = v.clone();
@@ -174,6 +180,32 @@ public final class LongMapFastutilBench {
         report("fastutil Long2Long (primitive)", tPrim);
         report("rust scalar (per-key JNI)", tRustScalar);
         report("rust batched (getMany)", tRustBatch);
+        // How much of the batched column is the map, and how much is the
+        // boundary. A primitive array CANNOT be pinned by HotSpot -- pinning is
+        // for arrays of references -- so GetLongArrayElements copies, and with
+        // 2M keys and 2M outputs that is 16 MB in and 16 MB back, every call.
+        // Timing a call whose body does nothing puts a number on that floor.
+        long[] boundary = new long[ROUNDS];
+        for (int b = 0; b < ROUNDS; b++) {
+            long t0 = System.nanoTime();
+            nm.getMany(new long[0], 0, out);
+            boundary[b] = System.nanoTime() - t0;
+        }
+        // Above measures the empty call. Now the real shape: same sizes, no work.
+        long[] nopOut = new long[OPS];
+        long[] nopKeys = new long[OPS];
+        for (int b = 0; b < ROUNDS; b++) {
+            long t0 = System.nanoTime();
+            nm.getManyNoop(nopKeys, OPS, nopOut);
+            boundary[b] = System.nanoTime() - t0;
+        }
+        java.util.Arrays.sort(boundary);
+        System.out.println();
+        System.out.printf("  crossing alone (copy in+out, no lookups): median %6.2f ms%n",
+                boundary[ROUNDS / 2] / 1e6);
+        System.out.printf("  rust batched total:                       median %6.2f ms%n",
+                sorted(tRustBatch)[ROUNDS / 2] / 1e6);
+
         java.util.Arrays.sort(ratioObj);
         java.util.Arrays.sort(ratioPrim);
         System.out.printf("%n  rust batched vs profiled class: median %.2fx   worst %.2fx   best %.2fx%n",
