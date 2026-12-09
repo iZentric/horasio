@@ -108,5 +108,5 @@ jobs:
           source tools/ci/identity.sh
           identify docs
           git add bench/modpack
-          git diff --cached --quiet || git commit -m "modpack: boot receipts for the owner's mods, tier by tier"
+          git diff --cached --quiet || bash tools/ci/commit.sh -m "modpack: boot receipts for the owner's mods, tier by tier"
           git push || true

@@ -130,7 +130,7 @@ jobs:
           identify bench
           git add bench/profile/ 2>/dev/null || true
           git diff --cached --quiet && { echo "nothing new"; exit 0; }
-          git commit -m "profile: what the tick spends time and memory on, under load ($(date -u +%FT%TZ))"
+          bash tools/ci/commit.sh -m "profile: what the tick spends time and memory on, under load ($(date -u +%FT%TZ))"
           for i in 1 2 3; do
             git pull --rebase --autostash -q origin arena/2d96bd1f-horasio || true
             git push -q origin HEAD:arena/2d96bd1f-horasio && break || sleep 6

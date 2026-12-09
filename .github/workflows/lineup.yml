@@ -347,7 +347,7 @@ jobs:
              "bench/lineup/$DAY/${{ matrix.name }}-${{ matrix.variant }}-r${{ matrix.rep }}.log" 2>/dev/null || true
           git add -f "bench/lineup/$DAY" 2>/dev/null || true
           if ! git diff --cached --quiet; then
-            git commit -q -m "lineup: ${{ matrix.name }} ${{ matrix.variant }} r${{ matrix.rep }}" || true
+            bash tools/ci/commit.sh -m "lineup: ${{ matrix.name }} ${{ matrix.variant }} r${{ matrix.rep }}" || true
           fi
           for a in 1 2 3; do
             git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true
@@ -432,7 +432,7 @@ jobs:
           identify bench
           git add -f bench/lineup site/index.html site/detalii.html 2>/dev/null || true
           if ! git diff --cached --quiet; then
-            git commit -q -m "lineup: ranked" || true
+            bash tools/ci/commit.sh -m "lineup: ranked" || true
           fi
           for a in 1 2 3; do
             git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true

@@ -266,7 +266,7 @@ jobs:
           identify docs
           git add -f bench/lineup/owner-pack 2>/dev/null || true
           if ! git diff --cached --quiet; then
-            git commit -q -m "owner pack: boot + client join, $(date -u +%Y-%m-%d)" || true
+            bash tools/ci/commit.sh -m "owner pack: boot + client join, $(date -u +%Y-%m-%d)" || true
           fi
           for a in 1 2 3; do
             git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true
