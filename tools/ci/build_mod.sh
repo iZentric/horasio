@@ -129,7 +129,26 @@ PYS
     # so the internal build answered "cannot find symbol: EntityBoxHook" and the
     # whole step failed before a single server booted. Our own classes are not
     # imports from elsewhere; they are what the jar is made of.
-    javac --release 8 -encoding UTF-8 -nowarn \
+    # -proc:none IS THE FIX, AND IT TOOK A STACK TRACE TO SEE
+    # ------------------------------------------------------
+    # org.spongepowered:mixin ships an ANNOTATION PROCESSOR (the obfuscation
+    # service that generates refmaps). javac discovers any processor on the
+    # classpath and runs it, and Mixin's processor immediately needs
+    # org.objectweb.asm.tree.MethodNode, which a mixin jar does not carry:
+    #
+    #   An annotation processor threw an uncaught exception.
+    #   java.lang.NoClassDefFoundError: org/objectweb/asm/tree/MethodNode
+    #     at org.spongepowered.asm.mixin.injection.struct.InjectionInfo...
+    #   FAILED: javac (mixin)
+    #
+    # So the compiler died on a service we never asked for. It is also a service
+    # we do not want: the mixin config sets "refmap": false, because there is no
+    # refmap in this build and Mixin resolves the SRG name directly -- so the
+    # processor has nothing to write.
+    #
+    # -proc:none turns annotation processing off entirely. If a refmap is ever
+    # needed, the alternative is adding ASM to the classpath, not removing this.
+    javac --release 8 -encoding UTF-8 -nowarn -proc:none \
           -cp "$CP:$MIXIN_ANNOTATIONS:$WORK/classes:$MIXIN_SERVER_JAR" \
           -d "$WORK/classes" \
           $(find build/mixin-stubs -name '*.java') \
