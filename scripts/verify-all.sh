@@ -91,7 +91,7 @@ run "jni: native declarations <-> exported symbols" \
 # The jar checker's own cases. Needs no JDK and no jar: it builds four class
 # files by hand and asserts the ACC_NATIVE parser says yes to the two that
 # declare one and no to the two that do not.
-run "jar reachability: its own six cases (4 class files, 2 jars)" \
+run "jar reachability: its own eight cases (6 class files, 2 jars)" \
     python3 tools/ci/verify_jar_reachability.py --self-test
 # A tool that is behind is a tool that will break on its own schedule. This
 # asks the registries; offline it only checks that the pins exist.
