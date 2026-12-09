@@ -7,84 +7,16 @@ bridge compiled
 
 == 3. compile the mod's provider side against the bridge
 note: compiled against the @Mod stub is not available here; retrying with a generated stub
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.java:3: error: package net.minecraft.entity does not exist
-import net.minecraft.entity.Entity;
-                           ^
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.java:4: error: package net.minecraft.util.math does not exist
-import net.minecraft.util.math.AxisAlignedBB;
-                              ^
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.java:5: error: package net.minecraft.util.math.shapes does not exist
-import net.minecraft.util.math.shapes.ISelectionContext;
-                                     ^
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.java:6: error: package net.minecraft.util.math.shapes does not exist
-import net.minecraft.util.math.shapes.VoxelShape;
-                                     ^
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.java:7: error: package net.minecraft.util.math.shapes does not exist
-import net.minecraft.util.math.shapes.VoxelShapes;
-                                     ^
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.java:8: error: package net.minecraft.world does not exist
-import net.minecraft.world.IBlockReader;
-                          ^
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.java:9: error: package org.spongepowered.asm.mixin does not exist
-import org.spongepowered.asm.mixin.Mixin;
-                                  ^
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.java:10: error: package org.spongepowered.asm.mixin.injection does not exist
-import org.spongepowered.asm.mixin.injection.At;
-                                            ^
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.java:11: error: package org.spongepowered.asm.mixin.injection does not exist
-import org.spongepowered.asm.mixin.injection.Inject;
-                                            ^
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.java:12: error: package org.spongepowered.asm.mixin.injection.callback does not exist
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-                                                     ^
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.java:57: error: cannot find symbol
-@Mixin(VoxelShapes.class)
- ^
-  symbol: class Mixin
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.java:70: error: cannot find symbol
-    private static void oxi$countSweep(IBlockReader world, Entity entity, AxisAlignedBB box,
-                                       ^
-  symbol:   class IBlockReader
-  location: class VoxelShapeSweepMixin
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.java:70: error: cannot find symbol
-    private static void oxi$countSweep(IBlockReader world, Entity entity, AxisAlignedBB box,
-                                                           ^
-  symbol:   class Entity
-  location: class VoxelShapeSweepMixin
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.java:70: error: cannot find symbol
-    private static void oxi$countSweep(IBlockReader world, Entity entity, AxisAlignedBB box,
-                                                                          ^
-  symbol:   class AxisAlignedBB
-  location: class VoxelShapeSweepMixin
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.java:71: error: cannot find symbol
-                                       ISelectionContext context,
-                                       ^
-  symbol:   class ISelectionContext
-  location: class VoxelShapeSweepMixin
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.java:72: error: cannot find symbol
-                                       CallbackInfoReturnable<VoxelShape> cir) {
-                                       ^
-  symbol:   class CallbackInfoReturnable
-  location: class VoxelShapeSweepMixin
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.java:72: error: cannot find symbol
-                                       CallbackInfoReturnable<VoxelShape> cir) {
-                                                              ^
-  symbol:   class VoxelShape
-  location: class VoxelShapeSweepMixin
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.java:57: error: cannot find symbol
-@Mixin(VoxelShapes.class)
-       ^
-  symbol: class VoxelShapes
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.java:69: error: cannot find symbol
-    @Inject(method = "func_241457_a_", at = @At("HEAD"))
-     ^
-  symbol:   class Inject
-  location: class VoxelShapeSweepMixin
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.java:69: error: cannot find symbol
-    @Inject(method = "func_241457_a_", at = @At("HEAD"))
-                                             ^
-  symbol:   class At
-  location: class VoxelShapeSweepMixin
-20 errors
-FAILED: the mod does not compile
-exit=1
+mod compiled
+
+
+== 4. run it: bridge -> provider -> JNI -> kernel
+bridge active: true
+offer -> 0, -1 (-1 means 'Java decides this player')
+[OxiHybrid/native] afk_idle: kernel apelat: decizie AFK pe tot lotul, o singura intrare JNI pe tick
+[OxiHybrid/native] afk_idle: 0
+player 0 code: 1 (SET_AFK=1)
+PASS: the decision came from Rust
+
+harness exit=0
+exit=0
