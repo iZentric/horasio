@@ -165,6 +165,11 @@ def check_no_forbidden_imports() -> list[str]:
     allowed_prefixes = (
         "java.", "javax.", "net.minecraft", "net.minecraftforge",
         "org.apache.logging.log4j", "com.mojang", "org.apache.commons",
+        # SpongePowered Mixin. Vine cu Forge 1.36.2: net.minecraftforge.fml
+        # depinde de el, deci nu e o dependinta noua adaugata de noi. Un mixin
+        # e singurul mod de a atinge codul Minecraft fara sa ceri clientului
+        # alt jar, si e exact ce cere HANDOFF.md.
+        "org.spongepowered.asm.mixin",
         # propriile noastre pachete: evident permise, altfel modul nu si-ar
         # putea importa propria logica
         "ro.oxihybrid.",

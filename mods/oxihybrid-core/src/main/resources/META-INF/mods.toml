@@ -2,6 +2,12 @@ modLoader="javafml"
 loaderVersion="[36,)"
 license="Apache-2.0"
 
+# The mixin config, at top level because that is where Forge reads it. Appending
+# it at the end of the file put it inside [[dependencies.oxihybridcore]], where
+# nothing reads it: the jar would load, the mixin would never apply, and the mod
+# would look exactly like one that works.
+mixins="oxihybrid-core.mixins.json"
+
 [[mods]]
 modId="oxihybridcore"
 version="0.1.0"

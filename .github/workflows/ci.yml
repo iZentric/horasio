@@ -94,6 +94,22 @@ jobs:
           python3 tools/ci/annotate.py --label tables -- python3 tools/ci/verify_tables.py
           git diff --exit-code -- docs/HOTSPOTS.csv docs/HIBRIZI-PROBLEME.csv
 
+      - name: the mixin compiles, or says BLOCKED
+        # The one file that reaches into Minecraft. It cannot be compiled here
+        # without a Forge toolchain, so the checker exits 2 (BLOCKED) instead of
+        # 0 when javac is missing -- this repo's rule is that a check which cannot
+        # run says BLOCKED, never PASS. On a runner with a JDK it compiles against
+        # stubs and fails on any wrong type, name or annotation target.
+        run: |
+          set +e
+          python3 tools/ci/verify_mixin_sources.py
+          rc=$?
+          if [ "$rc" -eq 2 ]; then
+            echo "::notice::mixin sources not compiled: no javac in this job"
+          elif [ "$rc" -ne 0 ]; then
+            exit "$rc"
+          fi
+
       - name: the boot/probe harness parses
         run: |
           python3 -m py_compile tools/ci/boot_and_probe.py tools/ci/ping.py
