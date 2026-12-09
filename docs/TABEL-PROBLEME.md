@@ -77,33 +77,69 @@ moștenește `net.minecraft.*` nu le are.
 
 ## 3. Hibrizii, măsurați
 
-Din `docs/HIBRIZI-PROBLEME.csv`, mediane pe mai multe rulări, 50 de boți,
-zero moduri (singura excepție: CatServer, care are și o rulare cu moduri):
+Din `docs/HIBRIZI-PROBLEME.csv`. **30 din 54 de rulări măsurate sunt
+inutilizabile**, și asta e primul lucru care trebuie spus despre tabelul de jos.
 
-| Hibrid | mspt p50 fără Rust | cu Rust | delta | bootează cu modurile tale? | Verdict |
+### De ce 24 de rulări nu sunt măsurători
+
+Pe 8 decembrie, la fiecare nivel și pe fiecare server, 30–50 de boți s-au
+conectat și **aproape toți au fost dați afară**:
+
+```
+"joined": 50, "still_connected": 1, "ticks_sent": 2397 din 120000
+errors: "kicked after join: DecoderException:
+         java.lang.IndexOutOfBoundsException: Index 5 out of bounds"
+```
+
+Clientul nostru de boți nu decodează corect pachetele de joc, serverul îl
+deconectează, iar rularea continuă și scrie un timp de tick măsurat pe un server
+care se golește. Un astfel de rând nu e „serverul ține N jucători". E un server
+gol cu un număr lângă el.
+
+Pe 7 decembrie lucrurile stau altfel: **30 din 30 conectați, 150 de secunde** —
+dar boții nu citeau pachetele de joc deloc (nu exista `play`), deci stăteau pe loc.
+Asta e o sarcină reală, dar una mai mică decât joacă un om.
+
+**Niciunul dintre cele două seturi nu e „30 de jucători jucând".** Tabelul de mai
+jos folosește doar rândurile în care jucătorii ceruți erau încă conectați la
+sfârșit, și spune câte au fost.
+
+### Tabelul, doar din rulările utilizabile
+
+| Hibrid | mspt p50 fără Rust | cu Rust | delta | rulări utilizabile | Verdict |
 |---|---|---|---|---|---|
-| **CatServer** | 4.372 | **2.575** | **−41%** | **da** — 60 boți, 90 s, 10 moduri | **folosește** |
-| forge-plain | 6.248 | 5.055 | −19% | nu e hibrid, zero pluginuri | referință |
-| Arclight 1.0.25 | 1.149 | 2.159 | **+88%** | **nu** — `Critical injection failure` | blocat |
-| oxihybrid (= Arclight + modul nostru) | 1.999 | 2.185 | +9% | nu | blocat |
+| forge-plain | 7.743 | **5.785** | **−25.3%** | 4/7 | referință |
+| **CatServer** | 4.721 | 4.355 | **−7.8%** | 4/7 | **folosește** |
+| Arclight 1.0.25 | 3.644 | 4.084 | **+12.1%** | 4/7 | blocat (nu bootează cu moduri) |
+| oxihybrid | 3.583 | 4.325 | **+20.7%** | 3/6 | blocat |
 
-Trei lucruri pe care tabelul le spune și pe care nu le-am spus destul de tare
-până acum:
+### Ce s-a schimbat față de cifrele de ieri
 
-**Arclight e cel mai ieftin per jucător și singurul care nu pornește.** 1.149
-mspt e cel mai bun număr din tot tabelul. Nu contează: cu modurile owner-ului
-crapă la injecție, și asta e o barieră de arhitectură, nu de configurare.
+Ieri am raportat **−41% pe CatServer și +88% pe Arclight**. Ambele erau greșite:
+proveneau din mediane calculate peste toate rândurile, inclusiv cele 24 în care
+serverul era gol. Serverul gol are mspt mai mic pentru că nu are ce ticka, iar
+amestecul a produs diferențe care nu există.
 
-**„Cu Rust" e mai scump pe Arclight (+88%) și mai ieftin pe CatServer (−41%).**
-Aceeași variabilă, semne opuse. Asta nu e o optimizare, e zgomot plus un mod care
-nu face nimic util pe un server care nu are unde să cheme kernelul. Cifra de
-−41% pe CatServer e singura care merită urmărită, și **nu e încă o dovadă**: 7
-rulări, iar p95 se mișcă invers față de mediană (1.042 fără, 2.066 cu). O
-mediană mai bună cu o coadă mai rea nu e o victorie.
+Acum: **CatServer −7.8%, forge-plain −25.3%, Arclight +12.1%**.
 
-**Doar un hibrid din patru e utilizabil.** Restul nu e „aproape": nu bootează.
+Trei concluzii, toate incomode:
 
----
+**Forge gol câștigă cel mai mult (−25%) și nu e hibrid.** Nu are Bukkit, deci nu
+are ce plugin să ruleze. E cel mai curat semnal din tabel tocmai pentru că e cel
+mai simplu server.
+
+**CatServer câștigă 7.8%, și încă nu e o dovadă.** Patru rulări, iar diferența
+dintre rulările aceleiași configurații e mai mare: fără Rust valorile sunt 4.372,
+4.469, 4.973, 6.347 — o întindere de 2 ms, de trei ori câștigul. Un câștig mai mic
+decât zgomotul propriei măsurători nu e un câștig.
+
+**Arclight e mai scump cu Rust (+12%), și nu contează,** pentru că nu bootează cu
+modurile owner-ului. Cifra lui e o curiozitate, nu o alegere.
+
+### Ce ar trebui să facă un om cu tabelul ăsta
+
+Un singur rând e utilizabil: **CatServer, cu modurile, −7.8% pe mediană, în
+zgomot.** Restul sunt blocaje de boot sau servere fără pluginuri.
 
 ## 4. Ce lipsește, și de ce tabla nu poate fi mai bună azi
 
@@ -191,12 +227,17 @@ motivul în fișier:
 
 ## 7. Ce urmează, în ordinea care contează
 
-1. **Un punct de apel.** Un mixin pe `VoxelShapeSpliterator` care cheamă
-   `spatial_hash`, cu fallback la Java dacă kernelul refuză. Fără asta, tot ce e
-   mai sus e teoretic, și e primul lucru care face un `shipped` să existe.
-2. **40 de jucători, trei rulări, cu modurile reale.** Profilul de azi e 60 de
+1. **Boții trebuie să decodeze pachetele de joc.** 24 din 54 de rulări sunt
+   inutilizabile pentru că clientul nostru de boți ia `DecoderException` la
+   `IndexOutOfBoundsException` imediat după login. Până nu se repară, orice
+   măsurătoare cu jucători e un server gol cu un număr lângă el. Ăsta e primul
+   loc, înaintea oricărui kernel.
+2. **Un punct de apel.** Mixin-ul pe `VoxelShapeSpliterator` există acum
+   (`VoxelShapeSweepMixin`), dar numără, nu înlocuiește: îi lipsește uniunea de
+   forme. Contorul spune dacă merită scrisă.
+3. **40 de jucători, trei rulări, cu modurile reale.** Profilul de azi e 60 de
    boți pe 10 moduri; serverul owner-ului are 36 de moduri și 14 pluginuri.
-3. **Alocările.** Profilul încă nu are coloana `alloc`: Java 11 nu înregistrează
+4. **Alocările.** Profilul încă nu are coloana `alloc`: Java 11 nu înregistrează
    `ObjectAllocationSample`, trebuie `async-profiler --alloc`. Fără ea, „Rust
    câștigă la alocări" rămâne o presupunere, și e chiar argumentul central al
    proiectului.

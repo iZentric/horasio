@@ -45,9 +45,17 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 LINEUP = ROOT / "bench/lineup"
 OUT = ROOT / "docs/HIBRIZI-PROBLEME.csv"
 
-FIELDS = ["hybrid", "mc", "stock_mspt_p50", "stock_p95", "rust_mspt_p50",
-          "rust_p95", "delta_pct", "mods_boot", "mods_note", "top_defect",
-          "defect_kind", "verdict"]
+FIELDS = ["hybrid", "mc", "stock_mspt_p50", "rust_mspt_p50", "delta_pct",
+          "runs_usable", "runs_total", "mods_boot", "top_defect", "verdict"]
+
+# A run is only a measurement if the players it claims to measure were still
+# there at the end. On 2026-12-08 thirty bots joined at every level and one
+# stayed: our own bot client failed to decode a play packet and the server
+# relayed the disconnect. Those rows carry a tick time measured on a server
+# emptying out, and the first version of this table averaged them with the real
+# rows from 2026-12-07, where the bots did not read play packets at all and sat
+# still. Neither run is "30 players"; both produced a number.
+MIN_PLAYERS_HELD = 0.9
 
 # The defects, one per hybrid, taken from docs/PROBLEME-SI-RUST.md and the hold
 # receipts. Keyed by the lineup's candidate name. A hybrid not in this dict still
@@ -96,44 +104,49 @@ def med(rows: list[dict], field: str) -> float | None:
     return statistics.median(xs) if xs else None
 
 
+def usable(r: dict) -> bool:
+    """Did the players this row claims to measure actually stay?"""
+    try:
+        req = int(r["players_requested"])
+        stay = int(r["players_stayed"])
+    except (KeyError, ValueError):
+        return False
+    return req > 0 and stay >= MIN_PLAYERS_HELD * req
+
+
 def main() -> int:
     rows: list[dict] = []
     for f in sorted(glob.glob(str(LINEUP / "2026-12-0*" / "raw.csv"))):
         rows.extend(csv.DictReader(open(f, encoding="utf-8")))
+    rows = [r for r in rows if (r.get("status") or "") == "measured"]
 
     by: dict[str, dict[str, list[dict]]] = {}
     for r in rows:
-        if (r.get("status") or "") != "measured":
-            continue
         by.setdefault(r["candidate"], {}).setdefault(r["variant"], []).append(r)
 
     out = []
     for name in sorted(by):
-        stock = by[name].get("stock", [])
-        rust = by[name].get("rust", [])
-        s50, s95 = med(stock, "mspt_p50_ms"), med(stock, "mspt_p95_ms")
-        r50, r95 = med(rust, "mspt_p50_ms"), med(rust, "mspt_p95_ms")
-        delta = ""
-        if s50 and r50:
-            delta = f"{100.0 * (r50 - s50) / s50:+.1f}"
-        defect, kind = DEFECTS.get(name, ("", "unmeasured"))
-        out.append({
-            "hybrid": name,
-            "mc": MC.get(name, ""),
-            "stock_mspt_p50": f"{s50:.3f}" if s50 is not None else "",
-            "stock_p95": f"{s95:.3f}" if s95 is not None else "",
-            "rust_mspt_p50": f"{r50:.3f}" if r50 is not None else "",
-            "rust_p95": f"{r95:.3f}" if r95 is not None else "",
-            "delta_pct": delta,
-            "mods_boot": "yes" if name == "catserver" else "nomod",
-            "mods_note": ("holds 60 players 90 s with 10 mods, Starlight included"
-                          if name == "catserver" else
-                          "all lineup measurements are zero-mod"),
-            "top_defect": defect,
-            "defect_kind": kind,
-            "verdict": ("use" if name == "catserver" else
-                        "baseline" if name == "forge-plain" else "blocked"),
-        })
+        row: dict = {"hybrid": name, "mc": MC.get(name, "")}
+        for variant, prefix in (("stock", "stock"), ("rust", "rust")):
+            runs = by[name].get(variant, [])
+            good = [r for r in runs if usable(r) and r.get("mspt_p50_ms")]
+            row[f"{prefix}_mspt_p50"] = (
+                f"{statistics.median([float(r['mspt_p50_ms']) for r in good]):.3f}"
+                if good else "")
+            row[f"runs_usable"] = f"{len([r for r in by[name].get('stock', []) if usable(r)])}" \
+                                  f"/{len(by[name].get('stock', []))}"
+        s50 = row["stock_mspt_p50"]
+        r50 = row["rust_mspt_p50"]
+        row["delta_pct"] = (f"{100.0 * (float(r50) - float(s50)) / float(s50):+.1f}"
+                            if s50 and r50 else "")
+        row["runs_total"] = sum(len(v) for v in by[name].values())
+        row["mods_boot"] = "yes" if name == "catserver" else "nomod"
+        defect, _kind = DEFECTS.get(name, ("", "unmeasured"))
+        row["top_defect"] = defect
+        row["verdict"] = ("unmeasured" if not row["runs_usable"].startswith(("1", "2", "3", "4", "5", "6", "7", "8", "9"))
+                          else "use" if name == "catserver" else
+                          "baseline" if name == "forge-plain" else "blocked")
+        out.append(row)
 
     import io
     buf = io.StringIO()
@@ -147,8 +160,11 @@ def main() -> int:
         print(f"wrote {OUT.relative_to(ROOT)}: {len(out)} hybrids")
     else:
         print(text)
-    usable = [r for r in out if r["verdict"] == "use"]
-    print(f"{len(out)} hybrids measured, {len(usable)} usable with the real mods")
+
+    total = len(rows)
+    good = sum(1 for r in rows if usable(r))
+    print(f"{len(out)} hybrids, {total} measured runs, {good} with the players still "
+          f"connected at the end ({100.0 * good / total:.0f}%)")
     return 0
 
 
