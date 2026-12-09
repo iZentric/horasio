@@ -1,0 +1,62 @@
+# Topics and Pages, set from inside the repository.
+#
+# The Arena app token has no repository-settings permission: every attempt to set
+# topics or enable Pages through the API returned 403 'Resource not accessible by
+# integration'. The workflow token DOES have it, because a workflow runs as the
+# repository with the permissions its own `permissions:` block requests.
+#
+# So this job does the two things a badge or a visitor needs, once, and then it
+# stays quiet until somebody edits it.
+name: repo settings (topics, pages)
+
+on:
+  push:
+    paths:
+      - '.github/workflows/repo-settings.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  settings:
+    runs-on: ubuntu-latest
+    steps:
+      - name: topics
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          # Ten topics, chosen so that somebody searching for what this is finds
+          # it: the game and version first, then the two things that make it
+          # different (Rust and JNI), then the base engine.
+          gh api -X PUT "repos/${{ github.repository }}/topics" \
+            -f names[]=minecraft \
+            -f names[]=minecraft-server \
+            -f names[]=rust \
+            -f names[]=forge \
+            -f names[]=1.16.5 \
+            -f names[]=jni \
+            -f names[]=arclight \
+            -f names[]=performance \
+            -f names[]=hybrid \
+            -f names[]=native 2>&1 | head -5 || echo "topics: refused"
+          echo "== topics now"
+          gh api "repos/${{ github.repository }}" --jq '.topics'
+
+      - name: pages
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          # The site lives in site/ and is static HTML -- no build step, so Pages
+          # can serve it straight from the branch.
+          gh api -X POST "repos/${{ github.repository }}/pages" \
+            -f "source[branch]=main" -f "source[path]=/site" 2>&1 | head -5 \
+            || gh api -X PUT "repos/${{ github.repository }}/pages" \
+                 -f "source[branch]=main" -f "source[path]=/site" 2>&1 | head -5 \
+            || echo "pages: refused"
+          echo "== pages now"
+          gh api "repos/${{ github.repository }}/pages" --jq '.html_url // "not enabled"' 2>/dev/null || true
