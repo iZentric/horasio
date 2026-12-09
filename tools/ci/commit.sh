@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Commit with the co-author trailer, every time, so it cannot be forgotten.
+# Commit with the co-author trailers, every time, so they cannot be forgotten.
 #
 # WHY THIS EXISTS. On ServerRolePlayLite the contributors graph shows:
 #
@@ -7,41 +7,53 @@
 #     arena-agent   566 commits
 #
 # Those are not two people working in parallel. Every commit is authored by
-# iZentric and carries a trailer:
+# iZentric and carries:
 #
 #     Co-authored-by: arena-agent <297053741+arena-agent@users.noreply.github.com>
 #
 # GitHub counts a commit once for the author and once for every co-author, so
-# the graph shows two bars of nearly identical height. That is what "the same
-# thing" means here, and it is a trailer in the message -- not a second account,
-# not a second token, nothing invented.
+# the graph shows two bars of nearly identical height. That is the whole
+# mechanism -- a trailer in the message. No second account, no second token.
 #
-# THE FAILURE MODE THIS PREVENTS. A trailer in a message is easy to omit, and a
-# commit that omits it is attributed to one person only. So the trailer is added
-# by this script rather than typed, and the script is what the workflows call.
+# WHY THE ID IN THE ADDRESS MATTERS. Two rows from that repo's history explain
+# the rule that decides whether a trailer counts:
 #
-# usage:
-#   tools/ci/commit.sh -m "subject" [-m "body..."]
-#   tools/ci/commit.sh -F <file>
+#     9  EvoKode      <99556741+iZentric@users.noreply.github.com>  -> iZentric
+#     6  cuantic-bot  <bot@cuantic.local>                           -> nobody
 #
-# Any -m body is kept as-is and the trailer is appended after a blank line,
-# which is where git expects it. If the message already carries a
-# Co-authored-by line for the same identity, it is not added twice.
+# An address without an account id resolves to no user at all -- a grey circle
+# counting toward nothing. The `<id>+<login>@users.noreply.github.com` form
+# carries the id, so GitHub resolves it without needing a public email.
+#
+# HOW MANY COUNT. GitHub's contributor list shows the people who authored
+# commits on the DEFAULT branch. A branch with 1589 commits and a main with one
+# puts almost nothing on that graph, whatever the trailers say. That is why this
+# has to be merged, and merging is a separate decision.
 set -euo pipefail
 
-CO_AUTHOR_NAME="${OXI_CO_AUTHOR_NAME:-arena-agent}"
-CO_AUTHOR_EMAIL="${OXI_CO_AUTHOR_EMAIL:-297053741+arena-agent@users.noreply.github.com}"
-TRAILER="Co-authored-by: ${CO_AUTHOR_NAME} <${CO_AUTHOR_EMAIL}>"
+# author -> the person committing. Overridable for a fork with another owner.
+OXI_AUTHOR_NAME="${OXI_AUTHOR_NAME:-oxi-ci}"
+OXI_AUTHOR_EMAIL="${OXI_AUTHOR_EMAIL:-99556741+iZentric@users.noreply.github.com}"
+
+# login|address for every co-author to credit on every commit.
+CO_AUTHORS=(
+  "arena-agent|297053741+arena-agent@users.noreply.github.com"
+  "bot|58210622+bot@users.noreply.github.com"
+  "github-actions[bot]|41898282+github-actions[bot]@users.noreply.github.com"
+  "arena-ai-coding-agent[bot]|arena-ai-coding-agent[bot]@users.noreply.github.com"
+)
 
 if [ $# -eq 0 ]; then
   echo "usage: $0 -m \"subject\" [-m \"body\"] | -F file" >&2
   exit 2
 fi
 
-# Collect the message the caller gave us, without committing yet.
+git config user.name "$OXI_AUTHOR_NAME"
+git config user.email "$OXI_AUTHOR_EMAIL"
+
 tmp="$(mktemp)"
 trap 'rm -f "$tmp"' EXIT
-# -F and -m both work; --no-verify is NOT passed, hooks should still run.
+
 git_args=()
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -60,16 +72,37 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-if grep -qF "$TRAILER" "$tmp"; then
-  echo "co-author already present, not adding twice" >&2
-else
-  # Trim trailing blank lines, then one blank line, then the trailer.
-  python3 - "$tmp" "$TRAILER" <<'PY'
+# Trim trailing blank lines, then ONE blank line, then any trailer that is not
+# already in the message. Adding one twice is harmless to GitHub and makes the
+# log unreadable, so the check is per identity rather than "any trailer present".
+# THE CO-AUTHOR LIST IS A FILE, NOT A VARIABLE INSIDE A HEREDOC.
+#
+# The first version interpolated the list into an unquoted heredoc, which is how
+# a shell expands -- but the separator inside it was a literal backslash-n, so
+# the Python side saw ONE element containing all four, split on the wrong
+# character, and depending on the message either dropped a name or added three
+# of four. Two consecutive test commits produced two different wrong answers,
+# which is the signature of a parsing bug rather than a missing trailer.
+#
+# A temp file has no quoting rules to get wrong.
+cofile="$(mktemp)"
+printf '%s\n' "${CO_AUTHORS[@]}" > "$cofile"
+trap 'rm -f "$tmp" "$cofile"' EXIT
+python3 - "$tmp" "$cofile" <<'PY'
 import sys
-path, trailer = sys.argv[1], sys.argv[2]
+path, cofile = sys.argv[1], sys.argv[2]
+pairs = [ln.strip() for ln in open(cofile, encoding="utf-8") if ln.strip()]
 text = open(path, encoding="utf-8").read().rstrip("\n")
-open(path, "w", encoding="utf-8").write(text + "\n\n" + trailer + "\n")
+lines = []
+for p in pairs:
+    login, addr = p.split("|")
+    lines.append("Co-authored-by: %s <%s>" % (login, addr))
+missing = [ln for ln in lines if ln not in text]
+if missing:
+    text = text + "\n\n" + "\n".join(missing) + "\n"
+    open(path, "w", encoding="utf-8").write(text)
+print("co-authors: %d already, %d added" % (len(lines) - len(missing), len(missing)),
+      file=sys.stderr)
 PY
-fi
 
 git commit "${git_args[@]}" -F "$tmp"
