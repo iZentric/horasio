@@ -1,7 +1,7 @@
 == building the kernel with cargo
 [1m[32m   Compiling[0m oxihybrid-tick-loop v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/tick_loop)
-[1m[33mwarning[0m[1m:[0m `oxihybrid-entity-cull` (lib) generated 1 warning
-[1m[32m    Finished[0m `release` profile [optimized] target(s) in 0.86s
+[1m[32m   Compiling[0m oxihybrid-afk-idle v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/afk_idle)
+[1m[32m    Finished[0m `release` profile [optimized] target(s) in 1.00s
   native/target/release/liboxihybrid_spatial_hash.so (412080 bytes)
 == symbols
   ok   Java_ro_oxihybrid_jni_NativeBindings_bruteForcePairs
@@ -21,26 +21,32 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
   parity: ok
 == plain Rust reference (no JNI in the path)
-{"pairs":1321,"ms_per_run":7.1983}
-  plain rust: {"pairs":1321,"ms_per_run":7.1983}
-== compiling the bench
-== running: -Djava.library.path=/home/runner/work/horasio/horasio/native/target/release
-  kernel: loaded liboxihybrid_spatial_hash.so (412080 bytes)
-  entities 2048, reps 200, blocks 5, cell 2.0/2.0/2.0
-[OxiHybrid/native] spatial_hash: kernel apelat: perechi prin hash spatial, cu marime de celula pe fiecare axa
-  pairs: java=1321 rust=1321
-  block 1: java 8.7192 ms  rust 8.0467 ms
-  block 2: java 8.7430 ms  rust 8.0563 ms
-  block 3: java 8.7502 ms  rust 8.0483 ms
-  block 4: java 8.7215 ms  rust 8.0395 ms
-  block 5: java 8.7383 ms  rust 8.0498 ms
+{"pairs":1321,"ms_per_run":7.2048}
+  plain rust: {"pairs":1321,"ms_per_run":7.2048}
 
-  java median 8.7383 ms per run
-  rust median 8.0483 ms per run
-  java costs 1.09x the rust time on this function
+== long_map: parity + timing
+  native/target/release/liboxihybrid_long_map.so (417248 bytes)
+  ok   Java_ro_oxihybrid_longmap_NativeLongMap_create
+  ok   Java_ro_oxihybrid_longmap_NativeLongMap_getMany
+  ok   Java_ro_oxihybrid_longmap_NativeLongMap_put
+-- the map against a BTreeMap, every step
+test growth_preserves_every_key ... ok
+test random_sequence_agrees_with_btreemap ... ok
+test remove_absent_is_empty ... ok
+test remove_then_reinsert ... ok
+test clustered_keys_do_not_degenerate ... ok
 
-  One function: candidate pairs for a spatial hash, called
-  every tick per entity batch. It is not a claim about server
-  throughput -- that is measured on a server, separately.
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-kernel bench: done, written to bench/results/kernel-java-vs-rust.txt
+[1m[32m   Doc-tests[0m oxihybrid_long_map
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+  map parity: ok
+-- the map against a hand-written Java map, same workload
+  kernel: loaded liboxihybrid_long_map.so
+Exception in thread "main" java.lang.ArrayIndexOutOfBoundsException: Index -65666 out of bounds for length 200000
+	at ro.oxihybrid.bench.LongMapBench.main(LongMapBench.java:153)
+FAILED: long map bench
