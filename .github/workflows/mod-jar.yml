@@ -22,6 +22,7 @@ on:
       # that changed the thing this workflow runs did not start it. The same
       # omission, in the fourth file: a filter that excludes the inputs is a
       # workflow that cannot be tested by changing it.
+      - .gitattributes
       - .github/workflows/mod-jar.yml
       - mods/oxihybrid-core/**
       - native/**

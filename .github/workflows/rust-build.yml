@@ -22,6 +22,8 @@ on:
       # above kernel-bench describes, hit again in a different file. A workflow
       # whose push filter excludes itself can be edited forever without ever
       # executing the edit.
+      - tools/ci/**
+      - .gitattributes
       - '.github/workflows/rust-build.yml'
       - 'native/**'
       - 'mods/**'
