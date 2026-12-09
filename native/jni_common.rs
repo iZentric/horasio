@@ -535,19 +535,42 @@ mod tests {
         // avoid a copy per tick cannot pay one per call. If a future edit puts
         // the old pairs back, this file still compiles and the kernel is
         // silently slower -- so the assertion lives beside them, not in a doc.
-        // Strip comments FIRST. The accessor's own documentation names
-        // Get<Type>ArrayElements repeatedly -- explaining why it is not used --
-        // and a test that matches raw text finds those mentions and calls them
-        // a regression. That is precisely what happened: this test failed on
-        // its own explanatory comment, which is the most embarrassing kind of
-        // false positive, because the prose was the proof and the proof
-        // tripped the alarm.
+        // BOUNDED TO THE MACRO BODY, THEN COMMENTS STRIPPED.
+        //
+        // Two bugs in one assertion, found the same way: by running it.
+        //
+        // 1. `split("macro_rules! array_accessor").nth(1)` returns everything
+        //    AFTER the macro -- which is the rest of the file, including the
+        //    test module that asserts the very slot numbers this check is
+        //    looking for. So the check found GET_INT_ARRAY_ELEMENTS in
+        //    `assert_eq!(idx::GET_INT_ARRAY_ELEMENTS, 187);` and called its own
+        //    assertion a regression.
+        // 2. Comments inside the macro name the copying accessors on purpose,
+        //    explaining why they are not used.
+        //
+        // Bound the region to the macro's own braces, then drop comment lines.
         let src = include_str!("jni_common.rs");
-        let accessor = src
+        let after = src
             .split("macro_rules! array_accessor")
             .nth(1)
             .expect("the accessor macro is gone");
-        let code: String = accessor
+        let mut depth = 0usize;
+        let mut end = after.len();
+        for (pos, ch) in after.char_indices() {
+            match ch {
+                '{' => depth += 1,
+                '}' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        end = pos;
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        let body = &after[..end];
+        let code: String = body
             .lines()
             .filter(|l| !l.trim_start().starts_with("//"))
             .collect::<Vec<_>>()
