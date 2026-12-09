@@ -132,3 +132,9 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
   throughput -- that is measured on a server, separately.
 
 kernel bench: done, written to bench/results/kernel-java-vs-rust.txt
+
+== long_map: the verdict
+  The kernel is correct and slower than the Java baseline. Both columns above
+  are needed to read that sentence: 10/10 parity, and 0.58x-0.72x on time.
+  Reasons, per-layout history and the recommendation:
+      bench/long_map/VERDICT.md
