@@ -48,7 +48,35 @@ jobs:
           cargo build --release --workspace 2>&1 | tail -5
           ls -lh target/release/*.so
 
+      # THE SERVER JAR IS A COMPILE DEPENDENCY NOW.
+      #
+      # The mixin imports net.minecraft.* and org.spongepowered.asm.*. The
+      # Minecraft types come from stubs generated out of verify_mixin_sources.py;
+      # the Mixin annotations come from this jar, because they are real at
+      # runtime and a stub would be a second copy of a class Forge already has.
+      #
+      # The same jar the mod runs beside, at the same version, is the only thing
+      # that can prove the SRG name in the mixin exists. Downloading it here
+      # rather than in the build script keeps build_mod.sh free of network I/O --
+      # a build that reaches the network can pass locally and fail on a runner
+      # for a reason nobody sees.
+      - name: fetch the server jar the mixin compiles against
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          curl -fsSL --retry 3 --max-time 300 \
+            -o build/arclight-server.jar \
+            "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar"
+          ls -lh build/arclight-server.jar
+          # It is a zip with Minecraft inside, or it is an HTML error page. The
+          # second kind downloads with exit 0 and fails ten minutes later as an
+          # unresolvable import.
+          unzip -l build/arclight-server.jar | grep -q "org/spongepowered/asm/mixin/Mixin.class" \
+            || { echo "::error::the downloaded jar has no org.spongepowered.asm.mixin.Mixin: not a server jar"; exit 1; }
+
       - name: build the jar (javac plus a jar that contains FML)
+        env:
+          MIXIN_SERVER_JAR: build/arclight-server.jar
         run: |
           set +e
           mkdir -p .live

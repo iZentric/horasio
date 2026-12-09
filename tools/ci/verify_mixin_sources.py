@@ -184,8 +184,14 @@ def main() -> int:
         # never generated makes Mixin unable to resolve the target, and the
         # failure reads like a wrong method name. Absent is the correct state
         # here, so its presence is a failure, not a nicety.
-        ok("refmap" not in cfg,
-           "mixins.json names no refmap (there is no annotation processor to write one)")
+        # Absent and false are different: `"refmap": "x.json"` with a file that
+        # was never generated is a mixin that cannot resolve the target, and
+        # `"refmap": false` is the documented way to say "resolve names
+        # literally". The old check demanded absence, which passed for the day
+        # the config had no key at all -- and a config with no key and a config
+        # with the wrong value fail the same way.
+        ok(cfg.get("refmap", False) is False,
+           "mixins.json sets refmap=false (names resolve literally, no processor)")
 
         # mods.toml must point at the config, at TOP LEVEL. This was wrong once:
         # the key was appended at the end of the file, which put it inside the
