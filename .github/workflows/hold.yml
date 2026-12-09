@@ -262,6 +262,9 @@ jobs:
             ls -la mods/oxihybrid-core/build/libs/ 2>&1
             echo "== sources:"
             cat build/mod-sources.txt 2>&1
+            echo
+            echo "== build_mod.log (the compiler's own words):"
+            cat build/diag/build_mod.log 2>&1 || echo "  (no build_mod.log)"
           } > build/diag/build.txt 2>&1 || true
           echo "diagnostics: $(wc -l < build/diag/build.txt) lines"
 
