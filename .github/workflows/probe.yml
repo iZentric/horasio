@@ -12,6 +12,7 @@ name: probe (what does cargo test actually say)
 on:
   push:
     paths:
+      - .github/actions/**
       - ".github/workflows/probe.yml"
       - "native/**"
   workflow_dispatch:

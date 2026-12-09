@@ -12,6 +12,8 @@ name: bench farm (which hybrid is cheapest)
 on:
   push:
     paths:
+      - .github/workflows/bench-farm.yml
+      - tools/ci/**
       - .github/bench-request.json
 
 permissions:

@@ -48,6 +48,8 @@ on:
         default: ""
   push:
     paths:
+      - tools/ci/**
+      - mods/oxihybrid-core/**
       - tools/ci/fetch_servers.sh
       - .github/workflows/fetch.yml
 

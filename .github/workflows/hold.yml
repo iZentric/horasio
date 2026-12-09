@@ -42,6 +42,8 @@ on:
   # include its own filename, it ran when pushed, and it became dispatchable.
   push:
     paths:
+      - tools/ci/**
+      - mods/oxihybrid-core/**
       - ".github/workflows/hold.yml"
       # The build lives in build_mod.sh, fetch_mixin_jar.sh and the mod sources.
       # Until now only an edit to THIS FILE started a run, so the four commits

@@ -14,6 +14,10 @@ name: kernel-bench
 on:
   push:
     paths:
+      - tools/ci/**
+      - .github/actions/**
+      - bench/java/**
+      - native/**
       - ".github/workflows/kernel-bench.yml"
       - "bench/java/KernelBench.java"
       - "bench/native/hashbench.rs"

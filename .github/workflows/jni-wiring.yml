@@ -32,6 +32,7 @@ on:
   push:
     branches: [main]
     paths:
+      - tools/ci/**
       - native/**
       - mods/**
       - .github/workflows/jni-wiring.yml
