@@ -398,7 +398,7 @@
 
   <section class="cl-overview">
     <p class="cl-kicker">Ultima versiune</p>
-    <h2>v0.37 — jar-ul era verificat ca sursă, nu ca produs</h2>
+    <h2>v0.38 — nouă funcții native trăiau într-un arbore care nu intră în jar</h2>
     <p>
       Toate verificările din proiect citeau sursele; niciuna nu deschidea
       jar-ul construit. Modul promitea în <code>mods.toml</code> un fișier de
@@ -411,10 +411,11 @@
       Verificatorul nou deschide artefactul; cele patru fișiere de clasă și două
       jar-uri din propriul lui test au prins două bug-uri în el. Înainte:
       <b>v0.36</b>, site-ul era live dar butoanele lui duceau în gol. Catalogul
-      are 38 de versiuni.
+      are 39 de versiuni.
     </p>
     <p class="cl-kicker">Cuprins</p>
     <ul class="cl-toc">
+      <li><a href="#rel-43a9a7e">v0.38 — net_stage, mutat în produs</a></li>
       <li><a href="#rel-3dd9cdd">v0.37 — jar-ul, verificat ca produs</a></li>
       <li><a href="#rel-60ae039">v0.36 — site-ul era live, butoanele lui nu</a></li>
       <li><a href="#rel-2e512d4">v0.35 — 30 de jucători, nouă rulări, un verdict</a></li>
@@ -433,12 +434,17 @@
       <li><a href="#rel-301145e">v0.23 — testele se măsurau pe ele însele</a></li>
       <li><a href="#rel-586ba6d">v0.22 — prima cifră de RAM de pe un server real</a></li>
       <li><a href="#rel-dd1d540">v0.21 — RAM măsurat, nu recomandat</a></li>
-      <li class="cl-more"><a href="#toate">toate cele 37 de versiuni</a></li>
+      <li class="cl-more"><a href="#toate">toate cele 38 de versiuni</a></li>
     </ul>
   </section>
 </div>
 <section class="tight"><div class="wrap">
 <div class="cl-grid">
+      <a class="cl-card" href="#rel-43a9a7e">
+        <span>v0.38</span>
+        <b>net_stage, mutat în produs</b>
+        <code>43a9a7e</code>
+      </a>
       <a class="cl-card" href="#rel-3dd9cdd">
         <span>v0.37</span>
         <b>Jar-ul, verificat ca produs</b>
@@ -644,6 +650,24 @@
       <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
     </div>
 
+    <div class="rel" id="rel-43a9a7e" data-commit="43a9a7e" data-date="2026-12-09">
+      <div class="rel-head">
+        <span class="rel-ver">v0.38</span>
+        <h3>Nouă funcții native erau într-un arbore care nu intră în jar.</h3>
+        <code class="rel-sha">43a9a7e</code>
+        <time>2026-12-09</time>
+      </div>
+      <h4 class="rel-group">net_stage, mutat în produs</h4>
+      <ul class="rel-list">
+        <li><span class="tag fix">reparat</span>declarațiile <code>sinkCreate</code>…<code>sinkAnnounce</code> stăteau în <code>hybrid/src/main/java</code>, iar <code>build_mod.sh</code> compilează doar <code>mods/</code>. Nouă simboluri exportate, zero clase în jar care să le cheme. S-au mutat în <code>mods/oxihybrid-core/src/main/java/ro/oxihybrid/jni/</code>, împreună cu <code>NativeLoader</code> și pachetul <code>parity</code></li>
+        <li><span class="tag fix">reparat</span><code>NativeLoader</code> căuta <b>o</b> bibliotecă numită <code>oxihybrid_native-&lt;os&gt;-&lt;arch&gt;.so</code>, pe care build-ul nu a produs-o niciodată — el împachetează nouă fișiere <code>natives/liboxihybrid_*.so</code>. Răspundea „resource not bundled” pe un jar care le avea pe toate nouă</li>
+        <li><span class="tag fix">reparat</span>pe server, <code>net_stage</code> a răspuns <b>„sinkStage a scris 0 din 4”</b>. <code>PacketSink::stage</code> întoarce offsetul unde a scris — 0 pentru primul pachet din fiecare tick — iar <code>sinkStage</code> e documentat să întoarcă lungimea totală. Octeții erau corecți; numărul care spune „a mers” era greșit. Granița JNI întoarce acum totalul, iar un test în <code>lib.rs</code> ține cele două valori separate</li>
+        <li><span class="tag num">măsurat</span><code>verify_jni_names.py</code> tipărea „NOT SHIPPED: 13 declarații stau într-un arbore pe care build-ul nu-l compilează”. Nu mai tipărește asta: toate cele 13 au clasă în jar și simbol în <code>.so</code></li>
+        <li><span class="tag add">adăugat</span><code>NativeSelfTest</code> trece patru octeți prin sink și îi întoarce, o dată per proces. Nu e un benchmark și nu e pe calea de tick — afirmă doar că octeții traversează granița și se întorc în ordine</li>
+        <li><span class="tag add">adăugat</span><code>tools/ci/check_java8_api.py</code>: două apeluri Java 9+ (<code>Arrays.equals</code> cu interval, <code>Optional.isEmpty</code>) au intrat odată cu mutarea fișierelor și au picat build-ul. Verificarea prinde clasa asta într-o secundă, nu în șapte minute de runner</li>
+      </ul>
+      <p class="rel-foot">Ce nu e încă adevărat: kernelul nu e pe calea de tick. E în jar, e chemat, și atât.</p>
+    </div>
     <div class="rel" id="rel-3dd9cdd" data-commit="3dd9cdd" data-date="2026-12-09">
       <div class="rel-head">
         <span class="rel-ver">v0.37</span>

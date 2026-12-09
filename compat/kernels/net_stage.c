@@ -99,6 +99,19 @@ int net_sink_stage(NetSink *s, const uint8_t *payload, int payload_len) {
     s->written += need;
     s->packets_this_tick++;
     s->packets_total++;
+    /* NET_OK, matching net_sink_len() as the source of truth for "how much".
+     *
+     * The Rust side had this wrong in a way worth writing down: PacketSink's
+     * stage() returns the OFFSET it wrote at, and the JNI wrapper forwarded
+     * that as if it were the total. Offset 0 for the first packet of every
+     * tick, so every caller read the first packet as "nothing staged". It
+     * reached a real server: "sinkStage a scris 0 din 4". Bytes correct, one
+     * number wrong.
+     *
+     * Here the two are separate functions on purpose: this one says whether
+     * the frame fitted, net_sink_len() says how much is in the buffer. A
+     * single return value has to pick one meaning, and picking it wrongly is
+     * silent. */
     return NET_OK;
 }
 
