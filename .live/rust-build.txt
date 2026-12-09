@@ -1,9 +1,13 @@
 == cargo build --release --workspace
-exit=0
-   Compiling oxihybrid-clumps-xp v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/clumps_xp)
-   Compiling oxi-host v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/host)
-   Compiling oxihybrid-entity-cull v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/entity_cull)
-   Compiling oxihybrid-long-map v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/long_map)
+exit=101
+warning: unused import: `log_line`
+  --> kernels/net_stage/src/jni.rs:53:14
+   |
+53 |     log_int, log_line, pin_byte_array, JniEnv, JObject, OnceLog,
+   |              ^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
 warning: constant `B` is never used
    --> kernels/clumps_xp/src/lib.rs:214:11
     |
@@ -26,51 +30,60 @@ warning: unused variable: `n`
     |
     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
 
-   Compiling oxihybrid-net-stage v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/net_stage)
-warning: unused import: `log_line`
-  --> kernels/net_stage/src/jni.rs:53:14
-   |
-53 |     log_int, log_line, pin_byte_array, JniEnv, JObject, OnceLog,
-   |              ^^^^^^^^
-   |
-   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
-
-   Compiling oxihybrid-afk-idle v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/afk_idle)
-warning: `oxihybrid-entity-cull` (lib) generated 1 warning (run `cargo fix --lib -p oxihybrid-entity-cull` to apply 1 suggestion)
-   Compiling oxihybrid-spatial-hash v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/spatial_hash)
-warning: `oxihybrid-net-stage` (lib) generated 1 warning (run `cargo fix --lib -p oxihybrid-net-stage` to apply 1 suggestion)
-   Compiling oxihybrid-tick-budget v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/tick_budget)
 warning: `oxihybrid-clumps-xp` (lib) generated 2 warnings
-   Compiling oxihybrid-stove-cook v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/stove_cook)
+   Compiling oxi-host v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/host)
+warning: `oxihybrid-net-stage` (lib) generated 1 warning (run `cargo fix --lib -p oxihybrid-net-stage` to apply 1 suggestion)
+   Compiling oxihybrid-spatial-hash v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/spatial_hash)
+warning: `oxihybrid-entity-cull` (lib) generated 1 warning (run `cargo fix --lib -p oxihybrid-entity-cull` to apply 1 suggestion)
    Compiling oxihybrid-tick-loop v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/tick_loop)
-    Finished `release` profile [optimized] target(s) in 9.14s
+   Compiling oxihybrid-stove-cook v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/stove_cook)
+error: the `inline` attribute cannot be used on structs
+   --> kernels/spatial_hash/src/lib.rs:222:3
+    |
+222 | #[inline]
+    |   ^^^^^^
+    |
+    = help: the `inline` attribute can only be applied to functions
+
+   Compiling oxihybrid-tick-budget v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/tick_budget)
+   Compiling oxihybrid-afk-idle v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/afk_idle)
+error[E0499]: cannot borrow `*scratch` as mutable more than once at a time
+   --> kernels/spatial_hash/src/lib.rs:363:23
+    |
+362 |         let cell_lo = scratch.lo_mut();
+    |                       ------- first mutable borrow occurs here
+363 |         let cell_hi = scratch.hi_mut();
+    |                       ^^^^^^^ second mutable borrow occurs here
+...
+368 |             cell_lo[j * 3] = cell_of(b.min_x, cells.x);
+    |             -------------- first borrow later used here
+
+For more information about this error, try `rustc --explain E0499`.
+error: could not compile `oxihybrid-spatial-hash` (lib) due to 2 previous errors
 
 == artifacts
-native/target/release/liboxihybrid_tick_budget.rlib
-native/target/release/liboxihybrid_afk_idle.so
-native/target/release/liboxihybrid_clumps_xp.so
-native/target/release/liboxihybrid_entity_cull.so
-native/target/release/liboxihybrid_afk_idle.rlib
-native/target/release/liboxi_host.rlib
-native/target/release/liboxihybrid_stove_cook.so
-native/target/release/liboxihybrid_stove_cook.rlib
-native/target/release/liboxihybrid_spatial_hash.rlib
-native/target/release/liboxihybrid_clumps_xp.rlib
-native/target/release/liboxihybrid_net_stage.so
-native/target/release/liboxihybrid_long_map.so
+native/target/release/liboxihybrid_net_stage.rlib
 native/target/release/liboxihybrid_tick_loop.rlib
 native/target/release/liboxihybrid_tick_budget.so
-native/target/release/liboxihybrid_spatial_hash.so
+native/target/release/liboxihybrid_entity_cull.so
 native/target/release/liboxihybrid_long_map.rlib
-native/target/release/liboxihybrid_tick_loop.so
+native/target/release/liboxihybrid_clumps_xp.rlib
+native/target/release/liboxihybrid_clumps_xp.so
+native/target/release/liboxihybrid_tick_budget.rlib
+native/target/release/liboxihybrid_afk_idle.so
+native/target/release/liboxihybrid_afk_idle.rlib
+native/target/release/liboxihybrid_stove_cook.rlib
+native/target/release/liboxihybrid_stove_cook.so
+native/target/release/liboxihybrid_long_map.so
+native/target/release/liboxi_host.rlib
 native/target/release/liboxihybrid_entity_cull.rlib
-native/target/release/liboxihybrid_net_stage.rlib
--rwxr-xr-x 2 runner runner 411K Dec  9 14:34 native/target/release/liboxihybrid_afk_idle.so
--rwxr-xr-x 2 runner runner 406K Dec  9 14:34 native/target/release/liboxihybrid_clumps_xp.so
--rwxr-xr-x 2 runner runner 410K Dec  9 14:34 native/target/release/liboxihybrid_entity_cull.so
--rwxr-xr-x 2 runner runner 421K Dec  9 14:34 native/target/release/liboxihybrid_long_map.so
--rwxr-xr-x 2 runner runner 418K Dec  9 14:34 native/target/release/liboxihybrid_net_stage.so
--rwxr-xr-x 2 runner runner 414K Dec  9 14:34 native/target/release/liboxihybrid_spatial_hash.so
--rwxr-xr-x 2 runner runner 411K Dec  9 14:34 native/target/release/liboxihybrid_stove_cook.so
--rwxr-xr-x 2 runner runner 404K Dec  9 14:34 native/target/release/liboxihybrid_tick_budget.so
--rwxr-xr-x 2 runner runner 406K Dec  9 14:34 native/target/release/liboxihybrid_tick_loop.so
+native/target/release/liboxihybrid_tick_loop.so
+native/target/release/liboxihybrid_net_stage.so
+-rwxr-xr-x 2 runner runner 411K Dec  9 19:48 native/target/release/liboxihybrid_afk_idle.so
+-rwxr-xr-x 2 runner runner 406K Dec  9 19:48 native/target/release/liboxihybrid_clumps_xp.so
+-rwxr-xr-x 2 runner runner 410K Dec  9 19:48 native/target/release/liboxihybrid_entity_cull.so
+-rwxr-xr-x 2 runner runner 421K Dec  9 19:48 native/target/release/liboxihybrid_long_map.so
+-rwxr-xr-x 2 runner runner 418K Dec  9 19:48 native/target/release/liboxihybrid_net_stage.so
+-rwxr-xr-x 2 runner runner 411K Dec  9 19:48 native/target/release/liboxihybrid_stove_cook.so
+-rwxr-xr-x 2 runner runner 404K Dec  9 19:48 native/target/release/liboxihybrid_tick_budget.so
+-rwxr-xr-x 2 runner runner 406K Dec  9 19:48 native/target/release/liboxihybrid_tick_loop.so
