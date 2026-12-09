@@ -169,6 +169,13 @@ jobs:
             echo "FAILED: the server booted but never logged our backend line"
             exit 1
           fi
+          # The mixin's own verdict. A mixin that fails to apply and one that
+          # applies are identical from outside, which is why the hook counts and
+          # why the count is printed at shutdown. Not a hard failure: "0 sweeps"
+          # is a real answer (nothing walked a collision box in an empty flat
+          # world) and this job's world is empty on purpose. Printed, marked.
+          echo "== did the collision hook run"
+          grep -a 'OxiHybrid hook:' boot.log || echo "MISSING: the shutdown hook line never appeared"
           if ! grep -aq 'Done (' boot.log; then
             echo "FAILED: the server never finished starting"
             exit 1
