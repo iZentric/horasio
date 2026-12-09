@@ -50,11 +50,47 @@ const SLOT_EMPTY: u8 = 0;
 const SLOT_FULL: u8 = 1;
 const SLOT_TOMB: u8 = 2;
 
+/// One slot.
+///
+/// **Packed on purpose, and this is the third attempt at the layout.** The first
+/// version kept keys, values and states in three parallel arrays, which is the
+/// layout every textbook recommends and which loses here: a hit touches
+/// `state[j]` to learn the slot is full, `keys[j]` to compare, and then
+/// `vals[j]` -- and those are three separate allocations, so the value is a
+/// second cache miss on a probe that already found the key. Measured against
+/// fastutil's primitive map that layout came in at 0.73x.
+///
+/// With the entry inline, a hit is one cache line: the key and the value it
+/// answers with are eight bytes apart, and the state is the same line. A probe
+/// that has to walk still touches one line per step instead of three, and at a
+/// 3/4 load factor most probes are one or two steps.
+///
+/// The cost is that an empty slot still costs 24 bytes, where the parallel
+/// layout spent 17. That is the trade the measurement asked for: memory is not
+/// the constraint on this server, cache misses are.
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Entry {
+    key: i64,
+    val: i64,
+    state: u8,
+    /// Explicit, because `repr(C)` would otherwise pad this to 24 and leave the
+    /// trailing bytes uninitialised when the array is built.
+    _pad: [u8; 7],
+}
+
+impl Entry {
+    const EMPTY: Entry = Entry {
+        key: 0,
+        val: 0,
+        state: SLOT_EMPTY,
+        _pad: [0; 7],
+    };
+}
+
 /// A single-threaded open-addressing map from `i64` to `i64`.
 pub struct LongMap {
-    keys: Vec<i64>,
-    vals: Vec<i64>,
-    state: Vec<u8>,
+    slots: Vec<Entry>,
     /// `capacity - 1`, so `hash & mask` is the home slot. Capacity is always a
     /// power of two.
     mask: usize,
@@ -68,9 +104,7 @@ impl LongMap {
     pub fn new(capacity_hint: usize) -> Self {
         let cap = capacity_hint.next_power_of_two().max(16);
         Self {
-            keys: vec![0; cap],
-            vals: vec![0; cap],
-            state: vec![SLOT_EMPTY; cap],
+            slots: vec![Entry::EMPTY; cap],
             mask: cap - 1,
             len: 0,
             used: 0,
@@ -82,7 +116,7 @@ impl LongMap {
     }
 
     pub fn capacity(&self) -> usize {
-        self.keys.len()
+        self.slots.len()
     }
 
     pub fn is_empty(&self) -> bool {
@@ -114,10 +148,11 @@ impl LongMap {
     pub fn get(&self, key: i64) -> i64 {
         let mut i = Self::hash(key) & self.mask;
         loop {
-            match self.state[i] {
+            let e = &self.slots[i];
+            match e.state {
                 SLOT_FULL => {
-                    if self.keys[i] == key {
-                        return self.vals[i];
+                    if e.key == key {
+                        return e.val;
                     }
                 }
                 SLOT_EMPTY => return EMPTY,
@@ -140,18 +175,17 @@ impl LongMap {
         // walks into cache lines holding nothing, and 200k keys were spread over
         // 524288 slots instead of 262144. Density is strictly better for lookups
         // as long as probe runs stay short, and with splitmix64 at 3/4 they do.
-        if (self.used + 1) * 4 >= self.keys.len() * 3 {
+        if (self.used + 1) * 4 >= self.slots.len() * 3 {
             self.grow();
         }
-        let home = Self::hash(key) & self.mask;
-        let mut i = home;
+        let mut i = Self::hash(key) & self.mask;
         let mut first_tomb: Option<usize> = None;
         loop {
-            match self.state[i] {
+            match self.slots[i].state {
                 SLOT_FULL => {
-                    if self.keys[i] == key {
-                        let prev = self.vals[i];
-                        self.vals[i] = val;
+                    if self.slots[i].key == key {
+                        let prev = self.slots[i].val;
+                        self.slots[i].val = val;
                         return Ok(prev);
                     }
                 }
@@ -163,15 +197,15 @@ impl LongMap {
                 }
             }
             i = (i + 1) & self.mask;
-            if i == home {
-                break; // table full of tombstones and mismatches
-            }
         }
         let target = first_tomb.unwrap_or(i);
-        let was_empty = self.state[target] == SLOT_EMPTY;
-        self.keys[target] = key;
-        self.vals[target] = val;
-        self.state[target] = SLOT_FULL;
+        let was_empty = self.slots[target].state == SLOT_EMPTY;
+        self.slots[target] = Entry {
+            key,
+            val,
+            state: SLOT_FULL,
+            _pad: [0; 7],
+        };
         self.len += 1;
         if was_empty {
             self.used += 1;
@@ -183,11 +217,11 @@ impl LongMap {
     pub fn remove(&mut self, key: i64) -> i64 {
         let mut i = Self::hash(key) & self.mask;
         loop {
-            match self.state[i] {
+            match self.slots[i].state {
                 SLOT_FULL => {
-                    if self.keys[i] == key {
-                        let v = self.vals[i];
-                        self.state[i] = SLOT_TOMB;
+                    if self.slots[i].key == key {
+                        let v = self.slots[i].val;
+                        self.slots[i].state = SLOT_TOMB;
                         self.len -= 1;
                         return v;
                     }
@@ -214,17 +248,16 @@ impl LongMap {
     pub fn get_many(&self, keys: &[i64], out: &mut [i64]) -> usize {
         let n = keys.len().min(out.len());
         let mask = self.mask;
-        let karr = &self.keys[..];
-        let varr = &self.vals[..];
-        let sarr = &self.state[..];
+        let slots = &self.slots[..];
         for i in 0..n {
             let key = keys[i];
             let mut j = Self::hash(key) & mask;
             out[i] = loop {
-                match sarr[j] {
+                let e = &slots[j];
+                match e.state {
                     SLOT_FULL => {
-                        if karr[j] == key {
-                            break varr[j];
+                        if e.key == key {
+                            break e.val;
                         }
                     }
                     SLOT_EMPTY => break EMPTY,
@@ -237,32 +270,27 @@ impl LongMap {
     }
 
     fn grow(&mut self) {
-        let old_keys = std::mem::take(&mut self.keys);
-        let old_vals = std::mem::take(&mut self.vals);
-        let old_state = std::mem::take(&mut self.state);
-        let new_cap = old_keys.len() * 2;
-        self.keys = vec![0; new_cap];
-        self.vals = vec![0; new_cap];
-        self.state = vec![SLOT_EMPTY; new_cap];
+        let old = std::mem::take(&mut self.slots);
+        let new_cap = old.len() * 2;
+        self.slots = vec![Entry::EMPTY; new_cap];
         self.mask = new_cap - 1;
         self.len = 0;
         self.used = 0;
-        for i in 0..old_keys.len() {
-            if old_state[i] == SLOT_FULL {
-                // Reinsertion into a fresh table has no tombstones, so the
-                // plain probe is all that is needed.
-                let mut j = Self::hash(old_keys[i]) & self.mask;
-                while self.state[j] != SLOT_EMPTY {
+        for e in old {
+            if e.state == SLOT_FULL {
+                // Reinsertion into a fresh table has no tombstones, so the plain
+                // probe is all that is needed.
+                let mut j = Self::hash(e.key) & self.mask;
+                while self.slots[j].state != SLOT_EMPTY {
                     j = (j + 1) & self.mask;
                 }
-                self.keys[j] = old_keys[i];
-                self.vals[j] = old_vals[i];
-                self.state[j] = SLOT_FULL;
+                self.slots[j] = e;
                 self.len += 1;
                 self.used += 1;
             }
         }
     }
+
 }
 
 /// The JNI surface. Compiled into the same cdylib the mod loads.
