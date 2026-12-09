@@ -222,6 +222,14 @@ jobs:
             echo "== date: $(date -u +%FT%TZ)"
             echo "== rustc/cargo:"
             ( . "$HOME/.cargo/env" 2>/dev/null; rustc -V; cargo -V ) 2>&1 || echo "  (no rust toolchain)"
+            echo "== cargo metadata (this is what actually fails first):"
+            ( . "$HOME/.cargo/env" 2>/dev/null; cargo metadata --no-deps --format-version 1 \
+                --manifest-path native/Cargo.toml ) 2>&1 | head -20 \
+              || echo "  ^^ cargo metadata FAILED -- the workspace cannot be read"
+            echo "== a single kernel, verbose:"
+            ( . "$HOME/.cargo/env" 2>/dev/null; cargo build --release --verbose \
+                --manifest-path native/Cargo.toml -p oxihybrid-net-stage ) 2>&1 | tail -15 \
+              || echo "  ^^ cargo build FAILED for oxihybrid-net-stage"
             echo "== java:"
             java -version 2>&1 | head -3
             echo "== files:"
