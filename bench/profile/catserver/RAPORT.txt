@@ -1,0 +1,16 @@
+profil sub sarcina: catserver
+  jucători: 60, durată: 90s, heap: 4G
+  moduri: 9
+  JFR: /home/runner/work/horasio/horasio/bench/profile/profile-catserver-20261209T085626Z.jfr
+  setări: profile (10 ms), plus ObjectAllocationSample
+  nuclee: server 0-1, boți 2-3
+  se așteaptă 'Done ('
+  serverul a murit la boot
+    [08:57:22] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: 	... 26 more
+    [08:57:22] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: Caused by: org.spongepowered.asm.mixin.throwables.ClassMetadataNotFoundException: java.util.concurrent.Executor
+    [08:57:22] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: 	at org.spongepowered.asm.mixin.transformer.MixinTargetContext.transformSingleDescriptor(MixinTargetContext.java:983)
+    [08:57:22] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: 	at org.spongepowered.asm.mixin.transformer.MixinTargetContext.transformSingleDescriptor(MixinTargetContext.java:943)
+    [08:57:22] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: 	at org.spongepowered.asm.mixin.transformer.MixinTargetContext.transformMethodDescriptor(MixinTargetContext.java:998)
+    [08:57:22] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: 	at org.spongepowered.asm.mixin.transformer.MixinTargetContext.transformDescriptor(MixinTargetContext.java:899)
+    [08:57:22] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: 	at org.spongepowered.asm.mixin.transformer.MixinTargetContext.transformMethod(MixinTargetContext.java:448)
+    [08:57:22] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: 	... 33 more
