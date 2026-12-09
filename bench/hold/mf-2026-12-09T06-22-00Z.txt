@@ -1,0 +1,36 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-09T06:13:51Z
+boți: ramp 100, ținuți 120s fiecare
+
+=== catserver-mods ===============================================
+  moduri pe server: 9 (din bench/lineup/modpack/mods)
+  jar: 8009491 bytes
+  heap: 4G..4G 
+  BOOT: Done în 81s
+  consum: CPU 1.6 nuclee (41% din 4 nuclee) | RSS 3958 MB | 54 eșantioane în 2.7 min
+  VERDICT catserver-mods: BROKE at 100 -- held 69 of 100
+  ceruți 100, intrați 81, încă conectați 69
+  bot: kicked: {"text":"Timed out"}
+  rust: nemăsurat (modul nu a scris niciun verdict)
+  GC: pauses     34 total      1028.685 ms 
+
+=== oxihybrid ===============================================
+  moduri pe server: 9 (din bench/lineup/modpack/mods)
+  mod: oxihybrid-core.jar
+  jar: 8009491 bytes
+  heap: 4G..4G 
+  BOOT: Done în 80s
+  consum: CPU 1.7 nuclee (44% din 4 nuclee) | RSS 3962 MB | 55 eșantioane în 2.7 min
+  VERDICT oxihybrid: BROKE at 100 -- held 50 of 100
+  ceruți 100, intrați 68, încă conectați 50
+  bot: kicked: {"text":"Timed out"}
+  bot: kicked: {"text":"Timed out"}
+  rust: INFO: OxiHybrid backend: nativ activ (ABI 1)
+  GC: pauses     34 total      1020.695 ms 
+
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.
