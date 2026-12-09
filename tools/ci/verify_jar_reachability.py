@@ -35,10 +35,156 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
+
+ACC_NATIVE = 0x0100
+
+
+def class_declares_native(data: bytes) -> bool:
+    """True if any method_info in this class file has ACC_NATIVE set.
+
+    Parses the class file properly. The alternative -- searching the bytes for
+    the word `native` -- was the first version and it is wrong in the direction
+    that matters here: it says a class declares a native method when it merely
+    has the string, so a jar could be declared reachable by a comment.
+    """
+    import struct
+
+    try:
+        if data[:4] != b"\xca\xfe\xba\xbe":
+            return False
+        i = 8
+        count, = struct.unpack_from(">H", data, i)
+        i += 2
+        # constant pool
+        idx = 1
+        while idx < count:
+            tag = data[i]
+            i += 1
+            if tag == 1:                      # Utf8
+                ln, = struct.unpack_from(">H", data, i)
+                i += 2 + ln
+            elif tag in (3, 4, 9, 10, 11, 12, 17, 18):
+                i += 4
+            elif tag in (5, 6):               # Long, Double take two slots
+                i += 8
+                idx += 1
+            elif tag in (7, 8, 16, 19, 20):
+                i += 2
+            elif tag == 15:                   # MethodHandle
+                i += 3
+            else:
+                return False                  # unknown tag: refuse to guess
+            idx += 1
+        i += 6                                # access_flags, this, super
+        ifaces, = struct.unpack_from(">H", data, i)
+        i += 2 + ifaces * 2
+        fields, = struct.unpack_from(">H", data, i)
+        i += 2
+        for _ in range(fields):
+            i += 6
+            attrs, = struct.unpack_from(">H", data, i)
+            i += 2
+            for _ in range(attrs):
+                ln, = struct.unpack_from(">I", data, i + 2)
+                i += 6 + ln
+        methods, = struct.unpack_from(">H", data, i)
+        i += 2
+        for _ in range(methods):
+            flags, = struct.unpack_from(">H", data, i)
+            if flags & ACC_NATIVE:
+                return True
+            i += 6
+            attrs, = struct.unpack_from(">H", data, i)
+            i += 2
+            for _ in range(attrs):
+                ln, = struct.unpack_from(">I", data, i + 2)
+                i += 6 + ln
+        return False
+    except Exception:  # noqa: BLE001 - a malformed class is not a native one
+        return False
+
+
+def _class_bytes(native: bool) -> bytes:
+    """A minimal valid class file, one method, ACC_NATIVE on or off.
+
+    Handcrafted on purpose: every JDK in this environment is a JRE image with
+    no jdk.compiler module, so there is no javac to make a fixture with. The
+    format is small enough to write out, and `class_declares_native` is a
+    parser, so a handcrafted file tests exactly what it claims to.
+    """
+    import struct
+
+    def u1(v): return struct.pack(">B", v)
+    def u2(v): return struct.pack(">H", v)
+
+    pool = b""
+    pool += u1(1) + u2(1) + b"A"                  # 1: Utf8 "A"
+    pool += u1(7) + u2(1)                          # 2: Class #1
+    pool += u1(1) + u2(16) + b"java/lang/Object"   # 3: Utf8
+    pool += u1(7) + u2(3)                          # 4: Class #3
+    body = b""
+    body += u2(0x0021)                             # public super
+    body += u2(2) + u2(4)                          # this, super
+    body += u2(0) + u2(0)                          # interfaces, fields
+    body += u2(1)                                  # one method
+    flags = 0x0101 if native else 0x0001           # ACC_NATIVE|ACC_PUBLIC
+    body += u2(flags) + u2(1) + u2(1) + u2(0)      # flags, name, desc, attrs
+    body += u2(0)                                  # class attributes
+    return b"\xca\xfe\xba\xbe" + u2(0) + u2(52) + u2(5) + pool + body
+
+
+def selftest() -> int:
+    """The checker's own cases, in the style tools/modcheck/check_mod.py uses.
+
+    A verifier nobody tests is a verifier that turns green by being wrong. The
+    case that matters: a class that MENTIONS native in its constant pool but
+    declares no native method must not count, because the first version of this
+    file used exactly that test.
+    """
+    import struct
+    bad = 0
+
+    if not class_declares_native(_class_bytes(native=True)):
+        print("  FAIL a class with ACC_NATIVE is not recognised")
+        bad += 1
+    else:
+        print("  ok   a class with ACC_NATIVE is recognised")
+
+    if class_declares_native(_class_bytes(native=False)):
+        print("  FAIL a class without ACC_NATIVE is counted as native")
+        bad += 1
+    else:
+        print("  ok   a plain class is not counted as native")
+
+    if class_declares_native(b"not a class file at all"):
+        print("  FAIL a non-class blob is counted as native")
+        bad += 1
+    else:
+        print("  ok   a non-class blob is rejected, not crashed on")
+
+    # A class whose ONLY connection to the word is a Utf8 constant.
+    def u1(v): return struct.pack(">B", v)
+    def u2(v): return struct.pack(">H", v)
+    pool = u1(1) + u2(6) + b"native" + u1(1) + u2(1) + b"A" + u1(7) + u2(2) + u1(7) + u2(5)
+    body = u2(0x0021) + u2(3) + u2(4) + u2(0) + u2(0) + u2(0) + u2(0)
+    blob = b"\xca\xfe\xba\xbe" + u2(0) + u2(52) + u2(5) + pool + body
+    if class_declares_native(blob):
+        print("  FAIL a class that mentions 'native' but declares none is counted")
+        bad += 1
+    else:
+        print("  ok   mentioning 'native' in the pool is not declaring one")
+
+    print(f"\n{'self-test FAILED' if bad else 'self-test passed'}")
+    return 1 if bad else 0
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 2:
         print("usage: verify_jar_reachability.py <jar> [jar...]")
+        print("       verify_jar_reachability.py --self-test")
         return 2
+    if argv[1] == "--self-test":
+        return selftest()
     failed = 0
     for arg in argv[1:]:
         failed += check_jar(Path(arg))
@@ -99,8 +245,14 @@ def check_jar(jar: Path) -> int:
                 if parts:
                     symbols.add(parts[-1])
 
+        # Only classes that really DECLARE a native method count. The
+        # constant pool holds `native` as a string for other reasons too, and a
+        # first version of this filter counted a class that merely mentioned the
+        # word -- the check is the class file's access flags, not a substring.
         hit = []
         for n, data in decl_classes:
+            if not class_declares_native(data):
+                continue
             binary = n[:-len(".class")].replace("/", ".").replace("$", "_")
             want = "Java_" + binary.replace(".", "_") + "_"
             if any(s.startswith(want) for s in symbols):
