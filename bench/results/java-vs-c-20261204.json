@@ -1,5 +1,5 @@
 {
-  "measured_at": "2026-12-04T09:32:39Z",
+  "measured_at": "2026-12-09T07:18:06Z",
   "machine": {
     "cpus": 2,
     "arch": "x86_64",
@@ -13,28 +13,28 @@
     "pairs": 241,
     "description": "nested AxisAlignedBB#intersects loop"
   },
-  "c_ns_median": 6688227,
-  "java_wasm_ns_median": 13452935,
-  "ratio_java_over_c": 2.011,
+  "c_ns_median": 6650023,
+  "java_wasm_ns_median": 13308620,
+  "ratio_java_over_c": 2.001,
   "runs": {
     "c_ns": [
-      6688227,
-      6690100,
-      6998882,
-      6627834,
-      6683676
+      6934740,
+      6650006,
+      6641012,
+      6650023,
+      6668202
     ],
     "java_ns": [
-      13476627,
-      13474589,
-      13324918,
-      13452935,
-      13392009
+      13070936,
+      13308620,
+      13247135,
+      13385396,
+      13402821
     ]
   },
   "claims_this_supports": [
     "the Java loop and the C loop return the same 241 pairs",
-    "on this 2-vCPU machine, Java-on-TeaVM took 2.01x the wall time of -O2 C"
+    "on this 2-vCPU machine, Java-on-TeaVM took 2.00x the wall time of -O2 C"
   ],
   "claims_this_does_not_support": [
     "Java is slower than Rust \u2014 there is no Rust measurement",

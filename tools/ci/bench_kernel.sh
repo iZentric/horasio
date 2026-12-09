@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Java vs the real Rust kernel on the same work, in the same process.
+#
+# WHY THIS FILE EXISTS
+# --------------------
+# bench/bench_java_vs_c.py compares Java against a C transcription of the
+# collision loop, and its own header says so: "NOT Java vs Rust. The Rust
+# kernel is still uncompiled (no rustc)". It reports 2.00x. That number is
+# about C, not about anything this project ships, and quoting it as a Rust
+# result would be the exact kind of borrowed number the owner keeps catching.
+#
+# This runs the kernel that actually ships. cargo builds
+# native/target/release/liboxihybrid_spatial_hash.so, a Java class calls it
+# through JNI, and the same class runs the same algorithm in Java. Same
+# process, same JIT, same data, alternating in blocks so drift affects both.
+#
+# WHAT THE NUMBER MEANS, AND WHAT IT DOES NOT
+# -------------------------------------------
+# It is the cost of ONE hot function: candidate pair generation for a spatial
+# hash, which a server calls every tick for every entity in every loaded chunk.
+# If Rust is 3x faster here, it does not mean the server is 3x faster. It means
+# the tick has one less thing in it that costs 3x what it should, and the
+# server-wide effect has to be measured on a server -- which is a different
+# experiment with different numbers.
+set -uo pipefail
+cd "$(dirname "$0")/../.."
+
+OUT="${1:-bench/results/kernel-java-vs-rust.txt}"
+mkdir -p "$(dirname "$OUT")"
+
+echo "== building the kernel with cargo" | tee "$OUT"
+cargo build --release --manifest-path native/Cargo.toml 2>&1 | tail -3 | tee -a "$OUT"
+SO=$(ls native/target/release/liboxihybrid_spatial_hash.so 2>/dev/null | head -1)
+if [ -z "$SO" ]; then
+  echo "FAILED: no liboxihybrid_spatial_hash.so -- nothing to compare" | tee -a "$OUT"
+  exit 1
+fi
+echo "  $SO ($(stat -c%s "$SO") bytes)" | tee -a "$OUT"
+
+# The JNI entry points this bench calls. Missing symbols are reported here
+# rather than as an UnsatisfiedLinkError under load.
+echo "== symbols" | tee -a "$OUT"
+for sym in Java_ro_oxihybrid_jni_NativeBindings_bruteForcePairs \
+           Java_ro_oxihybrid_jni_NativeBindings_hashedPairs; do
+  if nm -D --defined-only "$SO" | grep -q " T $sym$"; then
+    echo "  ok   $sym" | tee -a "$OUT"
+  else
+    echo "  MISS $sym" | tee -a "$OUT"
+    exit 1
+  fi
+done
+
+# A THIRD IMPLEMENTATION, SHARING NO CODE WITH EITHER.
+#
+# The Java and the JNI wrapper could agree with each other and both be wrong, or
+# worse, both be doing the same extra work. bench/native/hashbench.rs is the
+# same algorithm as plain Rust with no JNI in the path, so if the Java matches
+# the plain Rust AND the JNI matches the plain Rust, the comparison is between
+# one algorithm in two languages rather than two different algorithms.
+echo "== plain Rust reference (no JNI in the path)" | tee -a "$OUT"
+if command -v rustc >/dev/null 2>&1; then
+  rustc -O -o build/hashbench bench/native/hashbench.rs 2>&1 | tail -3 | tee -a "$OUT"
+  ./build/hashbench | tee -a "$OUT" | sed 's/^/  plain rust: /' | tee -a "$OUT"
+else
+  echo "  SKIPPED: no rustc" | tee -a "$OUT"
+fi
+
+echo "== compiling the bench" | tee -a "$OUT"
+mkdir -p build/kbench
+javac -encoding UTF-8 -d build/kbench bench/java/KernelBench.java 2>&1 | tee -a "$OUT" \
+  || { echo "FAILED: javac" | tee -a "$OUT"; exit 1; }
+
+echo "== running: -Djava.library.path=$(pwd)/native/target/release" | tee -a "$OUT"
+java -Djava.library.path="$(pwd)/native/target/release" \
+     -cp build/kbench ro.oxihybrid.bench.KernelBench 2>&1 | tee -a "$OUT"
+rc=${PIPESTATUS[0]}
+echo | tee -a "$OUT"
+if [ "$rc" -eq 0 ]; then
+  echo "kernel bench: done, written to $OUT" | tee -a "$OUT"
+else
+  echo "kernel bench: FAILED rc=$rc" | tee -a "$OUT"
+fi
+exit "$rc"
