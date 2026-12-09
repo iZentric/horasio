@@ -12,18 +12,18 @@
 
 config-version: 12
 settings:
+  save-user-cache-on-stop-only: false
+  moved-wrongly-threshold: 0.0625
   moved-too-quickly-multiplier: 10.0
-  log-villager-deaths: true
-  bungeecord: false
   sample-count: 12
   player-shuffle: 0
+  bungeecord: false
   user-cache-size: 1000
-  moved-wrongly-threshold: 0.0625
+  log-villager-deaths: true
+  netty-threads: 4
   timeout-time: 60
   restart-on-crash: true
   restart-script: ./start.sh
-  netty-threads: 4
-  save-user-cache-on-stop-only: false
   debug: false
   attribute:
     maxHealth:
@@ -32,16 +32,14 @@ settings:
       max: 2048.0
     attackDamage:
       max: 2048.0
-advancements:
-  disable-saving: false
-  disabled:
-  - minecraft:story/disabled
-players:
-  disable-saving: false
+messages:
+  whitelist: You are not whitelisted on this server!
+  unknown-command: Unknown command. Type "/help" for help.
+  server-full: The server is full!
+  outdated-client: Outdated client! Please use {0}
+  outdated-server: Outdated server! I'm still on {0}
+  restart: Server is restarting
 commands:
-  tab-complete: 0
-  send-namespaced: true
-  log: true
   spam-exclusions:
   - /skill
   silent-commandblock-console: false
@@ -50,13 +48,15 @@ commands:
   - summon
   - testforblock
   - tellraw
-messages:
-  restart: Server is restarting
-  whitelist: You are not whitelisted on this server!
-  unknown-command: Unknown command. Type "/help" for help.
-  server-full: The server is full!
-  outdated-client: Outdated client! Please use {0}
-  outdated-server: Outdated server! I'm still on {0}
+  tab-complete: 0
+  send-namespaced: true
+  log: true
+players:
+  disable-saving: false
+advancements:
+  disable-saving: false
+  disabled:
+  - minecraft:story/disabled
 stats:
   disable-saving: false
   forced-stats: {}
