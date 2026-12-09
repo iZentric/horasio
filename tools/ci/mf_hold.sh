@@ -441,6 +441,19 @@ PY
 
   server_health "$dir"
 
+  # DID RUST ACTUALLY RUN? A row named "oxihybrid" claims the kernel is on the
+  # server, and the mod logs its own verdict: "OxiHybrid backend: native ..."
+  # when the .so files loaded and answered the ABI, or a named failure mode.
+  # Without this line in the receipt the row is a claim, not a measurement --
+  # a jar that did not load looks identical to a jar that loaded and helped.
+  be=$(grep -ahE "OxiHybrid( backend)?:" "$dir/stdout.log" "$dir/logs/latest.log" 2>/dev/null \
+       | head -3 | sed 's/^\s*//' | cut -c1-160)
+  if [ -n "$be" ]; then
+    printf '%s\n' "$be" | sed 's/^/  rust: /' | tee -a "$RECEIPT"
+  else
+    say "  rust: nemăsurat (modul nu a scris niciun verdict)"
+  fi
+
   if [ -s "$dir/gc.log" ]; then
     say "  GC: $(python3 tools/ci/gc_parse.py "$dir/gc.log" 2>&1 | head -2 | tr '\n' ' ')"
   else
