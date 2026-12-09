@@ -240,12 +240,22 @@ jobs:
           # which is a different host with a different timeout, and this step
           # died there on every run. Which is why no kernel has ever run on a
           # server: the jar that carries them was never built.
-          curl -fsSL --retry 3 --max-time 120 \
-            -o build/mixin.jar \
-            "https://repo1.maven.org/maven2/org/spongepowered/mixin/0.8.5/mixin-0.8.5.jar"
-          unzip -l build/mixin.jar | grep -q "org/spongepowered/asm/mixin/Mixin.class" \
-            || { echo "::error::mixin-0.8.5.jar has no Mixin.class"; exit 1; }
-          export MIXIN_SERVER_JAR="$PWD/build/mixin.jar"
+          # ONE FETCHER, THREE MIRRORS, AND IT IS THE ONE THAT WORKS.
+          # The line here used to be a single curl at repo1.maven.org. In this
+          # sandbox that host answers nothing at all (000, SSL timeout, same as
+          # sh.rustup.rs), so the step died before build_mod.sh ever ran -- which
+          # is why build/diag held nothing but diag/ on every failure and why
+          # four diagnoses in a row were guesses.
+          #
+          # tools/ci/fetch_mixin_jar.sh already exists for exactly this: it tries
+          # libraries.minecraft.net, maven.minecraftforge.net and repo1 in turn
+          # and asserts Mixin.class is inside whatever it got. mod-jar.yml uses
+          # it. hold.yml did not. Same file, same job; one copy has three mirrors
+          # and the other had one host.
+          bash tools/ci/fetch_mixin_jar.sh "" build/mixin-annotations.jar \
+            || { echo "::error::fetch_mixin_jar.sh could not get the annotations"; exit 1; }
+          export MIXIN_SERVER_JAR="$PWD/build/mixin-annotations.jar"
+          ls -la "$MIXIN_SERVER_JAR"
           bash tools/ci/build_mod.sh 2>&1 | tee build/diag/build_mod.log
           rc=${PIPESTATUS[0]}
           echo "build_mod.sh exit: $rc"
