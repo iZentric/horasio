@@ -3,11 +3,11 @@ the stub is compile-only; the shipped jar does not contain it, because at
 runtime Forge provides the real annotation and a duplicate class in a mod
 jar is how class-loading conflicts start
 compiling 9 sources
-packed 8 native libraries
-ABI witness: liboxihybrid_spatial_hash.so
+packed 9 native libraries
+ABI witness: liboxihybrid_long_map.so
 # Written by tools/ci/build_mod.sh. Not edited by hand.
-library.count=8
-library.0.name=liboxihybrid_spatial_hash.so
+library.count=9
+library.0.name=liboxihybrid_long_map.so
 library.0.platform=linux-x86_64
 library.1.name=liboxihybrid_afk_idle.so
 library.1.platform=linux-x86_64
@@ -17,53 +17,56 @@ library.3.name=liboxihybrid_entity_cull.so
 library.3.platform=linux-x86_64
 library.4.name=liboxihybrid_net_stage.so
 library.4.platform=linux-x86_64
-library.5.name=liboxihybrid_stove_cook.so
+library.5.name=liboxihybrid_spatial_hash.so
 library.5.platform=linux-x86_64
-library.6.name=liboxihybrid_tick_budget.so
+library.6.name=liboxihybrid_stove_cook.so
 library.6.platform=linux-x86_64
-library.7.name=liboxihybrid_tick_loop.so
+library.7.name=liboxihybrid_tick_budget.so
 library.7.platform=linux-x86_64
-library.name=liboxihybrid_spatial_hash.so
+library.8.name=liboxihybrid_tick_loop.so
+library.8.platform=linux-x86_64
+library.name=liboxihybrid_long_map.so
 library.platform=linux-x86_64
-native.count=8
-== built mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar (1443855 bytes)
+native.count=9
+== built mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar (1627756 bytes)
 Archive:  mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar
   Length      Date    Time    Name
 ---------  ---------- -----   ----
-        0  2026-12-09 08:50   META-INF/
-       67  2026-12-09 08:50   META-INF/MANIFEST.MF
-     1172  2026-12-09 08:50   META-INF/mods.toml
-        0  2026-12-09 08:50   natives/
-   420184  2026-12-09 08:50   natives/liboxihybrid_afk_idle.so
-   414840  2026-12-09 08:50   natives/liboxihybrid_clumps_xp.so
-   419656  2026-12-09 08:50   natives/liboxihybrid_entity_cull.so
-   427600  2026-12-09 08:50   natives/liboxihybrid_net_stage.so
-   423848  2026-12-09 08:50   natives/liboxihybrid_spatial_hash.so
-   420088  2026-12-09 08:50   natives/liboxihybrid_stove_cook.so
-   413072  2026-12-09 08:50   natives/liboxihybrid_tick_budget.so
-   414440  2026-12-09 08:50   natives/liboxihybrid_tick_loop.so
-      750  2026-12-09 08:50   oxihybrid-native.properties
-      425  2026-12-09 08:50   pack.mcmeta
-        0  2026-12-09 08:50   ro/
-        0  2026-12-09 08:50   ro/oxihybrid/
-        0  2026-12-09 08:50   ro/oxihybrid/core/
-      982  2026-12-09 08:50   ro/oxihybrid/core/BackendState.class
-     1646  2026-12-09 08:50   ro/oxihybrid/core/NativeLibrary.class
-     1583  2026-12-09 08:50   ro/oxihybrid/core/NativePerf.class
-     7582  2026-12-09 08:50   ro/oxihybrid/core/NativeProbe.class
-      607  2026-12-09 08:50   ro/oxihybrid/core/NativeSelfTest$Report.class
-     1972  2026-12-09 08:50   ro/oxihybrid/core/NativeSelfTest.class
-     1982  2026-12-09 08:50   ro/oxihybrid/core/OxiHybridCore.class
-        0  2026-12-09 08:50   ro/oxihybrid/core/backend/
-     1146  2026-12-09 08:50   ro/oxihybrid/core/backend/Backend.class
-     1899  2026-12-09 08:50   ro/oxihybrid/core/backend/BackendSelector$Probe.class
-     3149  2026-12-09 08:50   ro/oxihybrid/core/backend/BackendSelector.class
-        0  2026-12-09 08:50   ro/oxihybrid/core/essentials/
-      269  2026-12-09 08:50   ro/oxihybrid/core/essentials/EssentialsAfkProvider$1.class
-     2247  2026-12-09 08:50   ro/oxihybrid/core/essentials/EssentialsAfkProvider$Handler.class
-     1205  2026-12-09 08:50   ro/oxihybrid/core/essentials/EssentialsAfkProvider.class
+        0  2026-12-09 09:11   META-INF/
+       67  2026-12-09 09:11   META-INF/MANIFEST.MF
+     1172  2026-12-09 09:11   META-INF/mods.toml
+        0  2026-12-09 09:11   natives/
+   420184  2026-12-09 09:11   natives/liboxihybrid_afk_idle.so
+   414840  2026-12-09 09:11   natives/liboxihybrid_clumps_xp.so
+   419656  2026-12-09 09:11   natives/liboxihybrid_entity_cull.so
+   432168  2026-12-09 09:11   natives/liboxihybrid_long_map.so
+   427600  2026-12-09 09:11   natives/liboxihybrid_net_stage.so
+   423848  2026-12-09 09:11   natives/liboxihybrid_spatial_hash.so
+   420088  2026-12-09 09:11   natives/liboxihybrid_stove_cook.so
+   413072  2026-12-09 09:11   natives/liboxihybrid_tick_budget.so
+   414440  2026-12-09 09:11   natives/liboxihybrid_tick_loop.so
+      818  2026-12-09 09:11   oxihybrid-native.properties
+      425  2026-12-09 09:11   pack.mcmeta
+        0  2026-12-09 09:11   ro/
+        0  2026-12-09 09:11   ro/oxihybrid/
+        0  2026-12-09 09:11   ro/oxihybrid/core/
+      982  2026-12-09 09:11   ro/oxihybrid/core/BackendState.class
+     1646  2026-12-09 09:11   ro/oxihybrid/core/NativeLibrary.class
+     1583  2026-12-09 09:11   ro/oxihybrid/core/NativePerf.class
+     7582  2026-12-09 09:11   ro/oxihybrid/core/NativeProbe.class
+      607  2026-12-09 09:11   ro/oxihybrid/core/NativeSelfTest$Report.class
+     1972  2026-12-09 09:11   ro/oxihybrid/core/NativeSelfTest.class
+     1982  2026-12-09 09:11   ro/oxihybrid/core/OxiHybridCore.class
+        0  2026-12-09 09:11   ro/oxihybrid/core/backend/
+     1146  2026-12-09 09:11   ro/oxihybrid/core/backend/Backend.class
+     1899  2026-12-09 09:11   ro/oxihybrid/core/backend/BackendSelector$Probe.class
+     3149  2026-12-09 09:11   ro/oxihybrid/core/backend/BackendSelector.class
+        0  2026-12-09 09:11   ro/oxihybrid/core/essentials/
+      269  2026-12-09 09:11   ro/oxihybrid/core/essentials/EssentialsAfkProvider$1.class
+     2247  2026-12-09 09:11   ro/oxihybrid/core/essentials/EssentialsAfkProvider$Handler.class
+     1205  2026-12-09 09:11   ro/oxihybrid/core/essentials/EssentialsAfkProvider.class
 ---------                     -------
-  3382411                     32 files
+  3814647                     33 files
 == checks
 ok   META-INF/mods.toml
 ok   pack.mcmeta
@@ -72,6 +75,7 @@ ok   ro/oxihybrid/core/OxiHybridCore.class
 ok   natives/liboxihybrid_afk_idle.so
 ok   natives/liboxihybrid_clumps_xp.so
 ok   natives/liboxihybrid_entity_cull.so
+ok   natives/liboxihybrid_long_map.so
 ok   natives/liboxihybrid_net_stage.so
 ok   natives/liboxihybrid_spatial_hash.so
 ok   natives/liboxihybrid_stove_cook.so
