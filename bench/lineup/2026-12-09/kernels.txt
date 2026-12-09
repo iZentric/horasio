@@ -1,0 +1,14 @@
+checked 1 day(s): 2026-12-08
+
+NU E ÎNDEPLINIT: Rust-ul nostru nu rulează în toate hibridele.
+  X arclight-1025-rust-r0-l100-boot.log: no 'OxiHybrid backend:' line at all -- the mod did not load, or the log was not kept
+  X arclight-1025-rust-r0-l200-boot.log: no 'OxiHybrid backend:' line at all -- the mod did not load, or the log was not kept
+  X arclight-1025-rust-r0-l30-boot.log: no 'OxiHybrid backend:' line at all -- the mod did not load, or the log was not kept
+  X arclight-1025-rust-r0-l300-boot.log: no 'OxiHybrid backend:' line at all -- the mod did not load, or the log was not kept
+  X arclight-1025-rust-r0-l50-boot.log: no 'OxiHybrid backend:' line at all -- the mod did not load, or the log was not kept
+  X catserver-rust-r0-l30-boot.log: no 'OxiHybrid backend:' line at all -- the mod did not load, or the log was not kept
+  X forge-plain-rust-r0-l30-boot.log: no 'OxiHybrid backend:' line at all -- the mod did not load, or the log was not kept
+
+Ce înseamnă: modul se încarcă, dar codul Rust nu e apelat. Un server
+cu modul nostru trebuie să arate altfel decât același server fără el;
+dacă arată la fel, n-am optimizat nimic, doar am adăugat un jar.
