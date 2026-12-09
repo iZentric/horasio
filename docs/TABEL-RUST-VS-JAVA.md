@@ -8,9 +8,25 @@ Unde scrie **„nemăsurat”**, nu am încă un număr și nu inventez unul.
 
 | kernel | ce face | Java (ms) | Rust (ms) | Raport | Alocări Java | Alocări Rust | Pe server? |
 |---|---|---|---|---|---|---|---|
-| **spatial_hash** (2048 entități) | perechi candidate | 7.26 | 7.26 | **1.02×** | multe | 0 | **nu** — nu bate |
-| **long_map** (getMany) | citire mapă | 37.7 | 43.1 | **0.88×** | multe | 0 | **nu** — nu bate |
+| **spatial_hash** (2048 entități) | perechi candidate | 2.48 | 2.48 | **3.01×** | multe | 0 | **da** — după repararea buclei |
+| **long_map** (getMany) | citire mapă | 45.10 | 64.01 | **0.70×** | multe | 0 | **nu** — nu se pune |
 | **afk_idle** (200 jucători) | decizie AFK | *măsurat acum* | *măsurat acum* | — | 200 obiecte/apel | **0** | **DA** |
+
+## Cele două rânduri care s-au schimbat, și de ce
+
+Tabelul ăsta a purtat mult timp cifrele de pe **8 decembrie**. Pe **9 decembrie**
+codul s-a schimbat sub el și nimeni nu a rescris rândurile:
+
+- **`spatial_hash` 1.02× → 3.01×.** Bucla interioară recalcula o împărțire float
+  de șase ori pentru valori care depindeau doar de `j`. Intervale precalculate,
+  `GetPrimitiveArrayCritical`, zero alocații. Detaliul: `bench/spatial/REZULTAT.md`.
+- **`long_map` 0.88× → 0.70×.** Nu s-a reparat, s-a **măsurat mai bine**. Cifra
+  veche compara Rust cu o transcriere Java lentă; cea nouă compară cu `fastutil`,
+  și `fastutil Long2Long` face 40.48 ms față de 64.01 ms la Rust bătut în batch.
+
+Al doilea rând e mai prost și e mai util: **știm acum ce trebuie bătut.**
+`fastutil` nu e un obstacol ocolibil — e clasa pe care profilul serverului o
+numește. Ca să intrăm pe tick cu o mapă, trebuie să batem 40 ms, nu 45.
 
 ## De ce 1.02× nu e o înfrângere
 
