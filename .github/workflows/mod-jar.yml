@@ -153,9 +153,30 @@ jobs:
           done
           grep -aq 'Done (' boot.log || echo "MISSING: server never reached Done"
           echo "== one bot, walking"
-          python3 ../tools/ci/loadbot.py --port 25598 --count 1 --seconds 25 \
-            --play move --warmup 3 --report /tmp/bot.json > /tmp/bot.txt 2>&1 || true
-          tail -3 /tmp/bot.txt || true
+          # TWO ATTEMPTS, because the failure is in the login handler and the
+          # two login paths are different code: a vanilla handshake and one
+          # carrying Forge's \0FML2\0 marker. Run 48309235868 got as far as a
+          # join and was dropped inside Arclight's own
+          # ServerLoginNetHandlerMixin:65 with 'Index 5 out of bounds for
+          # length 3'. Guessing which of the two paths Arclight wants cost one
+          # run; asking both in one run costs 25 seconds.
+          for MODE in fml vanilla; do
+            EXTRA=""
+            [ "$MODE" = "fml" ] && EXTRA="--fml"
+            echo "-- $MODE"
+            python3 ../tools/ci/loadbot.py --port 25598 --count 1 --seconds 20 \
+              --play move --warmup 3 $EXTRA \
+              --report "/tmp/bot-$MODE.json" > "/tmp/bot-$MODE.txt" 2>&1 || true
+            tail -4 "/tmp/bot-$MODE.txt" || true
+            python3 -c "
+import json,sys
+try:
+    r=json.load(open('/tmp/bot-$MODE.json'))
+    print('   joined=%s alive=%s errors=%s' % (r.get('joined'), r.get('still_connected'), (r.get('errors') or ['-'])[:1]))
+except Exception as e:
+    print('   no report:', e)
+"
+          done
           kill -TERM $SRV 2>/dev/null
           for i in $(seq 1 60); do
             kill -0 $SRV 2>/dev/null || break
