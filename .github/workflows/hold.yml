@@ -184,9 +184,15 @@ jobs:
           # name has to exist in.
           curl -fsSL --retry 3 --max-time 300 -o build/arclight-server.jar \
             "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar"
-          unzip -l build/arclight-server.jar | grep -q "org/spongepowered/asm/mixin/Mixin.class" \
-            || { echo "::error::server jar has no Mixin annotations"; exit 1; }
-          OUT=mods/oxihybrid-core/build/libs MIXIN_SERVER_JAR=build/arclight-server.jar \
+          # The annotations live in a NESTED jar inside a Forge hybrid server, so
+          # the grep that used to be here looked at the wrong level and failed a
+          # build whose input was fine. The helper finds them either way and says
+          # which path it took.
+          bash tools/ci/fetch_mixin_jar.sh build/arclight-server.jar build/mixin-annotations.jar \
+            || { echo "::error::no Mixin annotations available"; exit 1; }
+          OUT=mods/oxihybrid-core/build/libs \
+            MIXIN_SERVER_JAR=build/arclight-server.jar \
+            MIXIN_ANNOTATIONS=build/mixin-annotations.jar \
             bash tools/ci/build_mod.sh
           cp mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar lineup-modjar/oxihybrid-core.jar
           echo "== natives packed in the mod:"

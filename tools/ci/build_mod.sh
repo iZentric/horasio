@@ -92,6 +92,7 @@ javac --release 8 -encoding UTF-8 -nowarn \
 # jar, which at runtime Forge already provides.
 if [ -s "$MIXIN_SOURCES" ]; then
   MIXIN_OK=1
+  MIXIN_ANNOTATIONS="${MIXIN_ANNOTATIONS:-${MIXIN_SERVER_JAR:-}}"
   if [ -z "${MIXIN_SERVER_JAR:-}" ] || [ ! -f "${MIXIN_SERVER_JAR:-}" ]; then
     echo "no MIXIN_SERVER_JAR: the mixin cannot be compiled, and this build"
     echo "will produce a jar WITHOUT it. The reachability check below fails"
@@ -108,16 +109,33 @@ sys.path.insert(0, "tools/ci")
 import verify_mixin_sources as v
 out = pathlib.Path("build/mixin-stubs")
 for rel, body in v.STUBS.items():
+    # ONLY the Minecraft types. verify_mixin_sources carries stubs for
+    # org.spongepowered.asm as well, because its own check compiles in a
+    # temporary directory with nothing else on the classpath -- but writing
+    # those out here would compile our mixin against a FAKE @Mixin while the
+    # real annotations sat unused in MIXIN_SERVER_JAR, which is the opposite of
+    # what this build promises. A fake annotation produces a class that loads
+    # and does nothing at runtime: the exact "0 sweeps" bug, once more.
+    if "/spongepowered/" in rel:
+        continue
     f = out / rel
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(body, encoding="utf-8")
+print("minecraft stubs only; the annotations come from the real jar")
 PYS
+    # $WORK/classes is on the classpath and it was NOT before: the mixin calls
+    # EntityBoxHook.observeSweep, that class is compiled a few lines above into
+    # $WORK/classes, and javac was given only the stubs and the server jar --
+    # so the internal build answered "cannot find symbol: EntityBoxHook" and the
+    # whole step failed before a single server booted. Our own classes are not
+    # imports from elsewhere; they are what the jar is made of.
     javac --release 8 -encoding UTF-8 -nowarn \
-          -cp "$CP:$MIXIN_SERVER_JAR" \
+          -cp "$CP:$MIXIN_ANNOTATIONS:$WORK/classes:$MIXIN_SERVER_JAR" \
           -d "$WORK/classes" \
           $(find build/mixin-stubs -name '*.java') \
           @"$MIXIN_SOURCES" || { echo "FAILED: javac (mixin)"; exit 1; }
     echo "mixin compiled against $(basename "$MIXIN_SERVER_JAR")"
+    echo "mixin annotations from $(basename "$MIXIN_ANNOTATIONS")"
   fi
 fi
 
