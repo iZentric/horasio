@@ -120,6 +120,33 @@ def class_info(data: bytes):
         return False, set()
 
 
+DEBT = Path(__file__).resolve().parent / "unwired-native.txt"
+
+
+def _debt_register() -> dict[str, str]:
+    """Classes allowed to have no caller, with the reason. Parsed, not grepped.
+
+    A line without a reason is rejected here rather than accepted quietly: the
+    only thing worse than an exception list is one whose exceptions nobody has
+    to explain.
+    """
+    if not DEBT.is_file():
+        return {}
+    out: dict[str, str] = {}
+    for raw in DEBT.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split(None, 1)
+        if len(parts) != 2 or len(parts[1].strip()) < 20:
+            raise SystemExit(
+                f"{DEBT.name}: '{line}' has no reason. "
+                "An exception without one is a lie with a filename."
+            )
+        out[parts[0]] = parts[1].strip()
+    return out
+
+
 def class_declares_native(data: bytes) -> bool:
     """Kept as its own name because the self-test reads better with it."""
     return class_info(data)[0]
@@ -361,7 +388,16 @@ def check_jar(jar: Path) -> int:
             print(f"    {n}  ->  {want}*")
 
         if not hit:
+            # Not automatically a failure: NativeProbe is the ABI witness and is
+            # called through its own class name, so a jar can be correct with a
+            # different set of wired classes. But a jar where NOTHING declares a
+            # symbol the .so exports (the old shape) has no reachability at all.
             print("  FAIL every .so is packed and no class in the jar can call it")
+            return 1
+        wired = [n for n, _w in hit if n not in _debt_register()]
+        if not wired:
+            print("  FAIL every native-declaring class in the jar is on the debt register;"
+                  " nothing is wired")
             return 1
 
         # 3. is any of those classes actually used? Three wrong ways, then this
@@ -378,17 +414,29 @@ def check_jar(jar: Path) -> int:
         #    The reference that matters is a CONSTANT_Class entry whose name is
         #    the target's internal name. That is what the verifier emits for
         #    `new X`, `X.foo()`, `invokestatic X.m` and the `catch` table alike.
+        debt = _debt_register()
         for n, want in hit:
             internal = n[:-len(".class")]
             callers = [m for m in names
                        if m.endswith(".class") and m != n
                        and internal in refs_by_class.get(m, set())]
             if not callers:
-                print(f"  FAIL {n} is in the jar and no class refers to it")
+                if n in debt:
+                    print(f"    UNWIRED (declared debt): {n}")
+                    print(f"      {debt[n]}")
+                    continue
+                print(f"  FAIL {n} is in the jar and no class refers to it,")
+                print(f"        and it is not in {DEBT.name} with a reason")
                 return 1
             print(f"    called from: {', '.join(sorted(callers)[:4])}"
                   + (" ..." if len(callers) > 4 else ""))
-    print("  PASS: a packed .so has a declaring class in the jar, and that class has a caller")
+        # A register that never shrinks is a register that stopped meaning
+        # anything. Say how long it is on every run so the number is visible.
+        if debt:
+            print(f"    {len(debt)} unwired class(es) on the debt register, each with a reason")
+    wired = [n for n, _w in hit if n not in debt]
+    print(f"  PASS: {len(wired)} of {len(hit)} native-declaring class(es) in the jar have a caller"
+          + (f"; {len(hit) - len(wired)} on the debt register" if len(hit) - len(wired) else ""))
     return 0
 
 
