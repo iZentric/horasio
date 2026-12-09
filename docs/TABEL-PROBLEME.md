@@ -117,11 +117,33 @@ spune totul despre unde e proiectul:
 | `measured-rejected` | 17 | măsurat, mai lent sau imposibil, cu dovada scrisă |
 | `not-started` | 14 | neatins |
 
-**Zero.** Ăsta e rezultatul, și e mai important decât orice cifră de mai sus.
-`REZULTAT-FINAL.md` o spunea deja pe 8 decembrie: „kernelurile scrise nu sunt
-apelate de nicio clasă Java". Am adăugat de atunci `long_map` (respins corect, cu
-dovadă) și am măsurat profilul, dar **niciun kernel nu a intrat în calea de
-execuție a serverului**.
+**Zero la începutul zilei de 9 decembrie.** Ăsta era rezultatul, și era mai
+important decât orice cifră de mai sus. `REZULTAT-FINAL.md` o spunea deja pe 8
+decembrie: „kernelurile scrise nu sunt apelate de nicio clasă Java".
+
+### Ce s-a schimbat azi, și de ce `shipped` tot nu e 1
+
+Verificând de ce coloana e goală am găsit cauza, și nu era „nu am scris punctul de
+apel". Era mai rău: **cinci metode native erau imposibil de apelat**.
+
+`native/kernels/{clumps_xp,tick_loop,tick_budget}` exportă nume C
+(`oxi_clumps_pick`), pentru că `bench/` le cheamă direct. Java declara
+`clumpsPick`. JNI caută un singur nume —
+`Java_ro_oxihybrid_core_NativePerf_clumpsPick` — nu îl găsea, arunca
+`UnsatisfiedLinkError`, iar `catch`-ul de la fiecare punct de apel îl raporta ca
+„kernelul a refuzat". Deci serverul rula Java pur, iar logul spunea „nativ activ".
+
+Reparat: fiecare kernel exportă acum și numele JNI, ca o funcție de o linie lângă
+intrarea C, iar Java declară metoda exact sub acel nume. `verify_jni_names.py`
+citește ambele părți și pică la orice nepotrivire — dovedit prin redenumirea unei
+singure funcții înapoi: iese roșu cu „1 of 23 declarations have no symbol".
+
+Verificatorul care ar fi trebuit să prindă asta avea două găuri, ambele reparate:
+tăia corpul clasei la prima acoladă (iar `{@code ...}` din Javadoc e o acoladă),
+și accepta un nume C oarecare ca dovadă pentru orice declarație.
+
+**Ce mai lipsește pentru `shipped`:** un mixin care să cheme efectiv kernelul din
+`net.minecraft.*`. Legarea e reparată; consumatorul încă nu există.
 
 Motivul nu e tehnic și nu e o scuză: un punct de apel cere un mixin care să
 înlocuiască o metodă din `net.minecraft.*` la runtime, iar asta cere ca modul să
