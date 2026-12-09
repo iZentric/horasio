@@ -47,9 +47,20 @@ identify() {
     java)     name="oxi-java" ;;      # the mod, the bridge, the mixins
     bench)    name="oxi-bench" ;;     # measurements only
     docs)     name="oxi-docs" ;;      # prose
+    # The specialisms, so that a commit names what it actually was. These are
+    # labels on ONE account, not more accounts: the email below is what
+    # attributes, and there is exactly one of those.
+    jni)      name="oxi-jni" ;;       # FFI surface, index tables, buffer pinning
+    net)      name="oxi-net" ;;       # packets, compression, serialisation
+    world)    name="oxi-world" ;;     # chunks, light, terrain
+    entity)   name="oxi-entity" ;;    # culling, ticking, clumps
+    perf)     name="oxi-perf" ;;      # profiling and the measurements that drive it
+    ghost)    name="oxi-ghost" ;;     # fuzz, property tests, harnesses
+    port)     name="oxi-port" ;;      # 1:1 ports from other projects
+    site)     name="oxi-site" ;;      # the public site and the docs site
     *)
       echo "identify: unknown role '$role'" >&2
-      echo "known: ci rust java bench docs" >&2
+      echo "known: ci rust java bench docs jni net world entity perf ghost port site" >&2
       return 2
       ;;
   esac
@@ -61,7 +72,7 @@ identify() {
 # Called with no argument, list what is available.
 if [ "${BASH_SOURCE[0]}" = "${0}" ]; then
   if [ $# -eq 0 ]; then
-    echo "roles: ci rust java bench docs"
+    echo "roles: ci rust java bench docs jni net world entity perf ghost port site"
     echo "email: $OXI_EMAIL"
     echo
     echo "usage: source tools/ci/identity.sh && identify rust"
