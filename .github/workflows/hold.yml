@@ -207,6 +207,13 @@ jobs:
           # ran is the only evidence there is. xtrace costs a few hundred lines
           # in a log nobody reads until it is red.
           set -euxo pipefail
+          # DIRECTORIES FIRST, BEFORE THE FIRST COMMAND THAT CAN FAIL.
+          # cargo build used to run before mkdir -p build, so a build failure
+          # left build/ empty and the diagnostic step -- which reads build/ --
+          # had nothing to report. Two runs in a row ended at "build/diag holds
+          # only diag/". The mkdir costs nothing and it is the difference between
+          # a red step that explains itself and one that does not.
+          mkdir -p build build/diag mods/oxihybrid-core/build/libs lineup-modjar
           # THE TOOLCHAIN COMES FROM THE ACTION THAT ALREADY WORKS.
           # This step used to run `curl https://sh.rustup.rs | sh` and had failed
           # on every run. kernel-bench.yml builds the same workspace with
@@ -220,7 +227,7 @@ jobs:
           cargo build --release --manifest-path native/Cargo.toml
           echo "== .so files:"
           for so in native/target/release/*.so; do printf '  %s %s bytes\n' "$(basename "$so")" "$(stat -c%s "$so")"; done
-          mkdir -p mods/oxihybrid-core/build/libs lineup-modjar
+          # (directories already created at the top of this step)
           # The mixin compiles against the real Mixin annotations, so the build
           # needs the server jar this mod will run beside. Arclight is the base
           # chosen in docs/DECIZIE-HIBRID.md, and it is the jar the mixin's SRG
@@ -238,7 +245,7 @@ jobs:
           # So tee could not open its output, the pipe died, build_mod.sh never
           # ran, and the log was empty every single time. A mkdir four steps too
           # late, on the one line that was supposed to explain the failure.
-          mkdir -p build build/diag
+          # (build/ and build/diag created at the top of this step)
           # TWO MEGABYTES, NOT A HUNDRED, for the same reason mod-jar.yml was
           # changed: javac needs org.spongepowered.asm.mixin.* and nothing else
           # from that jar -- every Minecraft type comes from build/mixin-stubs.
