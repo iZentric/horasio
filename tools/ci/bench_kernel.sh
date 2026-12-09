@@ -26,7 +26,19 @@ set -uo pipefail
 cd "$(dirname "$0")/../.."
 
 OUT="${1:-bench/results/kernel-java-vs-rust.txt}"
-mkdir -p "$(dirname "$OUT")"
+mkdir -p "$(dirname "$OUT")" build/kbench
+
+# THE JVM SEARCHES java.library.path FOR System.loadLibrary, AND JNI EXPORTS FOR
+# System.load -- and the two are not the same call.
+#
+# The .so has the right symbol name now and the JVM still threw
+# UnsatisfiedLinkError, because a class with native methods needs the library to
+# have been LOADED, and nothing in this process ever loaded it. java.library.path
+# only tells the JVM where to look when something asks; it does not ask.
+#
+# -Doxi.lib points at the built artifact and the bench calls System.load once,
+# by absolute path, before the first native call. Same file the mod extracts.
+LIBDIR="$(pwd)/native/target/release"
 
 echo "== building the kernel with cargo" | tee "$OUT"
 cargo build --release --manifest-path native/Cargo.toml 2>&1 | tail -3 | tee -a "$OUT"
@@ -76,7 +88,7 @@ javac -encoding UTF-8 -d build/kbench \
   || { echo "FAILED: javac" | tee -a "$OUT"; exit 1; }
 
 echo "== running: -Djava.library.path=$(pwd)/native/target/release" | tee -a "$OUT"
-java -Djava.library.path="$(pwd)/native/target/release" \
+java -Djava.library.path="$LIBDIR" -Doxi.lib="$LIBDIR/liboxihybrid_spatial_hash.so" \
      -cp build/kbench ro.oxihybrid.bench.KernelBench 2>&1 | tee -a "$OUT"
 rc=${PIPESTATUS[0]}
 echo | tee -a "$OUT"

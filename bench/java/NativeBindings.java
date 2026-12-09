@@ -29,6 +29,36 @@ public final class NativeBindings {
     private NativeBindings() {
     }
 
+    /**
+     * Load the library once, by absolute path.
+     *
+     * <p>A class with native methods needs the library mapped into the process
+     * before any call. {@code -Djava.library.path} only says where to look; it
+     * does not look. The first three runs of this bench failed with
+     * {@code UnsatisfiedLinkError} for that reason, with every symbol present
+     * and every name correct.
+     *
+     * <p>Returns a message suitable for a receipt rather than throwing, so a
+     * missing library is a named failure and not a stack trace.
+     */
+    public static String load() {
+        String path = System.getProperty("oxi.lib");
+        if (path == null) {
+            return "oxi.lib not set; the kernel cannot be loaded";
+        }
+        java.io.File f = new java.io.File(path);
+        if (!f.isFile()) {
+            return "no library at " + path;
+        }
+        try {
+            System.load(f.getAbsolutePath());
+            return "loaded " + f.getName() + " (" + f.length() + " bytes)";
+        } catch (Throwable t) {
+            return "System.load failed: " + t.getClass().getSimpleName()
+                    + (t.getMessage() == null ? "" : ": " + t.getMessage());
+        }
+    }
+
     /** Hashed kernel. Returns the pair count, or a negative error code. */
     public static native int hashedPairs(double[] boxes, int boxesLen,
                                          double cellX, double cellY, double cellZ,
