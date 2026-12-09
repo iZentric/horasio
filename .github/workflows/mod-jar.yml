@@ -15,8 +15,18 @@ name: mod jar (build it and load it in a real server)
 on:
   push:
     paths:
+      # ITS OWN FILE, tools/, AND bench/.
+      #
+      # This workflow builds the jar, and the jar's build script lives in
+      # tools/ci/build_mod.sh -- which was not in this list. So every commit
+      # that changed the thing this workflow runs did not start it. The same
+      # omission, in the fourth file: a filter that excludes the inputs is a
+      # workflow that cannot be tested by changing it.
+      - .github/workflows/mod-jar.yml
       - mods/oxihybrid-core/**
       - native/**
+      - tools/ci/**
+      - bench/java/**
       - .github/mod-jar-request.json
   workflow_dispatch:
 
