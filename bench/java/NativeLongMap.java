@@ -85,6 +85,9 @@ public final class NativeLongMap implements AutoCloseable {
 
     private static native int size(long handle);
 
+    private static native int getManyNoop(long handle, long[] keys, int keysLen,
+                                          long[] out, int outLen);
+
     /** Previous value for {@code key}, or {@link #EMPTY}. */
     public long put(long key, long value) {
         long rc = put(handle, key, value);
@@ -106,6 +109,19 @@ public final class NativeLongMap implements AutoCloseable {
      */
     public int getMany(long[] keys, int n, long[] out) {
         return getMany(handle, keys, n, out, out.length);
+    }
+
+    /**
+     * The same crossing as {@link #getMany} with the lookups removed.
+     *
+     * <p>Exists to put a number on the floor under the batched column. HotSpot
+     * pins arrays of references but not primitive arrays, so
+     * {@code GetLongArrayElements} copies: at two million keys that is 16 MB in
+     * and 16 MB copied back on every call. Whatever this returns is time the
+     * map cannot influence.
+     */
+    public int getManyNoop(long[] keys, int n, long[] out) {
+        return getManyNoop(handle, keys, n, out, out.length);
     }
 
     /** Entries in the map, or a negative code. */

@@ -73,6 +73,63 @@ fn split_handle(handle: i64) -> Option<(usize, u32)> {
 }
 
 /// Create a map sized for `capacity_hint`. Returns a handle, or `ERR_BAD_ARGS`.
+/// The same pinning and bounds checks as `getMany`, with no lookups.
+///
+/// This is a MEASUREMENT instrument, not an API. It exists because the batched
+/// column mixes two costs -- the map's probes and the JVM's array copy -- and a
+/// number that mixes them cannot say which one to fix. With this the floor is
+/// visible: anything above it belongs to the map, and the part below it belongs
+/// to a boundary that no layout change can move.
+///
+/// It writes EMPTY everywhere, so a caller that forgets it is a no-op gets
+/// obviously wrong answers rather than plausible ones.
+#[no_mangle]
+pub unsafe extern "C" fn Java_ro_oxihybrid_longmap_NativeLongMap_getManyNoop(
+    env: JniEnv,
+    _clazz: JObject,
+    handle: i64,
+    keys: JObject,
+    keys_len: i32,
+    out: JObject,
+    out_len: i32,
+) -> i32 {
+    let Some((slot, generation)) = split_handle(handle) else {
+        return ERR_BAD_HANDLE;
+    };
+    if keys_len < 0 || out_len < 0 || keys_len > out_len {
+        return ERR_BAD_ARGS;
+    }
+    let keys_arr = match pin_long_array(env, keys) {
+        Ok(a) => a,
+        Err(e) => return e.code(),
+    };
+    let mut out_arr = match pin_long_array(env, out) {
+        Ok(a) => a,
+        Err(e) => return e.code(),
+    };
+    let rc = catch_unwind(AssertUnwindSafe(|| {
+        let reg = match registry().lock() {
+            Ok(g) => g,
+            Err(_) => return ERR_PANIC,
+        };
+        if slot >= reg.slots.len() {
+            return ERR_BAD_HANDLE;
+        }
+        match &reg.slots[slot] {
+            Some((g, _map)) if *g == generation => {
+                let n = (keys_len as usize).min(out_arr.len()).min(keys_arr.len());
+                // SAFETY: lengths checked above; neither slice escapes the call.
+                let o = unsafe { &mut out_arr.as_slice_mut()[..n] };
+                o.fill(EMPTY);
+                out_arr.commit();
+                n as i32
+            }
+            _ => ERR_BAD_HANDLE,
+        }
+    }));
+    rc.unwrap_or(ERR_PANIC)
+}
+
 #[no_mangle]
 pub unsafe extern "C" fn Java_ro_oxihybrid_longmap_NativeLongMap_create(
     _env: JniEnv,

@@ -107,6 +107,7 @@ fi
 echo "  $SO_MAP ($(stat -c%s "$SO_MAP") bytes)" | tee -a "$OUT"
 for sym in Java_ro_oxihybrid_longmap_NativeLongMap_create \
            Java_ro_oxihybrid_longmap_NativeLongMap_getMany \
+           Java_ro_oxihybrid_longmap_NativeLongMap_getManyNoop \
            Java_ro_oxihybrid_longmap_NativeLongMap_put; do
   if nm -D --defined-only "$SO_MAP" | grep -q " T $sym$"; then
     echo "  ok   $sym" | tee -a "$OUT"
