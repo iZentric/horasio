@@ -204,6 +204,77 @@ def check_client_side_absent() -> list[str]:
     return problems
 
 
+def check_mixin_config_is_packed() -> list[str]:
+    """mods.toml names a mixin config; the build must actually put it in the jar.
+
+    Found the hard way: `mixins="oxihybrid-core.mixins.json"` was in mods.toml
+    from the day the mixin landed, and tools/ci/build_mod.sh copied mods.toml
+    and pack.mcmeta and nothing else. Every structural check passed. The jar
+    shipped with a manifest pointing at a file inside itself that did not
+    exist, which Forge reports at load and which reads like a broken mixin
+    rather than a missing file.
+
+    Two questions, both cheap and both about files rather than compilation:
+      1. is the named config in the source resources?
+      2. does the build script copy that name, and does its final NEEDED list
+         contain it? A copied file the build does not assert on is a file that
+         can silently stop being copied.
+    """
+    import json as _json
+    import re
+    import tomllib
+
+    problems: list[str] = []
+    toml_path = RES / "META-INF" / "mods.toml"
+    if not toml_path.is_file():
+        return [f"mods.toml lipseste din {toml_path}"]
+    try:
+        cfg_name = tomllib.loads(toml_path.read_text(encoding="utf-8")).get("mixins")
+    except Exception as exc:  # noqa: BLE001 - report, do not crash the suite
+        return [f"mods.toml nu se poate parsa: {exc}"]
+    if not cfg_name:
+        return ["mods.toml nu declara niciun mixin config (cheia `mixins`)"]
+
+    cfg_path = RES / cfg_name
+    if not cfg_path.is_file():
+        problems.append(f"mods.toml numeste {cfg_name}, dar fisierul nu e in resources")
+        return problems
+    try:
+        cfg = _json.loads(cfg_path.read_text(encoding="utf-8"))
+    except Exception as exc:  # noqa: BLE001
+        problems.append(f"{cfg_name} nu e JSON valid: {exc}")
+        return problems
+
+    # Every class the config names must exist, and no class on disk may be
+    # left unnamed: both directions were a real failure at some point.
+    pkg = cfg.get("package", "")
+    mixin_dir = SRC.joinpath(*pkg.split("."))
+    named = list(cfg.get("mixins", [])) + list(cfg.get("client", [])) + list(cfg.get("server", []))
+    on_disk = {p.stem for p in mixin_dir.glob("*.java")} if mixin_dir.is_dir() else set()
+    for name in named:
+        if name not in on_disk:
+            problems.append(f"{cfg_name} numeste {name}, care nu exista in {mixin_dir}")
+    for name in sorted(on_disk - set(named)):
+        problems.append(f"{name} exista in {mixin_dir} dar nu e numit in {cfg_name}")
+
+    build = pathlib.Path(__file__).resolve().parent.parent / "tools" / "ci" / "build_mod.sh"
+    if not build.is_file():
+        problems.append(f"nu gasesc {build}")
+        return problems
+    script = build.read_text(encoding="utf-8")
+    if cfg_name not in script:
+        problems.append(f"build_mod.sh nu copiaza {cfg_name} in jar")
+    else:
+        # The copy is not enough: the build must assert the file is in the
+        # finished jar, or a rename in resources ships a jar nobody checks.
+        needed = re.search(r'NEEDED="([^"]*)"', script)
+        if not needed:
+            problems.append("build_mod.sh nu are o lista NEEDED de verificat")
+        elif cfg_name not in needed.group(1) and f"$MIXIN_CFG" not in script:
+            problems.append(f"build_mod.sh copiaza {cfg_name} dar nu il verifica in NEEDED")
+    return problems
+
+
 def main() -> int:
     print("== verificari structurale mod (fara compilator) ==\n")
 
@@ -225,6 +296,7 @@ def main() -> int:
     problems += check_modid_consistency()
     problems += check_no_forbidden_imports()
     problems += check_client_side_absent()
+    problems += check_mixin_config_is_packed()
 
     if problems:
         for p in problems:
@@ -237,6 +309,7 @@ def main() -> int:
     print("PASS  MODID consistent intre Java si mods.toml")
     print("PASS  importuri doar din JDK si Forge")
     print("PASS  zero referinte client-side, zero retea proprie")
+    print("PASS  mixin config: numit in mods.toml, exista in resources, e copiat de build")
     print()
     print("NEVERIFICAT AICI: semnaturi de metode Forge, generice, suprascrieri.")
     print("Primul `gradle build` este primul test real al acestor fisiere.")
