@@ -33,9 +33,17 @@ SECS="${3:-90}"
 HEAP="${4:-4G}"
 JAR_KIND="${5:-catserver}"
 
+# ABSOLUTE PATHS, because the server runs with `cd` into its own directory.
+# The first run of this script passed a relative .jfr filename and JFR resolved
+# it against the server's working directory, producing a path with
+# bench/profile/catserver/bench/profile/ in it -- a directory that does not
+# exist -- and the JVM refused to start at all. A missing recording should never
+# be able to stop a server from booting.
+ROOT="$(pwd)"
 WORK="bench/profile/$NAME"
 rm -rf "$WORK"; mkdir -p "$WORK/mods"
-OUT="bench/profile/profile-$NAME-$(date -u +%Y%m%dT%H%M%SZ)"
+mkdir -p bench/profile
+OUT="$ROOT/bench/profile/profile-$NAME-$(date -u +%Y%m%dT%H%M%SZ)"
 
 say() { printf '%s\n' "$*" | tee -a "$WORK/RAPORT.txt"; }
 
@@ -108,7 +116,7 @@ fi
 
 ( cd "$WORK" && exec $pin_server java \
     -Xms"$HEAP" -Xmx"$HEAP" -XX:+UseG1GC \
-    -XX:StartFlightRecording="filename=$(pwd)/$JFR,settings=profile,dumponexit=true" \
+    -XX:StartFlightRecording="filename=$JFR,settings=profile,dumponexit=true" \
     -jar server.jar nogui > stdout.log 2>&1 ) &
 SRV=$!
 
