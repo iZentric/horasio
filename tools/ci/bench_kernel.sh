@@ -137,6 +137,49 @@ java -Doxi.lib="$LIBDIR/liboxihybrid_long_map.so" \
      -cp build/lbench ro.oxihybrid.bench.LongMapBench 2>&1 | tee -a "$OUT"
 [ "${PIPESTATUS[0]}" -eq 0 ] || { echo "FAILED: long map bench" | tee -a "$OUT"; exit 1; }
 
+# The map I wrote in Java is a fair test of layout and an unfair test of THIS
+# server. The profile's 5.93% belongs to fastutil's Long2ObjectLinkedOpenHashMap,
+# which Minecraft ships and calls. Beating a map I wrote and losing to that one
+# would mean nothing in production, so it gets measured -- and if the download
+# fails the run still reports the two columns above rather than dying here.
+FASTUTIL_VER="8.5.12"
+FASTUTIL_M2="https://repo1.maven.org/maven2/it/unimi/dsi/fastutil/$FASTUTIL_VER"
+FASTUTIL_URL="$FASTUTIL_M2/fastutil-$FASTUTIL_VER.jar"
+FASTUTIL_SHA="$FASTUTIL_M2/fastutil-$FASTUTIL_VER.jar.sha1"
+mkdir -p build/lbench/deps
+FU_JAR="build/lbench/deps/fastutil-$FASTUTIL_VER.jar"
+if [ ! -s "$FU_JAR" ]; then
+  curl -fsSL --retry 3 -o "$FU_JAR" "$FASTUTIL_URL" 2>/dev/null || rm -f "$FU_JAR"
+fi
+if [ -s "$FU_JAR" ]; then
+  # The .sha1 next to a jar on Central is the only integrity check available
+  # here, and it costs one request. A bench that links a corrupted jar would
+  # report a number, which is worse than reporting none.
+  WANT_SHA=$(curl -fsSL --retry 2 "$FASTUTIL_SHA" 2>/dev/null | cut -c1-40)
+  GOT_SHA=$(sha1sum "$FU_JAR" | cut -c1-40)
+  if [ -n "$WANT_SHA" ] && [ "$WANT_SHA" != "$GOT_SHA" ]; then
+    echo "  fastutil sha1 mismatch: want $WANT_SHA got $GOT_SHA" | tee -a "$OUT"
+    rm -f "$FU_JAR"
+  fi
+fi
+echo "" | tee -a "$OUT"
+echo "-- the map against the class the profile actually named" | tee -a "$OUT"
+if [ -s "$FU_JAR" ]; then
+  echo "  fastutil $FASTUTIL_VER, sha1 ${GOT_SHA}" | tee -a "$OUT"
+  if javac -encoding UTF-8 -cp "$FU_JAR" -d build/lbench \
+        bench/java/LongMapFastutilBench.java bench/java/NativeLongMap.java \
+        2>&1 | tee -a "$OUT"; then
+    java -Doxi.lib="$LIBDIR/liboxihybrid_long_map.so" \
+         -cp "build/lbench:$FU_JAR" ro.oxihybrid.bench.LongMapFastutilBench \
+         2>&1 | tee -a "$OUT"
+    [ "${PIPESTATUS[0]}" -eq 0 ] || { echo "FAILED: fastutil bench" | tee -a "$OUT"; exit 1; }
+  else
+    echo "  fastutil javac failed (see above)" | tee -a "$OUT"
+  fi
+else
+  echo "  fastutil could not be fetched; the profiled class is NOT measured" | tee -a "$OUT"
+fi
+
 echo "== compiling the bench" | tee -a "$OUT"
 mkdir -p build/kbench
 # BOTH files, named explicitly. javac resolves a cross-package reference from
