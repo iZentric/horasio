@@ -77,6 +77,17 @@ public abstract class VoxelShapeSweepMixin {
         final double volume = (box.maxX - box.minX) * (box.maxY - box.minY)
                 * (box.maxZ - box.minZ);
         final int approx = (int) Math.min(Integer.MAX_VALUE, Math.max(1, Math.round(volume)));
-        EntityBoxHook.observeSweep(approx);
+        try {
+            EntityBoxHook.observeSweep(approx);
+        } catch (Throwable t) {
+            // A COUNTER MAY NOT KILL A SERVER.
+            // This mixin sits at the head of a method that every collision in the
+            // world goes through. If anything in the hook throws -- a linkage
+            // error from a class that did not make it into the jar, an OOM, a
+            // missing native -- the throwable unwinds out of the sweep and into
+            // Main, and the server dies before Done. That is a counter taking the
+            // world down with it. Swallow it; the counter is the only thing lost.
+            return;
+        }
     }
 }

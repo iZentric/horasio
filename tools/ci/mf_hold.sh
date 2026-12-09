@@ -444,6 +444,18 @@ PY
     grep -aoE "Fail to launch|Critical injection failure|ExceptionInInitializerError|UnsupportedClassVersionError|NoSuchMethodError|ClassNotFoundException" \
       "$dir/stdout.log" 2>/dev/null | sort | uniq -c | head -3 | sed 's/^/    tip: /' | tee -a "$RECEIPT"
     tail -4 "$dir/stdout.log" 2>/dev/null | cut -c1-150 | sed 's/^/    coada: /' | tee -a "$RECEIPT"
+    # THE FIRST FRAME THAT NAMES A CLASS IS THE ANSWER.
+    # "NoSuchMethodError at MainMixin.java:92" says where it broke, not what was
+    # missing -- the frame above it names the absent method. Every previous
+    # failure I explained from a 4-line tail was a guess. Publish the throwable:
+    # its header line plus the frames in our own package, nothing from the JVM.
+    {
+      echo "    --- throwable (what was actually missing) ---"
+      grep -aE "NoSuchMethodError|NoClassDefFoundError|NoSuchFieldError|IncompatibleClassChangeError|AbstractMethodError|ExceptionInInitializerError|MixinApplyError|MixinTransformerError" \
+        "$dir/stdout.log" 2>/dev/null | head -6 | cut -c1-400 | sed 's/^/    X /'
+      grep -aE "^\s+at (ro\.oxihybrid|net\.minecraft\.server\.Main)" "$dir/stdout.log" 2>/dev/null \
+        | head -8 | cut -c1-300 | sed 's/^/    at /'
+    } | tee -a "$RECEIPT"
     kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
     say ""
     continue
