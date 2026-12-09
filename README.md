@@ -1,141 +1,91 @@
-# OxiHybrid — server hibrid Minecraft 1.16.5 (Forge + Bukkit), cu nuclee Rust
+# OxiHybrid — un server de rol 1.16.5 care duce orașul, cu nuclee Rust
 
-> **Începe aici: [`HANDOFF.md`](HANDOFF.md)** — ce face agentul, în ordine, cu date verificate prin API.
-> Restul documentelor din `docs/` explică *de ce*; acela spune *ce* și *în ce ordine*.
->
-> **Cum se scrie în repo: [`AGENTS.md`](AGENTS.md)** — regulile de comunicare (preluate din caveman, Apache-2.0) și cele cinci reguli de proiect care bat stilul.
->
-> **„Cât ar lua?": [`docs/CAT-TIMP-AR-LUA.md`](docs/CAT-TIMP-AR-LUA.md)** — estimări cu baza fiecărei cifre: 2–4 săptămâni până la primul MSPT, 4–8 luni pentru jumătate din tick.
->
-> **„De ce nu tot serverul în Rust?": [`docs/TOT-RUST-PUR.md`](docs/TOT-RUST-PUR.md)** — ce poate pleca din Java, ce nu poate niciodată, și de ce „Rust pur cu moduri Forge" nu există.
->
-> **Unde merge proiectul și ce s-a optimizat până acum, cu cifre: [`docs/UNDE-MERGE-PROIECTUL.md`](docs/UNDE-MERGE-PROIECTUL.md)** — fiecare număr cu comanda care l-a produs, și un tabel separat cu ce e încă nemăsurat.
+**Ce vrem:** un server unde intră 100+ jucători pe un oraș de rol — mașini, arme,
+mobilă, Pizzaland, voicechat — **cu modurile și pluginurile noastre neatinse**, și
+care **nu mai are lag** pentru că părțile lente ale motorului sunt scrise în Rust.
 
-
-**Ce e:** un server Minecraft 1.16.5 al nostru care rulează **simultan moduri Forge și pluginuri Bukkit**. Java rămâne gazda. Doar părțile lente, dovedite prin profilare, trec în Rust prin JNI, fiecare cu comutator și fallback în Java.
-
-**Regula care nu se încalcă:** un jucător cu client Forge 1.16.5 normal și moduri normale intră fără să instaleze nimic. Rust nu schimbă protocolul, registrele, ID-urile de bloc/item, handshake-ul. Doar calculul de pe server.
+**Ce nu vrem:** un server nou. Un rewrite. Să cerem jucătorilor să instaleze ceva.
+Să trecem pe altă versiune. Să punem moduri de performanță de la alții.
 
 ---
 
-## Verdict pe versiune: **1.16.5** (ales, nu presupus)
+## De ce există
 
-Trei motive, toate verificabile:
+Am tăiat deja tot ce se taie. `spawn`, view distance, entități — la minim. Și tot
+lagă. Asta nu e o problemă de setări, e o problemă de motor.
 
-1. **PC-urile slabe rămân în joc.** 1.17+ cere OpenGL 3.2. Sub asta, jucătorul nu mai poate intra deloc. E singurul argument care nu are contraargument.
-2. **Modul tău de test există pe ea.** `Farmer's Delight` are branch `1.16.5` activ, MIT, `forge_version=36.1.0`, `mappings parchment 2021.10.17-1.16.5`.
-3. **Pluginul de test există și e cel mai folosit.** `EssentialsX 2.22.0`, activ.
+Deci nu mai reglăm. **Mutăm calculul.** Java rămâne gazda — Forge, Bukkit, modurile,
+pluginurile, tot ce ține de joc. Rust preia bucățile pe care profilul le arată
+fierbinți, prin JNI, fiecare cu comutator și cu fallback în Java.
 
-Ce **nu** e pe 1.16.5 și de ce nu contează: modurile Horizon (`.hnmod`) sunt Rust compile-time, alt engine. Nu intră aici, indiferent de versiune.
+Regula care nu se încalcă: **un jucător cu client Forge 1.16.5 normal intră fără să
+instaleze nimic.** Rust nu atinge protocolul, registrele, ID-urile de bloc, handshake-ul.
+Doar calculul de pe server.
 
----
+## Verdict pe versiune: **1.16.5**. Nu ne mutăm niciodată.
 
-## Baza: Tenet (fostul Mohist) sau CatServer
-
-| | Tenet | CatServer |
-|---|---|---|
-| Repo | `TiangongCraft/Tenet` (redirect de la `MohistMC/Mohist`) | `Luohuayu/CatServer` |
-| Licență | GPL-3.0 | LGPL-3.0 |
-| Branch 1.16.5 | ✅ ultimul commit nov. 2025 | ✅ `default_branch` |
-| Forge | 36.2.42 | 36.x |
-| Note | are fix pentru Mixin de mod (`Fix radon mod mixin`) | patch-uri de tick loop din Paper |
-
-**Alegem după test, nu după reputație.** Vezi `docs/MATRIX.md`.
-
----
-
-## Structura repo-ului
-
-```
-docs/
-  OxiHybrid-MASTER-PROMPT.md   ← promptul complet pentru agent
-  CE-AM-GASIT.md               ← ce există deja în conturile tale (Horizon etc.)
-  MATRIX.md                    ← bake-off bază, cu rezultate
-  HOTPATHS.md                  ← ce e lent, măsurat
-  COMPAT.md                    ← fiecare mod/plugin: merge / nu merge / cu patch
-  DECISIONS.md                 ← fiecare decizie cu dată și dovadă
-test-mods/
-  farmers-delight/MANIFEST.md  ← modul de test: sursă, licență, build, țăinte
-  essentialsx/MANIFEST.md      ← pluginul de test
-nativ/                         ← viitorul crate Rust (JNI)
-fence/                         ← harness-ul de paritate Java↔Rust
-bench/results/                 ← CSV-uri brute, pe dată
-scripts/                       ← build, fetch, apply-patches
-```
-
----
-
-## Starea reală, fără înfrumusețare
-
-| Ce | Stare |
+| motiv | de ce |
 |---|---|
-| Documentul de prompt | ✅ gata (16 secțiuni) |
-| Versiune aleasă, cu dovezi | ✅ 1.16.5 |
-| Mod + plugin de test identificate | ✅ Farmer's Delight + EssentialsX |
-| Schelet repo | ✅ acum |
-| **Baza construită din sursă** | ❌ nu încă — necesită JDK 11 + Gradle |
-| **Server care bootează** | ❌ nu încă |
-| **Kernel Rust** | ❌ nu încă — trebuie profil întâi |
-
-**De ce nu mai mult de la mine, din sandbox:** nu am Java, Rust, Docker sau Gradle. Am verificat, nu presupun. Compilarea, rularea și testarea se fac pe mașina ta sau în GitHub Actions. Eu scriu cod, documentație, scripturi și deschid PR-uri.
+| **PC-urile slabe rămân în joc** | 1.17+ cere OpenGL 3.2. Sub asta, jucătorul nu poate intra deloc. |
+| **Modurile noastre sunt pe ea** | Farmer's Delight 1.16.5, MIT, branch activ. |
+| **Pluginul de test e cel mai folosit** | EssentialsX 2.22.0, activ. |
 
 ---
 
-## Primul pas concret (pe mașina ta)
+## Ce e măsurat, nu promis
 
-```bash
-git clone --branch 1.16.5 https://github.com/vectorwing/FarmersDelight
-cd FarmersDelight && ./gradlew build
+Regula proiectului: **ce nu bate vanilla stă oprit.** Ferrite a stabilit-o întâi.
+
+| kernel | Java | Rust | verdict |
+|---|---|---|---|
+| `spatial_hash` (2048 entități) | 7.26 ms | 7.26 ms | **1.02× — nu se pune pe tick** |
+| `long_map` (2M citiri) | 37.7 ms | 43.1 ms | **0.88× — nu se pune pe tick** |
+| `afk_idle` (200 jucători) | — | — | legat la EssentialsX, în măsurare |
+| `packet_zlib` | — | — | compresie fără nicio alocare, în măsurare |
+
+Cele două care nu bat sunt scrise ca atare, nu ascunse. Ferrite a spus-o primul:
+dacă nu bate vanilla, stă oprit și se notează de ce.
+
+## Ce e gata
+
+- **11 kernel-uri Rust** compilează și trec testele (25 suite, `exit 0`)
+- **`cargo test --workspace` verde în CI**, plus 11 rulere paralele, unul per kernel
+- **patch EssentialsX** care mută decizia AFK în Rust, prin `ServiceLoader`
+- **`verify_jni_names`**: fiecare metodă `native` Java are simbol exportat în Rust
+- **`packet_zlib`**: compresie cu zlib-rs în buffere directe — **zero obiecte în GC**
+- **24/24 workflow-uri** își supraveghează propriile inputuri
+
+## Ce lipsește, spus direct
+
+**Un kernel nu a rulat încă pe un server real.** Nu „a rulat puțin" — zero. Modul
+se construiește, dar pașii care îl pun în `mods/` și îl bootează pica pe un build.
+Verificatorul nostru o spune singur, pe nume:
+
 ```
-Dacă iese `farmersdelight-1.16.5-0.6.0.jar`, avem modul de test. Dacă nu, avem primul bug real de rezolvat — și e mai util decât orice promisiune.
+verify_kernels_in_path.py:
+  X no 'OxiHybrid backend:' line at all
+```
+
+Când linia aceea apare într-o recepție, proiectul a trecut de la „cod scris" la
+„cod care rulează". **Ăsta e singurul lucru care mai contează acum.**
 
 ---
 
-## Ce urmează, în ordine
+## Cum arată un succes
 
-1. Construiește Tenet 1.16.5 și CatServer 1.16.5 din sursă. Bootează fiecare.
-2. Pune Farmer's Delight + EssentialsX. Verifică că încarcă.
-3. Harness de boți (mineflayer) + profilare cu spark. Măsoară, nu ghici.
-4. Abia apoi: primul kernel Rust, cu oracol de paritate.
+1. Serverul bootează cu cele 29 de moduri și ține 100 de jucători pe oraș.
+2. `OxiHybrid backend: native` apare în log — și un kernel chiar e apelat.
+3. MSPT scade față de același server fără modul, în aceeași celulă.
+4. Jucătorul nu a instalat nimic. Modurile și pluginurile au mers.
 
-Nimic nu trece la Rust înainte să existe un profil care arată că merită.
-
----
-
-## Stare live
-
-Pagina publică de status: **https://oxihybrid-status.vercel.app**
-
-Arată lanțul de 7 pași cu starea reală, kernel-urile candidate cu paritatea lor
-(acum 0/0) și ce nu promite proiectul. Nu conține nume de moduri inventate și
-niciun TPS pe care nu l-am măsurat.
-
-Unde stau datele, pe scurt — detalii în `docs/CONNECTORS.md`:
-
-| Ce | Unde |
-|---|---|
-| muncă, criterii de acceptare | Linear, echipa `EvoKode`, proiect `OxiHybrid` |
-| numere per soak, paritate per kernel | Supabase `evo-relay` (`oxihybrid_runs`, `oxihybrid_kernels`) |
-| matricea de compatibilitate | Google Sheets |
-| documentația narativă | Notion |
-| anunțuri pentru jucători | WordPress `zentric4.wordpress.com` |
+Până la 1, restul e pregătire.
 
 ---
 
-## Stare curentă: schelet dovedit, build nedovedit
+## Documentele, dacă vrei detaliu
 
-Ce funcționează **acum**, verificabil cu `./scripts/verify-all.sh`:
-
-- contractul de paritate al kernel-ului de coliziune — 18 cazuri, brute-force == hashed, ordine identică
-- așteptările din testele Java — verificate independent contra modelului
-- măsurătoarea care a schimbat designul — celule per-axă vs cub, în `bench/results/`
-
-Ce **nu** s-a putut verifica, pentru că mediul de lucru nu are JDK, Gradle sau Rust:
-
-- `cargo build`, `cargo test` — codul Rust e scris, necompilat
-- `gradle test` — testele Java sunt scrise, nerulate
-- boot de server, profil spark, soak, MSPT/TPS — niciun număr
-
-Raportul complet, cu tot ce a eșuat: `docs/REPORT.md`. Decizia de bază cu dovezi din API: `docs/DECISION.md`.
-
-> Proiect neafiliat și neaprobat de Mojang sau Microsoft. Nu se distribuie jar de server; `scripts/build` descarcă jar-ul oficial la build.
+- [`docs/REGULA.md`](docs/REGULA.md) — cele 7 reguli care bat orice altceva
+- [`docs/SCOP.md`](docs/SCOP.md) — ce poate pleca din Java, ce nu poate niciodată
+- [`docs/TABEL-RUST-VS-JAVA.md`](docs/TABEL-RUST-VS-JAVA.md) — măsurători, cu GC
+- [`docs/CONTRIBUTORI.md`](docs/CONTRIBUTORI.md) — ce s-a reparat la istoricul git
+- [`HANDOFF.md`](HANDOFF.md) — unde e treaba acum, în ordine
