@@ -2,59 +2,9 @@ profil sub sarcina: catserver
   jucători: 60, durată: 90s, heap: 4G
   moduri: 10
   Starlight: DA (motor de lumină rescris)
-  JFR: /home/runner/work/horasio/horasio/bench/profile/profile-catserver-20261209T225904Z.jfr
+  JFR: /home/runner/work/horasio/horasio/bench/profile/profile-catserver-20261209T231427Z.jfr
   setări: profile (10 ms), plus ObjectAllocationSample
   nuclee: server 0-1, boți 2-3
   se așteaptă 'Done ('
   bootat
   boți: 60
-  VERDICT prof: HELD all 60 for 90s
-  oprire (recording-ul se scrie la ieșire)
-  înregistrare: 7191329 bytes
-
-== top metode după timp propriu ==
- self %  port   method
-------------------------------------------------------------------------------
-  3.03%  PORT   java/lang/Math.min
-  2.63%  PORT   java/util/TreeMap.access$000
-  2.21%  PORT   java/util/HashMap.getNode
-  1.92%    -    org/objectweb/asm/ClassReader.readCode
-  1.85%    -    net/minecraft/util/palette/ArrayPalette.func_186039_a
-  1.57%    -    net/minecraft/world/gen/NoiseChunkGenerator.func_230352_b_
-  1.53%    -    net/minecraft/util/math/shapes/VoxelShapeSpliterator.func_234878
-  1.24%    -    net/minecraft/world/gen/layer/traits/IAreaTransformer1.func_2027
-  1.13%    -    com/google/common/collect/HashBiMap.seekByKey
-  1.06%    -    java/util/stream/AbstractPipeline.evaluate
-  0.99%    -    java/util/stream/StreamOpFlag.fromCharacteristics
-  0.92%    -    net/minecraft/block/AbstractBlock$AbstractBlockState.func_204520
-  0.89%    -    java/lang/ThreadLocal$ThreadLocalMap.getEntryAfterMiss
-  0.89%    -    net/minecraft/util/EntityPredicates.func_233587_c_
-  0.87%    -    net/minecraft/world/server/ServerChunkProvider.func_217233_c
-  0.77%    -    java/util/Arrays.copyOf
-  0.77%    -    net/minecraft/world/server/ServerChunkProvider.lambda$tickChunks
-  0.77%    -    net/minecraft/network/datasync/EntityDataManager.func_187225_a
-  0.75%    -    com/google/common/collect/Iterators$3.hasNext
-  0.70%    -    com/sun/crypto/provider/GHASH.getLong
-  0.68%    -    net/minecraft/world/gen/Heightmap.func_202270_a
-  0.68%    -    net/minecraft/world/server/ServerChunkProvider.func_225315_a
-  0.66%    -    it/unimi/dsi/fastutil/longs/Long2IntLinkedOpenHashMap.get
-  0.66%    -    net/minecraft/entity/player/ServerPlayerEntity.func_175149_v
-  0.63%    -    net/minecraft/world/gen/NoiseChunkGenerator.func_222552_a
-  0.61%    -    java/util/regex/Pattern$Branch.match
-  0.59%    -    com/google/common/collect/HashBiMap.seekByValue
-  0.59%    -    com/google/common/collect/RegularImmutableSet.contains
-  0.54%    -    net.minecraft.world.server.ServerChunkProvider$$Lambda$5217/1277
-  0.52%    -    it/unimi/dsi/fastutil/ints/Int2ObjectLinkedOpenHashMap$ValueIter
-  0.52%    -    java/util/regex/Pattern$Start.match
-  0.52%    -    it/unimi/dsi/fastutil/objects/Object2IntOpenCustomHashMap.getInt
-  0.49%    -    it/unimi/dsi/fastutil/longs/Long2IntLinkedOpenHashMap.shiftKeys
-  0.49%    -    net/minecraft/world/IWorldReader.func_217348_a
-  0.47%    -    net/minecraft/world/chunk/ChunkPrimer.func_177436_a
-  0.47%    -    java/lang/String.codePointAt
-  0.45%    -    net/minecraft/world/gen/WorldGenRegion.func_217353_a
-  0.45%    -    net/minecraft/world/IWorldWriter.func_180501_a
-
-== alocări ==
-no jdk.ObjectAllocationSample events in this recording.
-Java 11 does not record allocation samples by default -- this needs
-a JDK that samples allocations, or async-profiler's --alloc mode.
