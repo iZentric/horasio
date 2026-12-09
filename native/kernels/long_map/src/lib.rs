@@ -147,6 +147,13 @@ impl LongMap {
     /// still be there.
     #[inline(always)]
     pub fn get(&self, key: i64) -> i64 {
+        // The sentinels cannot be keys, so asking for one is a caller mistake --
+        // but it must still be answered "absent". Without this line `get(EMPTY)`
+        // probes to the first free slot, finds `e.key == EMPTY`, and returns that
+        // slot's value: the sentinel matches itself. A parity test caught it.
+        if key == EMPTY || key == TOMB {
+            return EMPTY;
+        }
         let mut i = Self::hash(key) & self.mask;
         loop {
             let e = &self.slots[i];
@@ -235,6 +242,11 @@ impl LongMap {
         let slots = &self.slots[..];
         for i in 0..n {
             let key = keys[i];
+            if key == EMPTY || key == TOMB {
+                // A sentinel is never present, for the same reason as in `get`.
+                out[i] = EMPTY;
+                continue;
+            }
             let mut j = Self::hash(key) & mask;
             out[i] = loop {
                 let e = &slots[j];

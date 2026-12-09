@@ -68,6 +68,9 @@ fn min_value_cannot_be_a_key() {
     assert_eq!(m.get(2), EMPTY);
     assert_eq!(m.len(), 0);
     assert_eq!(m.get(EMPTY), EMPTY);
+    // TOMB is the internal deleted marker. It must never be observable, and a
+    // caller probing for it must get "absent" rather than a slot value.
+    assert_eq!(m.get(EMPTY + 1), EMPTY);
 }
 
 #[test]
