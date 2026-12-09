@@ -119,7 +119,13 @@ jobs:
           # Pinned exactly: a comparison whose client changes between runs is
           # not a comparison.
           npm install --no-audit --no-fund mineflayer@4.20.1 2>&1 | tail -3
+          # THE FORGE HANDSHAKE. Without it a modded server answers every bot
+          # with "This server has mods that require Forge to be installed on
+          # the client" -- measured, on CatServer, with nine mods. Forge 1.13+
+          # refuses vanilla clients; that is the protocol, not a misconfiguration.
+          npm install --no-audit --no-fund minecraft-protocol-forge@1.2.0 2>&1 | tail -3
           node -e "console.log('mineflayer', require('mineflayer/package.json').version)"
+          node -e "const f=require('minecraft-protocol-forge'); console.log('forge handshake:', Object.keys(f).join(','))"
           # Prove resolution from the script's own directory before any server
           # boots: a missing module here costs one second, and there costs
           # three server boots and a receipt full of stack traces.
@@ -144,6 +150,7 @@ jobs:
           }
           node --check tools/ci/bot/hold.js
           ( cd tools/ci/bot && node -e "require('mineflayer'); console.log('mineflayer resolves from tools/ci/bot')" )
+          ( cd tools/ci/bot && node -e "const f=require('minecraft-protocol-forge'); if(typeof f.autoVersionForge!=='function'){console.error('no autoVersionForge');process.exit(1)}; console.log('forge handshake resolves from tools/ci/bot')" )
           echo "holder: $(wc -l < tools/ci/bot/hold.js) lines, concurrent join present"
 
       # BUILD THE MOD, AND THE RUST INSIDE IT
