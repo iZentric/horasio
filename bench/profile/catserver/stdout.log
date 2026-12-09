@@ -1,16 +1,16 @@
 Started recording 1. No limit specified, using maxsize=250MB as default.
 
-Use jcmd 2609 JFR.dump name=1 to copy recording data to file.
+Use jcmd 2321 JFR.dump name=1 to copy recording data to file.
 Loading libraries, please wait...
 Missing libraries file, downloading.. (Add -Dcatserver.skipCheckLibraries=true to the jvm flag to skip it)
 Downloading minecraft_server.1.16.5.jar Size: 36.203728 MB
-> 759.2969 KB  (759.2969 KB/S)
-> 7.3359375 MB  (6.5944366 MB/S)
-> 15.5390625 MB  (8.203125 MB/S)
-> 21.523438 MB  (5.984375 MB/S)
-> 26.460938 MB  (4.9375 MB/S)
-> 31.351562 MB  (4.890625 MB/S)
-> 35.164062 MB  (3.8125 MB/S)
+> 1.4602509 MB  (1.4602509 MB/S)
+> 4.4921875 MB  (3.0319366 MB/S)
+> 11.5078125 MB  (7.015625 MB/S)
+> 17.617188 MB  (6.109375 MB/S)
+> 23.179688 MB  (5.5625 MB/S)
+> 29.070312 MB  (5.890625 MB/S)
+> 35.179688 MB  (6.109375 MB/S)
 Downloading core-3.6.3.jar Size: 194.4248 KB
 Downloading toml-3.6.3.jar Size: 30.554688 KB
 Downloading lzma-java-1.3.jar Size: 49.844727 KB
@@ -71,11 +71,10 @@ Downloading asm-9.1.jar Size: 118.93555 KB
 Downloading slf4j-api-1.7.30.jar Size: 40.5 KB
 Downloading mixin-0.8.4.jar Size: 970.2549 KB
 Downloading sqlite-jdbc-3.34.0.jar Size: 6.9583216 MB
-> 3.3359375 MB  (3.3359375 MB/S)
-> 6.7265625 MB  (3.390625 MB/S)
+> 2.6328125 MB  (2.6328125 MB/S)
+> 5.4765625 MB  (2.84375 MB/S)
 Downloading snakeyaml-1.27.jar Size: 302.83594 KB
 Downloading trove-1.0.2.jar Size: 352.69043 KB
-> 311.29883 KB  (311.29883 KB/S)
 Downloading mcp_config-1.16.5-20210115.111550-mappings.packed Size: 385.45508 KB
 Downloading mcp_config-1.16.5-20210115.111550.zip Size: 759.4258 KB
 The libraries file download completed, if an error occurs only need re-run the server
@@ -83,788 +82,716 @@ The libraries file download completed, if an error occurs only need re-run the s
 [FoxLaunch] Splitting server jar..
 [FoxLaunch] Remapping server jar..
 [FoxLaunch] Applying patches..
-2026-12-09 08:59:09,381 main WARN Advanced terminal features are not available in this environment
-[08:59:09] [main/INFO]: ModLauncher running: args [--gameDir, ., --launchTarget, fmlserver, --fml.forgeVersion, 36.2.39, --fml.mcpVersion, 20210115.111550, --fml.mcVersion, 1.16.5, --fml.forgeGroup, net.minecraftforge, nogui]
-[08:59:09] [main/INFO]: ModLauncher 8.1.3+8.1.3+main-8.1.x.c94d18ec starting: java version 1.8.0_514 by Temurin
-[08:59:09] [main/INFO]: Added Lets Encrypt root certificates as additional trust
-[08:59:09] [main/INFO]: SpongePowered MIXIN Subsystem Version=0.8.4 Source=file:/home/runner/work/horasio/horasio/bench/profile/catserver/libraries/org/spongepowered/mixin/0.8.4/mixin-0.8.4.jar Service=ModLauncher Env=SERVER
-[08:59:09] [main/WARN]: Configuration file /home/runner/work/horasio/horasio/bench/profile/catserver/config/fml.toml is not correct. Correcting
-[08:59:09] [main/WARN]: Incorrect key [defaultConfigPath] was corrected from null to defaultconfigs
-[08:59:11] [main/INFO]: Launching target 'fmlserver' with arguments [--gameDir, ., nogui]
-[08:59:11] [main/WARN]: Configuration file /home/runner/work/horasio/horasio/bench/profile/catserver/config/supplementaries-registry.toml is not correct. Correcting
-[08:59:11] [main/WARN]: Incorrect key initialization was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:11] [main/WARN]: Incorrect key initialization.general was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:11] [main/WARN]: Incorrect key initialization.general.creative_tab was corrected from null to its default, false. 
-[08:59:11] [main/WARN]: Incorrect key initialization.general.dispensers was corrected from null to its default, true. 
-[08:59:11] [main/WARN]: Incorrect key initialization.general.jar_tab was corrected from null to its default, false. 
-[08:59:11] [main/WARN]: Incorrect key initialization.general.custom_configured_screen was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.planter was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.clock_block was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.pedestal was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.wind_vane was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.redstone_illuminator was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.notice_board was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.crank was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.jar was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.faucet was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.turn_table was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.spring_launcher was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.speaker_block was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.sign_post was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.hanging_sign was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.bellows was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.sconce was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.sconce_green was corrected from null to its default, false. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.candelabra was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.cage was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.item_shelf was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.sconce_lever was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.cog_block was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.candle_holder was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.globe was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.hourglass was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.sack was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.blackboard was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.safe was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.wrench was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.copper_lantern was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.flute was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.gold_trapdoor was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.gold_door was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.bamboo_spikes was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.bamboo_spikes_tipped was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.stone_lamp was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.end_stone_lamp was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.blackstone_lamp was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.deepslate_lamp was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.checker_block was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.netherite_door was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.netherite_trapdoor was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.pancake was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.lock_block was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.flax was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.rope was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.rope_arrow was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.pulley_block was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.fodder was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.bomb was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.crimson_lantern was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.magma_cream_block was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.stick was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.blaze_rod was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.daub was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.wattle_and_daub was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.timber_frame was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.flag was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.stone_tile was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.goblet was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.raked_gravel was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.statue was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.iron_gate was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.feather_block was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.flint_block was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.slingshot was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.shulker_shell was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.candy was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.amethyst_arrow was corrected from null to its default, false. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.present was corrected from null to its default, true. 
-[08:59:12] [main/WARN]: Incorrect key initialization.blocks.laser_block was corrected from null to its default, false. 
-[08:59:12] [main/WARN]: Incorrect key initialization.entities was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:12] [main/WARN]: Incorrect key initialization.entities.firefly was corrected from null to its default, true. 
-[08:59:12] [main/INFO]: Loaded configuration file for ModernFix 5.18.0+mc1.16.5: 89 options available, 0 override(s) found
-[08:59:13] [main/INFO]: Applied Forge config corruption patch
-[08:59:14] [main/INFO]: Initializing MixinExtras via org.embeddedt.modernfix.forge.shadow.mixinextras.service.MixinExtrasServiceImpl(version=0.3.2).
-[08:59:14] [main/INFO]: [org.slf4j.helpers.Util:report:128]: SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
-[08:59:14] [main/INFO]: [org.slf4j.helpers.Util:report:128]: SLF4J: Defaulting to no-operation (NOP) logger implementation
-[08:59:14] [main/INFO]: [org.slf4j.helpers.Util:report:128]: SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
-[08:59:15] [main/INFO]: ModernFix reached bootstrap stage (55.90 s after launch)
-[08:59:15] [main/INFO]: Using Java 8 class definer
-[08:59:18] [main/INFO]: Vanilla bootstrap took 3568 milliseconds
-[08:59:18] [modloading-worker-1/INFO]: Forge mod loading, version 36.2.39, for MC 1.16.5 with MCP 20210115.111550
-[08:59:18] [modloading-worker-1/INFO]: MinecraftForge v36.2.39 Initialized
-[08:59:20] [main/INFO]: Potentially Dangerous alternative prefix `minecraft` for name `shulker_shell`, expected `supplementaries`. This could be a intended override, but in most cases indicates a broken mod.
-[08:59:20] [main/WARN]: Configuration file /home/runner/work/horasio/horasio/bench/profile/catserver/config/forge-common.toml is not correct. Correcting
-[08:59:20] [main/WARN]: Incorrect key general was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key general.defaultWorldType was corrected from null to its default, default. 
-[08:59:20] [main/WARN]: Configuration file /home/runner/work/horasio/horasio/bench/profile/catserver/config/supplementaries-common.toml is not correct. Correcting
-[08:59:20] [main/WARN]: Incorrect key blocks was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key blocks.globe was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key blocks.globe.chance was corrected from null to its default, 2. 
-[08:59:20] [main/WARN]: Incorrect key blocks.speaker_block was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key blocks.speaker_block.range was corrected from null to its default, 64. 
-[08:59:20] [main/WARN]: Incorrect key blocks.speaker_block.narrator_enabled was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key blocks.bellows was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key blocks.bellows.base_period was corrected from null to its default, 78. 
-[08:59:20] [main/WARN]: Incorrect key blocks.bellows.power_scaling was corrected from null to its default, 2.0. 
-[08:59:20] [main/WARN]: Incorrect key blocks.bellows.base_velocity_scaling was corrected from null to its default, 5.0. 
-[08:59:20] [main/WARN]: Incorrect key blocks.bellows.velocity_changed_flag was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key blocks.bellows.range was corrected from null to its default, 5. 
-[08:59:20] [main/WARN]: Incorrect key blocks.spring_launcher was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key blocks.spring_launcher.velocity was corrected from null to its default, 1.5. 
-[08:59:20] [main/WARN]: Incorrect key blocks.spring_launcher.fall_height_required was corrected from null to its default, 5. 
-[08:59:20] [main/WARN]: Incorrect key blocks.turn_table was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key blocks.turn_table.rotate_entities was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key blocks.turn_table.blacklist was corrected from null to its default, [minecraft:end_portal_frame]. 
-[08:59:20] [main/WARN]: Incorrect key blocks.jar was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key blocks.jar.capacity was corrected from null to its default, 12. 
-[08:59:20] [main/WARN]: Incorrect key blocks.jar.drink_from_jar was corrected from null to its default, false. 
-[08:59:20] [main/WARN]: Incorrect key blocks.jar.drink_from_jar_item was corrected from null to its default, false. 
-[08:59:20] [main/WARN]: Incorrect key blocks.jar.jar_auto_detect was corrected from null to its default, false. 
-[08:59:20] [main/WARN]: Incorrect key blocks.cage was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key blocks.cage.allow_all_mobs was corrected from null to its default, false. 
-[08:59:20] [main/WARN]: Incorrect key blocks.cage.cage_allow_all_babies was corrected from null to its default, false. 
-[08:59:20] [main/WARN]: Incorrect key blocks.cage.cage_auto_detect was corrected from null to its default, false. 
-[08:59:20] [main/WARN]: Incorrect key blocks.cage.health_threshold was corrected from null to its default, 100. 
-[08:59:20] [main/WARN]: Incorrect key blocks.notice_board was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key blocks.notice_board.allow_any_item was corrected from null to its default, false. 
-[08:59:20] [main/WARN]: Incorrect key blocks.sack was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key blocks.sack.sack_penalty was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key blocks.sack.sack_increment was corrected from null to its default, 2. 
-[08:59:20] [main/WARN]: Incorrect key blocks.sack.slots was corrected from null to its default, 9. 
-[08:59:20] [main/WARN]: Incorrect key blocks.safe was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key blocks.safe.prevent_breaking was corrected from null to its default, false. 
-[08:59:20] [main/WARN]: Incorrect key blocks.safe.simple_safes was corrected from null to its default, false. 
-[08:59:20] [main/WARN]: Incorrect key blocks.blackboard was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key blocks.blackboard.colored_blackboard was corrected from null to its default, false. 
-[08:59:20] [main/WARN]: Incorrect key blocks.candle_holder was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key blocks.candle_holder.light_level was corrected from null to its default, 12. 
-[08:59:20] [main/WARN]: Incorrect key blocks.timber_frame was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key blocks.timber_frame.replace_daub was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key blocks.timber_frame.swap_on_shift was corrected from null to its default, false. 
-[08:59:20] [main/WARN]: Incorrect key blocks.hourglass was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key blocks.hourglass.sugar_time was corrected from null to its default, 40. 
-[08:59:20] [main/WARN]: Incorrect key blocks.hourglass.sand_time was corrected from null to its default, 70. 
-[08:59:20] [main/WARN]: Incorrect key blocks.hourglass.concrete_time was corrected from null to its default, 105. 
-[08:59:20] [main/WARN]: Incorrect key blocks.hourglass.dust_time was corrected from null to its default, 150. 
-[08:59:20] [main/WARN]: Incorrect key blocks.hourglass.glowstone_time was corrected from null to its default, 190. 
-[08:59:20] [main/WARN]: Incorrect key blocks.hourglass.blaze_powder_time was corrected from null to its default, 277. 
-[08:59:20] [main/WARN]: Incorrect key blocks.hourglass.redstone_time was corrected from null to its default, 400. 
-[08:59:20] [main/WARN]: Incorrect key blocks.hourglass.slime_time was corrected from null to its default, 1750. 
-[08:59:20] [main/WARN]: Incorrect key blocks.hourglass.honey_time was corrected from null to its default, 2000. 
-[08:59:20] [main/WARN]: Incorrect key blocks.item_shelf was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key blocks.item_shelf.climbable_shelves was corrected from null to its default, false. 
-[08:59:20] [main/WARN]: Incorrect key blocks.iron_gate was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key blocks.iron_gate.double_opening was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key blocks.iron_gate.door-like_gates was corrected from null to its default, false. 
-[08:59:20] [main/WARN]: Incorrect key blocks.flag was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key blocks.flag.stick_pole was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key blocks.flag.pole_length was corrected from null to its default, 16. 
-[08:59:20] [main/WARN]: Incorrect key spawns was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key spawns.firefly was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key spawns.firefly.biomes was corrected from null to its default, [minecraft:swamp, minecraft:swamp_hills, minecraft:plains, minecraft:sunflower_plains, minecraft:dark_forest, minecraft:dark_forest_hills, byg:bayou, byg:cypress_swamplands, byg:glowshroom_bayou, byg:mangrove_marshes, byg:vibrant_swamplands, byg:fresh_water_lake, byg:grassland_plateau, byg:wooded_grassland_plateau, byg:flowering_grove, byg:guiana_shield, byg:guiana_clearing, byg:meadow, byg:orchard, byg:seasonal_birch_forest, byg:seasonal_deciduous_forest, byg:seasonal_forest, biomesoplenty:flower_meadow, biomesoplenty:fir_clearing, biomesoplenty:grove_lakes, biomesoplenty:grove, biomesoplenty:highland_moor, biomesoplenty:wetland_marsh, biomesoplenty:deep_bayou, biomesoplenty:wetland]. 
-[08:59:20] [main/WARN]: Incorrect key spawns.firefly.mod_whitelist was corrected from null to its default, []. 
-[08:59:20] [main/WARN]: Incorrect key spawns.firefly.weight was corrected from null to its default, 3. 
-[08:59:20] [main/WARN]: Incorrect key spawns.firefly.min was corrected from null to its default, 5. 
-[08:59:20] [main/WARN]: Incorrect key spawns.firefly.max was corrected from null to its default, 9. 
-[08:59:20] [main/WARN]: Incorrect key spawns.structures was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key spawns.structures.way_sign was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key spawns.structures.way_sign.average_distance was corrected from null to its default, 19. 
-[08:59:20] [main/WARN]: Incorrect key spawns.structures.way_sign.minimum_distance was corrected from null to its default, 10. 
-[08:59:20] [main/WARN]: Incorrect key spawns.structures.way_sign.show_distance_text was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key spawns.structures.way_sign.villages was corrected from null to its default, [minecraft:village, repurposed_structures:village_badlands, repurposed_structures:village_dark_oak, repurposed_structures:village_birch, repurposed_structures:village_giant_taiga, repurposed_structures:village_mushroom, repurposed_structures:village_jungle, repurposed_structures:village_mountains, repurposed_structures:village_oak, repurposed_structures:village_swamp, pokecube:village, pokecube_legends:village, pokecube_legends:village/ocean, valhelsia_structures:castle, valhelsia_structures:castle_ruin, valhelsia_structures:small_castle, valhelsia_structures:tower_ruin, stoneholm:underground_village, blue_skies:gatekeeper_house, feywild:library, feywild:blacksmith]. 
-[08:59:20] [main/WARN]: Incorrect key spawns.structures.wild_flax was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key spawns.structures.wild_flax.enabled was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key entities was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key entities.firefly was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key entities.firefly.period was corrected from null to its default, 65. 
-[08:59:20] [main/WARN]: Incorrect key entities.firefly.speed was corrected from null to its default, 0.3. 
-[08:59:20] [main/WARN]: Incorrect key entities.firefly.despawn was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key tweaks was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.cake_tweaks was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.cake_tweaks.double_cake was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.cake_tweaks.directional_cake was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.hanging_flower_pots was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.hanging_flower_pots.enabled was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.throwable_bricks was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.throwable_bricks.enabled was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.wall_lantern was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.wall_lantern.enabled was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.wall_lantern.high_priority was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.wall_lantern.mod_blacklist was corrected from null to its default, [extlights, betterendforge, tconstruct]. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.bells_tweaks was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.bells_tweaks.chain_ringing was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.bells_tweaks.chain_length was corrected from null to its default, 16. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.placeable_sticks was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.placeable_sticks.sticks was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.placeable_sticks.blaze_rods was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.placeable_gunpowder was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.placeable_gunpowder.enabled was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.placeable_gunpowder.speed was corrected from null to its default, 2. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.placeable_gunpowder.spread_age was corrected from null to its default, 2. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.raked_gravel was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.raked_gravel.enabled was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.bottle_xp was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.bottle_xp.enabled was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.bottle_xp.cost was corrected from null to its default, 2. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.map_tweaks was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.map_tweaks.custom_adventurer_maps was corrected from null to its default, [[]]. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.map_tweaks.random_adventurer_maps was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.map_tweaks.block_map_markers was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.ceiling_banners was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.ceiling_banners.enabled was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.placeable_books was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.placeable_books.enabled was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.placeable_books.mixed_books was corrected from null to its default, false. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.placeable_books.written_books was corrected from null to its default, false. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.placeable_books.book_power was corrected from null to its default, 1.0. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.placeable_books.enchanted_book_power was corrected from null to its default, 1.334. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.zombie_horse was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.zombie_horse.zombie_horse_conversion was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.zombie_horse.rotten_flesh was corrected from null to its default, 64. 
-[08:59:20] [main/WARN]: Incorrect key tweaks.zombie_horse.rideable_underwater was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key items was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key items.rope_arrow was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key items.rope_arrow.rope_arrow_override was corrected from null to its default, supplementaries:rope. 
-[08:59:20] [main/WARN]: Incorrect key items.rope_arrow.capacity was corrected from null to its default, 24. 
-[08:59:20] [main/WARN]: Incorrect key items.flute was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key items.flute.unbound_radius was corrected from null to its default, 64. 
-[08:59:20] [main/WARN]: Incorrect key items.flute.bound_distance was corrected from null to its default, 64. 
-[08:59:20] [main/WARN]: Incorrect key items.bomb was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key items.bomb.explosion_radius was corrected from null to its default, 2.0. 
-[08:59:20] [main/WARN]: Incorrect key items.bomb.break_blocks was corrected from null to its default, WEAK. 
-[08:59:20] [main/WARN]: Incorrect key items.blue_bomb was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key items.blue_bomb.explosion_radius was corrected from null to its default, 5.15. 
-[08:59:20] [main/WARN]: Incorrect key items.blue_bomb.break_blocks was corrected from null to its default, WEAK. 
-[08:59:20] [main/WARN]: Incorrect key items.slingshot was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key items.slingshot.range_multiplier was corrected from null to its default, 1.0. 
-[08:59:20] [main/WARN]: Incorrect key items.slingshot.charge_time was corrected from null to its default, 20. 
-[08:59:20] [main/WARN]: Incorrect key items.slingshot.stasis_deceleration was corrected from null to its default, 0.9625. 
-[08:59:20] [main/WARN]: Incorrect key items.slingshot.unrestricted_enderman_intercept was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key general was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key general.server_protection was corrected from null to its default, false. 
-[08:59:20] [main/WARN]: Configuration file /home/runner/work/horasio/horasio/bench/profile/catserver/config/mapperbase-common.toml is not correct. Correcting
-[08:59:20] [main/WARN]: Incorrect key bitumen was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key bitumen.bitumenGeneration was corrected from null to its default, true. 
-[08:59:20] [main/WARN]: Incorrect key bitumen.bitumenSize was corrected from null to its default, 24. 
-[08:59:20] [main/WARN]: Incorrect key bitumen.bitumenChance was corrected from null to its default, 1. 
-[08:59:20] [main/WARN]: Incorrect key bitumen.bitumenMinHeight was corrected from null to its default, 60. 
-[08:59:20] [main/WARN]: Incorrect key bitumen.bitumenMaxHeight was corrected from null to its default, 68. 
-[08:59:20] [main/WARN]: Incorrect key blacklist was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:20] [main/WARN]: Incorrect key blacklist.bitumenWhitelist was corrected from null to its default, false. 
-[08:59:20] [main/WARN]: Incorrect key blacklist.bitumenBiomeBlacklist was corrected from null to its default, [minecraft:mountains, minecraft:wooded_mountains, minecraft:modified_gravelly_mountains, minecraft:snowy_taiga_mountains, minecraft:gravelly_mountains, minecraft:shattered_savanna_plateau, minecraft:shattered_savanna, minecraft:badlands_plateau, minecraft:modified_badlands_plateau, minecraft:wooded_badlands_plateau, minecraft:modified_wooded_badlands_plateau, minecraft:nether_wastes, minecraft:soul_sand_valley, minecraft:basalt_deltas, minecraft:crimson_forest, minecraft:warped_forest, minecraft:the_end, minecraft:end_barrens, minecraft:end_midlands, minecraft:end_highlands, minecraft:small_end_islands, minecraft:the_void]. 
-[08:59:20] [main/WARN]: Configuration file /home/runner/work/horasio/horasio/bench/profile/catserver/config/modernfix-common.toml is not correct. Correcting
-[08:59:20] [main/WARN]: Incorrect key blacklist_async_jei_plugins was corrected from null to its default, [jepb:jei_plugin]. 
-[08:59:20] [modloading-worker-0/INFO]: Compatibility version 15
-[08:59:20] [modloading-worker-1/INFO]: Mapper Base setup started!
-[08:59:20] [modloading-worker-1/INFO]: RoadStuff setup started!
-[08:59:20] [modloading-worker-0/INFO]: Loading plugins
-[08:59:20] [modloading-worker-0/INFO]: Loaded 0 plugin(s)
-[08:59:20] [modloading-worker-0/INFO]: Initializing plugins
-[08:59:20] [modloading-worker-0/INFO]: Initialized 0 plugin(s)
-[08:59:21] [Thread-3/INFO]: Please use /mfsrc to reload any changed mod config files
-[08:59:21] [main/WARN]: Mods loaded with 2 warnings
-[08:59:21] [main/WARN]: modernfix.no_lazydfu
-[08:59:21] [main/WARN]: modernfix.perf_mod_warning
-[08:59:22] [main/INFO]: Environment: authHost='https://authserver.mojang.com', accountsHost='https://api.mojang.com', sessionHost='https://sessionserver.mojang.com', servicesHost='https://api.minecraftservices.com', name='PROD'
-[08:59:22] [main/INFO]: Bypassed Mojang DFU
-[08:59:22] [main/INFO]: Found new data pack file/bukkit, loading it automatically
-[08:59:22] [main/INFO]: Reloading ResourceManager: Default, voicechat-forge-1.16.5-2.3.23.jar, forge-1.16.5-36.2.39-universal.jar, supplementaries-1.16.5-0.18.4b.jar, player-animation-lib-forge-0.4.0+1.16.5.jar, mapperbase-1.16.5-2.4.0.0.jar, roadstuff-1.16.5-4.3.0.jar, ferritecore-2.1.1-forge.jar, emotecraft-for-MC1.16.5-2.2.7-b.build.47-forge.jar, selene-1.16.5-1.9.0.jar, modernfix-forge-5.18.0+mc1.16.5.jar, bukkit
-[08:59:22] [main/INFO]: Invalidating pack caches
-[08:59:23] [Worker-Main-1/ERROR]: Couldn't load block tag farmersdelight:mushroom_colony_growable_on as it is missing following references: supplementaries:planter_rich (from supplementaries-1.16.5-0.18.4b.jar)
-[08:59:23] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:brass_lantern as it's serializer returned null
-[08:59:23] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:gold_gate as it's serializer returned null
-[08:59:23] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:candelabra_silver as it's serializer returned null
-[08:59:23] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:inspirations/blackboard_clear as it's serializer returned null
-[08:59:23] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:inspirations/flag_clear as it's serializer returned null
-[08:59:23] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:blackstone_tile_vertical_slab as it's serializer returned null
-[08:59:23] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:firefly_jar_tf as it's serializer returned null
-[08:59:23] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:deepslate_lamp as it's serializer returned null
-[08:59:23] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:planter_rich as it's serializer returned null
-[08:59:23] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:inspirations/flag_dye as it's serializer returned null
-[08:59:23] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:stone_tile_vertical_slab as it's serializer returned null
-[08:59:23] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:planter_rich_soul as it's serializer returned null
-[08:59:23] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:copper_lantern_2 as it's serializer returned null
-[08:59:23] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:checker_vertical_slab as it's serializer returned null
-[08:59:23] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:brass_lantern as it's serializer returned null
-[08:59:23] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:gold_gate as it's serializer returned null
-[08:59:23] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:candelabra_silver as it's serializer returned null
-[08:59:24] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:inspirations/blackboard_clear as it's serializer returned null
-[08:59:24] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:inspirations/flag_clear as it's serializer returned null
-[08:59:24] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:blackstone_tile_vertical_slab as it's serializer returned null
-[08:59:24] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:firefly_jar_tf as it's serializer returned null
-[08:59:24] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:deepslate_lamp as it's serializer returned null
-[08:59:24] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:planter_rich as it's serializer returned null
-[08:59:24] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:inspirations/flag_dye as it's serializer returned null
-[08:59:24] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:stone_tile_vertical_slab as it's serializer returned null
-[08:59:24] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:planter_rich_soul as it's serializer returned null
-[08:59:24] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:copper_lantern_2 as it's serializer returned null
-[08:59:24] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:checker_vertical_slab as it's serializer returned null
-[08:59:25] [Worker-Main-1/INFO]: Loaded 1292 advancements
-[08:59:25] [Server thread/INFO]: Starting minecraft server version 1.16.5
-[08:59:25] [Server thread/INFO]: Loading properties
-[08:59:25] [Server thread/INFO]: Default game type: SURVIVAL
-[08:59:25] [Server thread/INFO]: Generating keypair
-[08:59:25] [Server thread/INFO]: Starting Minecraft server on *:25565
-[08:59:25] [Server thread/INFO]: Using epoll channel type
-[08:59:25] [Server thread/WARN]: **** SERVER IS RUNNING IN OFFLINE/INSECURE MODE!
-[08:59:25] [Server thread/WARN]: The server will make no attempt to authenticate usernames. Beware.
-[08:59:25] [Server thread/WARN]: While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose.
-[08:59:25] [Server thread/WARN]: To change this, set "online-mode" to "true" in the server.properties file.
-[08:59:25] [Server thread/INFO]: This server is running CatServer version 1.16.5-1d8d6313 (MC: 1.16.5) (Implementing API version 1.16.5-R0.1-SNAPSHOT, Forge version 36.2.39)
-[08:59:27] [Server thread/INFO]: Server Ping Player Sample Count: 12
-[08:59:27] [Server thread/INFO]: Using 4 threads for Netty based IO
-[08:59:27] [Server thread/INFO]: Debug logging is enabled
-[08:59:27] [Server thread/WARN]: Configuration file ./world/serverconfig/voicechat-server.toml is not correct. Correcting
-[08:59:27] [Server thread/WARN]: Incorrect key voice_chat was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:27] [Server thread/WARN]: Incorrect key voice_chat.port was corrected from null to its default, 24454. 
-[08:59:27] [Server thread/WARN]: Incorrect key voice_chat.bind_address was corrected from null to its default, . 
-[08:59:27] [Server thread/WARN]: Incorrect key voice_chat.max_voice_distance was corrected from null to its default, 48.0. 
-[08:59:27] [Server thread/WARN]: Incorrect key voice_chat.crouch_distance_multiplier was corrected from null to its default, 1.0. 
-[08:59:27] [Server thread/WARN]: Incorrect key voice_chat.whisper_distance_multiplier was corrected from null to its default, 0.5. 
-[08:59:27] [Server thread/WARN]: Incorrect key voice_chat.codec was corrected from null to its default, VOIP. 
-[08:59:27] [Server thread/WARN]: Incorrect key voice_chat.mtu_size was corrected from null to its default, 1024. 
-[08:59:27] [Server thread/WARN]: Incorrect key voice_chat.keep_alive was corrected from null to its default, 1000. 
-[08:59:27] [Server thread/WARN]: Incorrect key voice_chat.enable_groups was corrected from null to its default, true. 
-[08:59:27] [Server thread/WARN]: Incorrect key voice_chat.open_groups was corrected from null to its default, false. 
-[08:59:27] [Server thread/WARN]: Incorrect key voice_chat.voice_host was corrected from null to its default, . 
-[08:59:27] [Server thread/WARN]: Incorrect key voice_chat.allow_recording was corrected from null to its default, true. 
-[08:59:27] [Server thread/WARN]: Incorrect key voice_chat.spectator_interaction was corrected from null to its default, false. 
-[08:59:27] [Server thread/WARN]: Incorrect key voice_chat.spectator_player_possession was corrected from null to its default, false. 
-[08:59:27] [Server thread/WARN]: Incorrect key voice_chat.force_voice_chat was corrected from null to its default, false. 
-[08:59:27] [Server thread/WARN]: Incorrect key voice_chat.login_timeout was corrected from null to its default, 10000. 
-[08:59:27] [Server thread/WARN]: Incorrect key voice_chat.broadcast_range was corrected from null to its default, -1.0. 
-[08:59:27] [Server thread/WARN]: Configuration file ./world/serverconfig/forge-server.toml is not correct. Correcting
-[08:59:27] [Server thread/WARN]: Incorrect key server was corrected from null to its default, SimpleCommentedConfig:{}. 
-[08:59:27] [Server thread/WARN]: Incorrect key server.removeErroringEntities was corrected from null to its default, false. 
-[08:59:27] [Server thread/WARN]: Incorrect key server.removeErroringTileEntities was corrected from null to its default, false. 
-[08:59:27] [Server thread/WARN]: Incorrect key server.fullBoundingBoxLadders was corrected from null to its default, false. 
-[08:59:27] [Server thread/WARN]: Incorrect key server.zombieBaseSummonChance was corrected from null to its default, 0.1. 
-[08:59:27] [Server thread/WARN]: Incorrect key server.zombieBabyChance was corrected from null to its default, 0.05. 
-[08:59:27] [Server thread/WARN]: Incorrect key server.logCascadingWorldGeneration was corrected from null to its default, true. 
-[08:59:27] [Server thread/WARN]: Incorrect key server.fixVanillaCascading was corrected from null to its default, false. 
-[08:59:27] [Server thread/WARN]: Incorrect key server.dimensionUnloadQueueDelay was corrected from null to its default, 0. 
-[08:59:27] [Server thread/WARN]: Incorrect key server.treatEmptyTagsAsAir was corrected from null to its default, false. 
-[08:59:27] [Server thread/WARN]: Incorrect key server.fixAdvancementLoading was corrected from null to its default, true. 
-[08:59:27] [Server thread/INFO]: Starting locating executor service with thread pool size of 1
-[08:59:27] [Server thread/INFO]: Preparing level "world"
-[08:59:32] [Server thread/INFO]: Preparing start region for dimension minecraft:overworld
-[08:59:32] [Worker-Main-2/INFO]: Preparing spawn area: 0%
-[08:59:35] [Worker-Main-2/INFO]: Preparing spawn area: 1%
-[08:59:36] [Worker-Main-2/INFO]: Preparing spawn area: 2%
-[08:59:37] [Worker-Main-2/INFO]: Preparing spawn area: 3%
-[08:59:37] [Worker-Main-2/INFO]: Preparing spawn area: 4%
-[08:59:38] [Worker-Main-2/INFO]: Preparing spawn area: 5%
-[08:59:38] [Worker-Main-2/INFO]: Preparing spawn area: 6%
-[08:59:39] [Worker-Main-2/INFO]: Preparing spawn area: 9%
-[08:59:40] [Worker-Main-2/INFO]: Preparing spawn area: 10%
-[08:59:41] [Worker-Main-2/INFO]: Preparing spawn area: 11%
-[08:59:41] [Worker-Main-2/INFO]: Preparing spawn area: 12%
-[08:59:42] [Worker-Main-2/INFO]: Preparing spawn area: 13%
-[08:59:42] [Worker-Main-2/INFO]: Preparing spawn area: 15%
-[08:59:43] [Worker-Main-2/INFO]: Preparing spawn area: 16%
-[08:59:43] [Worker-Main-2/INFO]: Preparing spawn area: 18%
-[08:59:44] [Worker-Main-2/INFO]: Preparing spawn area: 20%
-[08:59:44] [Worker-Main-2/INFO]: Preparing spawn area: 22%
-[08:59:45] [Worker-Main-2/INFO]: Preparing spawn area: 24%
-[08:59:46] [Worker-Main-2/INFO]: Preparing spawn area: 26%
-[08:59:46] [Worker-Main-2/INFO]: Preparing spawn area: 28%
-[08:59:47] [Worker-Main-2/INFO]: Preparing spawn area: 31%
-[08:59:47] [Worker-Main-2/INFO]: Preparing spawn area: 32%
-[08:59:48] [Worker-Main-2/INFO]: Preparing spawn area: 34%
-[08:59:48] [Worker-Main-2/INFO]: Preparing spawn area: 35%
-[08:59:49] [Worker-Main-2/INFO]: Preparing spawn area: 38%
-[08:59:49] [Worker-Main-2/INFO]: Preparing spawn area: 40%
-[08:59:50] [Worker-Main-2/INFO]: Preparing spawn area: 42%
-[08:59:50] [Worker-Main-2/INFO]: Preparing spawn area: 44%
-[08:59:51] [Worker-Main-2/INFO]: Preparing spawn area: 46%
-[08:59:51] [Worker-Main-2/INFO]: Preparing spawn area: 48%
-[08:59:52] [Worker-Main-2/INFO]: Preparing spawn area: 51%
-[08:59:52] [Worker-Main-2/INFO]: Preparing spawn area: 52%
-[08:59:53] [Worker-Main-2/INFO]: Preparing spawn area: 54%
-[08:59:53] [Worker-Main-2/INFO]: Preparing spawn area: 56%
-[08:59:54] [Worker-Main-2/INFO]: Preparing spawn area: 58%
-[08:59:54] [Worker-Main-2/INFO]: Preparing spawn area: 60%
-[08:59:55] [Worker-Main-2/INFO]: Preparing spawn area: 63%
-[08:59:55] [Worker-Main-2/INFO]: Preparing spawn area: 65%
-[08:59:56] [Worker-Main-2/INFO]: Preparing spawn area: 67%
-[08:59:56] [Worker-Main-2/INFO]: Preparing spawn area: 68%
-[08:59:57] [Worker-Main-2/INFO]: Preparing spawn area: 70%
-[08:59:57] [Worker-Main-2/INFO]: Preparing spawn area: 73%
-[08:59:58] [Worker-Main-2/INFO]: Preparing spawn area: 75%
-[08:59:58] [Worker-Main-2/INFO]: Preparing spawn area: 77%
-[08:59:59] [Worker-Main-2/INFO]: Preparing spawn area: 79%
-[08:59:59] [Worker-Main-2/INFO]: Preparing spawn area: 82%
-[09:00:00] [Worker-Main-2/INFO]: Preparing spawn area: 84%
-[09:00:00] [Worker-Main-2/INFO]: Preparing spawn area: 86%
-[09:00:01] [Worker-Main-2/INFO]: Preparing spawn area: 88%
-[09:00:01] [Worker-Main-2/INFO]: Preparing spawn area: 91%
-[09:00:02] [Worker-Main-2/INFO]: Preparing spawn area: 94%
-[09:00:02] [Worker-Main-2/INFO]: Preparing spawn area: 96%
-[09:00:03] [Worker-Main-2/INFO]: Preparing spawn area: 99%
-[09:00:03] [Server thread/INFO]: Time elapsed: 31049 ms
-[09:00:03] [Server thread/INFO]: Done (35.390s)! For help, type "help"
-[09:00:03] [Server thread/WARN]: Running in offline mode - Voice chat encryption is not secure!
-[09:00:03] [Server thread/WARN]: Dedicated server took 103.953 seconds to load
-[09:00:03] [VoiceChatServerThread/INFO]: Server started at port 24454
-[09:00:07] [User Authenticator #1/INFO]: UUID of player OxiBot00 is c7987880-db98-3e41-8963-2fa80ba0d44c
-[09:00:07] [User Authenticator #2/INFO]: UUID of player OxiBot01 is dd26c132-2d6b-3598-90d0-2dd9706e3d05
-[09:00:08] [User Authenticator #3/INFO]: UUID of player OxiBot02 is 3d2d33a0-99c2-3f8d-87b8-e583ac139857
-[09:00:08] [User Authenticator #4/INFO]: UUID of player OxiBot03 is 935f5013-8eb5-38bb-8ecc-f9b5ca048233
-[09:00:08] [User Authenticator #5/INFO]: UUID of player OxiBot04 is 95cabfb1-61ca-3be5-a256-e584f5f95962
-[09:00:08] [User Authenticator #6/INFO]: UUID of player OxiBot05 is 5cf9c792-1c02-3b29-b01d-8160ca202042
-[09:00:08] [User Authenticator #7/INFO]: UUID of player OxiBot06 is cbf7102e-6c62-3aaf-9bcd-ca6305e3199f
-[09:00:08] [User Authenticator #8/INFO]: UUID of player OxiBot07 is 47a35795-73ef-332d-a70d-93fff5ad0030
-[09:00:08] [User Authenticator #9/INFO]: UUID of player OxiBot08 is f030c023-ef67-3e69-8cd0-8a01cafb7859
-[09:00:08] [User Authenticator #10/INFO]: UUID of player OxiBot09 is 11b7bd5f-85df-3de2-860a-95f4d66b1d8c
-[09:00:08] [User Authenticator #11/INFO]: UUID of player OxiBot10 is 8a7b4873-9c9c-3985-a9e0-ab986b04b349
-[09:00:08] [User Authenticator #12/INFO]: UUID of player OxiBot11 is 4c3b4ecc-6049-3cdf-9fdb-eb475803bcc0
-[09:00:08] [User Authenticator #13/INFO]: UUID of player OxiBot12 is 6ede48f3-9c8a-37c9-bea3-12a7b38c9afd
-[09:00:08] [User Authenticator #14/INFO]: UUID of player OxiBot13 is 9e0ccfeb-0088-3c9a-b5ac-e36cb0017379
-[09:00:08] [User Authenticator #15/INFO]: UUID of player OxiBot14 is 42ca3d8e-d2f5-3e37-ad18-a30a48d11ade
-[09:00:08] [User Authenticator #16/INFO]: UUID of player OxiBot15 is e356fa5c-a7d6-30e4-a566-f61a90ebdfc7
-[09:00:08] [User Authenticator #17/INFO]: UUID of player OxiBot16 is ee1a6a4e-462a-3e8a-808a-d034ab813870
-[09:00:08] [User Authenticator #18/INFO]: UUID of player OxiBot17 is 0b369a99-dd07-32b8-b67c-c7424d431d44
-[09:00:08] [User Authenticator #19/INFO]: UUID of player OxiBot18 is 26fd21c0-7319-3e74-ac5a-815e4be62d42
-[09:00:08] [User Authenticator #20/INFO]: UUID of player OxiBot20 is 9a4e6482-9a48-3af9-a110-c9b2d8be64d1
-[09:00:08] [User Authenticator #21/INFO]: UUID of player OxiBot19 is 46f5e51c-7417-3623-bb42-56becdffb6fc
-[09:00:08] [User Authenticator #22/INFO]: UUID of player OxiBot22 is 07dd7dfa-3948-3951-ab3e-c91bc27414eb
-[09:00:08] [User Authenticator #23/INFO]: UUID of player OxiBot24 is 2ae3627f-4fad-3d56-80de-4136490cb037
-[09:00:09] [User Authenticator #24/INFO]: UUID of player OxiBot21 is c8e5c1f6-4374-322c-b521-78ff88b06591
-[09:00:09] [User Authenticator #25/INFO]: UUID of player OxiBot26 is 607dc70a-44a4-3bc8-a5e0-d7aed70fe151
-[09:00:09] [User Authenticator #26/INFO]: UUID of player OxiBot23 is 6c08a9dd-bf59-324a-9f34-a50deb75ae12
-[09:00:09] [User Authenticator #27/INFO]: UUID of player OxiBot28 is 9b740aab-fcb6-38d3-9a49-3323d95d8033
-[09:00:09] [User Authenticator #28/INFO]: UUID of player OxiBot25 is dbd27477-c77f-3783-9e24-9d090a976d4b
-[09:00:09] [User Authenticator #29/INFO]: UUID of player OxiBot30 is bb34877b-10c0-3b86-af1a-5df893834704
-[09:00:09] [User Authenticator #30/INFO]: UUID of player OxiBot27 is e2f0b9f2-2570-3f56-a6bd-ee2ee4067ba8
-[09:00:09] [User Authenticator #31/INFO]: UUID of player OxiBot32 is b2d30778-f232-3c01-903b-0b2c018db66d
-[09:00:09] [User Authenticator #32/INFO]: UUID of player OxiBot29 is 5c217750-784b-36d8-9a93-a5ea85a8a771
-[09:00:09] [User Authenticator #33/INFO]: UUID of player OxiBot34 is b9250b27-dd88-3995-8d07-5484feda81c2
-[09:00:09] [User Authenticator #34/INFO]: UUID of player OxiBot31 is dd20c127-1df0-3e34-b947-e00a4012746c
-[09:00:09] [User Authenticator #35/INFO]: UUID of player OxiBot36 is 36661909-bd0c-35bc-b1a8-d37d256aca9e
-[09:00:09] [User Authenticator #36/INFO]: UUID of player OxiBot33 is e4e6f260-71f8-3562-9442-ccc90f843c14
-[09:00:09] [User Authenticator #37/INFO]: UUID of player OxiBot38 is 0e0e846c-eaf4-3c27-8e40-e16bcff4cbd9
-[09:00:09] [User Authenticator #38/INFO]: UUID of player OxiBot35 is 4408cdd5-7ee0-3c87-b808-905a3a7108eb
-[09:00:09] [User Authenticator #39/INFO]: UUID of player OxiBot37 is 3d3a74ad-35d4-3f42-98a9-562abe42b55b
-[09:00:09] [User Authenticator #40/INFO]: UUID of player OxiBot40 is a133a492-4726-3b91-8268-70b9a121724e
-[09:00:09] [User Authenticator #41/INFO]: UUID of player OxiBot39 is 404d4b1b-2cc0-37b4-a488-838eeef40f05
-[09:00:09] [User Authenticator #42/INFO]: UUID of player OxiBot42 is 9e4522bb-9340-33e5-a155-1b8b30b6545a
-[09:00:09] [User Authenticator #43/INFO]: UUID of player OxiBot41 is 648e1f67-beef-36b1-9369-d4ca2e501379
-[09:00:09] [User Authenticator #44/INFO]: UUID of player OxiBot44 is 01536e24-d7fb-3fc0-8f88-27e8bbc57dd8
-[09:00:09] [User Authenticator #45/INFO]: UUID of player OxiBot43 is f59b2f88-c668-39fc-b98d-3e8a4cd7a9c8
-[09:00:09] [User Authenticator #46/INFO]: UUID of player OxiBot46 is b480dba6-7f54-3cd8-85c8-6a79410cc27f
-[09:00:09] [User Authenticator #47/INFO]: UUID of player OxiBot45 is e70b46e5-49aa-366a-a9f0-9af92bfaeb13
-[09:00:09] [User Authenticator #48/INFO]: UUID of player OxiBot47 is d304ff31-2aef-3e2f-94e8-2af6995f3c83
-[09:00:09] [User Authenticator #49/INFO]: UUID of player OxiBot48 is 22aead88-e378-3a90-9608-b7a427a6aaf8
-[09:00:09] [User Authenticator #50/INFO]: UUID of player OxiBot49 is 4c4b24e1-d8ce-358e-8b86-101842d199b8
-[09:00:09] [User Authenticator #51/INFO]: UUID of player OxiBot50 is 674a3f71-e60f-3225-becc-bb00799cc96b
-[09:00:09] [User Authenticator #52/INFO]: UUID of player OxiBot52 is 4b10d48a-bac8-31c6-8401-f0c061ac31d9
-[09:00:09] [User Authenticator #53/INFO]: UUID of player OxiBot54 is 5378a0b2-9008-3c93-8505-fa98adf8872b
-[09:00:09] [User Authenticator #54/INFO]: UUID of player OxiBot51 is 4ba93acc-aca2-3dcf-b424-d4890e54e819
-[09:00:09] [User Authenticator #55/INFO]: UUID of player OxiBot56 is f0ac7485-76cf-3314-8c24-c66b06aa4c0c
-[09:00:09] [User Authenticator #56/INFO]: UUID of player OxiBot53 is 86ab6930-d516-3476-a28b-ccb7b2667632
-[09:00:09] [User Authenticator #57/INFO]: UUID of player OxiBot58 is a18c73a3-6463-3ad6-b614-4057df0d4cd2
-[09:00:10] [User Authenticator #58/INFO]: UUID of player OxiBot55 is 5ceade49-8505-30e8-b27e-cd0b76bd2491
-[09:00:10] [User Authenticator #59/INFO]: UUID of player OxiBot57 is 962448ef-ed18-3237-b02b-c4efcdddf790
-[09:00:10] [User Authenticator #60/INFO]: UUID of player OxiBot59 is 44465f3c-6ebd-3454-aacc-efdc67e95b8e
-[09:00:10] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@616e3bc4
-[09:00:10] [Server thread/INFO]: OxiBot00[/127.0.0.1:48268] logged in with entity id 118 at (-227.5, 69.0, 107.5)
-[09:00:10] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@7b17d7b4
-[09:00:10] [Server thread/INFO]: OxiBot02[/127.0.0.1:48302] logged in with entity id 119 at (-232.5, 69.0, 105.5)
-[09:00:10] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@167083b8
-[09:00:10] [Server thread/INFO]: OxiBot04[/127.0.0.1:48324] logged in with entity id 120 at (-224.5, 68.0, 105.5)
-[09:00:10] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@3485b9cc
-[09:00:10] [Server thread/INFO]: OxiBot06[/127.0.0.1:48348] logged in with entity id 121 at (-226.5, 69.0, 110.5)
-[09:00:10] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@129dfa6d
-[09:00:11] [Server thread/INFO]: OxiBot08[/127.0.0.1:48370] logged in with entity id 122 at (-228.5, 69.0, 111.5)
-[09:00:11] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@2b8bbcbc
-[09:00:11] [Server thread/INFO]: OxiBot03[/127.0.0.1:48308] logged in with entity id 125 at (-226.5, 69.0, 108.5)
-[09:00:11] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@36b1be24
-[09:00:11] [Server thread/INFO]: OxiBot05[/127.0.0.1:48338] logged in with entity id 126 at (-226.5, 69.0, 110.5)
-[09:00:11] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@53c97146
-[09:00:11] [Server thread/INFO]: OxiBot07[/127.0.0.1:48354] logged in with entity id 127 at (-224.5, 68.0, 105.5)
-[09:00:11] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@64a0a216
-[09:00:11] [Server thread/INFO]: OxiBot09[/127.0.0.1:48390] logged in with entity id 128 at (-216.5, 63.0, 114.5)
-[09:00:11] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@724aa39b
-[09:00:11] [Server thread/INFO]: OxiBot10[/127.0.0.1:48420] logged in with entity id 129 at (-226.5, 69.0, 108.5)
-[09:00:11] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@62b590e8
-[09:00:11] [Server thread/INFO]: OxiBot12[/127.0.0.1:48460] logged in with entity id 130 at (-231.5, 70.0, 106.5)
-[09:00:11] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@630ad573
-[09:00:11] [Server thread/INFO]: OxiBot11[/127.0.0.1:48430] logged in with entity id 131 at (-225.5, 69.0, 107.5)
-[09:00:11] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@3ad2bf5e
-[09:00:11] [Server thread/INFO]: OxiBot14[/127.0.0.1:48494] logged in with entity id 132 at (-229.5, 69.0, 110.5)
-[09:00:12] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@68d72c1c
-[09:00:12] [Server thread/INFO]: OxiBot13[/127.0.0.1:48466] logged in with entity id 133 at (-228.5, 69.0, 111.5)
-[09:00:12] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@37bd5048
-[09:00:12] [Server thread/INFO]: OxiBot15[/127.0.0.1:48504] logged in with entity id 134 at (-227.5, 69.0, 107.5)
-[09:00:12] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@7056eb17
-[09:00:12] [Server thread/INFO]: OxiBot16[/127.0.0.1:48514] logged in with entity id 135 at (-224.5, 63.0, 117.5)
-[09:00:12] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@4c4d2850
-[09:00:12] [Server thread/INFO]: OxiBot17[/127.0.0.1:48534] logged in with entity id 136 at (-231.5, 66.0, 115.5)
-[09:00:12] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@140a3af0
-[09:00:12] [Server thread/INFO]: OxiBot18[/127.0.0.1:48558] logged in with entity id 137 at (-230.5, 64.0, 116.5)
-[09:00:12] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@43338aea
-[09:00:12] [Server thread/INFO]: OxiBot19[/127.0.0.1:48584] logged in with entity id 138 at (-224.5, 68.0, 105.5)
-[09:00:12] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@7c182fa4
-[09:00:12] [Server thread/INFO]: OxiBot21[/127.0.0.1:48608] logged in with entity id 139 at (-225.5, 69.0, 107.5)
-[09:00:12] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@2bbcb49e
-[09:00:12] [Server thread/INFO]: OxiBot23[/127.0.0.1:48622] logged in with entity id 140 at (-232.5, 66.0, 115.5)
-[09:00:12] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@4ca237e6
-[09:00:12] [Server thread/INFO]: OxiBot25[/127.0.0.1:48656] logged in with entity id 141 at (-232.5, 66.0, 115.5)
-[09:00:12] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@7e492415
-[09:00:12] [Server thread/INFO]: OxiBot20[/127.0.0.1:48594] logged in with entity id 142 at (-229.5, 63.0, 117.5)
-[09:00:13] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@1f92adb5
-[09:00:13] [Server thread/INFO]: OxiBot22[/127.0.0.1:48616] logged in with entity id 143 at (-228.5, 70.0, 108.5)
-[09:00:13] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@1c454fc6
-[09:00:13] [Server thread/INFO]: OxiBot24[/127.0.0.1:48646] logged in with entity id 144 at (-225.5, 69.0, 108.5)
-[09:00:13] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@710cc4ab
-[09:00:13] [Server thread/INFO]: OxiBot26[/127.0.0.1:48668] logged in with entity id 145 at (-229.5, 64.0, 116.5)
-[09:00:13] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@743ad00a
-[09:00:13] [Server thread/INFO]: OxiBot28[/127.0.0.1:48698] logged in with entity id 146 at (-226.5, 69.0, 110.5)
-[09:00:13] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@5b5d761b
-[09:00:13] [Server thread/INFO]: OxiBot01[/127.0.0.1:48284] logged in with entity id 147 at (-228.5, 70.0, 108.5)
-[09:00:13] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@68c7be24
-[09:00:13] [Server thread/INFO]: OxiBot27[/127.0.0.1:48688] logged in with entity id 148 at (-228.5, 70.0, 108.5)
-[09:00:15] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@7c802eea
-[09:00:15] [Server thread/INFO]: OxiBot30[/127.0.0.1:48748] logged in with entity id 168 at (-225.5, 69.0, 108.5)
-[09:00:22] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@6a9a3072
-[09:00:22] [Server thread/INFO]: OxiBot29[/127.0.0.1:48718] logged in with entity id 225 at (-227.5, 69.0, 111.5)
-[09:00:23] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@405cda6f
-[09:00:23] [Server thread/INFO]: OxiBot31[/127.0.0.1:48758] logged in with entity id 236 at (-230.5, 64.0, 116.5)
-[09:00:23] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@53770861
-[09:00:23] [Server thread/INFO]: OxiBot33[/127.0.0.1:48798] logged in with entity id 237 at (-214.5, 64.0, 110.5)
-[09:00:23] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@2702bf1b
-[09:00:23] [Server thread/INFO]: OxiBot35[/127.0.0.1:48820] logged in with entity id 238 at (-229.5, 69.0, 111.5)
-[09:00:24] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@79dee633
-[09:00:24] [Server thread/INFO]: OxiBot37[/127.0.0.1:48854] logged in with entity id 239 at (-226.5, 69.0, 107.5)
-[09:00:24] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@5a307a34
-[09:00:24] [Server thread/INFO]: OxiBot39[/127.0.0.1:48894] logged in with entity id 240 at (-214.5, 64.0, 110.5)
-[09:00:24] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@1bd43d09
-[09:00:24] [Server thread/INFO]: OxiBot41[/127.0.0.1:48942] logged in with entity id 241 at (-232.5, 66.0, 115.5)
-[09:00:24] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@5d58126a
-[09:00:24] [Server thread/INFO]: OxiBot43[/127.0.0.1:48974] logged in with entity id 242 at (-232.5, 69.0, 105.5)
-[09:00:24] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@3ebc0640
-[09:00:24] [Server thread/INFO]: OxiBot45[/127.0.0.1:49002] logged in with entity id 243 at (-217.5, 67.0, 104.5)
-[09:00:24] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@29ebe81a
-[09:00:24] [Server thread/INFO]: OxiBot47[/127.0.0.1:49038] logged in with entity id 244 at (-228.5, 70.0, 108.5)
-[09:00:24] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@5416e6b2
-[09:00:24] [Server thread/INFO]: OxiBot49[/127.0.0.1:49076] logged in with entity id 245 at (-214.5, 65.0, 109.5)
-[09:00:24] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@17b2e2b0
-[09:00:24] [Server thread/INFO]: OxiBot51[/127.0.0.1:49106] logged in with entity id 246 at (-227.5, 69.0, 107.5)
-[09:00:24] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@1e318ceb
-[09:00:24] [Server thread/INFO]: OxiBot53[/127.0.0.1:49146] logged in with entity id 247 at (-228.5, 69.0, 109.5)
-[09:00:24] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@26dbdaa
-[09:00:24] [Server thread/INFO]: OxiBot55[/127.0.0.1:49182] logged in with entity id 248 at (-217.5, 67.0, 104.5)
-[09:00:24] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@18b22a22
-[09:00:24] [Server thread/INFO]: OxiBot57[/127.0.0.1:49218] logged in with entity id 249 at (-217.5, 67.0, 104.5)
-[09:00:24] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@59962416
-[09:00:24] [Server thread/INFO]: OxiBot59[/127.0.0.1:49260] logged in with entity id 250 at (-226.5, 69.0, 110.5)
-[09:00:25] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@6c5c505e
-[09:00:25] [Server thread/INFO]: OxiBot32[/127.0.0.1:48780] logged in with entity id 253 at (-232.5, 69.0, 105.5)
-[09:00:25] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@34f13496
-[09:00:25] [Server thread/INFO]: OxiBot34[/127.0.0.1:48804] logged in with entity id 254 at (-221.5, 64.0, 115.5)
-[09:00:25] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@77ae5f30
-[09:00:25] [Server thread/INFO]: OxiBot36[/127.0.0.1:48830] logged in with entity id 255 at (-228.5, 70.0, 108.5)
-[09:00:25] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@385b6ea3
-[09:00:25] [Server thread/INFO]: OxiBot38[/127.0.0.1:48874] logged in with entity id 256 at (-213.5, 64.0, 115.5)
-[09:00:25] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@532373a
-[09:00:25] [Server thread/INFO]: OxiBot40[/127.0.0.1:48916] logged in with entity id 257 at (-231.5, 66.0, 115.5)
-[09:00:25] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@735ccc01
-[09:00:25] [Server thread/INFO]: OxiBot42[/127.0.0.1:48962] logged in with entity id 258 at (-226.5, 69.0, 110.5)
-[09:00:25] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@2561ca25
-[09:00:25] [Server thread/INFO]: OxiBot44[/127.0.0.1:48992] logged in with entity id 259 at (-228.5, 69.0, 112.5)
-[09:00:25] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@6d8121e4
-[09:00:25] [Server thread/INFO]: OxiBot46[/127.0.0.1:49020] logged in with entity id 260 at (-227.5, 69.0, 111.5)
-[09:00:25] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@68e06bbf
-[09:00:25] [Server thread/INFO]: OxiBot48[/127.0.0.1:49058] logged in with entity id 261 at (-214.5, 63.0, 117.5)
-[09:00:25] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@501a56ab
-[09:00:25] [Server thread/INFO]: OxiBot50[/127.0.0.1:49092] logged in with entity id 262 at (-231.5, 70.0, 106.5)
-[09:00:25] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@2f49d313
-[09:00:25] [Server thread/INFO]: OxiBot52[/127.0.0.1:49128] logged in with entity id 263 at (-225.5, 69.0, 108.5)
-[09:00:26] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@301be7f5
-[09:00:26] [Server thread/INFO]: OxiBot54[/127.0.0.1:49158] logged in with entity id 264 at (-226.5, 69.0, 110.5)
-[09:00:26] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@6bc2039f
-[09:00:26] [Server thread/INFO]: OxiBot56[/127.0.0.1:49202] logged in with entity id 265 at (-219.5, 63.0, 115.5)
-[09:00:26] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@5854e444
-[09:00:26] [Server thread/INFO]: OxiBot58[/127.0.0.1:49244] logged in with entity id 266 at (-226.5, 69.0, 107.5)
-[09:01:04] [Timer-1/INFO]: Join CatServer Telegram group: https://t.me/CatServer
-[09:02:09] [Server thread/INFO]: OxiBot01 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot01
-[09:02:09] [Server thread/INFO]: OxiBot01 left the game
-[09:02:09] [Server thread/INFO]: OxiBot00 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot00
-[09:02:09] [Server thread/INFO]: OxiBot00 left the game
-[09:02:09] [Server thread/INFO]: OxiBot03 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot03
-[09:02:09] [Server thread/INFO]: OxiBot03 left the game
-[09:02:09] [Server thread/INFO]: OxiBot02 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot02
-[09:02:09] [Server thread/INFO]: OxiBot02 left the game
-[09:02:09] [Server thread/INFO]: OxiBot05 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot05
-[09:02:09] [Server thread/INFO]: OxiBot05 left the game
-[09:02:09] [Server thread/INFO]: OxiBot04 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot04
-[09:02:09] [Server thread/INFO]: OxiBot04 left the game
-[09:02:09] [Server thread/INFO]: OxiBot06 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot06
-[09:02:09] [Server thread/INFO]: OxiBot06 left the game
-[09:02:09] [Server thread/INFO]: OxiBot07 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot07
-[09:02:09] [Server thread/INFO]: OxiBot07 left the game
-[09:02:09] [Server thread/INFO]: OxiBot08 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot08
-[09:02:09] [Server thread/INFO]: OxiBot08 left the game
-[09:02:09] [Server thread/INFO]: OxiBot09 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot09
-[09:02:09] [Server thread/INFO]: OxiBot09 left the game
-[09:02:09] [Server thread/INFO]: OxiBot10 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot10
-[09:02:09] [Server thread/INFO]: OxiBot10 left the game
-[09:02:09] [Server thread/INFO]: OxiBot12 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot12
-[09:02:09] [Server thread/INFO]: OxiBot12 left the game
-[09:02:09] [Server thread/INFO]: OxiBot11 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot11
-[09:02:09] [Server thread/INFO]: OxiBot11 left the game
-[09:02:09] [Server thread/INFO]: OxiBot14 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot14
-[09:02:09] [Server thread/INFO]: OxiBot14 left the game
-[09:02:09] [Server thread/INFO]: OxiBot13 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot13
-[09:02:09] [Server thread/INFO]: OxiBot13 left the game
-[09:02:09] [Server thread/INFO]: OxiBot15 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot15
-[09:02:09] [Server thread/INFO]: OxiBot15 left the game
-[09:02:09] [Server thread/INFO]: OxiBot16 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot16
-[09:02:09] [Server thread/INFO]: OxiBot16 left the game
-[09:02:09] [Server thread/INFO]: OxiBot17 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot17
-[09:02:09] [Server thread/INFO]: OxiBot17 left the game
-[09:02:09] [Server thread/INFO]: OxiBot18 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot18
-[09:02:09] [Server thread/INFO]: OxiBot18 left the game
-[09:02:09] [Server thread/INFO]: OxiBot19 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot19
-[09:02:09] [Server thread/INFO]: OxiBot19 left the game
-[09:02:09] [Server thread/INFO]: OxiBot21 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot21
-[09:02:09] [Server thread/INFO]: OxiBot21 left the game
-[09:02:09] [Server thread/INFO]: OxiBot23 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot23
-[09:02:09] [Server thread/INFO]: OxiBot23 left the game
-[09:02:09] [Server thread/INFO]: OxiBot25 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot25
-[09:02:09] [Server thread/INFO]: OxiBot25 left the game
-[09:02:09] [Server thread/INFO]: OxiBot27 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot27
-[09:02:09] [Server thread/INFO]: OxiBot27 left the game
-[09:02:09] [Server thread/INFO]: OxiBot29 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot29
-[09:02:09] [Server thread/INFO]: OxiBot29 left the game
-[09:02:09] [Server thread/INFO]: OxiBot31 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot31
-[09:02:09] [Server thread/INFO]: OxiBot31 left the game
-[09:02:09] [Server thread/INFO]: OxiBot20 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot20
-[09:02:09] [Server thread/INFO]: OxiBot20 left the game
-[09:02:09] [Server thread/INFO]: OxiBot22 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot22
-[09:02:09] [Server thread/INFO]: OxiBot22 left the game
-[09:02:09] [Server thread/INFO]: OxiBot24 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot24
-[09:02:09] [Server thread/INFO]: OxiBot24 left the game
-[09:02:09] [Server thread/INFO]: OxiBot26 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot26
-[09:02:09] [Server thread/INFO]: OxiBot26 left the game
-[09:02:09] [Server thread/INFO]: OxiBot28 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot28
-[09:02:09] [Server thread/INFO]: OxiBot28 left the game
-[09:02:09] [Server thread/INFO]: OxiBot30 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot30
-[09:02:09] [Server thread/INFO]: OxiBot30 left the game
-[09:02:09] [Server thread/INFO]: OxiBot32 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot32
-[09:02:09] [Server thread/INFO]: OxiBot32 left the game
-[09:02:09] [Server thread/INFO]: OxiBot34 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot34
-[09:02:09] [Server thread/INFO]: OxiBot34 left the game
-[09:02:09] [Server thread/INFO]: OxiBot36 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot36
-[09:02:09] [Server thread/INFO]: OxiBot36 left the game
-[09:02:09] [Server thread/INFO]: OxiBot38 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot38
-[09:02:09] [Server thread/INFO]: OxiBot38 left the game
-[09:02:09] [Server thread/INFO]: OxiBot40 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot40
-[09:02:09] [Server thread/INFO]: OxiBot40 left the game
-[09:02:09] [Server thread/INFO]: OxiBot42 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot42
-[09:02:09] [Server thread/INFO]: OxiBot42 left the game
-[09:02:09] [Server thread/INFO]: OxiBot44 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot44
-[09:02:09] [Server thread/INFO]: OxiBot44 left the game
-[09:02:09] [Server thread/INFO]: OxiBot46 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot46
-[09:02:09] [Server thread/INFO]: OxiBot46 left the game
-[09:02:09] [Server thread/INFO]: OxiBot48 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot48
-[09:02:09] [Server thread/INFO]: OxiBot48 left the game
-[09:02:09] [Server thread/INFO]: OxiBot50 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot50
-[09:02:09] [Server thread/INFO]: OxiBot50 left the game
-[09:02:09] [Server thread/INFO]: OxiBot52 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot52
-[09:02:09] [Server thread/INFO]: OxiBot52 left the game
-[09:02:09] [Server thread/INFO]: OxiBot54 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot54
-[09:02:09] [Server thread/INFO]: OxiBot54 left the game
-[09:02:09] [Server thread/INFO]: OxiBot56 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot56
-[09:02:09] [Server thread/INFO]: OxiBot56 left the game
-[09:02:09] [Server thread/INFO]: OxiBot58 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot58
-[09:02:09] [Server thread/INFO]: OxiBot58 left the game
-[09:02:09] [Server thread/INFO]: OxiBot33 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot33
-[09:02:09] [Server thread/INFO]: OxiBot33 left the game
-[09:02:09] [Server thread/INFO]: OxiBot35 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot35
-[09:02:09] [Server thread/INFO]: OxiBot35 left the game
-[09:02:09] [Server thread/INFO]: OxiBot37 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot37
-[09:02:09] [Server thread/INFO]: OxiBot37 left the game
-[09:02:09] [Server thread/INFO]: OxiBot39 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot39
-[09:02:09] [Server thread/INFO]: OxiBot39 left the game
-[09:02:09] [Server thread/INFO]: OxiBot41 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot41
-[09:02:09] [Server thread/INFO]: OxiBot41 left the game
-[09:02:09] [Server thread/INFO]: OxiBot43 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot43
-[09:02:09] [Server thread/INFO]: OxiBot43 left the game
-[09:02:09] [Server thread/INFO]: OxiBot45 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot45
-[09:02:09] [Server thread/INFO]: OxiBot45 left the game
-[09:02:09] [Server thread/INFO]: OxiBot47 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot47
-[09:02:09] [Server thread/INFO]: OxiBot47 left the game
-[09:02:09] [Server thread/INFO]: OxiBot49 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot49
-[09:02:09] [Server thread/INFO]: OxiBot49 left the game
-[09:02:09] [Server thread/INFO]: OxiBot51 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot51
-[09:02:09] [Server thread/INFO]: OxiBot51 left the game
-[09:02:09] [Server thread/INFO]: OxiBot53 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot53
-[09:02:09] [Server thread/INFO]: OxiBot53 left the game
-[09:02:09] [Server thread/INFO]: OxiBot55 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot55
-[09:02:09] [Server thread/INFO]: OxiBot55 left the game
-[09:02:09] [Server thread/INFO]: OxiBot57 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot57
-[09:02:09] [Server thread/INFO]: OxiBot57 left the game
-[09:02:09] [Server thread/INFO]: OxiBot59 lost connection: Disconnected
-[09:02:09] [Server thread/INFO]: Disconnecting client OxiBot59
-[09:02:09] [Server thread/INFO]: OxiBot59 left the game
-[09:02:09] [Server thread/INFO]: Shutting down locating executor service
-[09:02:09] [Server thread/INFO]: Stopping server
-[09:02:09] [Server thread/INFO]: Saving players
-[09:02:09] [Server thread/INFO]: Saving worlds
-[09:02:09] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
-[09:02:10] [Server thread/INFO]: ThreadedAnvilChunkStorage (world): All chunks are saved
-[09:02:10] [Server thread/INFO]: Saving chunks for level 'ServerLevel[DIM-1]'/minecraft:the_nether
-[09:02:10] [Server thread/INFO]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
-[09:02:10] [Server thread/INFO]: Saving chunks for level 'ServerLevel[DIM1]'/minecraft:the_end
-[09:02:10] [Server thread/INFO]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+2026-12-09 09:06:37,719 main WARN Advanced terminal features are not available in this environment
+[09:06:37] [main/INFO]: ModLauncher running: args [--gameDir, ., --launchTarget, fmlserver, --fml.forgeVersion, 36.2.39, --fml.mcpVersion, 20210115.111550, --fml.mcVersion, 1.16.5, --fml.forgeGroup, net.minecraftforge, nogui]
+[09:06:37] [main/INFO]: ModLauncher 8.1.3+8.1.3+main-8.1.x.c94d18ec starting: java version 1.8.0_514 by Temurin
+[09:06:37] [main/INFO]: Added Lets Encrypt root certificates as additional trust
+[09:06:37] [main/INFO]: SpongePowered MIXIN Subsystem Version=0.8.4 Source=file:/home/runner/work/horasio/horasio/bench/profile/catserver/libraries/org/spongepowered/mixin/0.8.4/mixin-0.8.4.jar Service=ModLauncher Env=SERVER
+[09:06:37] [main/WARN]: Configuration file /home/runner/work/horasio/horasio/bench/profile/catserver/config/fml.toml is not correct. Correcting
+[09:06:37] [main/WARN]: Incorrect key [defaultConfigPath] was corrected from null to defaultconfigs
+[09:06:37] [main/WARN]: Incorrect key [maxThreads] was corrected from null to -1
+[09:06:37] [Thread-3/INFO]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: com.electronwill.nightconfig.core.io.ParsingException: Invalid TOML data: entry "[maxThreads]" defined twice in its table.
+[09:06:37] [Thread-3/INFO]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.toml.TableParser.checkDuplicateKey(TableParser.java:88)
+[09:06:37] [Thread-3/INFO]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.toml.TableParser.parseNormal(TableParser.java:59)
+[09:06:37] [Thread-3/INFO]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.toml.TomlParser.parse(TomlParser.java:44)
+[09:06:37] [Thread-3/INFO]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.toml.TomlParser.parse(TomlParser.java:37)
+[09:06:37] [Thread-3/INFO]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.core.io.ConfigParser.parse(ConfigParser.java:113)
+[09:06:37] [Thread-3/INFO]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.core.io.ConfigParser.parse(ConfigParser.java:219)
+[09:06:37] [Thread-3/INFO]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.core.io.ConfigParser.parse(ConfigParser.java:202)
+[09:06:37] [Thread-3/INFO]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.core.file.WriteSyncFileConfig.load(WriteSyncFileConfig.java:73)
+[09:06:37] [Thread-3/INFO]: [com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread:run:183]: 	at com.electronwill.nightconfig.core.file.FileWatcher$WatcherThread.run(FileWatcher.java:181)
+[09:06:39] [main/INFO]: Successfully loaded Mixin Connector [ca.spottedleaf.starlight.mixin.MixinConnector]
+[09:06:39] [main/INFO]: Launching target 'fmlserver' with arguments [--gameDir, ., nogui]
+[09:06:39] [main/WARN]: Configuration file /home/runner/work/horasio/horasio/bench/profile/catserver/config/supplementaries-registry.toml is not correct. Correcting
+[09:06:39] [main/WARN]: Incorrect key initialization was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:39] [main/WARN]: Incorrect key initialization.general was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:39] [main/WARN]: Incorrect key initialization.general.creative_tab was corrected from null to its default, false. 
+[09:06:39] [main/WARN]: Incorrect key initialization.general.dispensers was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.general.jar_tab was corrected from null to its default, false. 
+[09:06:39] [main/WARN]: Incorrect key initialization.general.custom_configured_screen was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.planter was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.clock_block was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.pedestal was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.wind_vane was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.redstone_illuminator was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.notice_board was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.crank was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.jar was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.faucet was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.turn_table was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.spring_launcher was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.speaker_block was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.sign_post was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.hanging_sign was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.bellows was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.sconce was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.sconce_green was corrected from null to its default, false. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.candelabra was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.cage was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.item_shelf was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.sconce_lever was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.cog_block was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.candle_holder was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.globe was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.hourglass was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.sack was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.blackboard was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.safe was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.wrench was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.copper_lantern was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.flute was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.gold_trapdoor was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.gold_door was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.bamboo_spikes was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.bamboo_spikes_tipped was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.stone_lamp was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.end_stone_lamp was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.blackstone_lamp was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.deepslate_lamp was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.checker_block was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.netherite_door was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.netherite_trapdoor was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.pancake was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.lock_block was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.flax was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.rope was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.rope_arrow was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.pulley_block was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.fodder was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.bomb was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.crimson_lantern was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.magma_cream_block was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.stick was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.blaze_rod was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.daub was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.wattle_and_daub was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.timber_frame was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.flag was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.stone_tile was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.goblet was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.raked_gravel was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.statue was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.iron_gate was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.feather_block was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.flint_block was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.slingshot was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.shulker_shell was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.candy was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.amethyst_arrow was corrected from null to its default, false. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.present was corrected from null to its default, true. 
+[09:06:39] [main/WARN]: Incorrect key initialization.blocks.laser_block was corrected from null to its default, false. 
+[09:06:39] [main/WARN]: Incorrect key initialization.entities was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:39] [main/WARN]: Incorrect key initialization.entities.firefly was corrected from null to its default, true. 
+[09:06:40] [main/INFO]: Loaded configuration file for ModernFix 5.18.0+mc1.16.5: 89 options available, 0 override(s) found
+[09:06:40] [main/INFO]: Applied Forge config corruption patch
+[09:06:41] [main/INFO]: Initializing MixinExtras via org.embeddedt.modernfix.forge.shadow.mixinextras.service.MixinExtrasServiceImpl(version=0.3.2).
+[09:06:41] [main/INFO]: [org.slf4j.helpers.Util:report:128]: SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+[09:06:41] [main/INFO]: [org.slf4j.helpers.Util:report:128]: SLF4J: Defaulting to no-operation (NOP) logger implementation
+[09:06:41] [main/INFO]: [org.slf4j.helpers.Util:report:128]: SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+[09:06:42] [main/INFO]: ModernFix reached bootstrap stage (46.72 s after launch)
+[09:06:42] [main/INFO]: Injecting BlockStateBase cache population hook into getOpacityIfCached from ca.spottedleaf.starlight.mixin.common.blockstate.AbstractBlockStateMixin
+[09:06:42] [main/INFO]: Injecting BlockStateBase cache population hook into isConditionallyFullOpaque from ca.spottedleaf.starlight.mixin.common.blockstate.AbstractBlockStateMixin
+[09:06:42] [main/INFO]: Using Java 8 class definer
+[09:06:44] [main/INFO]: Vanilla bootstrap took 2925 milliseconds
+[09:06:45] [modloading-worker-1/INFO]: Forge mod loading, version 36.2.39, for MC 1.16.5 with MCP 20210115.111550
+[09:06:45] [modloading-worker-1/INFO]: MinecraftForge v36.2.39 Initialized
+[09:06:46] [main/INFO]: Potentially Dangerous alternative prefix `minecraft` for name `shulker_shell`, expected `supplementaries`. This could be a intended override, but in most cases indicates a broken mod.
+[09:06:46] [main/WARN]: Configuration file /home/runner/work/horasio/horasio/bench/profile/catserver/config/forge-common.toml is not correct. Correcting
+[09:06:46] [main/WARN]: Incorrect key general was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key general.defaultWorldType was corrected from null to its default, default. 
+[09:06:46] [main/WARN]: Configuration file /home/runner/work/horasio/horasio/bench/profile/catserver/config/supplementaries-common.toml is not correct. Correcting
+[09:06:46] [main/WARN]: Incorrect key blocks was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key blocks.globe was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key blocks.globe.chance was corrected from null to its default, 2. 
+[09:06:46] [main/WARN]: Incorrect key blocks.speaker_block was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key blocks.speaker_block.range was corrected from null to its default, 64. 
+[09:06:46] [main/WARN]: Incorrect key blocks.speaker_block.narrator_enabled was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key blocks.bellows was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key blocks.bellows.base_period was corrected from null to its default, 78. 
+[09:06:46] [main/WARN]: Incorrect key blocks.bellows.power_scaling was corrected from null to its default, 2.0. 
+[09:06:46] [main/WARN]: Incorrect key blocks.bellows.base_velocity_scaling was corrected from null to its default, 5.0. 
+[09:06:46] [main/WARN]: Incorrect key blocks.bellows.velocity_changed_flag was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key blocks.bellows.range was corrected from null to its default, 5. 
+[09:06:46] [main/WARN]: Incorrect key blocks.spring_launcher was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key blocks.spring_launcher.velocity was corrected from null to its default, 1.5. 
+[09:06:46] [main/WARN]: Incorrect key blocks.spring_launcher.fall_height_required was corrected from null to its default, 5. 
+[09:06:46] [main/WARN]: Incorrect key blocks.turn_table was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key blocks.turn_table.rotate_entities was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key blocks.turn_table.blacklist was corrected from null to its default, [minecraft:end_portal_frame]. 
+[09:06:46] [main/WARN]: Incorrect key blocks.jar was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key blocks.jar.capacity was corrected from null to its default, 12. 
+[09:06:46] [main/WARN]: Incorrect key blocks.jar.drink_from_jar was corrected from null to its default, false. 
+[09:06:46] [main/WARN]: Incorrect key blocks.jar.drink_from_jar_item was corrected from null to its default, false. 
+[09:06:46] [main/WARN]: Incorrect key blocks.jar.jar_auto_detect was corrected from null to its default, false. 
+[09:06:46] [main/WARN]: Incorrect key blocks.cage was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key blocks.cage.allow_all_mobs was corrected from null to its default, false. 
+[09:06:46] [main/WARN]: Incorrect key blocks.cage.cage_allow_all_babies was corrected from null to its default, false. 
+[09:06:46] [main/WARN]: Incorrect key blocks.cage.cage_auto_detect was corrected from null to its default, false. 
+[09:06:46] [main/WARN]: Incorrect key blocks.cage.health_threshold was corrected from null to its default, 100. 
+[09:06:46] [main/WARN]: Incorrect key blocks.notice_board was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key blocks.notice_board.allow_any_item was corrected from null to its default, false. 
+[09:06:46] [main/WARN]: Incorrect key blocks.sack was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key blocks.sack.sack_penalty was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key blocks.sack.sack_increment was corrected from null to its default, 2. 
+[09:06:46] [main/WARN]: Incorrect key blocks.sack.slots was corrected from null to its default, 9. 
+[09:06:46] [main/WARN]: Incorrect key blocks.safe was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key blocks.safe.prevent_breaking was corrected from null to its default, false. 
+[09:06:46] [main/WARN]: Incorrect key blocks.safe.simple_safes was corrected from null to its default, false. 
+[09:06:46] [main/WARN]: Incorrect key blocks.blackboard was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key blocks.blackboard.colored_blackboard was corrected from null to its default, false. 
+[09:06:46] [main/WARN]: Incorrect key blocks.candle_holder was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key blocks.candle_holder.light_level was corrected from null to its default, 12. 
+[09:06:46] [main/WARN]: Incorrect key blocks.timber_frame was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key blocks.timber_frame.replace_daub was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key blocks.timber_frame.swap_on_shift was corrected from null to its default, false. 
+[09:06:46] [main/WARN]: Incorrect key blocks.hourglass was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key blocks.hourglass.sugar_time was corrected from null to its default, 40. 
+[09:06:46] [main/WARN]: Incorrect key blocks.hourglass.sand_time was corrected from null to its default, 70. 
+[09:06:46] [main/WARN]: Incorrect key blocks.hourglass.concrete_time was corrected from null to its default, 105. 
+[09:06:46] [main/WARN]: Incorrect key blocks.hourglass.dust_time was corrected from null to its default, 150. 
+[09:06:46] [main/WARN]: Incorrect key blocks.hourglass.glowstone_time was corrected from null to its default, 190. 
+[09:06:46] [main/WARN]: Incorrect key blocks.hourglass.blaze_powder_time was corrected from null to its default, 277. 
+[09:06:46] [main/WARN]: Incorrect key blocks.hourglass.redstone_time was corrected from null to its default, 400. 
+[09:06:46] [main/WARN]: Incorrect key blocks.hourglass.slime_time was corrected from null to its default, 1750. 
+[09:06:46] [main/WARN]: Incorrect key blocks.hourglass.honey_time was corrected from null to its default, 2000. 
+[09:06:46] [main/WARN]: Incorrect key blocks.item_shelf was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key blocks.item_shelf.climbable_shelves was corrected from null to its default, false. 
+[09:06:46] [main/WARN]: Incorrect key blocks.iron_gate was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key blocks.iron_gate.double_opening was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key blocks.iron_gate.door-like_gates was corrected from null to its default, false. 
+[09:06:46] [main/WARN]: Incorrect key blocks.flag was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key blocks.flag.stick_pole was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key blocks.flag.pole_length was corrected from null to its default, 16. 
+[09:06:46] [main/WARN]: Incorrect key spawns was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key spawns.firefly was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key spawns.firefly.biomes was corrected from null to its default, [minecraft:swamp, minecraft:swamp_hills, minecraft:plains, minecraft:sunflower_plains, minecraft:dark_forest, minecraft:dark_forest_hills, byg:bayou, byg:cypress_swamplands, byg:glowshroom_bayou, byg:mangrove_marshes, byg:vibrant_swamplands, byg:fresh_water_lake, byg:grassland_plateau, byg:wooded_grassland_plateau, byg:flowering_grove, byg:guiana_shield, byg:guiana_clearing, byg:meadow, byg:orchard, byg:seasonal_birch_forest, byg:seasonal_deciduous_forest, byg:seasonal_forest, biomesoplenty:flower_meadow, biomesoplenty:fir_clearing, biomesoplenty:grove_lakes, biomesoplenty:grove, biomesoplenty:highland_moor, biomesoplenty:wetland_marsh, biomesoplenty:deep_bayou, biomesoplenty:wetland]. 
+[09:06:46] [main/WARN]: Incorrect key spawns.firefly.mod_whitelist was corrected from null to its default, []. 
+[09:06:46] [main/WARN]: Incorrect key spawns.firefly.weight was corrected from null to its default, 3. 
+[09:06:46] [main/WARN]: Incorrect key spawns.firefly.min was corrected from null to its default, 5. 
+[09:06:46] [main/WARN]: Incorrect key spawns.firefly.max was corrected from null to its default, 9. 
+[09:06:46] [main/WARN]: Incorrect key spawns.structures was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key spawns.structures.way_sign was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key spawns.structures.way_sign.average_distance was corrected from null to its default, 19. 
+[09:06:46] [main/WARN]: Incorrect key spawns.structures.way_sign.minimum_distance was corrected from null to its default, 10. 
+[09:06:46] [main/WARN]: Incorrect key spawns.structures.way_sign.show_distance_text was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key spawns.structures.way_sign.villages was corrected from null to its default, [minecraft:village, repurposed_structures:village_badlands, repurposed_structures:village_dark_oak, repurposed_structures:village_birch, repurposed_structures:village_giant_taiga, repurposed_structures:village_mushroom, repurposed_structures:village_jungle, repurposed_structures:village_mountains, repurposed_structures:village_oak, repurposed_structures:village_swamp, pokecube:village, pokecube_legends:village, pokecube_legends:village/ocean, valhelsia_structures:castle, valhelsia_structures:castle_ruin, valhelsia_structures:small_castle, valhelsia_structures:tower_ruin, stoneholm:underground_village, blue_skies:gatekeeper_house, feywild:library, feywild:blacksmith]. 
+[09:06:46] [main/WARN]: Incorrect key spawns.structures.wild_flax was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key spawns.structures.wild_flax.enabled was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key entities was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key entities.firefly was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key entities.firefly.period was corrected from null to its default, 65. 
+[09:06:46] [main/WARN]: Incorrect key entities.firefly.speed was corrected from null to its default, 0.3. 
+[09:06:46] [main/WARN]: Incorrect key entities.firefly.despawn was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key tweaks was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.cake_tweaks was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.cake_tweaks.double_cake was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.cake_tweaks.directional_cake was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.hanging_flower_pots was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.hanging_flower_pots.enabled was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.throwable_bricks was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.throwable_bricks.enabled was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.wall_lantern was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.wall_lantern.enabled was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.wall_lantern.high_priority was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.wall_lantern.mod_blacklist was corrected from null to its default, [extlights, betterendforge, tconstruct]. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.bells_tweaks was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.bells_tweaks.chain_ringing was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.bells_tweaks.chain_length was corrected from null to its default, 16. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.placeable_sticks was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.placeable_sticks.sticks was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.placeable_sticks.blaze_rods was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.placeable_gunpowder was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.placeable_gunpowder.enabled was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.placeable_gunpowder.speed was corrected from null to its default, 2. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.placeable_gunpowder.spread_age was corrected from null to its default, 2. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.raked_gravel was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.raked_gravel.enabled was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.bottle_xp was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.bottle_xp.enabled was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.bottle_xp.cost was corrected from null to its default, 2. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.map_tweaks was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.map_tweaks.custom_adventurer_maps was corrected from null to its default, [[]]. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.map_tweaks.random_adventurer_maps was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.map_tweaks.block_map_markers was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.ceiling_banners was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.ceiling_banners.enabled was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.placeable_books was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.placeable_books.enabled was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.placeable_books.mixed_books was corrected from null to its default, false. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.placeable_books.written_books was corrected from null to its default, false. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.placeable_books.book_power was corrected from null to its default, 1.0. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.placeable_books.enchanted_book_power was corrected from null to its default, 1.334. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.zombie_horse was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.zombie_horse.zombie_horse_conversion was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.zombie_horse.rotten_flesh was corrected from null to its default, 64. 
+[09:06:46] [main/WARN]: Incorrect key tweaks.zombie_horse.rideable_underwater was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key items was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key items.rope_arrow was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key items.rope_arrow.rope_arrow_override was corrected from null to its default, supplementaries:rope. 
+[09:06:46] [main/WARN]: Incorrect key items.rope_arrow.capacity was corrected from null to its default, 24. 
+[09:06:46] [main/WARN]: Incorrect key items.flute was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key items.flute.unbound_radius was corrected from null to its default, 64. 
+[09:06:46] [main/WARN]: Incorrect key items.flute.bound_distance was corrected from null to its default, 64. 
+[09:06:46] [main/WARN]: Incorrect key items.bomb was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key items.bomb.explosion_radius was corrected from null to its default, 2.0. 
+[09:06:46] [main/WARN]: Incorrect key items.bomb.break_blocks was corrected from null to its default, WEAK. 
+[09:06:46] [main/WARN]: Incorrect key items.blue_bomb was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key items.blue_bomb.explosion_radius was corrected from null to its default, 5.15. 
+[09:06:46] [main/WARN]: Incorrect key items.blue_bomb.break_blocks was corrected from null to its default, WEAK. 
+[09:06:46] [main/WARN]: Incorrect key items.slingshot was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key items.slingshot.range_multiplier was corrected from null to its default, 1.0. 
+[09:06:46] [main/WARN]: Incorrect key items.slingshot.charge_time was corrected from null to its default, 20. 
+[09:06:46] [main/WARN]: Incorrect key items.slingshot.stasis_deceleration was corrected from null to its default, 0.9625. 
+[09:06:46] [main/WARN]: Incorrect key items.slingshot.unrestricted_enderman_intercept was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key general was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key general.server_protection was corrected from null to its default, false. 
+[09:06:46] [main/WARN]: Configuration file /home/runner/work/horasio/horasio/bench/profile/catserver/config/mapperbase-common.toml is not correct. Correcting
+[09:06:46] [main/WARN]: Incorrect key bitumen was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key bitumen.bitumenGeneration was corrected from null to its default, true. 
+[09:06:46] [main/WARN]: Incorrect key bitumen.bitumenSize was corrected from null to its default, 24. 
+[09:06:46] [main/WARN]: Incorrect key bitumen.bitumenChance was corrected from null to its default, 1. 
+[09:06:46] [main/WARN]: Incorrect key bitumen.bitumenMinHeight was corrected from null to its default, 60. 
+[09:06:46] [main/WARN]: Incorrect key bitumen.bitumenMaxHeight was corrected from null to its default, 68. 
+[09:06:46] [main/WARN]: Incorrect key blacklist was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:46] [main/WARN]: Incorrect key blacklist.bitumenWhitelist was corrected from null to its default, false. 
+[09:06:46] [main/WARN]: Incorrect key blacklist.bitumenBiomeBlacklist was corrected from null to its default, [minecraft:mountains, minecraft:wooded_mountains, minecraft:modified_gravelly_mountains, minecraft:snowy_taiga_mountains, minecraft:gravelly_mountains, minecraft:shattered_savanna_plateau, minecraft:shattered_savanna, minecraft:badlands_plateau, minecraft:modified_badlands_plateau, minecraft:wooded_badlands_plateau, minecraft:modified_wooded_badlands_plateau, minecraft:nether_wastes, minecraft:soul_sand_valley, minecraft:basalt_deltas, minecraft:crimson_forest, minecraft:warped_forest, minecraft:the_end, minecraft:end_barrens, minecraft:end_midlands, minecraft:end_highlands, minecraft:small_end_islands, minecraft:the_void]. 
+[09:06:46] [main/WARN]: Configuration file /home/runner/work/horasio/horasio/bench/profile/catserver/config/modernfix-common.toml is not correct. Correcting
+[09:06:46] [main/WARN]: Incorrect key blacklist_async_jei_plugins was corrected from null to its default, [jepb:jei_plugin]. 
+[09:06:46] [modloading-worker-0/INFO]: Compatibility version 15
+[09:06:46] [modloading-worker-1/INFO]: Mapper Base setup started!
+[09:06:46] [modloading-worker-1/INFO]: RoadStuff setup started!
+[09:06:46] [modloading-worker-0/INFO]: Loading plugins
+[09:06:46] [modloading-worker-0/INFO]: Loaded 0 plugin(s)
+[09:06:46] [modloading-worker-0/INFO]: Initializing plugins
+[09:06:46] [modloading-worker-0/INFO]: Initialized 0 plugin(s)
+[09:06:47] [main/WARN]: Mods loaded with 2 warnings
+[09:06:47] [main/WARN]: modernfix.no_lazydfu
+[09:06:47] [main/WARN]: modernfix.perf_mod_warning
+[09:06:47] [main/INFO]: Environment: authHost='https://authserver.mojang.com', accountsHost='https://api.mojang.com', sessionHost='https://sessionserver.mojang.com', servicesHost='https://api.minecraftservices.com', name='PROD'
+[09:06:48] [main/INFO]: Bypassed Mojang DFU
+[09:06:48] [main/INFO]: Found new data pack file/bukkit, loading it automatically
+[09:06:48] [main/INFO]: Reloading ResourceManager: Default, voicechat-forge-1.16.5-2.3.23.jar, forge-1.16.5-36.2.39-universal.jar, supplementaries-1.16.5-0.18.4b.jar, starlight-forge-1.0.0-RC2-1.16.5.jar, player-animation-lib-forge-0.4.0+1.16.5.jar, mapperbase-1.16.5-2.4.0.0.jar, roadstuff-1.16.5-4.3.0.jar, ferritecore-2.1.1-forge.jar, emotecraft-for-MC1.16.5-2.2.7-b.build.47-forge.jar, selene-1.16.5-1.9.0.jar, modernfix-forge-5.18.0+mc1.16.5.jar, bukkit
+[09:06:48] [main/INFO]: Invalidating pack caches
+[09:06:49] [Worker-Main-1/ERROR]: Couldn't load block tag farmersdelight:mushroom_colony_growable_on as it is missing following references: supplementaries:planter_rich (from supplementaries-1.16.5-0.18.4b.jar)
+[09:06:49] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:brass_lantern as it's serializer returned null
+[09:06:49] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:gold_gate as it's serializer returned null
+[09:06:49] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:candelabra_silver as it's serializer returned null
+[09:06:49] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:inspirations/blackboard_clear as it's serializer returned null
+[09:06:49] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:inspirations/flag_clear as it's serializer returned null
+[09:06:49] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:blackstone_tile_vertical_slab as it's serializer returned null
+[09:06:49] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:firefly_jar_tf as it's serializer returned null
+[09:06:49] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:deepslate_lamp as it's serializer returned null
+[09:06:49] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:planter_rich as it's serializer returned null
+[09:06:49] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:inspirations/flag_dye as it's serializer returned null
+[09:06:49] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:stone_tile_vertical_slab as it's serializer returned null
+[09:06:49] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:planter_rich_soul as it's serializer returned null
+[09:06:49] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:copper_lantern_2 as it's serializer returned null
+[09:06:49] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:checker_vertical_slab as it's serializer returned null
+[09:06:49] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:brass_lantern as it's serializer returned null
+[09:06:49] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:gold_gate as it's serializer returned null
+[09:06:49] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:candelabra_silver as it's serializer returned null
+[09:06:49] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:inspirations/blackboard_clear as it's serializer returned null
+[09:06:49] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:inspirations/flag_clear as it's serializer returned null
+[09:06:49] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:blackstone_tile_vertical_slab as it's serializer returned null
+[09:06:49] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:firefly_jar_tf as it's serializer returned null
+[09:06:49] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:deepslate_lamp as it's serializer returned null
+[09:06:49] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:planter_rich as it's serializer returned null
+[09:06:49] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:inspirations/flag_dye as it's serializer returned null
+[09:06:49] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:stone_tile_vertical_slab as it's serializer returned null
+[09:06:49] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:planter_rich_soul as it's serializer returned null
+[09:06:49] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:copper_lantern_2 as it's serializer returned null
+[09:06:49] [Worker-Main-1/INFO]: Skipping loading recipe supplementaries:checker_vertical_slab as it's serializer returned null
+[09:06:49] [Worker-Main-1/INFO]: Loaded 1292 advancements
+[09:06:50] [Server thread/INFO]: Starting minecraft server version 1.16.5
+[09:06:50] [Server thread/INFO]: Loading properties
+[09:06:50] [Server thread/INFO]: Default game type: SURVIVAL
+[09:06:50] [Server thread/INFO]: Generating keypair
+[09:06:50] [Server thread/INFO]: Starting Minecraft server on *:25565
+[09:06:50] [Server thread/INFO]: Using epoll channel type
+[09:06:50] [Server thread/WARN]: **** SERVER IS RUNNING IN OFFLINE/INSECURE MODE!
+[09:06:50] [Server thread/WARN]: The server will make no attempt to authenticate usernames. Beware.
+[09:06:50] [Server thread/WARN]: While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose.
+[09:06:50] [Server thread/WARN]: To change this, set "online-mode" to "true" in the server.properties file.
+[09:06:50] [Server thread/INFO]: This server is running CatServer version 1.16.5-1d8d6313 (MC: 1.16.5) (Implementing API version 1.16.5-R0.1-SNAPSHOT, Forge version 36.2.39)
+[09:06:51] [Server thread/INFO]: Server Ping Player Sample Count: 12
+[09:06:51] [Server thread/INFO]: Using 4 threads for Netty based IO
+[09:06:51] [Server thread/INFO]: Debug logging is enabled
+[09:06:51] [Server thread/WARN]: Configuration file ./world/serverconfig/voicechat-server.toml is not correct. Correcting
+[09:06:51] [Server thread/WARN]: Incorrect key voice_chat was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:51] [Server thread/WARN]: Incorrect key voice_chat.port was corrected from null to its default, 24454. 
+[09:06:51] [Server thread/WARN]: Incorrect key voice_chat.bind_address was corrected from null to its default, . 
+[09:06:51] [Server thread/WARN]: Incorrect key voice_chat.max_voice_distance was corrected from null to its default, 48.0. 
+[09:06:51] [Server thread/WARN]: Incorrect key voice_chat.crouch_distance_multiplier was corrected from null to its default, 1.0. 
+[09:06:51] [Server thread/WARN]: Incorrect key voice_chat.whisper_distance_multiplier was corrected from null to its default, 0.5. 
+[09:06:51] [Server thread/WARN]: Incorrect key voice_chat.codec was corrected from null to its default, VOIP. 
+[09:06:51] [Server thread/WARN]: Incorrect key voice_chat.mtu_size was corrected from null to its default, 1024. 
+[09:06:51] [Server thread/WARN]: Incorrect key voice_chat.keep_alive was corrected from null to its default, 1000. 
+[09:06:51] [Server thread/WARN]: Incorrect key voice_chat.enable_groups was corrected from null to its default, true. 
+[09:06:51] [Server thread/WARN]: Incorrect key voice_chat.open_groups was corrected from null to its default, false. 
+[09:06:51] [Server thread/WARN]: Incorrect key voice_chat.voice_host was corrected from null to its default, . 
+[09:06:51] [Server thread/WARN]: Incorrect key voice_chat.allow_recording was corrected from null to its default, true. 
+[09:06:51] [Server thread/WARN]: Incorrect key voice_chat.spectator_interaction was corrected from null to its default, false. 
+[09:06:51] [Server thread/WARN]: Incorrect key voice_chat.spectator_player_possession was corrected from null to its default, false. 
+[09:06:51] [Server thread/WARN]: Incorrect key voice_chat.force_voice_chat was corrected from null to its default, false. 
+[09:06:51] [Server thread/WARN]: Incorrect key voice_chat.login_timeout was corrected from null to its default, 10000. 
+[09:06:51] [Server thread/WARN]: Incorrect key voice_chat.broadcast_range was corrected from null to its default, -1.0. 
+[09:06:51] [Server thread/WARN]: Configuration file ./world/serverconfig/forge-server.toml is not correct. Correcting
+[09:06:51] [Server thread/WARN]: Incorrect key server was corrected from null to its default, SimpleCommentedConfig:{}. 
+[09:06:51] [Server thread/WARN]: Incorrect key server.removeErroringEntities was corrected from null to its default, false. 
+[09:06:51] [Server thread/WARN]: Incorrect key server.removeErroringTileEntities was corrected from null to its default, false. 
+[09:06:51] [Server thread/WARN]: Incorrect key server.fullBoundingBoxLadders was corrected from null to its default, false. 
+[09:06:51] [Server thread/WARN]: Incorrect key server.zombieBaseSummonChance was corrected from null to its default, 0.1. 
+[09:06:51] [Server thread/WARN]: Incorrect key server.zombieBabyChance was corrected from null to its default, 0.05. 
+[09:06:51] [Server thread/WARN]: Incorrect key server.logCascadingWorldGeneration was corrected from null to its default, true. 
+[09:06:51] [Server thread/WARN]: Incorrect key server.fixVanillaCascading was corrected from null to its default, false. 
+[09:06:51] [Server thread/WARN]: Incorrect key server.dimensionUnloadQueueDelay was corrected from null to its default, 0. 
+[09:06:51] [Server thread/WARN]: Incorrect key server.treatEmptyTagsAsAir was corrected from null to its default, false. 
+[09:06:51] [Server thread/WARN]: Incorrect key server.fixAdvancementLoading was corrected from null to its default, true. 
+[09:06:51] [Server thread/INFO]: Starting locating executor service with thread pool size of 1
+[09:06:51] [Server thread/INFO]: Preparing level "world"
+[09:06:54] [Server thread/INFO]: Preparing start region for dimension minecraft:overworld
+[09:06:54] [Worker-Main-1/INFO]: Preparing spawn area: 0%
+[09:06:56] [Worker-Main-1/INFO]: Preparing spawn area: 1%
+[09:06:56] [Worker-Main-1/INFO]: Preparing spawn area: 4%
+[09:06:57] [Worker-Main-1/INFO]: Preparing spawn area: 8%
+[09:06:57] [Worker-Main-1/INFO]: Preparing spawn area: 11%
+[09:06:58] [Worker-Main-1/INFO]: Preparing spawn area: 15%
+[09:06:58] [Worker-Main-1/INFO]: Preparing spawn area: 21%
+[09:06:59] [Worker-Main-1/INFO]: Preparing spawn area: 25%
+[09:06:59] [Worker-Main-1/INFO]: Preparing spawn area: 32%
+[09:07:00] [Worker-Main-1/INFO]: Preparing spawn area: 42%
+[09:07:00] [Worker-Main-1/INFO]: Preparing spawn area: 45%
+[09:07:01] [Worker-Main-1/INFO]: Preparing spawn area: 51%
+[09:07:01] [Worker-Main-1/INFO]: Preparing spawn area: 56%
+[09:07:02] [Worker-Main-1/INFO]: Preparing spawn area: 60%
+[09:07:02] [Worker-Main-1/INFO]: Preparing spawn area: 68%
+[09:07:03] [Worker-Main-1/INFO]: Preparing spawn area: 75%
+[09:07:03] [Worker-Main-1/INFO]: Preparing spawn area: 86%
+[09:07:04] [Worker-Main-1/INFO]: Preparing spawn area: 93%
+[09:07:04] [Server thread/INFO]: Time elapsed: 10271 ms
+[09:07:04] [Server thread/INFO]: Done (12.932s)! For help, type "help"
+[09:07:04] [Server thread/WARN]: Running in offline mode - Voice chat encryption is not secure!
+[09:07:04] [VoiceChatServerThread/INFO]: Server started at port 24454
+[09:07:04] [Server thread/WARN]: Dedicated server took 69.39 seconds to load
+[09:07:08] [User Authenticator #1/INFO]: UUID of player OxiBot00 is c7987880-db98-3e41-8963-2fa80ba0d44c
+[09:07:08] [User Authenticator #2/INFO]: UUID of player OxiBot02 is 3d2d33a0-99c2-3f8d-87b8-e583ac139857
+[09:07:09] [User Authenticator #3/INFO]: UUID of player OxiBot01 is dd26c132-2d6b-3598-90d0-2dd9706e3d05
+[09:07:09] [User Authenticator #4/INFO]: UUID of player OxiBot04 is 95cabfb1-61ca-3be5-a256-e584f5f95962
+[09:07:09] [User Authenticator #5/INFO]: UUID of player OxiBot03 is 935f5013-8eb5-38bb-8ecc-f9b5ca048233
+[09:07:09] [User Authenticator #6/INFO]: UUID of player OxiBot06 is cbf7102e-6c62-3aaf-9bcd-ca6305e3199f
+[09:07:09] [User Authenticator #7/INFO]: UUID of player OxiBot05 is 5cf9c792-1c02-3b29-b01d-8160ca202042
+[09:07:09] [User Authenticator #8/INFO]: UUID of player OxiBot08 is f030c023-ef67-3e69-8cd0-8a01cafb7859
+[09:07:09] [User Authenticator #9/INFO]: UUID of player OxiBot07 is 47a35795-73ef-332d-a70d-93fff5ad0030
+[09:07:09] [User Authenticator #10/INFO]: UUID of player OxiBot10 is 8a7b4873-9c9c-3985-a9e0-ab986b04b349
+[09:07:09] [User Authenticator #11/INFO]: UUID of player OxiBot09 is 11b7bd5f-85df-3de2-860a-95f4d66b1d8c
+[09:07:09] [User Authenticator #12/INFO]: UUID of player OxiBot12 is 6ede48f3-9c8a-37c9-bea3-12a7b38c9afd
+[09:07:09] [User Authenticator #13/INFO]: UUID of player OxiBot11 is 4c3b4ecc-6049-3cdf-9fdb-eb475803bcc0
+[09:07:09] [User Authenticator #14/INFO]: UUID of player OxiBot14 is 42ca3d8e-d2f5-3e37-ad18-a30a48d11ade
+[09:07:09] [User Authenticator #15/INFO]: UUID of player OxiBot16 is ee1a6a4e-462a-3e8a-808a-d034ab813870
+[09:07:09] [User Authenticator #16/INFO]: UUID of player OxiBot13 is 9e0ccfeb-0088-3c9a-b5ac-e36cb0017379
+[09:07:09] [User Authenticator #17/INFO]: UUID of player OxiBot15 is e356fa5c-a7d6-30e4-a566-f61a90ebdfc7
+[09:07:09] [User Authenticator #18/INFO]: UUID of player OxiBot18 is 26fd21c0-7319-3e74-ac5a-815e4be62d42
+[09:07:09] [User Authenticator #19/INFO]: UUID of player OxiBot17 is 0b369a99-dd07-32b8-b67c-c7424d431d44
+[09:07:09] [User Authenticator #20/INFO]: UUID of player OxiBot20 is 9a4e6482-9a48-3af9-a110-c9b2d8be64d1
+[09:07:09] [User Authenticator #21/INFO]: UUID of player OxiBot19 is 46f5e51c-7417-3623-bb42-56becdffb6fc
+[09:07:09] [User Authenticator #22/INFO]: UUID of player OxiBot22 is 07dd7dfa-3948-3951-ab3e-c91bc27414eb
+[09:07:09] [User Authenticator #23/INFO]: UUID of player OxiBot21 is c8e5c1f6-4374-322c-b521-78ff88b06591
+[09:07:09] [User Authenticator #24/INFO]: UUID of player OxiBot24 is 2ae3627f-4fad-3d56-80de-4136490cb037
+[09:07:09] [User Authenticator #25/INFO]: UUID of player OxiBot23 is 6c08a9dd-bf59-324a-9f34-a50deb75ae12
+[09:07:09] [User Authenticator #26/INFO]: UUID of player OxiBot26 is 607dc70a-44a4-3bc8-a5e0-d7aed70fe151
+[09:07:09] [User Authenticator #27/INFO]: UUID of player OxiBot25 is dbd27477-c77f-3783-9e24-9d090a976d4b
+[09:07:09] [User Authenticator #28/INFO]: UUID of player OxiBot28 is 9b740aab-fcb6-38d3-9a49-3323d95d8033
+[09:07:09] [User Authenticator #29/INFO]: UUID of player OxiBot27 is e2f0b9f2-2570-3f56-a6bd-ee2ee4067ba8
+[09:07:09] [User Authenticator #30/INFO]: UUID of player OxiBot30 is bb34877b-10c0-3b86-af1a-5df893834704
+[09:07:09] [User Authenticator #31/INFO]: UUID of player OxiBot29 is 5c217750-784b-36d8-9a93-a5ea85a8a771
+[09:07:09] [User Authenticator #32/INFO]: UUID of player OxiBot32 is b2d30778-f232-3c01-903b-0b2c018db66d
+[09:07:09] [User Authenticator #33/INFO]: UUID of player OxiBot34 is b9250b27-dd88-3995-8d07-5484feda81c2
+[09:07:09] [User Authenticator #34/INFO]: UUID of player OxiBot31 is dd20c127-1df0-3e34-b947-e00a4012746c
+[09:07:09] [User Authenticator #35/INFO]: UUID of player OxiBot33 is e4e6f260-71f8-3562-9442-ccc90f843c14
+[09:07:09] [User Authenticator #36/INFO]: UUID of player OxiBot36 is 36661909-bd0c-35bc-b1a8-d37d256aca9e
+[09:07:09] [User Authenticator #37/INFO]: UUID of player OxiBot35 is 4408cdd5-7ee0-3c87-b808-905a3a7108eb
+[09:07:09] [User Authenticator #38/INFO]: UUID of player OxiBot38 is 0e0e846c-eaf4-3c27-8e40-e16bcff4cbd9
+[09:07:09] [User Authenticator #39/INFO]: UUID of player OxiBot37 is 3d3a74ad-35d4-3f42-98a9-562abe42b55b
+[09:07:09] [User Authenticator #40/INFO]: UUID of player OxiBot40 is a133a492-4726-3b91-8268-70b9a121724e
+[09:07:09] [User Authenticator #41/INFO]: UUID of player OxiBot39 is 404d4b1b-2cc0-37b4-a488-838eeef40f05
+[09:07:09] [User Authenticator #42/INFO]: UUID of player OxiBot42 is 9e4522bb-9340-33e5-a155-1b8b30b6545a
+[09:07:09] [User Authenticator #43/INFO]: UUID of player OxiBot41 is 648e1f67-beef-36b1-9369-d4ca2e501379
+[09:07:09] [User Authenticator #44/INFO]: UUID of player OxiBot44 is 01536e24-d7fb-3fc0-8f88-27e8bbc57dd8
+[09:07:10] [User Authenticator #45/INFO]: UUID of player OxiBot43 is f59b2f88-c668-39fc-b98d-3e8a4cd7a9c8
+[09:07:10] [User Authenticator #46/INFO]: UUID of player OxiBot46 is b480dba6-7f54-3cd8-85c8-6a79410cc27f
+[09:07:10] [User Authenticator #47/INFO]: UUID of player OxiBot45 is e70b46e5-49aa-366a-a9f0-9af92bfaeb13
+[09:07:10] [User Authenticator #48/INFO]: UUID of player OxiBot48 is 22aead88-e378-3a90-9608-b7a427a6aaf8
+[09:07:10] [User Authenticator #49/INFO]: UUID of player OxiBot47 is d304ff31-2aef-3e2f-94e8-2af6995f3c83
+[09:07:10] [User Authenticator #50/INFO]: UUID of player OxiBot50 is 674a3f71-e60f-3225-becc-bb00799cc96b
+[09:07:10] [User Authenticator #51/INFO]: UUID of player OxiBot49 is 4c4b24e1-d8ce-358e-8b86-101842d199b8
+[09:07:10] [User Authenticator #52/INFO]: UUID of player OxiBot52 is 4b10d48a-bac8-31c6-8401-f0c061ac31d9
+[09:07:10] [User Authenticator #53/INFO]: UUID of player OxiBot51 is 4ba93acc-aca2-3dcf-b424-d4890e54e819
+[09:07:10] [User Authenticator #54/INFO]: UUID of player OxiBot54 is 5378a0b2-9008-3c93-8505-fa98adf8872b
+[09:07:10] [User Authenticator #55/INFO]: UUID of player OxiBot53 is 86ab6930-d516-3476-a28b-ccb7b2667632
+[09:07:10] [User Authenticator #56/INFO]: UUID of player OxiBot56 is f0ac7485-76cf-3314-8c24-c66b06aa4c0c
+[09:07:10] [User Authenticator #57/INFO]: UUID of player OxiBot55 is 5ceade49-8505-30e8-b27e-cd0b76bd2491
+[09:07:10] [User Authenticator #58/INFO]: UUID of player OxiBot58 is a18c73a3-6463-3ad6-b614-4057df0d4cd2
+[09:07:10] [User Authenticator #59/INFO]: UUID of player OxiBot57 is 962448ef-ed18-3237-b02b-c4efcdddf790
+[09:07:10] [User Authenticator #60/INFO]: UUID of player OxiBot59 is 44465f3c-6ebd-3454-aacc-efdc67e95b8e
+[09:07:10] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@4f569809
+[09:07:10] [Server thread/INFO]: OxiBot00[/127.0.0.1:35490] logged in with entity id 226 at (-13.5, 72.0, -216.5)
+[09:07:10] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@bd4089b
+[09:07:10] [Server thread/INFO]: OxiBot02[/127.0.0.1:35528] logged in with entity id 227 at (-12.5, 72.0, -227.5)
+[09:07:10] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@7a3f714f
+[09:07:11] [Server thread/INFO]: OxiBot03[/127.0.0.1:35542] logged in with entity id 228 at (-9.5, 72.0, -228.5)
+[09:07:11] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@cfda2f4
+[09:07:11] [Server thread/INFO]: OxiBot04[/127.0.0.1:35558] logged in with entity id 229 at (-21.5, 72.0, -228.5)
+[09:07:11] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@6ed6e119
+[09:07:11] [Server thread/INFO]: OxiBot05[/127.0.0.1:35580] logged in with entity id 230 at (-14.5, 72.0, -218.5)
+[09:07:11] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@1d25096d
+[09:07:11] [Server thread/INFO]: OxiBot06[/127.0.0.1:35598] logged in with entity id 231 at (-7.5, 72.0, -223.5)
+[09:07:11] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@30230885
+[09:07:11] [Server thread/INFO]: OxiBot07[/127.0.0.1:35612] logged in with entity id 232 at (-5.5, 71.0, -233.5)
+[09:07:11] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@40c12209
+[09:07:11] [Server thread/INFO]: OxiBot08[/127.0.0.1:35622] logged in with entity id 233 at (-10.5, 72.0, -218.5)
+[09:07:11] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@3a13cc15
+[09:07:11] [Server thread/INFO]: OxiBot09[/127.0.0.1:35642] logged in with entity id 234 at (-25.5, 72.0, -222.5)
+[09:07:11] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@55946515
+[09:07:11] [Server thread/INFO]: OxiBot10[/127.0.0.1:35656] logged in with entity id 235 at (-8.5, 72.0, -223.5)
+[09:07:11] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@13ab1beb
+[09:07:11] [Server thread/INFO]: OxiBot11[/127.0.0.1:35680] logged in with entity id 236 at (-22.5, 72.0, -227.5)
+[09:07:11] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@59f06163
+[09:07:11] [Server thread/INFO]: OxiBot12[/127.0.0.1:35710] logged in with entity id 237 at (-14.5, 72.0, -228.5)
+[09:07:11] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@52750d64
+[09:07:11] [Server thread/INFO]: OxiBot13[/127.0.0.1:35730] logged in with entity id 238 at (-25.5, 72.0, -222.5)
+[09:07:11] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@12b5bf01
+[09:07:12] [Server thread/INFO]: OxiBot15[/127.0.0.1:35776] logged in with entity id 239 at (-10.5, 72.0, -216.5)
+[09:07:12] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@67af22d3
+[09:07:12] [Server thread/INFO]: OxiBot17[/127.0.0.1:35808] logged in with entity id 240 at (-5.5, 72.0, -220.5)
+[09:07:12] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@21dcb748
+[09:07:12] [Server thread/INFO]: OxiBot19[/127.0.0.1:35834] logged in with entity id 241 at (-23.5, 72.0, -223.5)
+[09:07:12] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@7124d90b
+[09:07:12] [Server thread/INFO]: OxiBot14[/127.0.0.1:35752] logged in with entity id 242 at (-22.5, 72.0, -226.5)
+[09:07:12] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@1b00604c
+[09:07:12] [Server thread/INFO]: OxiBot16[/127.0.0.1:35788] logged in with entity id 243 at (-20.5, 72.0, -219.5)
+[09:07:12] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@7fdc39ba
+[09:07:12] [Server thread/INFO]: OxiBot18[/127.0.0.1:35820] logged in with entity id 244 at (-8.5, 72.0, -216.5)
+[09:07:12] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@297ff49e
+[09:07:12] [Server thread/INFO]: OxiBot20[/127.0.0.1:35846] logged in with entity id 245 at (-5.5, 72.0, -226.5)
+[09:07:12] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@36f325ac
+[09:07:12] [Server thread/INFO]: OxiBot22[/127.0.0.1:35880] logged in with entity id 246 at (-10.5, 72.0, -224.5)
+[09:07:12] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@2338ba52
+[09:07:12] [Server thread/INFO]: OxiBot01[/127.0.0.1:35510] logged in with entity id 249 at (-15.5, 72.0, -219.5)
+[09:07:13] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@41df682c
+[09:07:13] [Server thread/INFO]: OxiBot21[/127.0.0.1:35854] logged in with entity id 250 at (-13.5, 72.0, -232.5)
+[09:07:13] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@655b5b1e
+[09:07:13] [Server thread/INFO]: OxiBot23[/127.0.0.1:35892] logged in with entity id 251 at (-11.5, 72.0, -221.5)
+[09:07:13] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@2ee091c
+[09:07:13] [Server thread/INFO]: OxiBot24[/127.0.0.1:35920] logged in with entity id 252 at (-7.5, 72.0, -223.5)
+[09:07:13] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@141e14d5
+[09:07:13] [Server thread/INFO]: OxiBot26[/127.0.0.1:35950] logged in with entity id 253 at (-12.5, 72.0, -219.5)
+[09:07:17] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@3fa1dde6
+[09:07:17] [Server thread/INFO]: OxiBot25[/127.0.0.1:35930] logged in with entity id 356 at (-21.5, 72.0, -230.5)
+[09:07:18] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@6549b7d0
+[09:07:18] [Server thread/INFO]: OxiBot27[/127.0.0.1:35982] logged in with entity id 357 at (-25.5, 72.0, -215.5)
+[09:07:18] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@fbf0b58
+[09:07:18] [Server thread/INFO]: OxiBot29[/127.0.0.1:36024] logged in with entity id 358 at (-16.5, 72.0, -218.5)
+[09:07:18] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@39d45ec5
+[09:07:18] [Server thread/INFO]: OxiBot31[/127.0.0.1:36054] logged in with entity id 359 at (-20.5, 72.0, -220.5)
+[09:07:19] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@59326ce8
+[09:07:19] [Server thread/INFO]: OxiBot33[/127.0.0.1:36082] logged in with entity id 360 at (-15.5, 72.0, -213.5)
+[09:07:19] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@3b2e9e54
+[09:07:19] [Server thread/INFO]: OxiBot35[/127.0.0.1:36128] logged in with entity id 361 at (-13.5, 72.0, -218.5)
+[09:07:19] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@246bcdcf
+[09:07:19] [Server thread/INFO]: OxiBot37[/127.0.0.1:36176] logged in with entity id 362 at (-12.5, 72.0, -228.5)
+[09:07:19] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@6a9db5dc
+[09:07:19] [Server thread/INFO]: OxiBot39[/127.0.0.1:36210] logged in with entity id 363 at (-14.5, 72.0, -215.5)
+[09:07:19] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@66c33fdc
+[09:07:19] [Server thread/INFO]: OxiBot41[/127.0.0.1:36226] logged in with entity id 364 at (-18.5, 73.0, -217.5)
+[09:07:19] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@27a32871
+[09:07:19] [Server thread/INFO]: OxiBot43[/127.0.0.1:36272] logged in with entity id 365 at (-25.5, 72.0, -220.5)
+[09:07:19] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@65bb0e11
+[09:07:19] [Server thread/INFO]: OxiBot45[/127.0.0.1:36302] logged in with entity id 366 at (-10.5, 72.0, -231.5)
+[09:07:19] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@6202339f
+[09:07:19] [Server thread/INFO]: OxiBot47[/127.0.0.1:36350] logged in with entity id 367 at (-12.5, 72.0, -222.5)
+[09:07:19] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@56a049df
+[09:07:19] [Server thread/INFO]: OxiBot49[/127.0.0.1:36388] logged in with entity id 368 at (-5.5, 72.0, -231.5)
+[09:07:19] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@650094cc
+[09:07:19] [Server thread/INFO]: OxiBot51[/127.0.0.1:36420] logged in with entity id 369 at (-23.5, 72.0, -228.5)
+[09:07:19] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@41891225
+[09:07:19] [Server thread/INFO]: OxiBot53[/127.0.0.1:36452] logged in with entity id 370 at (-9.5, 72.0, -231.5)
+[09:07:19] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@13e935f2
+[09:07:19] [Server thread/INFO]: OxiBot55[/127.0.0.1:36490] logged in with entity id 371 at (-15.5, 72.0, -213.5)
+[09:07:19] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@5b59d135
+[09:07:19] [Server thread/INFO]: OxiBot57[/127.0.0.1:36528] logged in with entity id 372 at (-10.5, 72.0, -221.5)
+[09:07:19] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@3cbcaf98
+[09:07:19] [Server thread/INFO]: OxiBot59[/127.0.0.1:36574] logged in with entity id 373 at (-25.5, 72.0, -213.5)
+[09:07:19] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@3a7ee1d7
+[09:07:19] [Server thread/INFO]: OxiBot28[/127.0.0.1:36002] logged in with entity id 374 at (-5.5, 72.0, -215.5)
+[09:07:20] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@7d1359af
+[09:07:20] [Server thread/INFO]: OxiBot30[/127.0.0.1:36044] logged in with entity id 375 at (-13.5, 72.0, -214.5)
+[09:07:20] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@1f9866b
+[09:07:20] [Server thread/INFO]: OxiBot32[/127.0.0.1:36072] logged in with entity id 376 at (-11.5, 72.0, -227.5)
+[09:07:20] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@5382734d
+[09:07:20] [Server thread/INFO]: OxiBot34[/127.0.0.1:36098] logged in with entity id 377 at (-19.5, 73.0, -216.5)
+[09:07:20] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@51c7e280
+[09:07:20] [Server thread/INFO]: OxiBot36[/127.0.0.1:36154] logged in with entity id 378 at (-12.5, 72.0, -218.5)
+[09:07:20] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@20466ae3
+[09:07:20] [Server thread/INFO]: OxiBot38[/127.0.0.1:36194] logged in with entity id 379 at (-5.5, 72.0, -217.5)
+[09:07:20] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@20436add
+[09:07:20] [Server thread/INFO]: OxiBot40[/127.0.0.1:36220] logged in with entity id 380 at (-12.5, 72.0, -218.5)
+[09:07:20] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@21b09b1c
+[09:07:20] [Server thread/INFO]: OxiBot42[/127.0.0.1:36254] logged in with entity id 381 at (-16.5, 73.0, -214.5)
+[09:07:20] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@6288417d
+[09:07:20] [Server thread/INFO]: OxiBot44[/127.0.0.1:36292] logged in with entity id 382 at (-18.5, 72.0, -225.5)
+[09:07:20] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@77e6e4e1
+[09:07:20] [Server thread/INFO]: OxiBot46[/127.0.0.1:36328] logged in with entity id 383 at (-8.5, 72.0, -224.5)
+[09:07:20] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@f390b62
+[09:07:20] [Server thread/INFO]: OxiBot48[/127.0.0.1:36368] logged in with entity id 384 at (-20.5, 72.0, -226.5)
+[09:07:20] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@18c02242
+[09:07:20] [Server thread/INFO]: OxiBot50[/127.0.0.1:36412] logged in with entity id 385 at (-17.5, 72.0, -225.5)
+[09:07:20] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@ea66d26
+[09:07:20] [Server thread/INFO]: OxiBot52[/127.0.0.1:36434] logged in with entity id 386 at (-25.5, 72.0, -217.5)
+[09:07:20] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@460b46a4
+[09:07:20] [Server thread/INFO]: OxiBot54[/127.0.0.1:36472] logged in with entity id 387 at (-19.5, 72.0, -228.5)
+[09:07:21] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@3bafbf89
+[09:07:21] [Server thread/INFO]: OxiBot56[/127.0.0.1:36506] logged in with entity id 388 at (-22.5, 72.0, -216.5)
+[09:07:21] [Server thread/INFO]: Using new advancement loading for net.minecraft.advancements.PlayerAdvancements@3be8825a
+[09:07:21] [Server thread/INFO]: OxiBot58[/127.0.0.1:36554] logged in with entity id 389 at (-22.5, 72.0, -228.5)
+[09:08:05] [Timer-1/INFO]: Join CatServer Telegram group: https://t.me/CatServer
+[09:09:02] [Server thread/INFO]: Shutting down locating executor service
+[09:09:02] [Server thread/INFO]: Stopping server
+[09:09:02] [Server thread/INFO]: Saving players
+[09:09:02] [Server thread/INFO]: OxiBot00 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot00 left the game
+[09:09:02] [Server thread/INFO]: OxiBot02 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot02 left the game
+[09:09:02] [Server thread/INFO]: OxiBot03 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot03 left the game
+[09:09:02] [Server thread/INFO]: OxiBot04 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot04 left the game
+[09:09:02] [Server thread/INFO]: OxiBot05 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot05 left the game
+[09:09:02] [Server thread/INFO]: OxiBot06 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot06 left the game
+[09:09:02] [Server thread/INFO]: OxiBot07 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot07 left the game
+[09:09:02] [Server thread/INFO]: OxiBot08 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot08 left the game
+[09:09:02] [Server thread/INFO]: OxiBot09 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot09 left the game
+[09:09:02] [Server thread/INFO]: OxiBot10 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot10 left the game
+[09:09:02] [Server thread/INFO]: OxiBot11 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot11 left the game
+[09:09:02] [Server thread/INFO]: OxiBot12 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot12 left the game
+[09:09:02] [Server thread/INFO]: OxiBot13 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot13 left the game
+[09:09:02] [Server thread/INFO]: OxiBot15 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot15 left the game
+[09:09:02] [Server thread/INFO]: OxiBot17 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot17 left the game
+[09:09:02] [Server thread/INFO]: OxiBot19 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot19 left the game
+[09:09:02] [Server thread/INFO]: OxiBot14 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot14 left the game
+[09:09:02] [Server thread/INFO]: OxiBot16 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot16 left the game
+[09:09:02] [Server thread/INFO]: OxiBot18 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot18 left the game
+[09:09:02] [Server thread/INFO]: OxiBot20 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot20 left the game
+[09:09:02] [Server thread/INFO]: OxiBot22 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot22 left the game
+[09:09:02] [Server thread/INFO]: OxiBot01 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot01 left the game
+[09:09:02] [Server thread/INFO]: OxiBot21 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot21 left the game
+[09:09:02] [Server thread/INFO]: OxiBot23 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot23 left the game
+[09:09:02] [Server thread/INFO]: OxiBot24 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot24 left the game
+[09:09:02] [Server thread/INFO]: OxiBot26 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot26 left the game
+[09:09:02] [Server thread/INFO]: OxiBot25 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot25 left the game
+[09:09:02] [Server thread/INFO]: OxiBot27 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot27 left the game
+[09:09:02] [Server thread/INFO]: OxiBot29 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot29 left the game
+[09:09:02] [Server thread/INFO]: OxiBot31 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot31 left the game
+[09:09:02] [Server thread/INFO]: OxiBot33 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot33 left the game
+[09:09:02] [Server thread/INFO]: OxiBot35 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot35 left the game
+[09:09:02] [Server thread/INFO]: OxiBot37 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot37 left the game
+[09:09:02] [Server thread/INFO]: OxiBot39 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot39 left the game
+[09:09:02] [Server thread/INFO]: OxiBot41 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot41 left the game
+[09:09:02] [Server thread/INFO]: OxiBot43 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot43 left the game
+[09:09:02] [Server thread/INFO]: OxiBot45 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot45 left the game
+[09:09:02] [Server thread/INFO]: OxiBot47 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot47 left the game
+[09:09:02] [Server thread/INFO]: OxiBot49 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot49 left the game
+[09:09:02] [Server thread/INFO]: OxiBot51 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot51 left the game
+[09:09:02] [Server thread/INFO]: OxiBot53 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot53 left the game
+[09:09:02] [Server thread/INFO]: OxiBot55 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot55 left the game
+[09:09:02] [Server thread/INFO]: OxiBot57 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot57 left the game
+[09:09:02] [Server thread/INFO]: OxiBot59 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot59 left the game
+[09:09:02] [Server thread/INFO]: OxiBot28 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot28 left the game
+[09:09:02] [Server thread/INFO]: OxiBot30 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot30 left the game
+[09:09:02] [Server thread/INFO]: OxiBot32 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot32 left the game
+[09:09:02] [Server thread/INFO]: OxiBot34 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot34 left the game
+[09:09:02] [Server thread/INFO]: OxiBot36 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot36 left the game
+[09:09:02] [Server thread/INFO]: OxiBot38 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot38 left the game
+[09:09:02] [Server thread/INFO]: OxiBot40 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot40 left the game
+[09:09:02] [Server thread/INFO]: OxiBot42 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot42 left the game
+[09:09:02] [Server thread/INFO]: OxiBot44 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot44 left the game
+[09:09:02] [Server thread/INFO]: OxiBot46 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot46 left the game
+[09:09:02] [Server thread/INFO]: OxiBot48 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot48 left the game
+[09:09:02] [Server thread/INFO]: OxiBot50 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot50 left the game
+[09:09:02] [Server thread/INFO]: OxiBot52 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot52 left the game
+[09:09:02] [Server thread/INFO]: OxiBot54 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot54 left the game
+[09:09:02] [Server thread/INFO]: OxiBot56 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot56 left the game
+[09:09:02] [Server thread/INFO]: OxiBot58 lost connection: Server closed
+[09:09:02] [Server thread/INFO]: OxiBot58 left the game
+[09:09:02] [Server thread/INFO]: Saving worlds
+[09:09:02] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[09:09:03] [Server thread/INFO]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[09:09:03] [Server thread/INFO]: Saving chunks for level 'ServerLevel[DIM-1]'/minecraft:the_nether
+[09:09:03] [Server thread/INFO]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[09:09:03] [Server thread/INFO]: Saving chunks for level 'ServerLevel[DIM1]'/minecraft:the_end
+[09:09:03] [Server thread/INFO]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[09:09:03] [IO-Worker-18/ERROR]: Cound not schedule mailbox
+java.util.concurrent.RejectedExecutionException: Task IOWorker-chunk 2 false rejected from java.util.concurrent.ThreadPoolExecutor@2411f6c5[Shutting down, pool size = 4, active threads = 1, queued tasks = 0, completed tasks = 5366]
+	at java.util.concurrent.ThreadPoolExecutor$AbortPolicy.rejectedExecution(ThreadPoolExecutor.java:2063) ~[?:1.8.0_514]
+	at java.util.concurrent.ThreadPoolExecutor.reject(ThreadPoolExecutor.java:830) ~[?:1.8.0_514]
+	at java.util.concurrent.ThreadPoolExecutor.execute(ThreadPoolExecutor.java:1379) ~[?:1.8.0_514]
+	at net.minecraft.util.concurrent.DelegatedTaskExecutor.func_213143_f(SourceFile:126) [?:?]
+	at net.minecraft.util.concurrent.DelegatedTaskExecutor.run(SourceFile:108) [?:?]
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1149) [?:1.8.0_514]
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624) [?:1.8.0_514]
+	at java.lang.Thread.run(Thread.java:750) [?:1.8.0_514]
