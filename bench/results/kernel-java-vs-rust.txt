@@ -1,13 +1,13 @@
 == building the kernel with cargo
-[1m[33mwarning[0m[1m:[0m `oxihybrid-entity-cull` (lib) generated 1 warning
+[1m[32m   Compiling[0m oxi-host v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/host)
 [1m[33mwarning[0m[1m:[0m `oxihybrid-net-stage` (lib) generated 1 warning (run `cargo fix --lib -p oxihybrid-net-stage` to apply 1 suggestion)
-[1m[32m    Finished[0m `release` profile [optimized] target(s) in 0.93s
+[1m[32m    Finished[0m `release` profile [optimized] target(s) in 0.90s
   native/target/release/liboxihybrid_spatial_hash.so (417216 bytes)
 == symbols
   ok   Java_ro_oxihybrid_jni_NativeBindings_bruteForcePairs
   ok   Java_ro_oxihybrid_jni_NativeBindings_hashedPairs
 == parity: hashed vs brute force, set and order
-test touching_edges_do_not_intersect ... ok
+test zero_width_box_does_not_pair ... ok
 test per_axis_cells_agree_with_cubic_cells ... ok
 test realistic_mob_pen_matches_across_cell_sizes ... ok
 
@@ -21,8 +21,8 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
   parity: ok
 == plain Rust reference (no JNI in the path)
-{"pairs":1321,"ms_per_run":6.3643}
-  plain rust: {"pairs":1321,"ms_per_run":6.3643}
+{"pairs":1321,"ms_per_run":9.5423}
+  plain rust: {"pairs":1321,"ms_per_run":9.5423}
 
 == long_map: parity + timing
   native/target/release/liboxihybrid_long_map.so (416904 bytes)
@@ -52,25 +52,25 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
   parity: java=103114169927 rust=103114169927
 [OxiHybrid/native] long_map: first batched lookup on the native path
 [OxiHybrid/native] long_map: 2000000
-  block 1: java 47.54 ms  rust/scalar 64.36 ms  rust/batched 46.30 ms
-  block 2: java 45.23 ms  rust/scalar 71.42 ms  rust/batched 46.55 ms
-  block 3: java 59.19 ms  rust/scalar 63.16 ms  rust/batched 46.58 ms
-  block 4: java 44.83 ms  rust/scalar 63.23 ms  rust/batched 46.47 ms
-  block 5: java 43.58 ms  rust/scalar 64.78 ms  rust/batched 46.54 ms
-  block 6: java 43.17 ms  rust/scalar 64.61 ms  rust/batched 46.62 ms
-  block 7: java 43.36 ms  rust/scalar 63.23 ms  rust/batched 46.68 ms
-  block 8: java 46.08 ms  rust/scalar 63.20 ms  rust/batched 64.28 ms
-  block 9: java 41.54 ms  rust/scalar 102.01 ms  rust/batched 74.19 ms
-  block 10: java 44.53 ms  rust/scalar 63.28 ms  rust/batched 46.61 ms
-  block 11: java 41.87 ms  rust/scalar 63.27 ms  rust/batched 46.58 ms
-  block 12: java 42.47 ms  rust/scalar 64.59 ms  rust/batched 46.43 ms
-  block 13: java 41.63 ms  rust/scalar 63.12 ms  rust/batched 46.45 ms
-  block 14: java 43.70 ms  rust/scalar 64.13 ms  rust/batched 46.33 ms
-  block 15: java 41.58 ms  rust/scalar 63.39 ms  rust/batched 46.46 ms
+  block 1: java 41.66 ms  rust/scalar 89.67 ms  rust/batched 62.25 ms
+  block 2: java 51.20 ms  rust/scalar 92.55 ms  rust/batched 62.65 ms
+  block 3: java 49.20 ms  rust/scalar 87.71 ms  rust/batched 64.94 ms
+  block 4: java 44.77 ms  rust/scalar 89.61 ms  rust/batched 63.80 ms
+  block 5: java 45.36 ms  rust/scalar 89.65 ms  rust/batched 63.41 ms
+  block 6: java 45.10 ms  rust/scalar 88.25 ms  rust/batched 64.61 ms
+  block 7: java 44.45 ms  rust/scalar 89.33 ms  rust/batched 63.54 ms
+  block 8: java 45.78 ms  rust/scalar 89.76 ms  rust/batched 64.48 ms
+  block 9: java 45.39 ms  rust/scalar 89.55 ms  rust/batched 63.03 ms
+  block 10: java 43.61 ms  rust/scalar 90.08 ms  rust/batched 64.95 ms
+  block 11: java 44.92 ms  rust/scalar 89.08 ms  rust/batched 65.06 ms
+  block 12: java 44.96 ms  rust/scalar 87.76 ms  rust/batched 64.01 ms
+  block 13: java 44.80 ms  rust/scalar 88.65 ms  rust/batched 64.22 ms
+  block 14: java 45.15 ms  rust/scalar 89.07 ms  rust/batched 62.73 ms
+  block 15: java 45.57 ms  rust/scalar 88.37 ms  rust/batched 64.04 ms
 
-  java scalar   43.58 ms
-  rust scalar   63.39 ms  (0.69x vs java)
-  rust batched  46.55 ms  (0.94x vs java)
+  java scalar   45.10 ms
+  rust scalar   89.33 ms  (0.50x vs java)
+  rust batched  64.01 ms  (0.70x vs java)
 
   One operation: map lookup on an i64 key. Called millions of
   times per tick by the server; the profile ranks it first.
@@ -84,17 +84,17 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 [OxiHybrid/native] long_map: first batched lookup on the native path
 [OxiHybrid/native] long_map: 2000000
 
-  fastutil Long2ObjectLinked (server) median   41.45 ms   min   39.85 ms
-  fastutil Long2Long (primitive)     median   30.16 ms   min   29.62 ms
-  java {key,val} entry map           median   47.51 ms   min   47.35 ms
-  rust scalar (per-key JNI)          median   62.61 ms   min   62.43 ms
-  rust batched (getMany)             median   46.60 ms   min   46.43 ms
+  fastutil Long2ObjectLinked (server) median   48.72 ms   min   46.99 ms
+  fastutil Long2Long (primitive)     median   40.48 ms   min   39.03 ms
+  java {key,val} entry map           median   53.93 ms   min   52.34 ms
+  rust scalar (per-key JNI)          median   89.64 ms   min   88.34 ms
+  rust batched (getMany)             median   63.28 ms   min   62.07 ms
 
-  crossing alone (copy in+out, no lookups): median   0.29 ms
-  rust batched total:                       median  46.60 ms
+  crossing alone (copy in+out, no lookups): median   0.55 ms
+  rust batched total:                       median  63.28 ms
 
-  rust batched vs profiled class: median 0.89x   worst 0.86x   best 1.24x
-  rust batched vs primitive map:  median 0.64x   worst 0.64x   best 0.76x
+  rust batched vs profiled class: median 0.78x   worst 0.74x   best 0.97x
+  rust batched vs primitive map:  median 0.64x   worst 0.62x   best 0.71x
   A ratio above 1.00 means Rust was faster in that round.
   The spread is the honest headline on this hardware; a
   median alone would hide it.
@@ -106,9 +106,9 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
   kernel: loaded liboxihybrid_long_map.so
 [OxiHybrid/native] long_map: first batched lookup on the native path
 [OxiHybrid/native] long_map: 2000000
-  boundary only (copy, no lookups)    0.47 ms
-  boundary + 2M lookups              46.09 ms
-  lookups therefore cost             45.62 ms  (99% of the call)
+  boundary only (copy, no lookups)    0.61 ms
+  boundary + 2M lookups              65.07 ms
+  lookups therefore cost             64.47 ms  (99% of the call)
   If the lookups are a small share, the boundary is the
   problem and the layout is already fine.
 == compiling the bench
@@ -117,15 +117,15 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
   entities 2048, reps 200, blocks 5, cell 2.0/2.0/2.0
 [OxiHybrid/native] spatial_hash: kernel apelat: perechi prin hash spatial, cu marime de celula pe fiecare axa
   pairs: java=1321 rust=1321
-  block 1: java 7.4291 ms  rust 7.1198 ms
-  block 2: java 7.5079 ms  rust 7.0974 ms
-  block 3: java 7.4410 ms  rust 7.1028 ms
-  block 4: java 7.4681 ms  rust 7.1018 ms
-  block 5: java 7.4610 ms  rust 7.1141 ms
+  block 1: java 11.4821 ms  rust 10.1718 ms
+  block 2: java 11.5392 ms  rust 10.1502 ms
+  block 3: java 11.4910 ms  rust 10.1391 ms
+  block 4: java 11.5548 ms  rust 10.1662 ms
+  block 5: java 11.6371 ms  rust 10.1047 ms
 
-  java median 7.4610 ms per run
-  rust median 7.1028 ms per run
-  java costs 1.05x the rust time on this function
+  java median 11.5392 ms per run
+  rust median 10.1502 ms per run
+  java costs 1.14x the rust time on this function
 
   One function: candidate pairs for a spatial hash, called
   every tick per entity batch. It is not a claim about server
