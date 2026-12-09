@@ -1,24 +1,21 @@
 == building the kernel with cargo
 
 [1m[33mwarning[0m[1m:[0m `oxihybrid-net-stage` (lib) generated 1 warning (run `cargo fix --lib -p oxihybrid-net-stage` to apply 1 suggestion)
-[1m[32m    Finished[0m `release` profile [optimized] target(s) in 0.79s
+[1m[32m    Finished[0m `release` profile [optimized] target(s) in 0.80s
   native/target/release/liboxihybrid_spatial_hash.so (403744 bytes)
 == symbols
   ok   Java_ro_oxihybrid_jni_NativeBindings_bruteForcePairs
   ok   Java_ro_oxihybrid_jni_NativeBindings_hashedPairs
 == plain Rust reference (no JNI in the path)
+error: couldn't create a temp dir: No such file or directory (os error 2) at path "/home/runner/work/horasio/horasio/build/rmeta1HV5lX"
 
 error: aborting due to 1 previous error
 
 == compiling the bench
-bench/java/KernelBench.java:119: error: package ro.oxihybrid.jni does not exist
-        int rp = ro.oxihybrid.jni.NativeBindings.hashedPairs(boxes, ENTITIES, CX, CY, CZ, outRust, outRust.length);
-                                 ^
-bench/java/KernelBench.java:143: error: package ro.oxihybrid.jni does not exist
-            ro.oxihybrid.jni.NativeBindings.hashedPairs(boxes, ENTITIES, CX, CY, CZ, outRust, outRust.length);
-                            ^
-bench/java/KernelBench.java:157: error: package ro.oxihybrid.jni does not exist
-                ro.oxihybrid.jni.NativeBindings.hashedPairs(boxes, ENTITIES, CX, CY, CZ, outRust, outRust.length);
-                                ^
-3 errors
-FAILED: javac
+== running: -Djava.library.path=/home/runner/work/horasio/horasio/native/target/release
+  entities 2048, reps 200, blocks 5, cell 2.0/2.0/2.0
+Exception in thread "main" java.lang.UnsatisfiedLinkError: 'int ro.oxihybrid.jni.NativeBindings.hashedPairs(double[], int, double, double, double, int[], int)'
+	at ro.oxihybrid.jni.NativeBindings.hashedPairs(Native Method)
+	at ro.oxihybrid.bench.KernelBench.main(KernelBench.java:119)
+
+kernel bench: FAILED rc=1
