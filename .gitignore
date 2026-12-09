@@ -77,11 +77,17 @@ lineup-modjar/
 # scripts. Those are the measurements. The logs they came from can be produced
 # again by running the workflow that produced them, which is the property that
 # makes a thing evidence rather than a souvenir.
-bench/lineup/*/*.log
+# BOOT LOGS ONLY. The first version of this list also excluded
+# bench/lineup/modpack/ -- the CUANTIC-FULL.json manifest, which is the INPUT to
+# every measurement in that directory. Excluding it made the exclusion bigger
+# than the problem: the manifest is 50 KB and is the thing that says which 29
+# mods were tested. That is evidence, and it stays.
+bench/lineup/**/*.log
 bench/lineup/srv-live/
-bench/lineup/modpack/
+# An unpacked server: 58 MB of libraries, jars and world data that the workflow
+# unpacks again on every run.
 bench/profile/*/libraries/
 bench/profile/*/mods/
-bench/profile/*/config/
 bench/profile/*/world*/
 bench/profile/*/logs/
+bench/profile/*/stdout.log
