@@ -2,7 +2,7 @@ profil sub sarcina: catserver
   jucători: 60, durată: 90s, heap: 4G
   moduri: 10
   Starlight: DA (motor de lumină rescris)
-  JFR: /home/runner/work/horasio/horasio/bench/profile/profile-catserver-20261209T090554Z.jfr
+  JFR: /home/runner/work/horasio/horasio/bench/profile/profile-catserver-20261209T210929Z.jfr
   setări: profile (10 ms), plus ObjectAllocationSample
   nuclee: server 0-1, boți 2-3
   se așteaptă 'Done ('
@@ -10,66 +10,51 @@ profil sub sarcina: catserver
   boți: 60
   VERDICT prof: HELD all 60 for 90s
   oprire (recording-ul se scrie la ieșire)
-  înregistrare: 6939288 bytes
+  înregistrare: 6451017 bytes
 
 == top metode după timp propriu ==
  self %  port   method
 ------------------------------------------------------------------------------
-  5.93%  PORT   it/unimi/dsi/fastutil/longs/Long2ObjectLinkedOpenHashMap.get
-  4.13%  PORT   net/minecraft/world/gen/NoiseChunkGenerator.func_230352_b_
-  3.47%  PORT   net/minecraft/block/AbstractBlock$AbstractBlockState.func_204520
-  2.67%  PORT   java/lang/Math.min
-  1.71%    -    net/minecraft/world/server/ServerChunkProvider.lambda$tickChunks
-  1.47%    -    java/util/HashMap.getNode
-  1.38%    -    net/minecraft/util/math/shapes/VoxelShapeSpliterator.func_234878
-  1.23%    -    org/objectweb/asm/ClassReader.readCode
-  1.08%    -    net/minecraft/world/gen/area/LazyArea.func_202678_a
-  1.05%    -    net/minecraft/world/chunk/ChunkSection.func_177484_a
-  0.84%    -    it/unimi/dsi/fastutil/ints/Int2ObjectLinkedOpenHashMap$ValueIter
-  0.84%    -    net/minecraft/world/World.func_217353_a
-  0.81%    -    net/minecraft/entity/player/ServerPlayerEntity.func_175149_v
-  0.78%    -    com/sun/crypto/provider/GHASH.getLong
-  0.72%    -    net/minecraft/world/chunk/ChunkPrimer.func_177436_a
-  0.72%    -    com/google/common/collect/Iterators$3.hasNext
-  0.69%    -    com/google/common/collect/HashBiMap.seekByValue
-  0.63%    -    com/google/common/collect/HashBiMap.seekByKey
-  0.60%    -    java/util/stream/AbstractPipeline.evaluate
-  0.60%    -    net/minecraft/world/gen/Heightmap.func_202270_a
-  0.60%    -    net/minecraft/world/gen/WorldGenRegion.func_180495_p
-  0.60%    -    net/minecraft/world/server/ServerTickList.func_205365_a
-  0.60%    -    net/minecraft/world/spawner/WorldEntitySpawner.func_234967_a_
-  0.57%    -    org/objectweb/asm/ClassReader.readUtf
-  0.57%    -    net/minecraft/block/AbstractBlock$AbstractBlockState.func_204519
-  0.57%    -    net/minecraft/world/IWorldReader.func_225526_b_
-  0.57%    -    net/minecraft/world/spawner/WorldEntitySpawner.func_234966_a_
-  0.54%    -    java/lang/ThreadLocal$ThreadLocalMap.getEntryAfterMiss
-  0.51%    -    net/minecraft/util/palette/ArrayPalette.func_186039_a
-  0.51%    -    net/minecraft/network/datasync/EntityDataManager.func_187225_a
-  0.48%    -    io/netty/buffer/PoolChunk.initBuf
-  0.48%    -    it/unimi/dsi/fastutil/doubles/DoubleArrayList.wrap
-  0.45%    -    java/util/HashMap$HashIterator.nextNode
-  0.42%    -    java/util/Arrays.copyOf
-  0.42%    -    java/util/HashMap.putVal
-  0.42%    -    it/unimi/dsi/fastutil/longs/Long2IntLinkedOpenHashMap.shiftKeys
-  0.42%    -    net/minecraft/world/gen/surfacebuilders/DefaultSurfaceBuilder.fu
-  0.42%    -    java/lang/Integer.equals
+  6.86%  PORT   net/minecraft/world/server/ServerChunkProvider.func_222872_a
+  2.77%  PORT   java/util/HashMap.getNode
+  2.65%  PORT   net/minecraft/block/AbstractBlock$AbstractBlockState.func_204520
+  1.90%    -    net/minecraft/world/gen/ImprovedNoiseGenerator.func_215458_a
+  1.65%    -    net/minecraft/world/chunk/ChunkSection.func_177484_a
+  1.61%    -    net/minecraft/world/gen/NoiseChunkGenerator.func_230352_b_
+  1.57%    -    net/minecraft/world/server/ServerChunkProvider.lambda$tickChunks
+  1.45%    -    net/minecraft/world/gen/area/LazyArea.func_202678_a
+  1.45%    -    it/unimi/dsi/fastutil/longs/Long2ObjectLinkedOpenHashMap.get
+  1.41%    -    java/util/concurrent/CompletableFuture.join
+  1.20%    -    org/objectweb/asm/ClassReader.readCode
+  1.20%    -    net/minecraft/util/math/shapes/VoxelShapeSpliterator.func_234878
+  0.83%    -    com/sun/crypto/provider/GHASH.getLong
+  0.83%    -    java/util/ArrayList$Itr.next
+  0.83%    -    net/minecraft/entity/player/ServerPlayerEntity.func_175149_v
+  0.79%    -    net/minecraft/world/gen/ImprovedNoiseGenerator.func_215456_a
+  0.79%    -    net/minecraft/block/AbstractBlock$AbstractBlockState.func_204519
+  0.74%    -    net/minecraft/world/World.func_217353_a
+  0.70%    -    com/google/common/collect/HashBiMap.seekByKey
+  0.70%    -    net/minecraft/world/chunk/ChunkPrimer.func_177436_a
+  0.66%    -    it/unimi/dsi/fastutil/longs/Long2IntLinkedOpenHashMap.shiftKeys
+  0.62%    -    java/util/regex/Pattern$Branch.match
+  0.62%    -    it/unimi/dsi/fastutil/longs/Long2IntLinkedOpenHashMap.get
+  0.62%    -    io/netty/buffer/AbstractByteBuf.writeLong
+  0.58%    -    org/objectweb/asm/ClassReader.readUtf
+  0.58%    -    net/minecraft/world/server/TicketManager.func_219356_a
+  0.58%    -    java/util/function/Predicate.lambda$and$0
+  0.58%    -    net/minecraft/world/spawner/WorldEntitySpawner.func_234966_a_
+  0.54%    -    net/minecraft/world/IWorldReader.func_225526_b_
+  0.54%    -    net/minecraft/world/gen/WorldGenRegion.func_217353_a
+  0.54%    -    it/unimi/dsi/fastutil/ints/Int2ObjectLinkedOpenHashMap$ValueIter
+  0.50%    -    java/util/HashMap.putVal
+  0.50%    -    com/google/common/collect/HashBiMap.seekByValue
+  0.50%    -    java/util/RegularEnumSet$EnumSetIterator.next
+  0.50%    -    net/minecraft/world/gen/NoiseChunkGenerator.func_222552_a
+  0.50%    -    java/util/HashMap.computeIfAbsent
+  0.50%    -    com/google/common/collect/Iterators$3.hasNext
+  0.45%    -    net/minecraft/world/gen/Heightmap.func_202270_a
 
 == alocări ==
 no jdk.ObjectAllocationSample events in this recording.
 Java 11 does not record allocation samples by default -- this needs
 a JDK that samples allocations, or async-profiler's --alloc mode.
-
-== ce s-a facut cu locul 1 (Long2ObjectLinkedOpenHashMap.get, 5.93%)
-   Implementat nativ in Rust, masurat, respins. Nu e mai rapid decat baseline-ul
-   Java: 0.58x-0.72x. Kernel-ul e corect (10/10 teste de paritate fata de
-   BTreeMap, aceleasi raspunsuri pe 2 milioane de probe) si mai lent.
-
-   De ce, masurat si nu presupus:
-     - granita JNI costa 4.75 ms din 63.94 ms (7%); cautarile sunt 93%
-     - ACEEASI structura scrisa in Java: 50.73 ms, mai lenta decat fastutil
-       primitiva (37.62 ms) => layout-ul e problema, nu Rust
-     - fastutil primitiva tine valorile pe 32 de biti: de doua ori mai multe
-       intrari pe linia de cache. Avantaj de model de date, nu de limbaj.
-
-   Fix-ul ieftin pentru cele 5.93%: un map primitiv fastutil la call site
-   (Long2Long/Long2Int), in Java, fara granita. Detalii: bench/long_map/VERDICT.md

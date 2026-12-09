@@ -11,26 +11,19 @@
 # Forums: http://www.spigotmc.org/
 
 config-version: 12
-messages:
-  whitelist: You are not whitelisted on this server!
-  unknown-command: Unknown command. Type "/help" for help.
-  server-full: The server is full!
-  outdated-client: Outdated client! Please use {0}
-  outdated-server: Outdated server! I'm still on {0}
-  restart: Server is restarting
 settings:
-  save-user-cache-on-stop-only: false
-  moved-too-quickly-multiplier: 10.0
-  log-villager-deaths: true
-  bungeecord: false
-  sample-count: 12
-  player-shuffle: 0
-  user-cache-size: 1000
-  moved-wrongly-threshold: 0.0625
   timeout-time: 60
   restart-on-crash: true
   restart-script: ./start.sh
   netty-threads: 4
+  bungeecord: false
+  sample-count: 12
+  player-shuffle: 0
+  save-user-cache-on-stop-only: false
+  user-cache-size: 1000
+  moved-wrongly-threshold: 0.0625
+  moved-too-quickly-multiplier: 10.0
+  log-villager-deaths: true
   debug: false
   attribute:
     maxHealth:
@@ -39,6 +32,25 @@ settings:
       max: 2048.0
     attackDamage:
       max: 2048.0
+messages:
+  restart: Server is restarting
+  whitelist: You are not whitelisted on this server!
+  unknown-command: Unknown command. Type "/help" for help.
+  server-full: The server is full!
+  outdated-client: Outdated client! Please use {0}
+  outdated-server: Outdated server! I'm still on {0}
+commands:
+  spam-exclusions:
+  - /skill
+  tab-complete: 0
+  send-namespaced: true
+  log: true
+  silent-commandblock-console: false
+  replace-commands:
+  - setblock
+  - summon
+  - testforblock
+  - tellraw
 stats:
   disable-saving: false
   forced-stats: {}
@@ -48,18 +60,6 @@ advancements:
   - minecraft:story/disabled
 players:
   disable-saving: false
-commands:
-  tab-complete: 0
-  send-namespaced: true
-  log: true
-  spam-exclusions:
-  - /skill
-  silent-commandblock-console: false
-  replace-commands:
-  - setblock
-  - summon
-  - testforblock
-  - tellraw
 world-settings:
   default:
     verbose: false
