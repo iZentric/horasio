@@ -55,30 +55,43 @@ final class NativeSelfTest {
         }
         try {
             final byte[] payload = {0x10, 0x2A, 0x7F, 0x01};
-            // sinkStage returns the new TOTAL: the payload plus a 4-byte length
-            // header plus a 1-byte checksum. Comparing it to the payload length
-            // was wrong for a while and printed the false alarm "a scris 9 din 4"
-            // on a server -- a correct 9 read as a failure against a 4 that was
-            // never the right denominator. Frame overhead is 5; say so once.
+            // The frame is payload + a 4-byte little-endian length + 1 checksum.
+            // sinkStage returns the running total; sinkDrain returns how many
+            // bytes it copied -- the whole frame, not the payload. Both numbers
+            // were compared to payload.length once and both printed false
+            // alarms on a real server ("a scris 9 din 4", "a intors 9, asteptam
+            // 4"). Reading the frame back apart is the check that cannot be
+            // fooled by a denominator.
             final int frameOverhead = 5;
-            final int expectTotal = payload.length + frameOverhead;
+            final int frameLen = payload.length + frameOverhead;
             final int staged = ro.oxihybrid.jni.NativeBindings.sinkStage(handle, payload, payload.length);
-            if (staged != expectTotal) {
+            if (staged != frameLen) {
                 return "; net_stage: sinkStage a scris " + staged + " octeti, asteptam "
-                        + expectTotal + " (" + payload.length + " payload + " + frameOverhead + " cadru)";
+                        + frameLen + " (" + payload.length + " payload + " + frameOverhead + " cadru)";
             }
-            final byte[] back = new byte[16];
-            final int drained = ro.oxihybrid.jni.NativeBindings.sinkDrain(handle, back, back.length);
-            if (drained != payload.length) {
-                return "; net_stage: sinkDrain a intors " + drained + ", asteptam " + payload.length;
+            final byte[] frame = new byte[64];
+            final int drained = ro.oxihybrid.jni.NativeBindings.sinkDrain(handle, frame, frame.length);
+            if (drained != frameLen) {
+                return "; net_stage: sinkDrain a intors " + drained + " octeti, asteptam " + frameLen;
             }
+            final int declared = (frame[0] & 0xFF) | (frame[1] & 0xFF) << 8
+                    | (frame[2] & 0xFF) << 16 | (frame[3] & 0xFF) << 24;
+            if (declared != payload.length) {
+                return "; net_stage: antetul declara " + declared + " octeti, payload-ul are " + payload.length;
+            }
+            int sum = 0;
             for (int i = 0; i < payload.length; i++) {
-                if (back[i] != payload[i]) {
-                    return "; net_stage: byte " + i + " s-a intors " + back[i]
+                if (frame[4 + i] != payload[i]) {
+                    return "; net_stage: octetul " + i + " s-a intors " + frame[4 + i]
                             + " in loc de " + payload[i];
                 }
+                sum = (sum + payload[i]) & 0xFF;
             }
-            return "; net_stage: 4 bytes dusi si intorsi identic";
+            if (frame[4 + payload.length] != (byte) sum) {
+                return "; net_stage: checksum-ul e " + (frame[4 + payload.length] & 0xFF)
+                        + ", calculat " + sum;
+            }
+            return "; net_stage: 4 octeti incadrati corect si parsati la intoarcere";
         } catch (Throwable t) {
             return "; net_stage: " + t.getClass().getSimpleName();
         } finally {
