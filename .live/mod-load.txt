@@ -1,26 +1,34 @@
 == what was actually in mods/
 total 1592
--rw-r--r-- 1 runner runner 1629713 Dec  9 13:01 oxihybrid-core-0.1.0.jar
+-rw-r--r-- 1 runner runner 1629713 Dec  9 13:10 oxihybrid-core-0.1.0.jar
 
 == our line (the whole point)
-[m[0m[13:01:54] [modloading-worker-0/INFO] [OxiHybrid/Core/]: OxiHybrid backend: nativ activ (ABI 1)
+[m[0m[13:11:09] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid backend: nativ activ (ABI 1)
 
 == how many mods Forge constructed
 none
 
 == any line naming us, from any logger
-[m[0m[13:01:54] [modloading-worker-0/INFO] [OxiHybrid/Core/]: OxiHybrid backend: nativ activ (ABI 1)
+[m[0m[13:11:09] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid backend: nativ activ (ABI 1)
 [m[OxiHybrid/native] afk_idle: kernel apelat: decizie AFK pe tot lotul, o singura intrare JNI pe tick
 [OxiHybrid/native] afk_idle: 1
-[0m[13:01:54] [modloading-worker-0/INFO] [OxiHybrid/Core/]: OxiHybrid kernel: kernel apelat: 4 jucatori de proba, 3 decizii AFK si 1 in gratie
-[m[0m[13:01:57] [main/INFO] [minecraft/SimpleReloadableResourceManager]: Reloading ResourceManager: Default, forge-1.16.5-36.2.39-universal.jar, oxihybrid-core-0.1.0.jar, server.jar
-[m[0m[13:02:12] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: collision sweeps seen: 0, of which 0 were big enough for the kernel (threshold 64 boxes), native=true
+[0m[13:11:09] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid kernel: kernel apelat: 4 jucatori de proba, 3 decizii AFK si 1 in gratie
+[m[0m[13:11:12] [main/INFO] [minecraft/SimpleReloadableResourceManager]: Reloading ResourceManager: Default, forge-1.16.5-36.2.39-universal.jar, oxihybrid-core-0.1.0.jar, server.jar
+[m[0m[13:11:28] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: collision sweeps seen: 0, of which 0 were big enough for the kernel (threshold 64 boxes), native=true
+
+== what the bot did
+    "kicked after join: b'\\xb8\\x01{\"translate\":\"disconnect.genericReason\",\"with\":[\"Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out'"
+  ],
+  "rtt_samples": 0,
+  "rtt_p50_ms": null,
+  "rtt_p95_ms": null
+}
 
 == did it reach Done
-[m[0m[13:02:08] [Server thread/INFO] [minecraft/DedicatedServer]: Done (6.586s)! For help, type "help"
+[m[0m[13:11:23] [Server thread/INFO] [minecraft/DedicatedServer]: Done (7.009s)! For help, type "help"
 
 == tail
-	at net.minecraft.network.login.ServerLoginNetHandler.func_73660_a(ServerLoginNetHandlerMixin.java:65) ~[?:?] {re:mixin,pl:accesstransformer:B,re:classloading,pl:accesstransformer:B,pl:mixin:A}
+	at net.minecraft.network.login.ServerLoginNetHandler.func_73660_a(ServerLoginNetHandlerMixin.java:65) ~[?:?] {re:mixin,pl:accesstransformer:B,re:classloading,pl:accesstransformer:B,pl:mixin:APP:mixins.arclight.core.json:network.login.ServerLoginNetHandlerMixin,pl:mixin:A}
 	at net.minecraft.network.NetworkManager.func_74428_b(NetworkManagerMixin.java:222) ~[?:?] {re:mixin,pl:accesstransformer:B,pl:runtimedistcleaner:A,re:classloading,pl:accesstransformer:B,pl:mixin:APP:mixins.arclight.core.json:network.NetworkManagerMixin,pl:mixin:A,pl:runtimedistcleaner:A}
 	at net.minecraft.network.NetworkSystem.func_151269_c(NetworkSystem.java:134) ~[?:?] {re:classloading,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_71190_q(MinecraftServerMixin.java:865) ~[?:?] {re:mixin,pl:accesstransformer:B,pl:runtimedistcleaner:A,re:classloading,pl:accesstransformer:B,pl:mixin:APP:mixins.arclight.core.json:server.MinecraftServerMixin,pl:mixin:A,pl:runtimedistcleaner:A}
@@ -29,19 +37,19 @@ none
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServerMixin.java:1917) ~[?:?] {re:mixin,pl:accesstransformer:B,pl:runtimedistcleaner:A,re:classloading,pl:accesstransformer:B,pl:mixin:APP:mixins.arclight.core.json:server.MinecraftServerMixin,pl:mixin:A,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServerMixin.java:232) ~[?:?] {re:mixin,pl:accesstransformer:B,pl:runtimedistcleaner:A,re:classloading,pl:accesstransformer:B,pl:mixin:APP:mixins.arclight.core.json:server.MinecraftServerMixin,pl:mixin:A,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[m[0m[13:02:09] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot00 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[m[0m[13:02:09] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot00 left the game
-[m[0m[13:02:12] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: collision sweeps seen: 0, of which 0 were big enough for the kernel (threshold 64 boxes), native=true
-[m[0m[13:02:12] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
-[m[0m[13:02:12] [Server thread/INFO] [minecraft/MinecraftServer]: Saving players
-[m[0m[13:02:12] [Server thread/INFO] [minecraft/MinecraftServer]: Saving worlds
-[m[0m[13:02:12] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
-[m[0m[13:02:13] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (world): All chunks are saved
-[m[0m[13:02:13] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world/DIM-1]'/minecraft:the_nether
-[m[0m[13:02:13] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
-[m[0m[13:02:13] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world/DIM1]'/minecraft:the_end
-[m[0m[13:02:13] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
-[m[0m[13:02:13] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (world): All chunks are saved
-[m[0m[13:02:13] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
-[m[0m[13:02:13] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[m[0m[13:11:25] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot00 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[m[0m[13:11:25] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot00 left the game
+[m[0m[13:11:28] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: collision sweeps seen: 0, of which 0 were big enough for the kernel (threshold 64 boxes), native=true
+[m[0m[13:11:28] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
+[m[0m[13:11:28] [Server thread/INFO] [minecraft/MinecraftServer]: Saving players
+[m[0m[13:11:28] [Server thread/INFO] [minecraft/MinecraftServer]: Saving worlds
+[m[0m[13:11:28] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[m[0m[13:11:29] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[m[0m[13:11:29] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world/DIM-1]'/minecraft:the_nether
+[m[0m[13:11:29] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[m[0m[13:11:29] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world/DIM1]'/minecraft:the_end
+[m[0m[13:11:29] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[m[0m[13:11:29] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[m[0m[13:11:29] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[m[0m[13:11:29] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
 [m
