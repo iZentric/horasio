@@ -180,14 +180,32 @@ jobs:
       # was measured on servers with an empty mods/ directory, which is why 100
       # players held easily on a void world. This copies the server half of the
       # client pack, and fails loudly on a jar nobody classified.
-      - name: build the server modpack and prove it is not empty
-        timeout-minutes: 5
+      # THE SERVER MODPACK COMES FROM THE MANIFEST, NOT FROM client/mods.
+      #
+      # The first version copied jars out of bench/lineup/modpack/client/mods
+      # and passed locally while failing on the runner: .gitignore excludes
+      # *.jar, so those fourteen files exist in one sandbox and nowhere else.
+      # The manifest is in git, every entry carries a URL and a SHA-1, and
+      # Modrinth's own server= field says which jars a dedicated server needs
+      # -- so the pack is rebuilt and verified instead of copied.
+      #
+      # This matters for the answer, not just for the build: FerriteCore
+      # (-40-50% RAM) and ModernFix are already server=required in the owner's
+      # own pack. They were simply never downloaded onto a server that was
+      # measured.
+      - name: rebuild the server modpack from the manifest, hashes checked
+        timeout-minutes: 15
         run: |
           set -euo pipefail
-          bash tools/ci/mods_from_client.sh
+          rm -rf bench/lineup/modpack/mods
+          python3 tools/ci/fetch_server_mods.py
           n=$(ls -1 bench/lineup/modpack/mods/*.jar | wc -l)
-          echo "$n server mods"
-          [ "$n" -ge 8 ] || { echo "::error::server modpack has $n jars; capacity would be measured on a nearly empty server"; exit 1; }
+          echo "$n server mods from the manifest"
+          ls -l bench/lineup/modpack/mods | tail -n +2 | awk '{print "  " $9, $5, "bytes"}'
+          [ "$n" -ge 10 ] || { echo "::error::only $n server jars; the manifest lists 12 required. Capacity measured on this would be a measurement of a nearly empty server."; exit 1; }
+          for m in modernfix ferritecore; do
+            ls bench/lineup/modpack/mods/ | grep -qi "$m" || { echo "::error::$m is server=required in the pack and it is not on the server"; exit 1; }
+          done
 
       - name: boot each jar and hold players on it
         timeout-minutes: 55
