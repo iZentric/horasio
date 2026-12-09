@@ -106,12 +106,37 @@ sfârșit, și spune câte au fost.
 
 ### Tabelul, doar din rulările utilizabile
 
-| Hibrid | mspt p50 fără Rust | cu Rust | delta | rulări utilizabile | Verdict |
-|---|---|---|---|---|---|
-| forge-plain | 7.743 | **5.785** | **−25.3%** | 4/7 | referință |
-| **CatServer** | 4.721 | 4.355 | **−7.8%** | 4/7 | **folosește** |
-| Arclight 1.0.25 | 3.644 | 4.084 | **+12.1%** | 4/7 | blocat (nu bootează cu moduri) |
-| oxihybrid | 3.583 | 4.325 | **+20.7%** | 3/6 | blocat |
+| Hibrid | mspt fără Rust | cu Rust | delta | statistică | kernel chemat | rulări utilizabile | Verdict |
+|---|---|---|---|---|---|---|---|
+| forge-plain | 7.743 | 5.785 | — | medie | 0/4 | 4/7 | referință |
+| **CatServer** | 4.721 | 4.355 | — | medie | 0/4 | 4/7 | **folosește** |
+| Arclight 1.0.25 | 3.644 | 4.084 | — | medie | 0/3 | 4/7 | blocat (nu bootează cu moduri) |
+| oxihybrid | 3.583 | 4.325 | — | medie | 0/3 | 3/6 | blocat |
+
+**Coloana delta e goală, și e cea mai importantă schimbare din tot documentul.**
+Până acum aici scria −25.3%, −7.8%, +12.1% și +20.7%. Toate patru sunt inutile,
+din două motive care s-au suprapus:
+
+1. **Rust nu a fost chemat niciodată în rândurile astea.** Toate 30 de rulări
+   măsurate pe 7 decembrie au în note lipsa lui `kernel apelat`. Backendul se
+   numea „rust", dar kernelul nu era pe calea de tick. Deci comparația e Java
+   contra Java, cu o etichetă mincinoasă pe una dintre coloane.
+2. **Coloana a avut două definiții.** Pe 7 decembrie conținea *media* pe care o
+   tipărește Paper (`Mean tick time`). Pe 8 decembrie conținea *mediana* a 40 de
+   ferestre de 5 secunde. Fișierul le-a pus împreună, iar media dintre o medie și
+   o mediană nu e nici una, nici alta.
+
+Pe 8 decembrie — singura zi în care kernelul chiar a rulat — boții au fost
+deconectați (1 din 50 a rămas), deci rândurile nu trec filtrul de utilizabilitate.
+Iar acolo unde se suprapun valorile individuale, diferența dintre variante e sub
+zgomotul dintre rulările aceleiași variante: 0.064–0.858 ms pe oxihybrid cu Rust
+față de 0.145–0.768 fără.
+
+Asta e concluzia onestă: **niciun experiment de până acum nu a măsurat efectul
+Rust asupra tick-ului.** Nu pentru că Rust ar fi rău, ci pentru că nu a fost
+conectat la calea de tick în timpul măsurătorilor, iar când a fost, jucătorii
+cădeau. Următoarea rulare care poate produce un delta are nevoie de amândouă
+deodată: kernel chemat *și* boți care rămân conectați.
 
 ### Ce s-a schimbat față de cifrele de ieri
 
@@ -120,26 +145,22 @@ proveneau din mediane calculate peste toate rândurile, inclusiv cele 24 în car
 serverul era gol. Serverul gol are mspt mai mic pentru că nu are ce ticka, iar
 amestecul a produs diferențe care nu există.
 
-Acum: **CatServer −7.8%, forge-plain −25.3%, Arclight +12.1%**.
+**Nici „câștig", nici „pierdere", ci „nemăsurat".** Pe 7 decembrie diferența dintre
+rulările aceleiași configurații e mult mai mare decât orice diferență între
+variante: CatServer fără Rust are 4.372, 4.469, 4.973, 6.347 — o întindere de 2 ms.
+Un efect mai mic decât zgomotul propriei măsurători nu e un efect, iar aici efectul
+nici măcar nu putea exista, fiindcă kernelul nu rula.
 
-Trei concluzii, toate incomode:
-
-**Forge gol câștigă cel mai mult (−25%) și nu e hibrid.** Nu are Bukkit, deci nu
-are ce plugin să ruleze. E cel mai curat semnal din tabel tocmai pentru că e cel
-mai simplu server.
-
-**CatServer câștigă 7.8%, și încă nu e o dovadă.** Patru rulări, iar diferența
-dintre rulările aceleiași configurații e mai mare: fără Rust valorile sunt 4.372,
-4.469, 4.973, 6.347 — o întindere de 2 ms, de trei ori câștigul. Un câștig mai mic
-decât zgomotul propriei măsurători nu e un câștig.
-
-**Arclight e mai scump cu Rust (+12%), și nu contează,** pentru că nu bootează cu
-modurile owner-ului. Cifra lui e o curiozitate, nu o alegere.
+**Arclight nu bootează cu modurile owner-ului,** deci orice cifră a lui e o
+curiozitate, nu o alegere.
 
 ### Ce ar trebui să facă un om cu tabelul ăsta
 
-Un singur rând e utilizabil: **CatServer, cu modurile, −7.8% pe mediană, în
-zgomot.** Restul sunt blocaje de boot sau servere fără pluginuri.
+Un singur lucru e dovedit: **CatServer e singurul hibrid care bootează și ține cu
+modurile reale.** Nu s-a dovedit nimic despre Rust, în nicio direcție, pentru că
+niciun experiment nu a avut kernelul pe calea de tick *și* jucătorii conectați
+în același timp. Până atunci, alegerea între „cu" și „fără" nu se poate face din
+date, și orice cifră care sugerează altceva e o eroare de metodă.
 
 ## 4. Ce lipsește, și de ce tabla nu poate fi mai bună azi
 

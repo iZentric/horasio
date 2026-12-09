@@ -120,6 +120,11 @@ if [ "$VERSIONS" = "mods" ]; then
   NMODS=$(find "$DIR/mods" -name '*.jar' 2>/dev/null | wc -l)
   echo "mods installed: $NMODS"
   [ "$NMODS" -gt 0 ] || fail "VERSIONS=mods but mods/ is empty: this would be a row about nothing"
+  # A mods row that dies in the bootloader is not a slow hybrid, it is a mixin
+  # ownership conflict. Resolve the ones we know about before java starts; see
+  # tools/ci/hybrid_mod_fixes.py. Unknown cells write nothing and are unaffected.
+  python3 tools/ci/hybrid_mod_fixes.py --dir "$DIR" --cell "$NAME" \
+    || echo "avertisment: hybrid_mod_fixes.py a esuat pentru $NAME"
 fi
 
 if [ -n "${FORGE_HOME:-}" ]; then
