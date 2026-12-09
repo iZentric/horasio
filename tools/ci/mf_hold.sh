@@ -260,17 +260,40 @@ print(sorted(c, key=lambda s:[int(x) for x in s.split('.')])[-1] if c else '')
       say "  launcher: $(basename "$launch") ($(stat -c%s "$launch") B)"
       cp "$launch" "$dir/server.jar"
       ;;
-    oxihybrid)
-      # The same Arclight jar the lineup uses for the oxihybrid rows: the mod
-      # is what makes it ours, and it is built by the lineup job. If it is not
-      # there, say so rather than silently measuring plain Arclight.
-      if [ -f "lineup-modjar/oxihybrid-core.jar" ]; then
-        curl -fsSL --retry 3 -o "$dir/server.jar" "$ARCLIGHT" || { say "  descărcare eșuată"; continue; }
-        mkdir -p "$dir/mods" && cp "lineup-modjar/oxihybrid-core.jar" "$dir/mods/"
-        say "  mod: oxihybrid-core.jar"
-      else
-        say "  fără jar de mod -- sar peste (a se rula lineup o dată)"
-        continue
+    oxihybrid|arclight-mods|catserver-mods|forge-mods)
+      # WHY THE NAME CARRIES "-mods"
+      # ----------------------------
+      # Until this line existed, every run booted the server jar with an empty
+      # mods/ directory. A hundred bots then stood in a void: a measurement of a
+      # server nobody runs, which is worse than no measurement because it gets
+      # quoted. The suffix makes the difference explicit in the receipt -- a row
+      # named "arclight" is bare, a row named "arclight-mods" has the pack.
+      case "$name" in
+        oxihybrid)      base_jar=arclight; with_mod=yes ;;
+        arclight-mods)  base_jar=arclight; with_mod=no  ;;
+        catserver-mods) base_jar=catserver; with_mod=no ;;
+        forge-mods)     base_jar=forge;    with_mod=no  ;;
+      esac
+      case "$base_jar" in
+        arclight)  curl -fsSL --retry 3 -o "$dir/server.jar" "$ARCLIGHT" || { say "  descărcare eșuată"; continue; } ;;
+        catserver) cp -f catserver/server.jar "$dir/server.jar" 2>/dev/null || curl -fsSL --retry 3 -o "$dir/server.jar" "$CATSERVER" || { say "  descărcare eșuată"; continue; } ;;
+        forge)     cp -f forge/server.jar "$dir/server.jar" 2>/dev/null || { say "  lipsește jar-ul Forge pregătit"; continue; } ;;
+      esac
+      mkdir -p "$dir/mods"
+      pack="bench/lineup/modpack/mods"
+      n=0
+      if [ -d "$pack" ]; then
+        for m in "$pack"/*.jar; do [ -f "$m" ] && cp -f "$m" "$dir/mods/" && n=$((n+1)); done
+      fi
+      say "  moduri pe server: $n (din $pack)"
+      if [ "$with_mod" = "yes" ]; then
+        if [ -f "lineup-modjar/oxihybrid-core.jar" ]; then
+          cp -f "lineup-modjar/oxihybrid-core.jar" "$dir/mods/"
+          say "  mod: oxihybrid-core.jar"
+        else
+          say "  FĂRĂ jar de mod -- ar fi Arclight simplu, deci sar peste"
+          continue
+        fi
       fi
       ;;
   esac
@@ -357,8 +380,26 @@ PY
   if [ -z "${NODE_PATH:-}" ] && [ -d /tmp/bot/node_modules ]; then
     export NODE_PATH=/tmp/bot/node_modules
   fi
+  # A VERDICT SAYS WHERE IT BREAKS. THIS SAYS WHAT IT COSTS.
+  #
+  # Until now every receipt had one kind of number -- how many bots stayed
+  # connected -- and no CPU and no memory. "Lower CPU, lower memory, more
+  # players" cannot be answered from a player count, and GC pause totals are
+  # not CPU: a server can burn four cores and pause 200 ms, or use one core and
+  # pause three seconds. sample_proc.sh reads the kernel's own accounting for
+  # this pid; resource_stats.py reports the median of the steady-state window.
+  bash tools/ci/sample_proc.sh "$pid" "$dir/resource.tsv" &
+  samp_pid=$!
+
   ( cd tools/ci/bot && NODE_PATH="${NODE_PATH:-}" node hold.js 127.0.0.1 25565 \
       "$PLAYERS" "$SECONDS_TO_HOLD" "$name" "${RAMP:-}" ) > "$dir/hold.txt" 2>&1 || true
+
+  kill "$samp_pid" 2>/dev/null; wait "$samp_pid" 2>/dev/null
+  if [ -s "$dir/resource.tsv" ]; then
+    python3 tools/ci/resource_stats.py "$dir/resource.tsv" "$RECEIPT"
+  else
+    say "  consum: nemăsurat (fără eșantioane /proc)"
+  fi
   grep -a '^HOLD_JSON' "$dir/hold.txt" | sed 's/^HOLD_JSON //' > "$dir/hold.json" || true
   grep -a '^VERDICT' "$dir/hold.txt" | sed 's/^/  /' | tee -a "$RECEIPT"
   if [ -s "$dir/hold.json" ]; then

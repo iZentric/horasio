@@ -146,6 +146,49 @@ jobs:
           ( cd tools/ci/bot && node -e "require('mineflayer'); console.log('mineflayer resolves from tools/ci/bot')" )
           echo "holder: $(wc -l < tools/ci/bot/hold.js) lines, concurrent join present"
 
+      # BUILD THE MOD, AND THE RUST INSIDE IT
+      # -------------------------------------
+      # The jar the servers are about to load does not exist until this step.
+      # tools/ci/build_mod.sh compiles the mod against a stub @Mod, packs every
+      # built kernel .so as natives/, and writes the manifest that makes the
+      # probe load all of them -- so a jar booted without this step is a mod
+      # that reports "nativ indisponibil" and runs pure Java, which is exactly
+      # the "with Rust" row of the comparison but mislabelled.
+      #
+      # The kernels are built here rather than reused from a cache because a
+      # cached .so is a claim about a file nobody in this run compiled.
+      - name: build the Rust kernels and the mod jar that carries them
+        timeout-minutes: 25
+        run: |
+          set -euo pipefail
+          curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.88.0
+          . "$HOME/.cargo/env"
+          cargo build --release --manifest-path native/Cargo.toml
+          echo "== .so files:"
+          for so in native/target/release/*.so; do printf '  %s %s bytes\n' "$(basename "$so")" "$(stat -c%s "$so")"; done
+          mkdir -p mods/oxihybrid-core/build/libs lineup-modjar
+          OUT=mods/oxihybrid-core/build/libs bash tools/ci/build_mod.sh
+          cp mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar lineup-modjar/oxihybrid-core.jar
+          echo "== natives packed in the mod:"
+          unzip -l lineup-modjar/oxihybrid-core.jar | grep -E 'natives/|\.so' | head -12
+          echo "== manifest the probe reads:"
+          unzip -p lineup-modjar/oxihybrid-core.jar oxihybrid-native.properties
+
+      # THE MODPACK, AND WHY IT IS A SEPARATE STEP
+      # ------------------------------------------
+      # bench/lineup/modpack/mods did not exist: every number this project had
+      # was measured on servers with an empty mods/ directory, which is why 100
+      # players held easily on a void world. This copies the server half of the
+      # client pack, and fails loudly on a jar nobody classified.
+      - name: build the server modpack and prove it is not empty
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          bash tools/ci/mods_from_client.sh
+          n=$(ls -1 bench/lineup/modpack/mods/*.jar | wc -l)
+          echo "$n server mods"
+          [ "$n" -ge 8 ] || { echo "::error::server modpack has $n jars; capacity would be measured on a nearly empty server"; exit 1; }
+
       - name: boot each jar and hold players on it
         timeout-minutes: 55
         run: |
