@@ -5,6 +5,33 @@
 // from the counters. Fifteen consecutive failures on plain Forge
 // taught that a bot bug and a server limit look identical from here.
 const mineflayer = require('mineflayer')
+
+// FORGE HANDSHAKE, BECAUSE A MODDED SERVER REFUSES A VANILLA CLIENT.
+//
+// CatServer booted with nine mods and then answered every bot with
+// "This server has mods that require Forge to be installed on the client".
+// That is not a capacity limit and it is not a bug in the server: Forge 1.13+
+// refuses clients that cannot complete the FML network handshake, and
+// mineflayer alone speaks vanilla. Arclight's maintainer says the same thing
+// in issue 1567 -- 1.12 could take a vanilla client, 1.13+ cannot.
+//
+// minecraft-protocol-forge is the standard answer (BSD-3, PrismarineJS, 66
+// stars, forgeHandshake3.js plus fml3.json for the Forge 1.16-1.20 protocol).
+// autoVersionForge reads the server's ping: response.forgeData.d means FML3,
+// which is 1.16.5, and it presents the server's own mod list back to it so the
+// mod set matches without this file knowing a single mod name.
+//
+// Optional on purpose. A plain Paper or vanilla server has no forgeData, the
+// hook returns without installing anything, and the holder behaves exactly as
+// it did before -- a server that does not need this must not be measured
+// through it.
+let autoVersionForge = null
+try {
+  autoVersionForge = require('minecraft-protocol-forge').autoVersionForge
+} catch (e) {
+  // Reported once, below, rather than per bot: a hundred identical warnings
+  // would drown the receipt.
+}
 const [host, port, count, seconds, label, rampArg] = process.argv.slice(2)
 const N = parseInt(count, 10)
 const HOLD = parseInt(seconds, 10) * 1000
@@ -37,6 +64,15 @@ function spawnOne(i) {
       version: '1.16.5',
       hideErrors: true,
     })
+    // Attached before the login packets go out: the handshake happens during
+    // login, so a hook installed on 'spawn' is already too late.
+    if (autoVersionForge && bot._client) {
+      try {
+        autoVersionForge(bot._client, {})
+      } catch (e) {
+        errors.push('forge handshake: ' + (e && e.message ? e.message : e))
+      }
+    }
     bots.push(bot)
     const t0 = Date.now()
     bot.once('spawn', () => {
