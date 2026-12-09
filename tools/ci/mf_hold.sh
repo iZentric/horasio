@@ -294,7 +294,22 @@ PY
 
   # --- boot -------------------------------------------------------------
   start=$(date +%s)
-  ( cd "$dir" && exec java -Xms1024M -Xmx1024M -XX:+UseG1GC \
+  # HEAP, AND WHY IT IS NOT A DETAIL
+  # --------------------------------
+  # This ran at -Xms1024M -Xmx1024M for every server at every player count. A
+  # hundred players on a modded hybrid in one gigabyte is not a tuning choice,
+  # it is a shortage: the collector spends the hold window reclaiming, and the
+  # "GC: pauses 214 total 3059 ms" in the 100-player receipt is that shortage
+  # showing up in the only place it can.
+  #
+  # JAVA_XMX lets a run choose the heap, so the same job can measure the same
+  # servers with and without the standard flags. Default stays 1024M: changing
+  # it silently would make every earlier receipt incomparable.
+  JAVA_XMX="${JAVA_XMX:-1024M}"
+  JAVA_XMS="${JAVA_XMS:-$JAVA_XMX}"
+  JAVA_EXTRA="${JAVA_EXTRA:-}"
+  say "  heap: $JAVA_XMS..$JAVA_XMX ${JAVA_EXTRA:+(+ extra flags)}"
+  ( cd "$dir" && exec java -Xms"$JAVA_XMS" -Xmx"$JAVA_XMX" -XX:+UseG1GC $JAVA_EXTRA \
       -Xlog:gc*:file="$PWD/gc.log":time,uptime,level,tags \
       -jar server.jar nogui > stdout.log 2>&1 ) &
   pid=$!
