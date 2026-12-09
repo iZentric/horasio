@@ -42,13 +42,23 @@ jobs:
         with:
           ref: arena/2d96bd1f-horasio
 
-      # JDK 11 is what the server runs; JDK 21's `jfr` reads the recording.
-      # Both are installed because the recording and the reader are separate
-      # halves of the trick this project already documented.
+      # THE SERVER RUNS ON JDK 8, NOT 21, AND RUNNING IT ON 21 IS NOT A DETAIL.
+      #
+      # CatServer 1.16.5 ships Java 8 bytecode and Mixin reads companion class
+      # metadata via the boot class loader. On JDK 21 the classes are no longer
+      # there in the form Mixin looks for, and the server dies before "Done (":
+      #
+      #   Caused by: org.spongepowered.asm.mixin.throwables.      #   ClassMetadataNotFoundException: java.util.concurrent.Executor
+      #
+      # That is a fact about the SERVER, not about profiling, and it silently
+      # disqualified every run of this job before it was noticed. JDK 8 for the
+      # server; the recording is read by a JDK 21 installed separately in the
+      # step that needs it, which is the same record/read split jfr_profile.sh
+      # already relies on.
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "8"
 
       - uses: actions/setup-node@v4
         with:
@@ -77,6 +87,15 @@ jobs:
             "${{ inputs.seconds || '90' }}" \
             4G \
             "${{ inputs.jar || 'catserver' }}"
+
+      # Reading needs a newer JVM than recording does. Installed here, after the
+      # server has already exited, so it cannot be the JVM the server ran on.
+      - name: a JDK that can read the recording
+        if: always()
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
 
       - name: keep the receipt
         if: always()
