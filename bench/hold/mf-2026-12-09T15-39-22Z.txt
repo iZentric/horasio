@@ -1,0 +1,59 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-09T15:15:25Z
+boți: ramp 30,60,100, ținuți 120s fiecare
+
+=== arclight-mods ===============================================
+  moduri pe server: 10 (din bench/lineup/modpack/mods)
+  jar: 9954594 bytes
+  heap: 4G..6G (+ extra flags)
+  nuclee: server 0-1, boți 2-3 (separate)
+  BOOT: Done în 68s
+  boți: 60 în 4 procese
+  consum: CPU 0.7 nuclee (18% din 4 nuclee) | RSS 4682 MB | 130 eșantioane în 6.5 min
+  shard VERDICT arclight-mods-s1: HELD all 25 for 120s
+  shard VERDICT arclight-mods-s2: HELD all 25 for 120s
+  shard VERDICT arclight-mods-s0: HELD all 25 for 120s
+  shard VERDICT arclight-mods-s3: HELD all 25 for 120s
+  ceruți 100, intrați 100, încă conectați 100  (4 procese)
+  rust: nemăsurat (modul nu a scris niciun verdict)
+  GC: pauses     33 total      1343.703 ms 
+
+=== catserver-mods ===============================================
+  moduri pe server: 10 (din bench/lineup/modpack/mods)
+  jar: 8009491 bytes
+  heap: 4G..6G (+ extra flags)
+  nuclee: server 0-1, boți 2-3 (separate)
+  BOOT: Done în 87s
+  boți: 60 în 4 procese
+  consum: CPU 0.8 nuclee (20% din 4 nuclee) | RSS 4688 MB | 132 eșantioane în 6.6 min
+  shard VERDICT catserver-mods-s0: HELD all 25 for 120s
+  shard VERDICT catserver-mods-s3: HELD all 25 for 120s
+  shard VERDICT catserver-mods-s1: HELD all 25 for 120s
+  shard VERDICT catserver-mods-s2: HELD all 25 for 120s
+  ceruți 100, intrați 100, încă conectați 100  (4 procese)
+  rust: nemăsurat (modul nu a scris niciun verdict)
+  GC: pauses     32 total      1180.397 ms 
+
+=== oxihybrid ===============================================
+  moduri pe server: 10 (din bench/lineup/modpack/mods)
+  mod: oxihybrid-core.jar
+  jar: 8009491 bytes
+  heap: 4G..6G (+ extra flags)
+  nuclee: server 0-1, boți 2-3 (separate)
+  BOOT: Done în 94s
+  boți: 60 în 4 procese
+  consum: CPU 0.8 nuclee (21% din 4 nuclee) | RSS 4652 MB | 131 eșantioane în 6.6 min
+  shard VERDICT oxihybrid-s0: HELD all 25 for 120s
+  shard VERDICT oxihybrid-s3: HELD all 25 for 120s
+  shard VERDICT oxihybrid-s1: HELD all 25 for 120s
+  shard VERDICT oxihybrid-s2: HELD all 25 for 120s
+  ceruți 100, intrați 100, încă conectați 100  (4 procese)
+  rust: INFO: OxiHybrid backend: nativ activ (ABI 1)
+  GC: pauses     35 total      1231.038 ms 
+
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.
