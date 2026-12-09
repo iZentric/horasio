@@ -203,10 +203,19 @@ jobs:
           # which path it took.
           bash tools/ci/fetch_mixin_jar.sh build/arclight-server.jar build/mixin-annotations.jar \
             || { echo "::error::no Mixin annotations available";                  echo "nested jars found: $(unzip -Z1 build/arclight-server.jar | grep -ciE '\.jar$')";                  unzip -Z1 build/arclight-server.jar | head -20; exit 1; }
+          # TEE THE WHOLE BUILD. build_mod.sh exits 1 on a javac failure and its
+          # reason goes to stdout, which is the one channel this sandbox cannot
+          # read. Writing it to build/diag/ puts the compiler's own words in the
+          # repository, next to the diagnostics that already got us this far.
+          mkdir -p build/diag
+          set +e
           OUT=mods/oxihybrid-core/build/libs \
             MIXIN_SERVER_JAR=build/arclight-server.jar \
             MIXIN_ANNOTATIONS=build/mixin-annotations.jar \
-            bash tools/ci/build_mod.sh
+            bash tools/ci/build_mod.sh 2>&1 | tee build/diag/build_mod.log
+          rc=${PIPESTATUS[0]}
+          echo "build_mod.sh exit: $rc"
+          exit "$rc"
           cp mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar lineup-modjar/oxihybrid-core.jar
           echo "== natives packed in the mod:"
           unzip -l lineup-modjar/oxihybrid-core.jar | grep -E 'natives/|\.so' | head -12
