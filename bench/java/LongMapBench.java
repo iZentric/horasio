@@ -37,6 +37,18 @@ public final class LongMapBench {
         return x;
     }
 
+    /**
+     * A non-negative index.
+     *
+     * <p>A shift-based generator returns signed longs, so {@code rnd() % n} is
+     * negative half the time. That threw ArrayIndexOutOfBounds on the first
+     * run of this bench and is the kind of thing parity testing does not catch,
+     * because parity failed before it started.
+     */
+    private static int idx(int n) {
+        return (int) ((rnd() >>> 1) % n);
+    }
+
     /** A hand-written open-addressing map in Java: the honest baseline. */
     static final class JavaLongMap {
         private long[] keys;
@@ -150,7 +162,7 @@ public final class LongMapBench {
         int hitMask = 0;
         for (int i = 0; i < OPS; i++) {
             boolean hit = (rnd() & 1) == 0;
-            long k = present[(int) (rnd() % KEYS)];
+            long k = present[idx(KEYS)];
             probes[i] = hit ? k : k + 1_000_003L;
             if (hit) {
                 hitMask++;
