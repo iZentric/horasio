@@ -93,6 +93,12 @@ run "jni: native declarations <-> exported symbols" \
 # declare one and no to the two that do not.
 run "jar reachability: its own eight cases (6 class files, 2 jars)" \
     python3 tools/ci/verify_jar_reachability.py --self-test
+# Java 9+ API in a tree compiled with --release 8. javac catches it seven
+# minutes into a runner; this catches it in a second on a laptop. Two real
+# bugs (Optional.isEmpty, Arrays.equals ranges) came from moving classes into
+# the jar, which is exactly the operation that invites them.
+run "java: no 9+ API in a --release 8 tree" \
+    python3 tools/ci/check_java8_api.py
 # A tool that is behind is a tool that will break on its own schedule. This
 # asks the registries; offline it only checks that the pins exist.
 run "tools: every pinned external tool is the newest one" \

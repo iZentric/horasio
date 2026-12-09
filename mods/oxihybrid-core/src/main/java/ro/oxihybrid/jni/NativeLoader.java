@@ -82,7 +82,7 @@ public final class NativeLoader {
         Optional<String> probeName = resourceName(
                 System.getProperty("os.name", "").toLowerCase(Locale.ROOT),
                 System.getProperty("os.arch", "").toLowerCase(Locale.ROOT));
-        if (probeName.isEmpty()) {
+        if (!probeName.isPresent()) {
             reason = "no native build for " + System.getProperty("os.name") + "/"
                     + System.getProperty("os.arch") + " (only linux-x86_64 is built);"
                     + " running pure Java";
