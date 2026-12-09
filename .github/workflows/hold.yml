@@ -233,6 +233,16 @@ jobs:
           if ! cargo build --release --manifest-path native/Cargo.toml 2>&1 | tee build/diag/cargo-build.log; then
             echo "::error::cargo build failed; last 40 lines follow"
             tail -40 build/diag/cargo-build.log
+            # PUBLISH IT BEFORE EXITING. The runner's disk is deleted with the
+            # job, so the only way this error survives is if it lands in the
+            # repository. set -e means we never reach the diagnostic step.
+            mkdir -p .live
+            cp build/diag/cargo-build.log .live/cargo-build.log
+            source tools/ci/identity.sh 2>/dev/null || true
+            identify ci 2>/dev/null || true
+            git add -f .live/cargo-build.log
+            bash tools/ci/commit.sh -m "hold: cargo build failed (the compiler's words)" || true
+            for a in 1 2 3; do git push && break; sleep 3; git pull --rebase --autostash -q || true; done
             exit 1
           fi
           echo "== .so files:"
