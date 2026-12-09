@@ -382,8 +382,10 @@ jobs:
               cat build/diag/build.txt 2>/dev/null || echo "  (no diagnostics file)";
             } > "$dest"
           fi
-          git config user.name "hold-bot"
-          git config user.email "hold-bot@users.noreply.github.com"
+          # One account, several names: the email decides attribution, the name
+          # only labels the kind of work. See tools/ci/identity.sh.
+          source tools/ci/identity.sh
+          identify bench
           git add "$dest"
           git commit -m "hold: mineflayer, real jars ($(basename "$dest" .txt))" || true
           for a in 1 2 3; do git push && break; sleep 3; git pull --rebase --autostash || true; done

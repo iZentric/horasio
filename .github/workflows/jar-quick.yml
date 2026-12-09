@@ -150,7 +150,7 @@ jobs:
           PY
 
           { echo "port=$PORT"; echo "jar=$JAR"; echo "state=up"; echo "up=$(date -u +%H:%M:%SZ)"; } > ../.live/jar-quick.txt
-          cd .. && git config user.name "oxi runner" && git config user.email "runner@users.noreply.github.com"
+          cd .. && source tools/ci/identity.sh && identify java
           git add -f .live/jar-quick.txt
           git diff --cached --quiet || { git commit -q -m "jar-quick: up on $PORT"; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME"; git push -q origin "HEAD:$GITHUB_REF_NAME"; }
           sleep 600
@@ -172,6 +172,6 @@ jobs:
             echo "== java"
             java -version 2>&1
           } > .live/jar-quick-log.txt
-          git config user.name "oxi runner"; git config user.email "runner@users.noreply.github.com"
+          source tools/ci/identity.sh; identify java
           git add -f .live/jar-quick-log.txt
           git diff --cached --quiet || { git commit -q -m "jar-quick: log"; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME"; git push -q origin "HEAD:$GITHUB_REF_NAME" || true; }

@@ -131,8 +131,10 @@ jobs:
       - name: publish the build log
         if: always()
         run: |
-          git config user.name "oxi runner"
-          git config user.email "runner@users.noreply.github.com"
+          # One account, several names: the email decides attribution, the name
+          # only labels the kind of work. See tools/ci/identity.sh.
+          source tools/ci/identity.sh
+          identify java
           git add -f .live/mod-jar.txt
           if ! git diff --cached --quiet; then
             git commit -q -m "mod: jar build log" || true
@@ -315,8 +317,9 @@ jobs:
       - name: publish what the server said
         if: always()
         run: |
-          git config user.name "oxi runner"
-          git config user.email "runner@users.noreply.github.com"
+          # One account, several names: email decides attribution, name labels the work.
+          source tools/ci/identity.sh
+          identify java
           git add -f .live/mod-load.txt
           if ! git diff --cached --quiet; then
             git commit -q -m "mod: what the server logged" || true
@@ -359,8 +362,9 @@ jobs:
       - name: publish
         if: always()
         run: |
-          git config user.name "oxi runner"
-          git config user.email "runner@users.noreply.github.com"
+          # One account, several names: email decides attribution, name labels the work.
+          source tools/ci/identity.sh
+          identify java
           git add -f .live/afk-bridge.txt
           if ! git diff --cached --quiet; then
             git commit -q -m "essentialsx: bridge test log" || true

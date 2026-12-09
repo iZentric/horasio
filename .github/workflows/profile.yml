@@ -125,8 +125,9 @@ jobs:
         if: always()
         run: |
           set -uo pipefail
-          git config user.name "arena-agent"
-          git config user.email "297053741+arena-agent@users.noreply.github.com"
+          # One account, several names: email decides attribution, name labels the work.
+          source tools/ci/identity.sh
+          identify bench
           git add bench/profile/ 2>/dev/null || true
           git diff --cached --quiet && { echo "nothing new"; exit 0; }
           git commit -m "profile: what the tick spends time and memory on, under load ($(date -u +%FT%TZ))"

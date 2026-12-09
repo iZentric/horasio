@@ -441,8 +441,9 @@ jobs:
           # finding that contradicted it
           # bound what enters git: logs are evidence, 300 MB of loop is not
           find srv/hold srv/mf -name '*.log' -size +2M -delete 2>/dev/null || true
-          git config user.name  "hold-bot"
-          git config user.email "hold-bot@users.noreply.github.com"
+          # One account, several names: email decides attribution, name labels the work.
+          source tools/ci/identity.sh
+          identify bench
           git add bench/hold
           git commit -m "hold: what the real jars did ($(date -u +%Y-%m-%dT%H:%MZ))" || true
           # best effort: the lineup workflow commits to this branch from many

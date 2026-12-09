@@ -158,8 +158,9 @@ jobs:
         if: always()
         run: |
           mkdir -p bench/rust-servers
-          git config user.name  "rust-build-bot"
-          git config user.email "rust-build-bot@users.noreply.github.com"
+          # One account, several names: email decides attribution, name labels the work.
+          source tools/ci/identity.sh
+          identify java
           git add bench/rust-servers/BUILD.txt 2>/dev/null || true
           git diff --cached --quiet && exit 0
           git commit -m "rust servers: build receipt $(date -u +%Y-%m-%dT%H:%MZ)"

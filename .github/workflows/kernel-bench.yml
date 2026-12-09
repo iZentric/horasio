@@ -69,8 +69,10 @@ jobs:
           set -uo pipefail
           f=bench/results/kernel-java-vs-rust.txt
           [ -s "$f" ] || { echo "nothing to commit"; exit 0; }
-          git config user.name "arena-agent"
-          git config user.email "297053741+arena-agent@users.noreply.github.com"
+          # One account, several names: the email decides attribution, the name
+          # only labels the kind of work. See tools/ci/identity.sh.
+          source tools/ci/identity.sh
+          identify bench
           git add "$f"
           git diff --cached --quiet && { echo "identical to the last run"; exit 0; }
           git commit -m "kernel-bench: the measured number ($(date -u +%FT%TZ))"

@@ -150,9 +150,10 @@ jobs:
           # A reason that only exists inside an artifact cannot be read from the
           # repo, and artifacts expired on this project before. Commit it from
           # the job that observed it, on a retry loop, without blocking the job.
+          source tools/ci/identity.sh && identify bench
           git add -f "$OUT/reason.txt" 2>/dev/null || true
           if ! git diff --cached --quiet; then
-            git -c user.name="oxi runner" -c user.email="runner@users.noreply.github.com" \
+            git \
               commit -q -m "failure: ${{ matrix.name }} ${{ matrix.variant }} -- reason" || true
             for a in 1 2 3; do
               git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true
@@ -200,8 +201,9 @@ jobs:
           python3 bench/lineup/rank.py "bench/lineup/$DAY/raw.csv" | tee "bench/lineup/$DAY/ranked.md"
           python3 bench/lineup/chart.py "bench/lineup/$DAY/raw.csv" site/index.html 2>&1 | tail -3 || true
           python3 bench/lineup/board.py site/detalii.html
-          git config user.name "oxi runner"
-          git config user.email "runner@users.noreply.github.com"
+          # One account, several names: email decides attribution, name labels the work.
+          source tools/ci/identity.sh
+          identify bench
           git add -f bench/lineup site 2>/dev/null || true
           git add -f bench/lineup/failures 2>/dev/null || true
           if ! git diff --cached --quiet; then

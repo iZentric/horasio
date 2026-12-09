@@ -42,8 +42,10 @@ jobs:
             echo
             cat /tmp/t.txt
           } > .live/probe-tests.txt
-          git config user.name "oxi runner"
-          git config user.email "runner@users.noreply.github.com"
+          # One account, several names: the email decides attribution, the name
+          # only labels the kind of work. See tools/ci/identity.sh.
+          source tools/ci/identity.sh
+          identify rust
           git add -f .live/probe-tests.txt
           git commit -q -m "probe: cargo test output (exit $rc)" || echo "nothing to commit"
           for i in 1 2 3; do
