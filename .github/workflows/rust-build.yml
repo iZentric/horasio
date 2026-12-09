@@ -16,7 +16,15 @@ name: rust build (compile the kernels, finally)
 on:
   push:
     paths:
+      # ITS OWN FILE IS IN THE LIST, and it was not before. Editing only this
+      # workflow started nothing, so the commit that added `cargo test` to it
+      # was never run by it -- the same invisible-workflow trap the comment
+      # above kernel-bench describes, hit again in a different file. A workflow
+      # whose push filter excludes itself can be edited forever without ever
+      # executing the edit.
+      - '.github/workflows/rust-build.yml'
       - 'native/**'
+      - 'mods/**'
       - .github/rust-build-request.json
   workflow_dispatch:
 
