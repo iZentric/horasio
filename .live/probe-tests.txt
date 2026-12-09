@@ -8,9 +8,8 @@ exit=101
 [1m[32m   Compiling[0m oxihybrid-stove-cook v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/stove_cook)
 [1m[32m   Compiling[0m oxihybrid-long-map v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/long_map)
 [1m[32m   Compiling[0m oxihybrid-packet-zlib v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/packet_zlib)
-[1m[32m   Compiling[0m oxihybrid-entity-cull v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/entity_cull)
-[1m[32m   Compiling[0m oxi-host v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/host)
 [1m[32m   Compiling[0m oxihybrid-clumps-xp v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/clumps_xp)
+[1m[32m   Compiling[0m oxihybrid-entity-cull v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/entity_cull)
 [0m[1m[33mwarning[0m[0m[1m: constant `B` is never used[0m
 [0m   [0m[0m[1m[38;5;12m--> [0m[0mkernels/clumps_xp/src/lib.rs:214:11[0m
 [0m    [0m[0m[1m[38;5;12m|[0m
@@ -34,7 +33,9 @@ exit=101
 [0m    [0m[0m[1m[38;5;12m|[0m
 [0m    [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_variables)]` on by default[0m
 
+[1m[33mwarning[0m[1m:[0m `oxihybrid-clumps-xp` (lib) generated 2 warnings
 [1m[32m   Compiling[0m oxihybrid-net-stage v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/net_stage)
+[1m[32m   Compiling[0m oxihybrid-worldgen-noise v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/worldgen_noise)
 [0m[1m[33mwarning[0m[0m[1m: unused import: `log_line`[0m
 [0m  [0m[0m[1m[38;5;12m--> [0m[0mkernels/net_stage/src/jni.rs:53:14[0m
 [0m   [0m[0m[1m[38;5;12m|[0m
@@ -43,149 +44,21 @@ exit=101
 [0m   [0m[0m[1m[38;5;12m|[0m
 [0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_imports)]` on by default[0m
 
-[1m[33mwarning[0m[1m:[0m `oxihybrid-clumps-xp` (lib) generated 2 warnings
-[1m[32m   Compiling[0m oxihybrid-tick-loop v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/tick_loop)
 [1m[33mwarning[0m[1m:[0m `oxihybrid-entity-cull` (lib) generated 1 warning
-[1m[32m   Compiling[0m oxihybrid-worldgen-noise v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/worldgen_noise)
-[0m[1m[38;5;9merror[E0583][0m[0m[1m: file not found for module `atomic_f32`[0m
-[0m [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/math.rs:4:1[0m
-[0m  [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;12m4[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0mpub mod atomic_f32;[0m
-[0m  [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;9m^^^^^^^^^^^^^^^^^^^[0m
-[0m  [0m[0m[1m[38;5;12m|[0m
-[0m  [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: to create the module `atomic_f32`, create file "kernels/worldgen_noise/src/math/atomic_f32.rs" or "kernels/worldgen_noise/src/math/atomic_f32/mod.rs"[0m
-[0m  [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: if there is a `mod atomic_f32` elsewhere in the crate already, import it with `use crate::...` instead[0m
-
-[0m[1m[38;5;9merror[E0583][0m[0m[1m: file not found for module `bit_storage`[0m
-[0m [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/math.rs:5:1[0m
-[0m  [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;12m5[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0mpub mod bit_storage;[0m
-[0m  [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;9m^^^^^^^^^^^^^^^^^^^^[0m
-[0m  [0m[0m[1m[38;5;12m|[0m
-[0m  [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: to create the module `bit_storage`, create file "kernels/worldgen_noise/src/math/bit_storage.rs" or "kernels/worldgen_noise/src/math/bit_storage/mod.rs"[0m
-[0m  [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: if there is a `mod bit_storage` elsewhere in the crate already, import it with `use crate::...` instead[0m
-
-[0m[1m[38;5;9merror[E0583][0m[0m[1m: file not found for module `block_box`[0m
-[0m [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/math.rs:6:1[0m
-[0m  [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;12m6[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0mpub mod block_box;[0m
-[0m  [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;9m^^^^^^^^^^^^^^^^^^[0m
-[0m  [0m[0m[1m[38;5;12m|[0m
-[0m  [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: to create the module `block_box`, create file "kernels/worldgen_noise/src/math/block_box.rs" or "kernels/worldgen_noise/src/math/block_box/mod.rs"[0m
-[0m  [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: if there is a `mod block_box` elsewhere in the crate already, import it with `use crate::...` instead[0m
-
-[0m[1m[38;5;9merror[E0583][0m[0m[1m: file not found for module `boundingbox`[0m
-[0m [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/math.rs:7:1[0m
-[0m  [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;12m7[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0mpub mod boundingbox;[0m
-[0m  [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;9m^^^^^^^^^^^^^^^^^^^^[0m
-[0m  [0m[0m[1m[38;5;12m|[0m
-[0m  [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: to create the module `boundingbox`, create file "kernels/worldgen_noise/src/math/boundingbox.rs" or "kernels/worldgen_noise/src/math/boundingbox/mod.rs"[0m
-[0m  [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: if there is a `mod boundingbox` elsewhere in the crate already, import it with `use crate::...` instead[0m
-
-[0m[1m[38;5;9merror[E0583][0m[0m[1m: file not found for module `bounds`[0m
-[0m [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/math.rs:8:1[0m
-[0m  [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;12m8[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0mpub mod bounds;[0m
-[0m  [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;9m^^^^^^^^^^^^^^^[0m
-[0m  [0m[0m[1m[38;5;12m|[0m
-[0m  [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: to create the module `bounds`, create file "kernels/worldgen_noise/src/math/bounds.rs" or "kernels/worldgen_noise/src/math/bounds/mod.rs"[0m
-[0m  [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: if there is a `mod bounds` elsewhere in the crate already, import it with `use crate::...` instead[0m
-
-[0m[1m[38;5;9merror[E0583][0m[0m[1m: file not found for module `euler_angle`[0m
-[0m [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/math.rs:9:1[0m
-[0m  [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;12m9[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0mpub mod euler_angle;[0m
-[0m  [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;9m^^^^^^^^^^^^^^^^^^^^[0m
-[0m  [0m[0m[1m[38;5;12m|[0m
-[0m  [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: to create the module `euler_angle`, create file "kernels/worldgen_noise/src/math/euler_angle.rs" or "kernels/worldgen_noise/src/math/euler_angle/mod.rs"[0m
-[0m  [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: if there is a `mod euler_angle` elsewhere in the crate already, import it with `use crate::...` instead[0m
-
-[0m[1m[38;5;9merror[E0583][0m[0m[1m: file not found for module `experience`[0m
-[0m  [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/math.rs:10:1[0m
-[0m   [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;12m10[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0mpub mod experience;[0m
-[0m   [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;9m^^^^^^^^^^^^^^^^^^^[0m
-[0m   [0m[0m[1m[38;5;12m|[0m
-[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: to create the module `experience`, create file "kernels/worldgen_noise/src/math/experience.rs" or "kernels/worldgen_noise/src/math/experience/mod.rs"[0m
-[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: if there is a `mod experience` elsewhere in the crate already, import it with `use crate::...` instead[0m
-
-[0m[1m[38;5;9merror[E0583][0m[0m[1m: file not found for module `float_provider`[0m
-[0m  [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/math.rs:11:1[0m
-[0m   [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;12m11[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0mpub mod float_provider;[0m
-[0m   [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;9m^^^^^^^^^^^^^^^^^^^^^^^[0m
-[0m   [0m[0m[1m[38;5;12m|[0m
-[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: to create the module `float_provider`, create file "kernels/worldgen_noise/src/math/float_provider.rs" or "kernels/worldgen_noise/src/math/float_provider/mod.rs"[0m
-[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: if there is a `mod float_provider` elsewhere in the crate already, import it with `use crate::...` instead[0m
-
-[0m[1m[38;5;9merror[E0583][0m[0m[1m: file not found for module `int_provider`[0m
-[0m  [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/math.rs:12:1[0m
-[0m   [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;12m12[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0mpub mod int_provider;[0m
-[0m   [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;9m^^^^^^^^^^^^^^^^^^^^^[0m
-[0m   [0m[0m[1m[38;5;12m|[0m
-[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: to create the module `int_provider`, create file "kernels/worldgen_noise/src/math/int_provider.rs" or "kernels/worldgen_noise/src/math/int_provider/mod.rs"[0m
-[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: if there is a `mod int_provider` elsewhere in the crate already, import it with `use crate::...` instead[0m
-
-[0m[1m[38;5;9merror[E0583][0m[0m[1m: file not found for module `pool`[0m
-[0m  [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/math.rs:13:1[0m
-[0m   [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;12m13[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0mpub mod pool;[0m
-[0m   [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;9m^^^^^^^^^^^^^[0m
-[0m   [0m[0m[1m[38;5;12m|[0m
-[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: to create the module `pool`, create file "kernels/worldgen_noise/src/math/pool.rs" or "kernels/worldgen_noise/src/math/pool/mod.rs"[0m
-[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: if there is a `mod pool` elsewhere in the crate already, import it with `use crate::...` instead[0m
-
-[0m[1m[38;5;9merror[E0583][0m[0m[1m: file not found for module `position`[0m
-[0m  [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/math.rs:14:1[0m
-[0m   [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;12m14[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0mpub mod position;[0m
-[0m   [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;9m^^^^^^^^^^^^^^^^^[0m
-[0m   [0m[0m[1m[38;5;12m|[0m
-[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: to create the module `position`, create file "kernels/worldgen_noise/src/math/position.rs" or "kernels/worldgen_noise/src/math/position/mod.rs"[0m
-[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: if there is a `mod position` elsewhere in the crate already, import it with `use crate::...` instead[0m
-
-[0m[1m[38;5;9merror[E0583][0m[0m[1m: file not found for module `vector2`[0m
-[0m  [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/math.rs:15:1[0m
-[0m   [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;12m15[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0mpub mod vector2;[0m
-[0m   [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;9m^^^^^^^^^^^^^^^^[0m
-[0m   [0m[0m[1m[38;5;12m|[0m
-[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: to create the module `vector2`, create file "kernels/worldgen_noise/src/math/vector2.rs" or "kernels/worldgen_noise/src/math/vector2/mod.rs"[0m
-[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: if there is a `mod vector2` elsewhere in the crate already, import it with `use crate::...` instead[0m
-
-[0m[1m[38;5;9merror[E0583][0m[0m[1m: file not found for module `vector3`[0m
-[0m  [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/math.rs:16:1[0m
-[0m   [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;12m16[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0mpub mod vector3;[0m
-[0m   [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;9m^^^^^^^^^^^^^^^^[0m
-[0m   [0m[0m[1m[38;5;12m|[0m
-[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: to create the module `vector3`, create file "kernels/worldgen_noise/src/math/vector3.rs" or "kernels/worldgen_noise/src/math/vector3/mod.rs"[0m
-[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: if there is a `mod vector3` elsewhere in the crate already, import it with `use crate::...` instead[0m
-
-[0m[1m[38;5;9merror[E0583][0m[0m[1m: file not found for module `vertical_surface_type`[0m
-[0m  [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/math.rs:17:1[0m
-[0m   [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;12m17[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0mpub mod vertical_surface_type;[0m
-[0m   [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;9m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
-[0m   [0m[0m[1m[38;5;12m|[0m
-[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: to create the module `vertical_surface_type`, create file "kernels/worldgen_noise/src/math/vertical_surface_type.rs" or "kernels/worldgen_noise/src/math/vertical_surface_type/mod.rs"[0m
-[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: if there is a `mod vertical_surface_type` elsewhere in the crate already, import it with `use crate::...` instead[0m
-
+[1m[32m   Compiling[0m oxihybrid-tick-loop v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/tick_loop)
 [0m[1m[38;5;9merror[E0432][0m[0m[1m: unresolved import `super::GRADIENTS`[0m
 [0m [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/simplex.rs:7:5[0m
 [0m  [0m[0m[1m[38;5;12m|[0m
 [0m[1m[38;5;12m7[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse super::GRADIENTS;[0m
 [0m  [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[38;5;9m^^^^^^^^^^^^^^^^[0m[0m [0m[0m[1m[38;5;9mno `GRADIENTS` in the root[0m
 
-[0m[1m[38;5;9merror[E0432][0m[0m[1m: unresolved import `num_traits`[0m
-[0m [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/math.rs:1:5[0m
+[0m[1m[38;5;9merror[E0432][0m[0m[1m: unresolved imports `crate::math::floor_to_i32`, `crate::math::lerp3`[0m
+[0m [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/perlin.rs:2:12[0m
 [0m  [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;12m1[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse num_traits::{Float, One, PrimInt, Zero};[0m
-[0m  [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[38;5;9m^^^^^^^^^^[0m[0m [0m[0m[1m[38;5;9muse of unresolved module or unlinked crate `num_traits`[0m
-[0m  [0m[0m[1m[38;5;12m|[0m
-[0m  [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: if you wanted to use a crate named `num_traits`, use `cargo add num_traits` to add it to your `Cargo.toml`[0m
+[0m[1m[38;5;12m2[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    math::{floor_to_i32, lerp3},[0m
+[0m  [0m[0m[1m[38;5;12m|[0m[0m            [0m[0m[1m[38;5;9m^^^^^^^^^^^^[0m[0m  [0m[0m[1m[38;5;9m^^^^^[0m[0m [0m[0m[1m[38;5;9mno `lerp3` in `math`[0m
+[0m  [0m[0m[1m[38;5;12m|[0m[0m            [0m[0m[1m[38;5;9m|[0m
+[0m  [0m[0m[1m[38;5;12m|[0m[0m            [0m[0m[1m[38;5;9mno `floor_to_i32` in `math`[0m
 
 [0m[1m[38;5;9merror[E0432][0m[0m[1m: unresolved import `num_traits`[0m
 [0m [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/simplex.rs:3:5[0m
@@ -195,22 +68,6 @@ exit=101
 [0m  [0m[0m[1m[38;5;12m|[0m
 [0m  [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: if you wanted to use a crate named `num_traits`, use `cargo add num_traits` to add it to your `Cargo.toml`[0m
 
-[0m[1m[33mwarning[0m[0m[1m: unused macro definition: `vector_codec_impl`[0m
-[0m   [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/math.rs:529:14[0m
-[0m    [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;12m529[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0mmacro_rules! vector_codec_impl {[0m
-[0m    [0m[0m[1m[38;5;12m|[0m[0m              [0m[0m[1m[33m^^^^^^^^^^^^^^^^^[0m
-[0m    [0m[0m[1m[38;5;12m|[0m
-[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_macros)]` on by default[0m
-
-[0m[1m[33mwarning[0m[0m[1m: unused import: `vector_codec_impl`[0m
-[0m   [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/math.rs:565:16[0m
-[0m    [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;12m565[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0mpub(crate) use vector_codec_impl;[0m
-[0m    [0m[0m[1m[38;5;12m|[0m[0m                [0m[0m[1m[33m^^^^^^^^^^^^^^^^^[0m
-[0m    [0m[0m[1m[38;5;12m|[0m
-[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_imports)]` on by default[0m
-
 [0m[1m[38;5;9merror[E0433][0m[0m[1m: failed to resolve: use of unresolved module or unlinked crate `md5`[0m
 [0m   [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/random/xoroshiro128.rs:229:21[0m
 [0m    [0m[0m[1m[38;5;12m|[0m
@@ -219,9 +76,39 @@ exit=101
 [0m    [0m[0m[1m[38;5;12m|[0m
 [0m    [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: if you wanted to use a crate named `md5`, use `cargo add md5` to add it to your `Cargo.toml`[0m
 
-[0m[1mSome errors have detailed explanations: E0432, E0433, E0583.[0m
+[0m[1m[38;5;9merror[E0658][0m[0m[1m: use of unstable library feature `atomic_try_update`[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/random/mod.rs:20:10[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m20[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m        .try_update(Ordering::Relaxed, Ordering::Relaxed, |val| {[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m          [0m[0m[1m[38;5;9m^^^^^^^^^^[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: see issue #135894 <https://github.com/rust-lang/rust/issues/135894> for more information[0m
+
+[1m[32m   Compiling[0m oxi-host v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/host)
+[0m[1m[38;5;9merror[E0689][0m[0m[1m: can't call method `pow` on ambiguous numeric type `{float}`[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/simplex.rs:348:37[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m348[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m            persistence: 1.0 / (2.0.pow(k) - 1.0),[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                                     [0m[0m[1m[38;5;9m^^^[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;14mhelp[0m[0m: you must specify a concrete type for this numeric value, like `f32`[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m348[0m[0m [0m[0m[1m[38;5;12m| [0m[0m            persistence: 1.0 / (2.0[0m[0m[38;5;10m_f32[0m[0m.pow(k) - 1.0),[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                                    [0m[0m[38;5;10m++++[0m
+
+[0m[1m[38;5;9merror[E0689][0m[0m[1m: can't call method `pow` on ambiguous numeric type `{float}`[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/simplex.rs:349:29[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m349[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m            lacunarity: 2.0.pow(j),[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                             [0m[0m[1m[38;5;9m^^^[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;14mhelp[0m[0m: you must specify a concrete type for this numeric value, like `f32`[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m349[0m[0m [0m[0m[1m[38;5;12m| [0m[0m            lacunarity: 2.0[0m[0m[38;5;10m_f32[0m[0m.pow(j),[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                            [0m[0m[38;5;10m++++[0m
+
+[0m[1mSome errors have detailed explanations: E0432, E0433, E0658, E0689.[0m
 [0m[1mFor more information about an error, try `rustc --explain E0432`.[0m
-[1m[33mwarning[0m[1m:[0m `oxihybrid-worldgen-noise` (lib) generated 2 warnings
-[1m[31merror[0m[1m:[0m could not compile `oxihybrid-worldgen-noise` (lib) due to 18 previous errors; 2 warnings emitted
+[1m[31merror[0m[1m:[0m could not compile `oxihybrid-worldgen-noise` (lib) due to 7 previous errors
 [1m[33mwarning[0m[1m:[0m build failed, waiting for other jobs to finish...
 [1m[33mwarning[0m[1m:[0m `oxihybrid-net-stage` (lib) generated 1 warning (run `cargo fix --lib -p oxihybrid-net-stage` to apply 1 suggestion)
