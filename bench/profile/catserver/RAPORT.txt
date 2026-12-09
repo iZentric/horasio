@@ -2,9 +2,59 @@ profil sub sarcina: catserver
   jucători: 60, durată: 90s, heap: 4G
   moduri: 10
   Starlight: DA (motor de lumină rescris)
-  JFR: /home/runner/work/horasio/horasio/bench/profile/profile-catserver-20261209T231427Z.jfr
+  JFR: /home/runner/work/horasio/horasio/bench/profile/profile-catserver-20261209T231800Z.jfr
   setări: profile (10 ms), plus ObjectAllocationSample
   nuclee: server 0-1, boți 2-3
   se așteaptă 'Done ('
   bootat
   boți: 60
+  VERDICT prof: HELD all 60 for 90s
+  oprire (recording-ul se scrie la ieșire)
+  înregistrare: 7046437 bytes
+
+== top metode după timp propriu ==
+ self %  port   method
+------------------------------------------------------------------------------
+  7.32%  PORT   it/unimi/dsi/fastutil/longs/Long2ObjectLinkedOpenHashMap.get
+  2.88%  PORT   net/minecraft/block/AbstractBlock$AbstractBlockState.func_204520
+  2.11%  PORT   java/util/HashMap.getNode
+  2.00%  PORT   net/minecraft/world/gen/ImprovedNoiseGenerator.func_215458_a
+  1.97%    -    net/minecraft/world/server/ServerChunkProvider.lambda$tickChunks
+  1.54%    -    net/minecraft/util/math/shapes/VoxelShapeSpliterator.func_234878
+  1.45%    -    org/objectweb/asm/ClassReader.readCode
+  1.34%    -    net/minecraft/world/gen/area/LazyArea.func_202678_a
+  1.29%    -    net/minecraft/util/palette/PalettedContainer.func_222639_b
+  1.01%    -    net/minecraft/world/World.func_217353_a
+  0.82%    -    java/lang/ThreadLocal$ThreadLocalMap.getEntryAfterMiss
+  0.80%    -    net/minecraft/world/gen/WorldGenRegion.func_180495_p
+  0.80%    -    net/minecraft/network/datasync/EntityDataManager.func_187225_a
+  0.71%    -    com/sun/crypto/provider/GHASH.getLong
+  0.71%    -    com/google/common/collect/HashBiMap.seekByKey
+  0.71%    -    net/minecraft/world/chunk/ChunkPrimer.func_177436_a
+  0.71%    -    java/util/stream/AbstractPipeline.evaluate
+  0.69%    -    org/spigotmc/ActivationRange.activateChunkEntities
+  0.69%    -    java/util/function/Predicate.lambda$and$0
+  0.66%    -    com/google/common/collect/RegularImmutableSet.contains
+  0.63%    -    net/minecraft/block/AbstractBlock$AbstractBlockState.func_204519
+  0.63%    -    net/minecraft/entity/player/ServerPlayerEntity.func_175149_v
+  0.60%    -    net/minecraft/world/server/TicketManager.func_219356_a
+  0.58%    -    it/unimi/dsi/fastutil/objects/Object2IntOpenCustomHashMap.getInt
+  0.52%    -    java/util/regex/Pattern.compile
+  0.47%    -    java/lang/reflect/Field.copy
+  0.47%    -    java/util/TreeMap.successor
+  0.44%    -    net/minecraft/util/palette/PalettedContainer.func_186015_a
+  0.44%    -    net/minecraft/world/chunk/ChunkSection.func_177484_a
+  0.44%    -    java/lang/ThreadLocal$ThreadLocalMap.access$100
+  0.44%    -    net/minecraft/world/server/ChunkManager$EntityTracker.func_22984
+  0.41%    -    org/objectweb/asm/ClassReader.readUtf
+  0.41%    -    it/unimi/dsi/fastutil/longs/Long2IntLinkedOpenHashMap.removeFirs
+  0.41%    -    it/unimi/dsi/fastutil/longs/Long2IntLinkedOpenHashMap.get
+  0.41%    -    net/minecraft/util/BitArray.func_188142_a
+  0.41%    -    com/google/common/collect/HashBiMap.seekByValue
+  0.41%    -    net/minecraft/world/server/ServerTickList.func_205365_a
+  0.41%    -    java/util/concurrent/locks/AbstractQueuedSynchronizer.acquireSha
+
+== alocări ==
+no jdk.ObjectAllocationSample events in this recording.
+Java 11 does not record allocation samples by default -- this needs
+a JDK that samples allocations, or async-profiler's --alloc mode.

@@ -11,31 +11,7 @@
 # Forums: http://www.spigotmc.org/
 
 config-version: 12
-commands:
-  tab-complete: 0
-  send-namespaced: true
-  log: true
-  spam-exclusions:
-  - /skill
-  silent-commandblock-console: false
-  replace-commands:
-  - setblock
-  - summon
-  - testforblock
-  - tellraw
-messages:
-  whitelist: You are not whitelisted on this server!
-  unknown-command: Unknown command. Type "/help" for help.
-  server-full: The server is full!
-  outdated-client: Outdated client! Please use {0}
-  outdated-server: Outdated server! I'm still on {0}
-  restart: Server is restarting
 settings:
-  save-user-cache-on-stop-only: false
-  timeout-time: 60
-  restart-on-crash: true
-  restart-script: ./start.sh
-  netty-threads: 4
   bungeecord: false
   sample-count: 12
   player-shuffle: 0
@@ -43,6 +19,11 @@ settings:
   moved-wrongly-threshold: 0.0625
   moved-too-quickly-multiplier: 10.0
   log-villager-deaths: true
+  timeout-time: 60
+  restart-on-crash: true
+  restart-script: ./start.sh
+  netty-threads: 4
+  save-user-cache-on-stop-only: false
   debug: false
   attribute:
     maxHealth:
@@ -51,15 +32,34 @@ settings:
       max: 2048.0
     attackDamage:
       max: 2048.0
-stats:
-  disable-saving: false
-  forced-stats: {}
+commands:
+  spam-exclusions:
+  - /skill
+  silent-commandblock-console: false
+  replace-commands:
+  - setblock
+  - summon
+  - testforblock
+  - tellraw
+  tab-complete: 0
+  send-namespaced: true
+  log: true
 advancements:
   disable-saving: false
   disabled:
   - minecraft:story/disabled
 players:
   disable-saving: false
+messages:
+  restart: Server is restarting
+  whitelist: You are not whitelisted on this server!
+  unknown-command: Unknown command. Type "/help" for help.
+  server-full: The server is full!
+  outdated-client: Outdated client! Please use {0}
+  outdated-server: Outdated server! I'm still on {0}
+stats:
+  disable-saving: false
+  forced-stats: {}
 world-settings:
   default:
     verbose: false
@@ -87,9 +87,9 @@ world-settings:
     view-distance: default
     item-despawn-rate: 6000
     enable-zombie-pigmen-portal-spawns: true
-    hanging-tick-frequency: 100
     arrow-despawn-rate: 1200
     trident-despawn-rate: 1200
+    hanging-tick-frequency: 100
     zombie-aggressive-towards-villager: true
     nerf-spawner-mobs: false
     end-portal-sound-radius: 0
