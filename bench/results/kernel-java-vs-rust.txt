@@ -1,5 +1,22 @@
 == building the kernel with cargo
-[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_variables)]` on by default[0m
-
 [1m[33mwarning[0m[1m:[0m `oxihybrid-entity-cull` (lib) generated 1 warning
-FAILED: no liboxihybrid_spatial_hash.so -- nothing to compare
+[1m[33mwarning[0m[1m:[0m `oxihybrid-net-stage` (lib) generated 1 warning (run `cargo fix --lib -p oxihybrid-net-stage` to apply 1 suggestion)
+[1m[32m    Finished[0m `release` profile [optimized] target(s) in 0.77s
+  native/target/release/liboxihybrid_spatial_hash.so (417216 bytes)
+== symbols
+  ok   Java_ro_oxihybrid_jni_NativeBindings_bruteForcePairs
+  ok   Java_ro_oxihybrid_jni_NativeBindings_hashedPairs
+== parity: hashed vs brute force, set and order
+[0m   [0m[0m[1m[38;5;12m--> [0m[0m/home/runner/work/horasio/horasio/native/kernels/spatial_hash/src/lib.rs:302:8[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m302[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0mpub fn hashed_pairs([0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m        [0m[0m[1m[38;5;10m^^^^^^^^^^^^[0m
+[0m[1m[38;5;14mhelp[0m[0m: provide the argument[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m218[0m[0m [0m[0m[1m[38;5;12m| [0m[0m        hashed_pairs(&poisoned, &ok_cells, &mut out[0m[0m[38;5;10m, /* &mut HashedScratch */[0m[0m),[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                                                    [0m[0m[38;5;10m++++++++++++++++++++++++++[0m
+
+[0m[1mFor more information about this error, try `rustc --explain E0061`.[0m
+[1m[31merror[0m[1m:[0m could not compile `oxihybrid-spatial-hash` (test "parity") due to 3 previous errors
+[1m[33mwarning[0m[1m:[0m build failed, waiting for other jobs to finish...
+FAILED: parity -- the optimization changed the answer
