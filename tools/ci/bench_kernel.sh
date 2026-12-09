@@ -238,14 +238,17 @@ else
   #
   # NativeBindings is here for the same reason one level down: NativeLoader's
   # self-test calls NativeBindings.worstCasePairs, so pulling in the loader
-  # without the class it tests gives "cannot find symbol: NativeBindings". The
-  # first attempt omitted it and javac said exactly that, once, which is the
-  # only reason this comment exists.
+  # without the class it tests gives "cannot find symbol". Note the PACKAGE:
+  # it is ro.oxihybrid.jni.NativeBindings, and bench/java has a different
+  # NativeBindings in ro.oxihybrid.bench with no such method. The first attempt
+  # passed the bench one and javac answered "cannot find symbol: method
+  # worstCasePairs(int)" -- same name, wrong class, which is a more confusing
+  # error than a missing file.
   if javac -encoding UTF-8 -d build/afkbench \
         bench/java/AfkBench.java \
-        bench/java/NativeBindings.java \
         mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/NativeLibrary.java \
         mods/oxihybrid-core/src/main/java/ro/oxihybrid/jni/NativeLoader.java \
+        mods/oxihybrid-core/src/main/java/ro/oxihybrid/jni/NativeBindings.java \
         2>&1 | tee -a "$OUT"; then
     # oxi.lib names the exact library to load; NativeLoader's bundled-resource
     # path does not exist outside a jar, so it is pointed at the build output.
