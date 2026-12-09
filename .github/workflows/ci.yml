@@ -81,6 +81,19 @@ jobs:
           python3 tools/ci/annotate.py --label problems -- python3 tools/ci/problems.py --self-test
           git diff --exit-code -- docs/PROBLEMS.csv
 
+      - name: the problem tables are generated, not typed
+        # Two tables answer the owner's 2026-12-09 request: every measured hot
+        # spot with what each Rust project does about it, and every hybrid with
+        # its cost and its main defect. Both come out of files that were already
+        # measured (the profile, the lineup CSV). This step regenerates them and
+        # fails if the result differs from what is committed -- which is the only
+        # way a table of numbers can be trusted a month from now.
+        run: |
+          python3 tools/ci/annotate.py --label tables -- python3 tools/ci/hotspots.py
+          python3 tools/ci/annotate.py --label tables -- python3 tools/ci/hybrid_problems.py
+          python3 tools/ci/annotate.py --label tables -- python3 tools/ci/verify_tables.py
+          git diff --exit-code -- docs/HOTSPOTS.csv docs/HIBRIZI-PROBLEME.csv
+
       - name: the boot/probe harness parses
         run: |
           python3 -m py_compile tools/ci/boot_and_probe.py tools/ci/ping.py
