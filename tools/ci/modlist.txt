@@ -16,6 +16,14 @@
 # Until 2026-12-08 this file had only EssentialsX, so every 'mods' row measured
 # a server WITHOUT the owner's mods. Those rows are kept (they are real numbers)
 # but they are not the owner's server.
+#
+# WHAT IS STILL MISSING AS OF 2026-12-09, and why it is not a bug here: of the
+# owner's 29 jars, 14 are LOCAL files in his own .mrpack (Pizzaland, Modernxl,
+# Clumps, connectivity, pamhc2foodcore, vehicle-mod, cfm, cgm, additional-guns,
+# obfuscate, modernlife, lazydfu, out_of_sight, entitycollisionfpsfix). They
+# have no download URL because they are his files, not Modrinth uploads --
+# bench/verify_owner_pack.py skips them by name for exactly that reason. A
+# 'mods' row measures 9 of 29 content mods, not 29, and every such row says so.
 
 https://cdn.modrinth.com/data/IAUIloQw/versions/XUjcGBam/mapperbase-1.16.5-2.4.0.0.jar	mapperbase-1.16.5-2.4.0.0.jar	mod
 https://cdn.modrinth.com/data/fFEIiSDQ/versions/iKyOHYlO/supplementaries-1.16.5-0.18.4b.jar	supplementaries-1.16.5-0.18.4b.jar	mod

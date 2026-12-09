@@ -27,6 +27,14 @@ on:
       - .github/workflows/lineup.yml
       - .github/lineup-request.json
   workflow_dispatch:
+    # The dispatch that answers the owner's question as cheaply as it can be
+    # answered this week:
+    #
+    #   only=catserver,oxihybrid versions=stock,rust levels=100 seconds=240
+    #
+    # CatServer is the only hybrid that boots with his nine mods (Arclight dies
+    # with a Mixin injection failure), so the other cells would answer a
+    # question nobody asked. Twenty-eight cells is hours; these four are one.
     inputs:
       levels:
         description: "player levels, comma-separated (default 100,200,300)"
@@ -40,6 +48,14 @@ on:
         description: "stock, rust, or stock,rust"
         type: string
         default: "stock,rust"
+      only:
+        description: "optional: comma-separated cell names to run, e.g. catserver,oxihybrid. Empty = all."
+        type: string
+        default: ""
+      versions:
+        description: "optional: base, mods, or base,mods. Empty = whatever the matrix says."
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -250,12 +266,38 @@ jobs:
           # levels and duration come from the dispatch input so the same matrix
           # can answer "how many players" cheaply and "where does it break"
           # expensively, without two copies of this file to keep in sync.
+          # WHAT THIS ROW IS ALLOWED TO RUN. Three filters, applied before any
+          # jar is fetched, because the full lineup is 28 cells x 3 levels and
+          # one question -- "does Rust help the owner's server at 100 players"
+          # -- needs four of them.
+          #
+          #   only=     cell names, comma-separated. Empty = every cell.
+          #   versions= base / mods. Empty = the matrix row decides.
+          #   variants= stock / rust. Empty = both.
+          #
+          # A skipped row is not a failed row: it exits 0 before touching a jar,
+          # and the rank job builds its table from the CSVs that exist.
+          ONLY="${{ inputs.only }}"
+          REQ_VER=""
           REQ_VARIANTS="${{ inputs.variants }}"
           REQ_VARIANTS="${REQ_VARIANTS:-stock,rust}"
+          REQ_VERSIONS="${{ inputs.versions }}"
           case ",$REQ_VARIANTS," in
             *",${{ matrix.variant }},"*) : ;;
             *) echo "variant ${{ matrix.variant }} not requested; skipping"; exit 0 ;;
           esac
+          if [ -n "$REQ_VERSIONS" ]; then
+            case ",$REQ_VERSIONS," in
+              *",${{ matrix.versions }},"*) : ;;
+              *) echo "versions=${{ matrix.versions }} not requested; skipping"; exit 0 ;;
+            esac
+          fi
+          if [ -n "$ONLY" ]; then
+            case ",$ONLY," in
+              *",${{ matrix.name }},"*) : ;;
+              *) echo "cell ${{ matrix.name }} not in only=; skipping"; exit 0 ;;
+            esac
+          fi
           for LVL in $(echo "${{ inputs.levels }}" | tr ',' ' '); do
             [ -n "$LVL" ] || continue
             echo "=== level $LVL ==="
