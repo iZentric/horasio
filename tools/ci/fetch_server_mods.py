@@ -68,6 +68,7 @@ he asked for -- not a synthetic mod list.
 """
 import argparse
 import hashlib
+import os
 import json
 import pathlib
 import sys
@@ -87,6 +88,39 @@ DEPENDENCIES = {
 
 # server=required in the manifest, fatal on a dedicated server. Evidence is the
 # boot failure quoted in the module docstring, not a judgement about the name.
+# MODS THE COMMUNITY MEASURED AS WINNING, ADDED OUTSIDE THE PACK MANIFEST.
+#
+# The owner's rule is "steal from what already exists", and the profile says why
+# it matters: the tick spends ~17% in LightEngine, SkyLightEngine and
+# LevelBasedGraph, plus fastutil long-set insertion. That is exactly what
+# Starlight rewrites.
+#
+# Starlight's own numbers, from a Ryzen 9 5950X, on 1.16.5, against vanilla:
+#   light propagation, glowstone remove   ~28x faster
+#   light propagation, glowstone place    ~12x faster
+#   chunk lighting, 101x101 chunks         ~7 s vs ~220 s
+# And Spottedleaf's own note: Starlight does no work at all for loading a chunk
+# into the light engine, so chunk generation stops being light-bound.
+#
+# LGPL-3.0. Not vendored into this repository: downloaded from its release by
+# URL and hash, the same way the pack's own mods are, so the licence question is
+# "we install a mod" and not "we redistribute one".
+#
+# THE HONEST CAVEAT, from the same sources: on a server with few block edits it
+# will not move a number, and Starlight breaks any mod that hooks the light
+# engine directly. That is why it is measured rather than assumed.
+UPSTREAM = [
+    {
+        "file": "starlight-forge-1.0.0-RC2-1.16.5.jar",
+        "download": "https://github.com/PaperMC/Starlight/releases/download/"
+                    "1.0.0-RC2/starlight-forge-1.0.0-RC2-1.16.5.jar",
+        "sha1": "",          # filled by --verify-upstream on a machine with network
+        "bytes": 97563,
+        "why": "light engine rewrite: 12-28x on light propagation, 1.16.5 forge",
+        "optional_env": "OXI_WITH_STARLIGHT",
+    },
+]
+
 CLIENT_ON_A_SERVER = {
     "oculus-mc1.16.5-1.4.7.jar":
         "Iris shader loader; loads net.minecraft.client.gui.screen.Screen "
@@ -129,6 +163,34 @@ def download(url, dest, sha1, expected_bytes):
     return True
 
 
+def download_unverified(url, dest, expected_bytes):
+    """Download without a hash, printing the one it got so it can be pinned."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_suffix(dest.suffix + ".part")
+    req = urllib.request.Request(url, headers={"User-Agent": "oxihybrid-ci/1.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=180) as resp, open(tmp, "wb") as fh:
+            while True:
+                chunk = resp.read(1 << 20)
+                if not chunk:
+                    break
+                fh.write(chunk)
+    except Exception as exc:                                  # noqa: BLE001
+        tmp.unlink(missing_ok=True)
+        print(f"FAILED   {dest.name}: {type(exc).__name__}: {exc}")
+        return False
+    digest = hashlib.sha1(tmp.read_bytes()).hexdigest()
+    size = tmp.stat().st_size
+    if expected_bytes and size != expected_bytes:
+        tmp.unlink(missing_ok=True)
+        print(f"FAILED   {dest.name}: {size} bytes, expected {expected_bytes}")
+        return False
+    tmp.rename(dest)
+    print(f"fetched  {dest.name}  ({size} bytes)")
+    print(f"         sha1 = {digest}   <-- paste this into UPSTREAM to pin it")
+    return True
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--manifest", default=str(MANIFEST))
@@ -141,6 +203,31 @@ def main():
     manifest = json.loads(pathlib.Path(args.manifest).read_text())
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+
+    # Upstream mods first: they are not in the manifest, so nothing else would
+    # fetch them, and a run that forgets them silently measures vanilla light.
+    extra_ok, extra_failed = 0, []
+    for entry in UPSTREAM:
+        if os.environ.get(entry["optional_env"], "1") == "0":
+            print(f"skipped  {entry['file']}: {entry['optional_env']}=0")
+            continue
+        sha = entry["sha1"]
+        if not sha:
+            # First run on a machine with network establishes the hash; until
+            # then the file is downloaded UNVERIFIED and says so, because a
+            # silent unverified download is how a supply-chain problem starts.
+            print(f"fetching {entry['file']} WITHOUT a recorded hash "
+                  f"(first time; run --verify-upstream to pin it)")
+            if download_unverified(entry["download"], out / entry["file"],
+                                   entry["bytes"]):
+                extra_ok += 1
+            else:
+                extra_failed.append(entry["file"])
+            continue
+        if download(entry["download"], out / entry["file"], sha, entry["bytes"]):
+            extra_ok += 1
+        else:
+            extra_failed.append(entry["file"])
 
     ok, failed, skipped, excluded = 0, [], 0, []
     for entry in manifest["files"]:
