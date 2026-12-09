@@ -42,9 +42,18 @@ ROOT = pathlib.Path(".").resolve()
 # declaration.
 SHIPPING = ["mods", "hybrid", "patches"]
 
+# ...and a declaration only counts if the tree that holds it reaches the jar.
+# tools/ci/build_mod.sh compiles mods/oxihybrid-core/src/main/java and nothing
+# else, so hybrid/src/main/java is a second home for Java that the shipped jar
+# never contains. The net_stage sink declarations live there: nine JNI methods,
+# a caller for every symbol the Rust exports, and the family PASSED this script
+# because it read the source tree instead of the build. A green line for code
+# that was never in the jar is the exact failure this file exists to prevent.
+BUILT_INTO_JAR = ["mods"]
 
-def java_declarations() -> List[Tuple[str, str, str, str]]:
-    """-> [(source, mangled_symbol, class, method)]"""
+
+def java_declarations() -> List[Tuple[str, str, str, str, str]]:
+    """-> [(source, mangled_symbol, class, method, tree)]"""
     out = []
     for tree in SHIPPING:
         for f in (ROOT / tree).rglob("*.java"):
@@ -58,7 +67,7 @@ def java_declarations() -> List[Tuple[str, str, str, str]]:
                 ):
                     name = m.group(1)
                     mangled = "Java_" + full.replace(".", "_") + "_" + name
-                    out.append((str(f.relative_to(ROOT)), mangled, full, name))
+                    out.append((str(f.relative_to(ROOT)), mangled, full, name, tree))
     return out
 
 
@@ -135,13 +144,14 @@ def main() -> int:
     exports = rust_exports()
 
     print(f"Java `native` declarations in the shipping trees: {len(decls)}")
-    for src, mangled, cls, name in decls:
-        print(f"  {cls}.{name}   (want symbol {mangled})")
+    for src, mangled, cls, name, tree in decls:
+        mark = "" if tree in BUILT_INTO_JAR else "   [tree not compiled by build_mod.sh]"
+        print(f"  {cls}.{name}   (want symbol {mangled}){mark}")
     print(f"\nRust `#[no_mangle]` exports: {len(exports)}")
     for sym, src in sorted(exports.items()):
         print(f"  {sym}   ({src})")
 
-    missing = [(s, m, c, n) for (s, m, c, n) in decls if m not in exports]
+    missing = [(s, m, c, n) for (s, m, c, n, _t) in decls if m not in exports]
 
     # THE BARE-NAME FALLBACK IS NOT FREE, AND ASSUMING IT NEARLY SHIPPED A BUG.
     #
@@ -158,8 +168,20 @@ def main() -> int:
     # The rule below is what actually decides reachability: a declaration is
     # satisfied only by its own mangled symbol. `--explain` prints the rename,
     # which is the fix that needs no C shim and no JNI_OnLoad.
+    # Every symbol matching is not the same as every declaration SHIPPING.
+    # A method declared in a tree build_mod.sh does not compile is a method the
+    # jar does not contain: the symbol is there, the caller is not, and the
+    # Rust never runs. Say so by name rather than let a green line imply it.
+    unbuilt = [(s_, c, n, t_) for (s_, _m, c, n, t_) in decls if t_ not in BUILT_INTO_JAR]
+
     if not missing:
         print("\nPASS: every declared native method has an exported symbol.")
+        if unbuilt:
+            print(f"NOT SHIPPED: {len(unbuilt)} declaration(s) sit in a tree the mod "
+                  f"build does not compile:")
+            for src, cls, name, tree in unbuilt:
+                print(f"  {tree}/  {cls}.{name}   ({src})")
+            print("Their symbols exist and their callers are not in the jar.")
         return 0
 
     print(f"\nMISMATCH: {len(missing)} of {len(decls)} declarations have no symbol.")
