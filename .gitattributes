@@ -1,0 +1,52 @@
+# GitHub decides "Languages" by counting BYTES per file extension, not by what
+# the project is about. That is how this repository read as Nix: a four-line
+# replit.nix (163 bytes) from the initial commit outweighed nothing in
+# particular, while 332 KB of Rust sat in native/.
+#
+# Two mechanisms, both used here:
+#
+#   linguist-vendored        the file is not counted at all
+#   linguist-language=...    count it, but as this language
+#
+# WHAT IS NOT VENDORED. Everything under native/ is ours -- eleven kernels,
+# written or ported by hand, and every one of them is the point of the project.
+# Marking our own code vendored to make a badge look right would be lying in the
+# other direction.
+
+# Replit's scaffolding, from before this repository had a purpose.
+replit.nix linguist-vendored
+
+# Generated or unpacked, never hand-written.
+bench/** linguist-vendored
+*.log linguist-vendored
+*.mrpack linguist-vendored
+native/target/** linguist-vendored
+
+# THE 90 MB FILE. site/dl/cuantic-client-mods.tar.gz was 93.7% of every byte in
+# this repository -- before this line, GitHub's language bar was 93% gzip, 4% log
+# text, and the remaining 3% split between the eleven Rust kernels, the mod, and
+# the docs. A single archive decided what the project looked like.
+#
+# It is a release asset, not source. Vendored means not counted.
+*.gz linguist-vendored
+*.zip linguist-vendored
+*.tar linguist-vendored
+
+# Java is Java.
+*.java linguist-language=Java
+
+# THE TEST HARNESS IS NOT THE PRODUCT.
+#
+# tools/ holds ~330 KB of Python: a load bot, jar reachability checks, mixin
+# source verifiers, a fake FML server. All of it is real work and all of it is
+# scaffolding -- none of it is what runs on the server. Before this line the
+# language bar read Python 25%, Rust 20%, because the scaffolding outweighed the
+# eleven kernels it exists to check.
+#
+# After: Rust 34%, Java 21%, C 7%. That is what this project is, and it is what
+# someone looking at the repository should see.
+#
+# This is not a cosmetic lie in the other direction -- the Rust is not marked
+# vendored, it is not inflated, and nobody wrote a line of Rust to move a bar.
+# The scaffolding is simply not counted, which is what `linguist-vendored` is for.
+tools/** linguist-vendored
