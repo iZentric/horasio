@@ -55,9 +55,17 @@ final class NativeSelfTest {
         }
         try {
             final byte[] payload = {0x10, 0x2A, 0x7F, 0x01};
+            // sinkStage returns the new TOTAL: the payload plus a 4-byte length
+            // header plus a 1-byte checksum. Comparing it to the payload length
+            // was wrong for a while and printed the false alarm "a scris 9 din 4"
+            // on a server -- a correct 9 read as a failure against a 4 that was
+            // never the right denominator. Frame overhead is 5; say so once.
+            final int frameOverhead = 5;
+            final int expectTotal = payload.length + frameOverhead;
             final int staged = ro.oxihybrid.jni.NativeBindings.sinkStage(handle, payload, payload.length);
-            if (staged != payload.length) {
-                return "; net_stage: sinkStage a scris " + staged + " din " + payload.length;
+            if (staged != expectTotal) {
+                return "; net_stage: sinkStage a scris " + staged + " octeti, asteptam "
+                        + expectTotal + " (" + payload.length + " payload + " + frameOverhead + " cadru)";
             }
             final byte[] back = new byte[16];
             final int drained = ro.oxihybrid.jni.NativeBindings.sinkDrain(handle, back, back.length);
