@@ -18,6 +18,9 @@ on:
       - "bench/java/KernelBench.java"
       - "bench/native/hashbench.rs"
       - "native/kernels/spatial_hash/**"
+      - "native/kernels/long_map/**"
+      - "bench/java/LongMapBench.java"
+      - "bench/java/NativeLongMap.java"
       - "tools/ci/bench_kernel.sh"
   workflow_dispatch:
 
