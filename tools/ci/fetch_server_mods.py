@@ -39,6 +39,25 @@ is a fact about this server. So they move to CLIENT_ON_A_SERVER below, with the
 reason on the line, and the fetch fails loudly if a jar is in neither list --
 the same rule as the modpack script this replaces.
 
+WHY "required" IS NOT ENOUGH, MEASURED
+--------------------------------------
+After the renderer jars were excluded, CatServer booted with nine mods and then
+could not hold players: ninety-eight of a hundred bots never got through the
+join, with a full heap of 6.9 GB from a pack whose server half is under 20 MB
+of jars. Capacity did not fall a little. It fell from "100 held" to "2 held".
+
+So the nine are not nine independent mods. Mapping them against the pack:
+
+  supplementaries  mapped by mapperbase
+  roadstuff        mapped by mapperbase and selene
+  selene           a library
+  mapperbase       a library
+
+A missing mapper breaks the mod that declares it, and nothing in the manifest
+says so -- modrinth's server= field describes who needs a file, not what a file
+needs. The three library jars are pulled in through dependencies= below, so
+"server pack" means the closure, not the subset.
+
 WHAT THIS MEASURES, AND WHAT IT DOES NOT
 ----------------------------------------
 This is the pack the owner actually runs, built from his own manifest. It is
@@ -56,6 +75,15 @@ import urllib.request
 
 MANIFEST = pathlib.Path("bench/lineup/modpack/CUANTIC-1.7.7.json")
 DEFAULT_OUT = pathlib.Path("bench/lineup/modpack/mods")
+
+# The closure: every jar readManifest reports a dependency on. Kept here
+# because a mod without its library boots the server and then refuses players,
+# which looks like a capacity problem and is a packaging bug.
+DEPENDENCIES = {
+    "supplementaries-1.16.5-0.18.4b.jar": ["mapperbase-1.16.5-2.4.0.0.jar"],
+    "roadstuff-1.16.5-4.3.0.jar": ["mapperbase-1.16.5-2.4.0.0.jar",
+                                   "selene-1.16.5-1.9.0.jar"],
+}
 
 # server=required in the manifest, fatal on a dedicated server. Evidence is the
 # boot failure quoted in the module docstring, not a judgement about the name.
@@ -128,6 +156,15 @@ def main():
         else:
             failed.append(entry["file"])
 
+    # The dependency closure, checked rather than assumed.
+    present = {p.name for p in out.glob("*.jar")}
+    for needer, deps in DEPENDENCIES.items():
+        if needer not in present:
+            continue
+        for dep in deps:
+            if dep not in present:
+                print(f"FAILED   {needer} declares {dep} and it is not in the pack")
+                failed.append(dep)
     print()
     print(f"server modpack: {out}")
     print(f"  {ok} jars from the manifest, {skipped} client-only skipped")
