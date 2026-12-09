@@ -63,10 +63,16 @@ on:
         description: "seconds to hold"
         type: string
         default: "120"
+      # Arclight FIRST, because it is the base the project chose and the one
+      # whose boot with the pack was only just proven (18:41: Done in 68s, 100
+      # bots). The default used to start with forge and catserver, which spend
+      # twenty minutes booting two servers that are no longer the decision --
+      # and when a run has to be stopped early, the row that matters is the one
+      # that never started.
       jars:
-        description: "comma list: forge,arclight,catserver,oxihybrid"
+        description: "comma list: arclight-pack,oxihybrid,forge,catserver"
         type: string
-        default: "forge,catserver,arclight,oxihybrid"
+        default: "arclight-pack,oxihybrid"
       ramp:
         # The ladder is the whole answer to "how many players". One population
         # produces one number that every server passes, which separates nothing.
@@ -346,7 +352,7 @@ jobs:
             export JAVA_EXTRA=""
             echo "flags: none (the command line every earlier receipt used)"
           fi
-          bash tools/ci/mf_hold.sh "${{ inputs.players || '30' }}" "${{ inputs.seconds || '120' }}" "${{ inputs.jars || 'forge,arclight,catserver' }}"
+          bash tools/ci/mf_hold.sh "${{ inputs.players || '30' }}" "${{ inputs.seconds || '120' }}" "${{ inputs.jars || 'arclight-pack,oxihybrid' }}"
 
       - name: commit the receipt
         if: always()
