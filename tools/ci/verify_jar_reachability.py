@@ -37,44 +37,60 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 ACC_NATIVE = 0x0100
+CONSTANT_CLASS = 7
+CONSTANT_UTF8 = 1
 
 
-def class_declares_native(data: bytes) -> bool:
-    """True if any method_info in this class file has ACC_NATIVE set.
+def class_info(data: bytes):
+    """-> (declares_native, {class names this class references as constants}).
 
-    Parses the class file properly. The alternative -- searching the bytes for
-    the word `native` -- was the first version and it is wrong in the direction
-    that matters here: it says a class declares a native method when it merely
-    has the string, so a jar could be declared reachable by a comment.
+    One parse, two answers, both from the same table. The interesting part is
+    the second: a class file does not write `LA;` when it calls A. It writes a
+    CONSTANT_Class entry whose name_index points at the ASCII name `A`. The
+    descriptor form appears in field and method DESCRIPTORS, so searching for
+    `LA;` finds signatures and misses invocations -- which is how this checker
+    once reported that NativeSelfTest does not call NativeLibrary, a call it
+    makes on line 99.
+
+    Returns (False, set()) for anything that is not a class file: refusing to
+    guess is the only safe direction here.
     """
     import struct
 
     try:
         if data[:4] != b"\xca\xfe\xba\xbe":
-            return False
+            return False, set()
         i = 8
         count, = struct.unpack_from(">H", data, i)
         i += 2
-        # constant pool
+        utf8, class_idx = {}, []
         idx = 1
         while idx < count:
             tag = data[i]
             i += 1
-            if tag == 1:                      # Utf8
+            if tag == CONSTANT_UTF8:
                 ln, = struct.unpack_from(">H", data, i)
-                i += 2 + ln
+                i += 2
+                utf8[idx] = data[i:i + ln].decode("utf-8", "replace")
+                i += ln
             elif tag in (3, 4, 9, 10, 11, 12, 17, 18):
                 i += 4
             elif tag in (5, 6):               # Long, Double take two slots
                 i += 8
                 idx += 1
             elif tag in (7, 8, 16, 19, 20):
+                v, = struct.unpack_from(">H", data, i)
+                if tag == CONSTANT_CLASS:
+                    class_idx.append(v)
                 i += 2
             elif tag == 15:                   # MethodHandle
                 i += 3
             else:
-                return False                  # unknown tag: refuse to guess
+                return False, set()           # unknown tag: refuse to guess
             idx += 1
+
+        refs = {utf8[v] for v in class_idx if v in utf8}
+
         i += 6                                # access_flags, this, super
         ifaces, = struct.unpack_from(">H", data, i)
         i += 2 + ifaces * 2
@@ -92,25 +108,37 @@ def class_declares_native(data: bytes) -> bool:
         for _ in range(methods):
             flags, = struct.unpack_from(">H", data, i)
             if flags & ACC_NATIVE:
-                return True
+                return True, refs
             i += 6
             attrs, = struct.unpack_from(">H", data, i)
             i += 2
             for _ in range(attrs):
                 ln, = struct.unpack_from(">I", data, i + 2)
                 i += 6 + ln
-        return False
-    except Exception:  # noqa: BLE001 - a malformed class is not a native one
-        return False
+        return False, refs
+    except Exception:  # noqa: BLE001 - malformed input is not a native class
+        return False, set()
 
 
-def _class_bytes(native: bool) -> bytes:
-    """A minimal valid class file, one method, ACC_NATIVE on or off.
+def class_declares_native(data: bytes) -> bool:
+    """Kept as its own name because the self-test reads better with it."""
+    return class_info(data)[0]
 
-    Handcrafted on purpose: every JDK in this environment is a JRE image with
-    no jdk.compiler module, so there is no javac to make a fixture with. The
-    format is small enough to write out, and `class_declares_native` is a
-    parser, so a handcrafted file tests exactly what it claims to.
+
+def _class_bytes(native: bool, ref: str | None = None) -> bytes:
+    """A minimal valid class file: one method, ACC_NATIVE on or off, and
+    optionally one CONSTANT_Class entry naming `ref`.
+
+    Handcrafted on purpose: every java on this machine is a JRE image without
+    jdk.compiler, so there is no javac to build a fixture with. The format is
+    small enough to write out, and the checker is a parser, so a handcrafted
+    file tests exactly what it claims to.
+
+    `ref` is how a real class names another one it calls -- a CONSTANT_Class
+    entry, which is what `invokestatic`, `new` and `catch` all compile to. The
+    first version of this fixture appended the bytes `LA;` instead, which is a
+    descriptor and not a reference; it made the check look right while the
+    check itself could not see a single real call site.
     """
     import struct
 
@@ -118,10 +146,15 @@ def _class_bytes(native: bool) -> bytes:
     def u2(v): return struct.pack(">H", v)
 
     pool = b""
-    pool += u1(1) + u2(1) + b"A"                  # 1: Utf8 "A"
-    pool += u1(7) + u2(1)                          # 2: Class #1
-    pool += u1(1) + u2(16) + b"java/lang/Object"   # 3: Utf8
-    pool += u1(7) + u2(3)                          # 4: Class #3
+    n = 0
+    pool += u1(1) + u2(1) + b"A"; n += 1          # 1: Utf8 "A"
+    pool += u1(7) + u2(1); n += 1                  # 2: Class #1
+    pool += u1(1) + u2(16) + b"java/lang/Object"; n += 1   # 3
+    pool += u1(7) + u2(3); n += 1                  # 4: Class #3
+    if ref is not None:
+        b = ref.encode()
+        pool += u1(1) + u2(len(b)) + b; n += 1
+        pool += u1(7) + u2(5); n += 1              # 6: Class #5
     body = b""
     body += u2(0x0021)                             # public super
     body += u2(2) + u2(4)                          # this, super
@@ -130,7 +163,7 @@ def _class_bytes(native: bool) -> bytes:
     flags = 0x0101 if native else 0x0001           # ACC_NATIVE|ACC_PUBLIC
     body += u2(flags) + u2(1) + u2(1) + u2(0)      # flags, name, desc, attrs
     body += u2(0)                                  # class attributes
-    return b"\xca\xfe\xba\xbe" + u2(0) + u2(52) + u2(5) + pool + body
+    return b"\xca\xfe\xba\xbe" + u2(0) + u2(52) + u2(n + 1) + pool + body
 
 
 def selftest() -> int:
@@ -162,12 +195,32 @@ def selftest() -> int:
     else:
         print("  ok   a non-class blob is rejected, not crashed on")
 
+    # A reference is a CONSTANT_Class entry, not a descriptor. Pin it here so a
+    # future rewrite of the search cannot quietly go back to substring
+    # matching: ci run 48300999659 failed on exactly this, reporting that
+    # NativeLibrary has no caller when NativeSelfTest calls it on line 99.
+    if "A" not in class_info(_class_bytes(native=False, ref="A"))[1]:
+        print("  FAIL a CONSTANT_Class reference to A is not seen as a reference")
+        bad += 1
+    else:
+        print("  ok   a CONSTANT_Class reference is seen as a reference")
+
+    # A class's OWN name is in its constant pool (this_class is a Class entry),
+    # so `refs` always contains itself. That is why check_jar must skip the
+    # file it is asking about and cannot just ask "does anyone name A". Assert
+    # the premise, since the rest of the check depends on it.
+    if "A" not in class_info(_class_bytes(native=True))[1]:
+        print("  FAIL a class's own name is missing from its constant pool")
+        bad += 1
+    else:
+        print("  ok   a class names itself, so callers must be counted elsewhere")
+
     # A class whose ONLY connection to the word is a Utf8 constant.
     def u1(v): return struct.pack(">B", v)
     def u2(v): return struct.pack(">H", v)
     pool = u1(1) + u2(6) + b"native" + u1(1) + u2(1) + b"A" + u1(7) + u2(2) + u1(7) + u2(5)
     body = u2(0x0021) + u2(3) + u2(4) + u2(0) + u2(0) + u2(0) + u2(0)
-    blob = b"\xca\xfe\xba\xbe" + u2(0) + u2(52) + u2(5) + pool + body
+    blob = b"\xca\xfe\xba\xbe" + u2(0) + u2(52) + u2(6) + pool + body
     if class_declares_native(blob):
         print("  FAIL a class that mentions 'native' but declares none is counted")
         bad += 1
@@ -181,7 +234,7 @@ def selftest() -> int:
     import shutil, tempfile, subprocess
     if not (shutil.which("gcc") and shutil.which("nm")):
         print("  BLOCKED gcc/nm not in PATH; the two jar-level cases did not run")
-        print(f"\n{'self-test FAILED' if bad else 'self-test passed (4 of 6)'}")
+        print(f"\n{'self-test FAILED' if bad else 'self-test passed (6 of 8)'}")
         return 1 if bad else 0
 
     work = tempfile.mkdtemp()
@@ -196,8 +249,9 @@ def selftest() -> int:
             z_.writestr("A.class", _class_bytes(native=True))
             z_.writestr("natives/libfake.so", so.read_bytes())
             if caller:
-                # `LA;` is what a referring class writes: a reference, not a name.
-                z_.writestr("B.class", _class_bytes(native=False) + b"LA;")
+                # A CONSTANT_Class entry naming A, which is what a real call
+                # site compiles to. See _class_bytes for why `LA;` was wrong.
+                z_.writestr("B.class", _class_bytes(native=False, ref="A"))
         return j
 
     import io, contextlib
@@ -212,7 +266,7 @@ def selftest() -> int:
         else:
             print(f"  ok   a jar {name}: rc {rc}")
 
-    print(f"\n{'self-test FAILED' if bad else 'self-test passed (6 of 6)'}")
+    print(f"\n{'self-test FAILED' if bad else 'self-test passed (8 of 8)'}")
     return 1 if bad else 0
 
 
@@ -248,6 +302,7 @@ def check_jar(jar: Path) -> int:
         #    packed .so names it. Class files store the method name as plain
         #    UTF-8; the mangled symbol carries the class's binary name.
         decl_classes = []
+        refs_by_class = {}
         for n in names:
             if not n.endswith(".class"):
                 continue
@@ -262,7 +317,10 @@ def check_jar(jar: Path) -> int:
             # and sets ACC_NATIVE. So the prefilter dropped every real native
             # class and this file's own fixtures with them. Parsing every class
             # costs a few hundred microseconds a jar; guessing costs the check.
-            decl_classes.append((n, data))
+            declares, refs = class_info(data)
+            refs_by_class[n] = refs
+            if declares:
+                decl_classes.append((n, data))
 
         # Which of those classes export a symbol matching the declaring class?
         symbols = set()
@@ -306,19 +364,25 @@ def check_jar(jar: Path) -> int:
             print("  FAIL every .so is packed and no class in the jar can call it")
             return 1
 
-        # 3. is any of those classes actually used? The declaring class's own
-        #    name appears in its constant pool -- this class is #2 and its name
-        #    is a Utf8 entry -- so searching for the name alone matches the file
-        #    itself even when nothing refers to it. That made the first version
-        #    of this step pass vacuously. The descriptor form `LA;` is a
-        #    reference: it is how another class names this one in a field, a
-        #    parameter or a call, and the declaring class never writes it about
-        #    itself.
+        # 3. is any of those classes actually used? Three wrong ways, then this
+        #    one, in that order:
+        #
+        #      a. search for the class NAME in every file -> matches the class
+        #         itself, whose constant pool contains its own name. Vacuous.
+        #      b. search for the DESCRIPTOR `LA;` -> that is how a signature
+        #         names a type, not how a call site does. NativeSelfTest calls
+        #         NativeLibrary on line 99 and writes no `L...;` of it, so this
+        #         reported 'no caller' for a class with a caller.
+        #      c. trust a substring either way.
+        #
+        #    The reference that matters is a CONSTANT_Class entry whose name is
+        #    the target's internal name. That is what the verifier emits for
+        #    `new X`, `X.foo()`, `invokestatic X.m` and the `catch` table alike.
         for n, want in hit:
             internal = n[:-len(".class")]
-            ref = ("L" + internal + ";").encode()
             callers = [m for m in names
-                       if m.endswith(".class") and m != n and ref in z.read(m)]
+                       if m.endswith(".class") and m != n
+                       and internal in refs_by_class.get(m, set())]
             if not callers:
                 print(f"  FAIL {n} is in the jar and no class refers to it")
                 return 1
