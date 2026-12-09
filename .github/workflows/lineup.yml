@@ -81,7 +81,11 @@ jobs:
           # this file today (a Probe constructor that did not exist, a missing
           # accessor) would have surfaced here as a failed job ten minutes in.
           bash tools/ci/javac_check.sh
-          bash tools/ci/build_mod.sh
+          curl -fsSL --retry 3 --max-time 300 -o build/arclight-server.jar \
+            "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar"
+          unzip -l build/arclight-server.jar | grep -q "org/spongepowered/asm/mixin/Mixin.class" \
+            || { echo "::error::server jar has no Mixin annotations"; exit 1; }
+          MIXIN_SERVER_JAR=build/arclight-server.jar bash tools/ci/build_mod.sh
           unzip -l mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar | grep -E 'natives/|mods.toml'
           # The manifest must name every .so in the jar, not one: an unnamed
           # library is packed and never loaded, which is Rust that does nothing.

@@ -178,7 +178,16 @@ jobs:
           echo "== .so files:"
           for so in native/target/release/*.so; do printf '  %s %s bytes\n' "$(basename "$so")" "$(stat -c%s "$so")"; done
           mkdir -p mods/oxihybrid-core/build/libs lineup-modjar
-          OUT=mods/oxihybrid-core/build/libs bash tools/ci/build_mod.sh
+          # The mixin compiles against the real Mixin annotations, so the build
+          # needs the server jar this mod will run beside. Arclight is the base
+          # chosen in docs/DECIZIE-HIBRID.md, and it is the jar the mixin's SRG
+          # name has to exist in.
+          curl -fsSL --retry 3 --max-time 300 -o build/arclight-server.jar \
+            "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar"
+          unzip -l build/arclight-server.jar | grep -q "org/spongepowered/asm/mixin/Mixin.class" \
+            || { echo "::error::server jar has no Mixin annotations"; exit 1; }
+          OUT=mods/oxihybrid-core/build/libs MIXIN_SERVER_JAR=build/arclight-server.jar \
+            bash tools/ci/build_mod.sh
           cp mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar lineup-modjar/oxihybrid-core.jar
           echo "== natives packed in the mod:"
           unzip -l lineup-modjar/oxihybrid-core.jar | grep -E 'natives/|\.so' | head -12

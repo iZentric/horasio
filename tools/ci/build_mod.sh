@@ -48,20 +48,78 @@ echo "jar is how class-loading conflicts start"
 
 # 2. compile. --release 8 so the jar loads on a 1.16.5 server running JDK 8,
 #    even though the build itself may run on 17.
-# The jar built here ships the decision layer, not the Mixin: a Mixin needs
-# org.spongepowered.asm and net.minecraft.* on the classpath, and the whole point
-# of this build is that it needs neither. The file is compiled and checked by
-# tools/ci/verify_mixin_sources.py against stubs, and by the Forge build when one
-# exists. Shipping a .java that javac cannot see here would break this build for
-# a file that would not work in the jar anyway -- the mixin config names a class
-# the jar must contain, so a jar built here without it is a jar that fails at load
-# with "mixin config refers to a missing class", which is at least visible.
-find mods/oxihybrid-core/src/main/java -name '*.java' \
-  ! -path '*/mixin/*' > build/mod-sources.txt
-echo "compiling $(wc -l < build/mod-sources.txt) sources"
+# THE MIXIN IS IN THE JAR NOW, AND IT WAS NOT BEFORE.
+#
+# Every jar this project has ever shipped excluded */mixin/* from compilation:
+# the reason was that a Mixin needs net.minecraft.* and org.spongepowered.asm,
+# and this build was deliberately dependency-free. The consequence was measured
+# on a real server and printed by our own code:
+#
+#     OxiHybrid hook: collision sweeps seen: 0, of which 0 were big enough
+#
+# Zero. Not "few" -- the class was not in the jar, so it could not apply. Three
+# weeks of a Rust kernel with parity and 819 holdout vectors, and the one file
+# that would let it see a tick was never compiled.
+#
+# The fix is not to add ForgeGradle (three runs died there). It is to compile
+# the mixin against:
+#   * Minecraft types: stubs, generated from verify_mixin_sources.py's own dict
+#     so the build and the checker cannot disagree, never packed into the jar;
+#   * Mixin annotations: the REAL ones, out of the server jar the mod runs
+#     beside -- the same jar that is downloaded for every CI cell.
+# A stub for org.spongepowered.asm.mixin would be a second copy of a class Forge
+# provides, and a duplicate class in a mod jar is how class conflicts start.
+#
+# The mixin config gains "refmap": false at the same time. Without a refmap Mixin
+# resolves the method name literally, and "func_241457_a_" is the SRG name that
+# exists in the obfuscated server jar -- which is exactly what runs in
+# production. The config carried a comment saying this; the comment was not a
+# setting.
+find mods/oxihybrid-core/src/main/java -name '*.java' > build/mod-sources.txt
+echo "sources include the mixin: $(grep -c '/mixin/' build/mod-sources.txt) file(s)"
+MAIN_SOURCES=build/mod-main-sources.txt
+MIXIN_SOURCES=build/mod-mixin-sources.txt
+grep -v '/mixin/' build/mod-sources.txt > "$MAIN_SOURCES" || true
+grep    '/mixin/' build/mod-sources.txt > "$MIXIN_SOURCES" || true
+
+echo "compiling $(wc -l < "$MAIN_SOURCES") sources (decision layer)"
 javac --release 8 -encoding UTF-8 -nowarn \
-      -cp "$CP" -d "$WORK/classes" @build/mod-sources.txt || {
+      -cp "$CP" -d "$WORK/classes" @"$MAIN_SOURCES" || {
         echo "FAILED: javac"; exit 1; }
+
+# The Mixin needs Minecraft types and org.spongepowered.asm. Both are compile-
+# only: the stubs are never packed, and the annotations come from the server
+# jar, which at runtime Forge already provides.
+if [ -s "$MIXIN_SOURCES" ]; then
+  MIXIN_OK=1
+  if [ -z "${MIXIN_SERVER_JAR:-}" ] || [ ! -f "${MIXIN_SERVER_JAR:-}" ]; then
+    echo "no MIXIN_SERVER_JAR: the mixin cannot be compiled, and this build"
+    echo "will produce a jar WITHOUT it. The reachability check below fails"
+    echo "that jar, on purpose: a mod that reports 'native active' and sees"
+    echo "zero sweeps is the exact failure this script was changed for."
+    MIXIN_OK=0
+  fi
+  if [ "$MIXIN_OK" = "1" ]; then
+    # Refresh the stubs from the checker's own table, so a signature that moves
+    # in one place moves everywhere.
+    python3 - <<'PYS' || { echo "FAILED: cannot write mixin stubs"; exit 1; }
+import sys, pathlib
+sys.path.insert(0, "tools/ci")
+import verify_mixin_sources as v
+out = pathlib.Path("build/mixin-stubs")
+for rel, body in v.STUBS.items():
+    f = out / rel
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(body, encoding="utf-8")
+PYS
+    javac --release 8 -encoding UTF-8 -nowarn \
+          -cp "$CP:$MIXIN_SERVER_JAR" \
+          -d "$WORK/classes" \
+          $(find build/mixin-stubs -name '*.java') \
+          @"$MIXIN_SOURCES" || { echo "FAILED: javac (mixin)"; exit 1; }
+    echo "mixin compiled against $(basename "$MIXIN_SERVER_JAR")"
+  fi
+fi
 
 # 3. the native libraries, if they were built. A jar without them is still a
 #    valid mod: NativeProbe reports the native side absent and Java runs.
@@ -165,6 +223,10 @@ NEEDED="META-INF/mods.toml pack.mcmeta oxihybrid-native.properties ro/oxihybrid/
 # The config mods.toml names, when one exists. Without this line the file above
 # could be copied and still absent from the jar and this build would pass.
 if [ -f "$MIXIN_CFG" ]; then NEEDED="$NEEDED oxihybrid-core.mixins.json"; fi
+if [ "${MIXIN_OK:-0}" = "1" ]; then
+  NEEDED="$NEEDED ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.class"
+  NEEDED="$NEEDED ro/oxihybrid/core/hook/EntityBoxHook.class"
+fi
 for so in native/target/release/*.so; do
   NEEDED="$NEEDED natives/$(basename "$so")"
 done
