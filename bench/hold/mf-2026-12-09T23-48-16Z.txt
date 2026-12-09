@@ -1,0 +1,44 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-09T23:39:55Z
+boți: ramp 30,60,100, ținuți 120s fiecare
+
+=== arclight-pack ===============================================
+  moduri pe server: 10 (din bench/lineup/modpack/mods)
+  jar: 9954594 bytes
+  heap: 1024M..1024M 
+  nuclee: server 0-1, boți 2-3 (separate)
+  BOOT: Done în 68s
+  boți: 30 în 4 procese
+  consum: CPU 0.9 nuclee (22% din 4 nuclee) | RSS 1490 MB | 130 eșantioane în 6.5 min
+  shard VERDICT arclight-pack-s0: HELD all 25 for 120s
+  shard VERDICT arclight-pack-s2: HELD all 25 for 120s
+  shard VERDICT arclight-pack-s1: HELD all 25 for 120s
+  shard VERDICT arclight-pack-s3: HELD all 25 for 120s
+  ceruți 100, intrați 100, încă conectați 100  (4 procese)
+  rust: nemăsurat (modul nu a scris niciun verdict)
+  GC: pauses     87 total      1896.303 ms 
+
+=== oxihybrid ===============================================
+  moduri pe server: 10 (din bench/lineup/modpack/mods)
+  mod: oxihybrid-core.jar
+  jar: 9954594 bytes
+  heap: 1024M..1024M 
+  nuclee: server 0-1, boți 2-3 (separate)
+  procesul a murit înainte de Done
+  NU A BOOTAT -- nu se măsoară jucători pe el
+    cauza:   Extra com/mojang/datafixers/types/Type$FieldNotFoundException.class
+    cauza:   Extra com/mojang/authlib/exceptions/AuthenticationException.class
+    cauza:   Extra com/mojang/authlib/exceptions/AuthenticationUnavailableException.class
+    tip:       1 Fail to launch
+    tip:       1 NoSuchMethodError
+    coada: [m[0m[23:48:14] [main/INFO] [STDERR/]: [java.lang.Throwable:printStackTrace:648]: 	at net.minecraft.server.Main.main(MainMixin.java:92)
+    coada: [m[0m[23:48:14] [main/INFO] [STDERR/]: [java.lang.Throwable:printStackTrace:648]: 	... 16 more
+    coada: [m[0m[23:48:14] [main/INFO] [STDERR/]: [io.izzel.arclight.common.ArclightMain:run:53]: Fail to launch Arclight.
+    coada: [m
+
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.
