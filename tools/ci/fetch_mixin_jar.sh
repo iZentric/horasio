@@ -63,14 +63,29 @@ if [ -n "$SERVER_JAR" ] && [ -f "$SERVER_JAR" ]; then
   echo "server jar has $((${#NESTED[@]})) nested jars matching 'mixin', none with the annotation"
 fi
 
-# Last resort. Version pinned to what Forge 1.16.5 ships (Mixin 0.8.4); the
-# hash is printed so the next run can pin it.
-URL="https://repo1.maven.org/maven2/org/spongepowered/mixin/0.8.4/mixin-0.8.4.jar"
-echo "fetching $URL (no local jar has the annotations)"
-if ! curl -fsSL --retry 3 --max-time 120 -o "$OUT.part" "$URL"; then
-  echo "FAILED: could not fetch the Mixin annotations from any source"
-  exit 1
-fi
-mv "$OUT.part" "$OUT"
-echo "mixin annotations: Maven Central, sha1 $(sha1sum "$OUT" | cut -d' ' -f1)  <-- pin this"
-exit 0
+# Last resort: Maven, in the order that matches how a 1.16.5 Forge server
+# resolves. The Arclight artifact is a BOOTSTRAP -- it has no nested Forge
+# libraries because it downloads them on first boot, which is why mixinlib/ was
+# empty and this fallback is the normal path, not an edge case.
+#
+# Forge 1.16.5 (36.2.x) ships Mixin 0.8.4. Three hosts, tried in order, because
+# no single Maven host is reachable from every environment: repo1.maven.org is
+# blocked in the agent's sandbox, and a build that depends on one host is a
+# build that fails for a reason unrelated to its code.
+for URL in \
+  "https://maven.minecraftforge.net/org/spongepowered/mixin/0.8.4/mixin-0.8.4.jar" \
+  "https://repo1.maven.org/maven2/org/spongepowered/mixin/0.8.4/mixin-0.8.4.jar" \
+  "https://libraries.minecraft.net/org/spongepowered/mixin/0.8.4/mixin-0.8.4.jar"
+do
+  echo "fetching $URL"
+  if curl -fsSL --retry 2 --max-time 120 -o "$OUT.part" "$URL"; then
+    mv "$OUT.part" "$OUT"
+    if have_mixin "$OUT"; then
+      echo "mixin annotations: Maven, sha1 $(sha1sum "$OUT" | cut -d' ' -f1)  <-- pin this"
+      exit 0
+    fi
+    echo "  downloaded, but no org/spongepowered/asm/mixin/Mixin.class inside"
+  fi
+done
+echo "FAILED: no local jar has the annotations and no Maven host answered"
+exit 1
