@@ -62,6 +62,20 @@ jobs:
           } | tee -a /tmp/test.log
           rc=${PIPESTATUS[0]}
           echo "cargo test exit: $rc" | tee -a /tmp/test.log
+          # THE FAILING TEST'S NAME GOES INTO THE REPOSITORY.
+          # The job log is not downloadable from the sandbox this project is
+          # being worked on from, so a red test named only in the log is a red
+          # test nobody can read. This writes the tail of its output next to the
+          # build log, which the publish step commits either way.
+          mkdir -p "$GITHUB_WORKSPACE/.live"
+          {
+            echo "== cargo test --workspace"
+            echo "exit=$rc"
+            grep -E "^(test result|failures:|    [a-z0-9_:]+$|error)" /tmp/test.log | head -40
+            echo
+            echo "== tail"
+            tail -40 /tmp/test.log
+          } > "$GITHUB_WORKSPACE/.live/rust-test.txt"
           exit "$rc"
 
       - name: cargo build --release
@@ -104,6 +118,8 @@ jobs:
           git config user.name "oxi runner"
           git config user.email "runner@users.noreply.github.com"
           git add -f .live/rust-build.txt
+          # The test file only exists when the test step ran and wrote it.
+          [ -f .live/rust-test.txt ] && git add -f .live/rust-test.txt
           if ! git diff --cached --quiet; then
             EXIT=$(grep -m1 '^exit=' .live/rust-build.txt | cut -d= -f2)
             git commit -q -m "rust: build log (exit $EXIT)"
