@@ -205,6 +205,34 @@ jobs:
           echo "== manifest the probe reads:"
           unzip -p lineup-modjar/oxihybrid-core.jar oxihybrid-native.properties
 
+      # A RED STEP WITH NO READABLE LOG
+      # ------------------------------
+      # The sandbox cannot download job logs (GitHub redirects to blob storage,
+      # outside the allowlist), so a failing build reports "exit 1" and nothing
+      # else. This step always runs, captures whatever the build left behind,
+      # and commits it -- the trace becomes a file in the repository instead of
+      # a web page only the owner's browser can open.
+      - name: dump the build diagnostics into the repo
+        if: always()
+        timeout-minutes: 3
+        run: |
+          set -uo pipefail
+          mkdir -p build/diag
+          {
+            echo "== date: $(date -u +%FT%TZ)"
+            echo "== rustc/cargo:"
+            ( . "$HOME/.cargo/env" 2>/dev/null; rustc -V; cargo -V ) 2>&1 || echo "  (no rust toolchain)"
+            echo "== java:"
+            java -version 2>&1 | head -3
+            echo "== files:"
+            ls -la build/ 2>&1 | head -30
+            ls -la build/mod/mixin-stubs 2>&1 | head -10
+            ls -la build/mixin-annotations.jar 2>&1
+            echo "== sources:"
+            cat build/mod-sources.txt 2>&1
+          } > build/diag/build.txt 2>&1 || true
+          echo "diagnostics: $(wc -l < build/diag/build.txt) lines"
+
       # THE MODPACK, AND WHY IT IS A SEPARATE STEP
       # ------------------------------------------
       # bench/lineup/modpack/mods did not exist: every number this project had
@@ -278,10 +306,19 @@ jobs:
       - name: commit the receipt
         if: always()
         run: |
-          if [ ! -f srv/mf/RAPORT.txt ]; then echo "no receipt"; exit 0; fi
+          # The receipt is the run's evidence and it is committed even when the
+          # build step above failed: a red run whose only trace is "exit 1" is a
+          # run nobody can learn from. build/diag/build.txt carries the rest.
           mkdir -p bench/hold
           dest="bench/hold/mf-$(date -u +%Y-%m-%dT%H-%M-%SZ).txt"
-          cp srv/mf/RAPORT.txt "$dest"
+          if [ -f srv/mf/RAPORT.txt ]; then
+            cp srv/mf/RAPORT.txt "$dest"
+          else
+            { echo "hold: no receipt -- the run failed before a server booted";
+              echo "diagnostics follow, from build/diag/build.txt";
+              cat build/diag/build.txt 2>/dev/null || echo "  (no diagnostics file)";
+            } > "$dest"
+          fi
           git config user.name "hold-bot"
           git config user.email "hold-bot@users.noreply.github.com"
           git add "$dest"
