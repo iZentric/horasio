@@ -7,16 +7,24 @@ bridge compiled
 
 == 3. compile the mod's provider side against the bridge
 note: compiled against the @Mod stub is not available here; retrying with a generated stub
-mod compiled
-
-
-== 4. run it: bridge -> provider -> JNI -> kernel
-bridge active: true
-offer -> 0, -1 (-1 means 'Java decides this player')
-[OxiHybrid/native] afk_idle: kernel apelat: decizie AFK pe tot lotul, o singura intrare JNI pe tick
-[OxiHybrid/native] afk_idle: 0
-player 0 code: 1 (SET_AFK=1)
-PASS: the decision came from Rust
-
-harness exit=0
-exit=0
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/jni/NativeLoader.java:126: error: cannot find symbol
+                        lastReasonFromDir = "loaded " + file + " but its self-test returned "
+                        ^
+  symbol:   variable lastReasonFromDir
+  location: class NativeLoader
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/jni/NativeLoader.java:129: error: cannot find symbol
+                        lastReasonFromDir = "could not load " + file + ": " + t;
+                        ^
+  symbol:   variable lastReasonFromDir
+  location: class NativeLoader
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/jni/NativeLoader.java:132: error: cannot find symbol
+                reason = "no kernel loaded from " + dir + " (" + lastReasonFromDir + ")";
+                                                                 ^
+  symbol:   variable lastReasonFromDir
+  location: class NativeLoader
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/jni/NativeLoader.java:149: error: variable dir is already defined in method ensureAttempted()
+                Path dir = Files.createTempDirectory("oxihybrid-native");
+                     ^
+4 errors
+FAILED: the mod does not compile
+exit=1
