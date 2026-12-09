@@ -7,7 +7,7 @@
 
 use oxihybrid_spatial_hash::{
     brute_force_pairs, cell_of, choose_cell_size, hashed_pairs, read_box, Aabb, CellSize,
-    FLOATS_PER_BOX,
+    FLOATS_PER_BOX, HashedScratch,
 };
 
 fn box_at(cx: f64, cy: f64, cz: f64, w: f64, h: f64, d: f64) -> [f64; FLOATS_PER_BOX] {
@@ -40,7 +40,8 @@ fn assert_parity(name: &str, boxes: &[f64], cells: Option<CellSize>) {
     };
 
     let mut fast = vec![0i32; cap];
-    let fast_n = hashed_pairs(boxes, &cells, &mut fast);
+    let mut scratch = HashedScratch::new();
+    let fast_n = hashed_pairs(boxes, &cells, &mut fast, &mut scratch);
     assert!(fast_n >= 0, "{name}: kernel returned error {fast_n}");
     assert_eq!(
         oracle_n, fast_n,
@@ -203,7 +204,7 @@ fn rejects_bad_layout() {
         z: 1.0,
     };
     assert_eq!(
-        hashed_pairs(&data, &zero, &mut out),
+        hashed_pairs(&data, &zero, &mut out, &mut HashedScratch::new()),
         oxihybrid_spatial_hash::code::ERR_BAD_CELL
     );
 
@@ -215,7 +216,7 @@ fn rejects_bad_layout() {
         z: 1.0,
     };
     assert_eq!(
-        hashed_pairs(&poisoned, &ok_cells, &mut out),
+        hashed_pairs(&poisoned, &ok_cells, &mut out, &mut HashedScratch::new()),
         oxihybrid_spatial_hash::code::ERR_NON_FINITE
     );
 }
