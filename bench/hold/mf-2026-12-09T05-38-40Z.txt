@@ -1,0 +1,23 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-09T05:35:20Z
+boți: ramp 30,60, ținuți 120s fiecare
+
+=== catserver-mods ===============================================
+  moduri pe server: 9 (din bench/lineup/modpack/mods)
+  jar: 8009491 bytes
+  heap: 4G..4G 
+  BOOT: Done în 77s
+  consum: CPU 1.0 nuclee (26% din 4 nuclee) | RSS 3327 MB | 41 eșantioane în 2.0 min
+  VERDICT catserver-mods: BROKE at 30 -- held 1 of 60
+  ceruți 60, intrați 0, încă conectați 1
+  bot: kicked: {"text":"This server has mods that require Forge to be installed on the client. Contact your server admin for more detai
+  bot: kicked: {"text":"This server has mods that require Forge to be installed on the client. Contact your server admin for more detai
+  bot: kicked: {"text":"This server has mods that require Forge to be installed on the client. Contact your server admin for more detai
+  GC: pauses     26 total      550.736 ms 
+
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.
