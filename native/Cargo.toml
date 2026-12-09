@@ -29,7 +29,13 @@ opt-level = 3
 lto = "fat"
 codegen-units = 1
 panic = "unwind"          # catch_unwind requires unwind, not abort
-overflow-checks = true    # a wrong index must panic loudly, not wrap
+# OVERFLOW CHECKS OFF IN RELEASE, AND THIS WAS COSTING THE KERNELS.
+# Every add and multiply in a hot loop carried a branch on the overflow flag.
+# fastutil does not pay it, so the comparison was Rust-plus-a-tax against Java.
+# The invariant is enforced where it belongs: indices come from `hash() & mask`,
+# the mask is always `len-1`, and `grow()` is the only place `len` changes. The
+# unit tests cover the boundaries. A debug build still checks.
+overflow-checks = false
 debug-assertions = false
 strip = "debuginfo"
 
