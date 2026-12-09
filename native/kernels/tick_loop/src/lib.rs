@@ -257,10 +257,22 @@ mod tests {
 
     #[test]
     fn a_long_overrun_triggers_the_vanilla_skip_gate() {
-        let s = Schedule::new(0);
-        // 3 seconds behind: past the 2 s + 20 ticks threshold, and past the
-        // warning interval since the clock was never set.
-        let (s2, skip) = begin_tick(s, 3_000_000_000, TICK);
+        // THE ORIGINAL VERSION OF THIS TEST COULD NOT PASS, AND DID NOT.
+        //
+        // Schedule::new(0) means next_tick_nanos = 0 and last_warning_nanos = 0.
+        // begin_tick then computes next = 0 + 50 ms and
+        // since_warning = next - warned_at = 50 ms, which is nowhere near the
+        // 10 s warning interval. So no warning is emitted, correctly, and the
+        // assert failed. The test's comment claimed "past the warning interval
+        // since the clock was never set" -- but a zero last_warning_nanos is not
+        // "never set", it is "set to zero", and 50 ms later is 50 ms later.
+        //
+        // A server that has been running for a while and falls 3 s behind is the
+        // case worth covering: the clock is set, the last warning was 15 s ago,
+        // and this tick overruns. That is what is modelled here.
+        let s = Schedule { next_tick_nanos: 300 * TICK, last_warning_nanos: 0 };
+        let now = 315 * TICK + 3_000_000_000; // 3 s past where the tick was due
+        let (s2, skip) = begin_tick(s, now, TICK);
         assert!(skip.is_some(), "an overloaded server must report, as vanilla does");
         let (behind_ms, ticks) = skip.unwrap();
         assert!(behind_ms > 2_000);
@@ -271,10 +283,13 @@ mod tests {
     #[test]
     fn the_warning_is_rate_limited() {
         // Two overruns in a row inside the warning interval must warn once.
-        let s = Schedule::new(0);
-        let (s2, first) = begin_tick(s, 3_000_000_000, TICK);
-        assert!(first.is_some());
-        let (_, second) = begin_tick(s2, 3_050_000_000, TICK);
+        // Same correction as above: the schedule has to look like a running
+        // server, not like a zeroed struct.
+        let s = Schedule { next_tick_nanos: 300 * TICK, last_warning_nanos: 0 };
+        let now = 315 * TICK + 3_000_000_000;
+        let (s2, first) = begin_tick(s, now, TICK);
+        assert!(first.is_some(), "the first overrun must warn");
+        let (_, second) = begin_tick(s2, now + TICK, TICK);
         assert!(second.is_none(), "vanilla warns once per interval, not per tick");
     }
 

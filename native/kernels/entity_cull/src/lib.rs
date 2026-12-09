@@ -117,7 +117,18 @@ struct Plane {
 fn visible(b: &Aabb, planes: &[Plane; PLANES]) -> bool {
     for p in planes {
         let dot = b.positive_vertex_dot(p.nx, p.ny, p.nz) + p.d;
-        if dot <= 0.0 {
+        // STRICT LESS-THAN, because vanilla's is. Frustum.isVisible (1.16.5)
+        // tests `... + w < 0` and culls only then, so a box whose support point
+        // lies exactly on the plane is VISIBLE to vanilla. This kernel used
+        // `<= 0.0`, which culls that box -- an entity sitting precisely on the
+        // frustum edge would vanish in the native path while vanilla still drew
+        // it. It is a one-pixel-of-geometry bug, and it only shows up at the
+        // boundary, which is exactly where nobody looks.
+        //
+        // NaN still falls through: every comparison with NaN is false, so a
+        // broken box is kept. That is the behaviour `nan_is_kept_not_culled`
+        // pins down, and strict < does not weaken it.
+        if dot < 0.0 {
             return false;
         }
     }
@@ -224,13 +235,33 @@ mod tests {
 
     #[test]
     fn a_box_exactly_on_the_plane_is_kept() {
-        // min_z = -32.3, max_z = -31.7, plane at z = -32 with normal +z.
-        // The positive vertex along +z is max_z = -31.7, dot = -31.7 + 32 = 0.3
-        // -- inside. Move it so the far corner sits exactly on the plane.
-        let b = vec![-0.3, 0.0, -32.3, 0.3, 1.8, -32.0];
+        // THE ORIGINAL VERSION OF THIS TEST NEVER TOUCHED THE PLANE.
+        //
+        // The cube's -z wall is the plane (0, 0, -1, d = 32), so the support
+        // point along that normal is the box's SMALLEST z, not its largest. The
+        // original box was [-0.3, 0, -32.3, 0.3, 1.8, -32.0]: the support point
+        // is min_z = -32.3 and the dot is (-1)(-32.3) + 32 = 64.3, i.e. 32
+        // blocks inside the cube. It asserted "kept" on a box that was never
+        // near the boundary, so it would pass for any implementation that kept
+        // everything -- including one with no culling at all.
+        //
+        // To sit exactly ON the plane the support point must give dot == 0:
+        // (-1)(min_z) + 32 == 0  ->  min_z = 32. So the box straddles z = 32.
+        let b = vec![-0.3, 0.0, 32.0, 0.3, 1.8, 32.6];
         let mut out = [0u8; 1];
         cull_boxes(&b, &identity_planes(), &mut out).unwrap();
-        assert_eq!(out[0], 1, "the tie goes to drawing, never to culling");
+        assert_eq!(out[0], 1, "dot == 0 is the tie, and the tie goes to drawing");
+    }
+
+    #[test]
+    fn a_box_just_outside_that_plane_is_culled() {
+        // The pair to the test above: one millimetre further out and the
+        // decision must flip. Without this, "kept on the boundary" cannot be
+        // told apart from "kept always".
+        let b = vec![-0.3, 0.0, 32.001, 0.3, 1.8, 32.6];
+        let mut out = [0u8; 1];
+        cull_boxes(&b, &identity_planes(), &mut out).unwrap();
+        assert_eq!(out[0], 0, "past the plane by 1 mm is outside");
     }
 
     #[test]
