@@ -235,8 +235,15 @@ else
   # and asks NativeLoader whether anything loaded. Compiling bench/java alone
   # gives "package ro.oxihybrid.core does not exist", which is a missing
   # argument, not a missing class.
+  #
+  # NativeBindings is here for the same reason one level down: NativeLoader's
+  # self-test calls NativeBindings.worstCasePairs, so pulling in the loader
+  # without the class it tests gives "cannot find symbol: NativeBindings". The
+  # first attempt omitted it and javac said exactly that, once, which is the
+  # only reason this comment exists.
   if javac -encoding UTF-8 -d build/afkbench \
         bench/java/AfkBench.java \
+        bench/java/NativeBindings.java \
         mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/NativeLibrary.java \
         mods/oxihybrid-core/src/main/java/ro/oxihybrid/jni/NativeLoader.java \
         2>&1 | tee -a "$OUT"; then
