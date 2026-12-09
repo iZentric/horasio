@@ -178,3 +178,14 @@ for need in $NEEDED; do
 done
 [ "${MISSING:-0}" = "0" ] || { echo "FAILED: jar is missing files listed above"; exit 1; }
 echo "all required entries present"
+
+# 4. AND CAN ANY OF IT BE CALLED? The NEEDED list above passes for a jar whose
+#    every .so is packed and whose every class predates the native path. It
+#    cannot see that nine JNI sink declarations live in hybrid/src/main/java,
+#    which this script does not compile: symbols present, callers absent, Rust
+#    idle. The checker opens the finished jar and reads its class files, so it
+#    answers about the artifact rather than the source tree.
+if ! python3 tools/ci/verify_jar_reachability.py "$JAR"; then
+  echo "FAILED: the jar contains Rust that nothing in it can call"
+  exit 1
+fi
