@@ -1,4 +1,4 @@
-== date: 2026-12-09T22:29:06Z
+== date: 2026-12-09T22:32:05Z
 == rustc/cargo:
 rustc 1.88.0 (6b00bc388 2025-06-23)
 cargo 1.88.0 (873a06493 2025-05-10)
@@ -21,22 +21,47 @@ openjdk version "11.0.33.1" 2026-11-17
 OpenJDK Runtime Environment Temurin-11.0.33.1+1 (build 11.0.33.1+1)
 OpenJDK 64-Bit Server VM Temurin-11.0.33.1+1 (build 11.0.33.1+1, mixed mode)
 == files:
-total 12
-drwxr-xr-x  3 runner runner 4096 Dec  9 22:29 .
-drwxr-xr-x 20 runner runner 4096 Dec  9 22:28 ..
-drwxr-xr-x  2 runner runner 4096 Dec  9 22:29 diag
+total 1076
+drwxr-xr-x  4 runner runner    4096 Dec  9 22:32 .
+drwxr-xr-x 20 runner runner    4096 Dec  9 22:32 ..
+drwxr-xr-x  2 runner runner    4096 Dec  9 22:32 diag
+-rw-r--r--  1 runner runner 1069391 Dec  9 22:32 mixin-annotations.jar
+drwxr-xr-x  5 runner runner    4096 Dec  9 22:32 mod
+-rw-r--r--  1 runner runner    1096 Dec  9 22:32 mod-main-sources.txt
+-rw-r--r--  1 runner runner      84 Dec  9 22:32 mod-mixin-sources.txt
+-rw-r--r--  1 runner runner    1180 Dec  9 22:32 mod-sources.txt
 ls: cannot access 'build/mod/mixin-stubs': No such file or directory
-ls: cannot access 'build/mixin-annotations.jar': No such file or directory
+-rw-r--r-- 1 runner runner 1069391 Dec  9 22:32 build/mixin-annotations.jar
 == stubs (the build writes build/mixin-stubs, NOT build/mod/mixin-stubs):
 find: ‘build/mixin-stubs’: No such file or directory
 == classes javac produced before it stopped:
-   (0 class files)
+build/mod/classes/ro/oxihybrid/parity/CollisionKernel$Codes.class
+build/mod/classes/ro/oxihybrid/parity/PairSeam.class
+build/mod/classes/ro/oxihybrid/parity/ParityOracle.class
+build/mod/classes/ro/oxihybrid/parity/CollisionKernel.class
+build/mod/classes/ro/oxihybrid/jni/NativeBindings.class
+   (5 class files)
 == the jar, if it got that far:
 total 8
-drwxr-xr-x 2 runner runner 4096 Dec  9 22:28 .
-drwxr-xr-x 3 runner runner 4096 Dec  9 22:28 ..
+drwxr-xr-x 2 runner runner 4096 Dec  9 22:32 .
+drwxr-xr-x 3 runner runner 4096 Dec  9 22:32 ..
 == sources:
-cat: build/mod-sources.txt: No such file or directory
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/parity/PairSeam.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/parity/CollisionKernel.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/parity/ParityOracle.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/jni/NativeBindings.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/jni/NativeLoader.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/essentials/EssentialsAfkProvider.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/NativeLibrary.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/BackendState.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/NativeSelfTest.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/NativePerf.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/NativeProbe.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/hook/EntityBoxHook.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/OxiHybridCore.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/backend/Backend.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/backend/BackendSelector.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.java
 
 == build_mod.log (the compiler's own words):
 cat: build/diag/build_mod.log: No such file or directory
