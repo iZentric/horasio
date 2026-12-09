@@ -56,6 +56,13 @@ jobs:
         run: |
           set -uo pipefail
           source "$HOME/.cargo/env"
+          # CD INTO native/ FIRST. There is no Cargo.toml at the repository root
+          # -- the workspace lives in native/ -- so running cargo from the root
+          # fails immediately with "could not find Cargo.toml". That is the
+          # entire reason this step was red for eight runs while the probe
+          # workflow, which did cd, passed on the same commit. The failure had
+          # nothing to do with the tests.
+          cd native
           {
             echo "== cargo test --workspace"
             cargo test --workspace 2>&1
