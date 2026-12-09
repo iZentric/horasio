@@ -244,6 +244,13 @@ jobs:
             ls -la build/ 2>&1 | head -30
             ls -la build/mod/mixin-stubs 2>&1 | head -10
             ls -la build/mixin-annotations.jar 2>&1
+            echo "== stubs (the build writes build/mixin-stubs, NOT build/mod/mixin-stubs):"
+            find build/mixin-stubs -name '*.java' 2>&1 | head -10
+            echo "== classes javac produced before it stopped:"
+            find build/mod/classes -name '*.class' 2>/dev/null | head -30
+            echo "   ($(find build/mod/classes -name '*.class' 2>/dev/null | wc -l) class files)"
+            echo "== the jar, if it got that far:"
+            ls -la mods/oxihybrid-core/build/libs/ 2>&1
             echo "== sources:"
             cat build/mod-sources.txt 2>&1
           } > build/diag/build.txt 2>&1 || true
