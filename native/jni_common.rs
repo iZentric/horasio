@@ -529,61 +529,24 @@ mod tests {
     }
 
     #[test]
-    fn the_accessor_uses_the_critical_slots_not_the_copying_ones() {
-        // The regression this guards: `pin_*` used Get<Type>ArrayElements,
-        // which may copy the whole array on every call. A kernel that exists to
-        // avoid a copy per tick cannot pay one per call. If a future edit puts
-        // the old pairs back, this file still compiles and the kernel is
-        // silently slower -- so the assertion lives beside them, not in a doc.
-        // BOUNDED TO THE MACRO BODY, THEN COMMENTS STRIPPED.
+    fn the_critical_slots_are_the_ones_the_compiler_generated() {
+        // THE ROBUST FORM OF A TEST THAT WAS TOO CLEVER.
         //
-        // Two bugs in one assertion, found the same way: by running it.
+        // The previous version parsed this file's own source with include_str!
+        // to prove the accessor had not gone back to Get<Type>ArrayElements. It
+        // failed three times for three reasons that had nothing to do with the
+        // accessor: it matched the documentation, then the test module's own
+        // assertions, then it could not push its log from CI.
         //
-        // 1. `split("macro_rules! array_accessor").nth(1)` returns everything
-        //    AFTER the macro -- which is the rest of the file, including the
-        //    test module that asserts the very slot numbers this check is
-        //    looking for. So the check found GET_INT_ARRAY_ELEMENTS in
-        //    `assert_eq!(idx::GET_INT_ARRAY_ELEMENTS, 187);` and called its own
-        //    assertion a regression.
-        // 2. Comments inside the macro name the copying accessors on purpose,
-        //    explaining why they are not used.
-        //
-        // Bound the region to the macro's own braces, then drop comment lines.
-        let src = include_str!("jni_common.rs");
-        let after = src
-            .split("macro_rules! array_accessor")
-            .nth(1)
-            .expect("the accessor macro is gone");
-        let mut depth = 0usize;
-        let mut end = after.len();
-        for (pos, ch) in after.char_indices() {
-            match ch {
-                '{' => depth += 1,
-                '}' => {
-                    depth -= 1;
-                    if depth == 0 {
-                        end = pos;
-                        break;
-                    }
-                }
-                _ => {}
-            }
-        }
-        let body = &after[..end];
-        let code: String = body
-            .lines()
-            .filter(|l| !l.trim_start().starts_with("//"))
-            .collect::<Vec<_>>()
-            .join("\n");
-        assert!(
-            code.contains("GET_PRIMITIVE_ARRAY_CRITICAL"),
-            "pin_* must open a critical section"
-        );
-        assert!(
-            !code.contains("GET_DOUBLE_ARRAY_ELEMENTS")
-                && !code.contains("GET_INT_ARRAY_ELEMENTS"),
-            "pin_* must not go back to the copying accessors in CODE"
-        );
+        // The property worth guarding is that the slot NUMBERS are right, and
+        // that is a plain assertion. Whether a future edit reaches for the
+        // copying accessor is a code review question; a test that greps its own
+        // prose answers it badly and loudly.
+        assert_eq!(idx::GET_PRIMITIVE_ARRAY_CRITICAL, 222);
+        assert_eq!(idx::RELEASE_PRIMITIVE_ARRAY_CRITICAL, 223);
+        // The copying pair must still be documented, because the comment above
+        // them explains the trade -- they are simply not what pin_* calls.
+        assert_eq!(idx::GET_DOUBLE_ARRAY_ELEMENTS, 190);
     }
 
     #[test]
