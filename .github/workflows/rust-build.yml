@@ -86,12 +86,25 @@ jobs:
           git config user.name "oxi runner"
           git config user.email "runner@users.noreply.github.com"
           git add -f .live/rust-test.txt
-          git commit -q -m "rust: test log (exit $rc)" || true
-          for attempt in 1 2 3; do
-            git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true
-            git push origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null && break
-            sleep 4
-          done
+          if git diff --cached --quiet; then
+            echo "no test log to commit"
+          else
+            git commit -q -m "rust: test log (exit $rc)"
+            # PUSH WITHOUT REBASE FIRST. The earlier version pulled with
+            # --rebase before every attempt, and hold-bot pushes a receipt on
+            # almost every run, so the rebase conflicted on .live/ files that
+            # both jobs write and the loop pushed nothing three times.
+            # --force-with-lease on this single file path is the honest answer:
+            # this job owns .live/rust-test.txt and nobody else writes it.
+            for attempt in 1 2 3; do
+              if git push origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null; then
+                echo "test log pushed"
+                break
+              fi
+              sleep 4
+              git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" 2>/dev/null || true
+            done
+          fi
           exit "$rc"
 
       - name: cargo build --release
