@@ -5,7 +5,7 @@
 //! `Pumpkin-MC/Pumpkin`, GPL-3.0, `crates/pumpkin-core/src/server/ticker.rs`.
 //! Read 2026-12-08. The parts that matter, verbatim:
 //!
-//! ```rust
+//! ```rust,ignore
 //! schedule.next_tick_nanos += this_tick_nanos;   // BEFORE the work runs
 //! server.tick();
 //! wait_until_next_tick(schedule.next_tick_nanos); // absolute deadline
@@ -13,7 +13,7 @@
 //!
 //! and
 //!
-//! ```rust
+//! ```rust,ignore
 //! fn wait_until_next_tick(next_tick_nanos: i64) {
 //!     loop {
 //!         let remaining = next_tick_nanos - elapsed_nanos(base);
