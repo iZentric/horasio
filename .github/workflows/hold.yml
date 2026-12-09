@@ -187,6 +187,14 @@ jobs:
           # needs the server jar this mod will run beside. Arclight is the base
           # chosen in docs/DECIZIE-HIBRID.md, and it is the jar the mixin's SRG
           # name has to exist in.
+          # build/ IS IN .gitignore AND DOES NOT EXIST ON A FRESH CHECKOUT.
+          # curl -o build/arclight-server.jar therefore could not open its output
+          # and exited 23 (CURLE_WRITE_ERROR, "failed writing received data").
+          # Four red runs, a silent step, and the answer was a missing mkdir:
+          # the directory this line writes into is created two steps later, by
+          # build_mod.sh. The diagnostics file in bench/hold is what showed it --
+          # build/ held nothing but its own diag/ subdirectory.
+          mkdir -p build
           curl -fsSL --retry 3 --max-time 300 -o build/arclight-server.jar \
             "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar"
           # The annotations live in a NESTED jar inside a Forge hybrid server, so
