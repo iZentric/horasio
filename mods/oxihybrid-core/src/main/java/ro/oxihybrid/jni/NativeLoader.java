@@ -105,6 +105,11 @@ public final class NativeLoader {
         if (dir != null && !dir.isEmpty()) {
             java.io.File d = new java.io.File(dir);
             if (d.isDirectory()) {
+                // Declared here. This branch returns before the packed-jar loop
+                // below ever declares its own copy, and the two errors that
+                // stopped every hold run since 628aedb were this variable being
+                // used three times before it existed.
+                String lastReasonFromDir = "nothing tried";
                 for (String candidate : LIBRARY_CANDIDATES) {
                     String file = candidate.substring(candidate.lastIndexOf('/') + 1);
                     java.io.File lib = new java.io.File(d, file);
@@ -146,11 +151,14 @@ public final class NativeLoader {
                     lastReason = "resource " + resource + " not bundled";
                     continue;
                 }
-                Path dir = Files.createTempDirectory("oxihybrid-native");
-                Path lib = dir.resolve(resource.substring(resource.lastIndexOf('/') + 1));
+                // Named tmpDir, not dir: `dir` is the String property above, and
+                // a Path with the same name is legal Java but reads as a bug --
+                // javac said so the moment this file was compiled for real.
+                Path tmpDir = Files.createTempDirectory("oxihybrid-native");
+                Path lib = tmpDir.resolve(resource.substring(resource.lastIndexOf('/') + 1));
                 Files.copy(in, lib, StandardCopyOption.REPLACE_EXISTING);
                 lib.toFile().deleteOnExit();
-                dir.toFile().deleteOnExit();
+                tmpDir.toFile().deleteOnExit();
                 System.load(lib.toAbsolutePath().toString());
 
                 // Loading is not the same as working. Ask one question whose
