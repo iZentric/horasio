@@ -1,29 +1,43 @@
 == building the kernel with cargo
-
+[1m[32m   Compiling[0m oxihybrid-tick-loop v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/tick_loop)
 [1m[33mwarning[0m[1m:[0m `oxihybrid-entity-cull` (lib) generated 1 warning
-[1m[32m    Finished[0m `release` profile [optimized] target(s) in 0.85s
-  native/target/release/liboxihybrid_spatial_hash.so (403744 bytes)
+[1m[32m    Finished[0m `release` profile [optimized] target(s) in 0.86s
+  native/target/release/liboxihybrid_spatial_hash.so (412080 bytes)
 == symbols
   ok   Java_ro_oxihybrid_jni_NativeBindings_bruteForcePairs
   ok   Java_ro_oxihybrid_jni_NativeBindings_hashedPairs
+== parity: hashed vs brute force, set and order
+test zero_width_box_does_not_pair ... ok
+test per_axis_cells_agree_with_cubic_cells ... ok
+test realistic_mob_pen_matches_across_cell_sizes ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[32m   Doc-tests[0m oxihybrid_spatial_hash
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+  parity: ok
 == plain Rust reference (no JNI in the path)
-{"pairs":1321,"ms_per_run":39.4091}
-  plain rust: {"pairs":1321,"ms_per_run":39.4091}
+{"pairs":1321,"ms_per_run":7.1983}
+  plain rust: {"pairs":1321,"ms_per_run":7.1983}
 == compiling the bench
 == running: -Djava.library.path=/home/runner/work/horasio/horasio/native/target/release
-  kernel: loaded liboxihybrid_spatial_hash.so (403744 bytes)
+  kernel: loaded liboxihybrid_spatial_hash.so (412080 bytes)
   entities 2048, reps 200, blocks 5, cell 2.0/2.0/2.0
 [OxiHybrid/native] spatial_hash: kernel apelat: perechi prin hash spatial, cu marime de celula pe fiecare axa
   pairs: java=1321 rust=1321
-  block 1: java 27.9618 ms  rust 46.2704 ms
-  block 2: java 27.4972 ms  rust 45.5850 ms
-  block 3: java 27.4964 ms  rust 45.5616 ms
-  block 4: java 27.4337 ms  rust 45.3252 ms
-  block 5: java 27.4970 ms  rust 45.5146 ms
+  block 1: java 8.7192 ms  rust 8.0467 ms
+  block 2: java 8.7430 ms  rust 8.0563 ms
+  block 3: java 8.7502 ms  rust 8.0483 ms
+  block 4: java 8.7215 ms  rust 8.0395 ms
+  block 5: java 8.7383 ms  rust 8.0498 ms
 
-  java median 27.4970 ms per run
-  rust median 45.5616 ms per run
-  java costs 0.60x the rust time on this function
+  java median 8.7383 ms per run
+  rust median 8.0483 ms per run
+  java costs 1.09x the rust time on this function
 
   One function: candidate pairs for a spatial hash, called
   every tick per entity batch. It is not a claim about server
