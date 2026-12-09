@@ -1,7 +1,7 @@
 == building the kernel with cargo
-
+[1m[32m   Compiling[0m oxihybrid-tick-loop v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/tick_loop)
 [1m[33mwarning[0m[1m:[0m `oxihybrid-net-stage` (lib) generated 1 warning (run `cargo fix --lib -p oxihybrid-net-stage` to apply 1 suggestion)
-[1m[32m    Finished[0m `release` profile [optimized] target(s) in 0.93s
+[1m[32m    Finished[0m `release` profile [optimized] target(s) in 0.72s
   native/target/release/liboxihybrid_spatial_hash.so (403744 bytes)
 == symbols
   ok   Java_ro_oxihybrid_jni_NativeBindings_bruteForcePairs
@@ -13,8 +13,8 @@ error: aborting due to 1 previous error
 == compiling the bench
 == running: -Djava.library.path=/home/runner/work/horasio/horasio/native/target/release
   entities 2048, reps 200, blocks 5, cell 2.0/2.0/2.0
-Exception in thread "main" java.lang.UnsatisfiedLinkError: 'int ro.oxihybrid.bench.KernelBench.hashedPairs(double[], int, double, double, double, int[], int)'
-	at ro.oxihybrid.bench.KernelBench.hashedPairs(Native Method)
-	at ro.oxihybrid.bench.KernelBench.main(KernelBench.java:140)
+Exception in thread "main" java.lang.UnsatisfiedLinkError: 'int ro.oxihybrid.bench.KernelBench$Bindings.hashedPairs(double[], int, double, double, double, int[], int)'
+	at ro.oxihybrid.bench.KernelBench$Bindings.hashedPairs(Native Method)
+	at ro.oxihybrid.bench.KernelBench.main(KernelBench.java:133)
 
 kernel bench: FAILED rc=1
