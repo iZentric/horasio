@@ -442,12 +442,15 @@ def main(argv: list[str]) -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
 
     z = sub.add_parser("check")
-    z.add_argument("--pack", default="bench/lineup/modpack/CUANTIC-1.7.7.json")
+    z.add_argument("--pack", default="bench/lineup/modpack/CUANTIC-FULL.json")
     z.set_defaults(func=cmd_check)
 
     a = sub.add_parser("prepare")
     a.add_argument("--dir", required=True)
-    a.add_argument("--pack", default="bench/lineup/modpack/CUANTIC-1.7.7.json")
+    # The 29-entry manifest, the one LISTA-TA.md calls the spec. The default
+    # used to be the 15-entry client half-list, which made every run of this
+    # tool report the owner's complete pack as incomplete.
+    a.add_argument("--pack", default="bench/lineup/modpack/CUANTIC-FULL.json")
     # The .mrpack the manifest was built from. Needed only when the manifest
     # names local jars -- those are extracted from it rather than downloaded.
     a.add_argument("--pack-file", default="", help="path to the .mrpack holding the local jars")

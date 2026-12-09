@@ -381,14 +381,13 @@
 <body>
 
 <nav class="nav"><div class="wrap">
-  <a class="brand" href="index.html"><span class="dot"></span>OxiHybrid</a>
-  <a class="lnk" href="index.html">Acasă</a>
-  <a class="lnk" href="clasament.html">Clasament</a>
-  <a class="lnk" href="masurat.html">Măsurători</a>
-  <a class="lnk" href="comparatie.html">Cu/fără Rust</a>
-  <a class="lnk hide-sm" href="rust.html">Rust</a>
-  <a class="lnk hide-sm" href="catalog.html">Proiecte</a>
-  <a class="lnk hide-sm" href="detalii.html">Detalii</a>
+  <a class="brand" href="/">⛏ OxiHybrid</a>
+  <a href="/server.html">Serverul</a>
+  <a href="/">Rezultate</a>
+  <a href="/detalii.html">Detalii</a>
+  <a href="/masurat.html">Măsurat</a>
+  <a href="/rust.html">Rust vs moduri</a>
+  <a href="/catalog.html" aria-current="page">Catalog</a>
 </div></nav>
 
 <main>
@@ -399,22 +398,24 @@
 
   <section class="cl-overview">
     <p class="cl-kicker">Ultima versiune</p>
-    <h2>v0.36 — site-ul era live, dar butoanele lui duceau în gol</h2>
+    <h2>v0.37 — jar-ul era verificat ca sursă, nu ca produs</h2>
     <p>
-      Pagina publică exista și era la un commit vechi: toate cele patru butoane
-      <b>„verifică”</b> de pe prima pagină trimiteau la fișiere care nu sunt pe
-      domeniu, deci erau 404 exact acolo unde promisiunea era „vino și
-      verifică-mă”. Clasamentul era intitulat cu o zi care nu producea niciun
-      rând din el, iar <code>docs/PROBLEMS.csv</code> — promis ca dovadă — nu
-      exista deloc.
+      Toate verificările din proiect citeau sursele; niciuna nu deschidea
+      jar-ul construit. Modul promitea în <code>mods.toml</code> un fișier de
+      mixin pe care build-ul nu-l copia, iar familia <code>net_stage</code> —
+      nouă metode native — trăia într-un arbore care nu intră în jar. Simbolurile
+      existau, apelanții nu, iar verificarea care trebuia să prindă asta citea
+      exact sursa greșită.
     </p>
     <p>
-      Toate trei sunt reparate, și fiecare are acum un test care pică dacă
-      revin. Înainte: <b>v0.35</b>, prima măsurătoare cu jucători de pe server —
-      30 din 30 de boți conectați, de fiecare dată. Catalogul are 37 de versiuni.
+      Verificatorul nou deschide artefactul; cele patru fișiere de clasă și două
+      jar-uri din propriul lui test au prins două bug-uri în el. Înainte:
+      <b>v0.36</b>, site-ul era live dar butoanele lui duceau în gol. Catalogul
+      are 38 de versiuni.
     </p>
     <p class="cl-kicker">Cuprins</p>
     <ul class="cl-toc">
+      <li><a href="#rel-3dd9cdd">v0.37 — jar-ul, verificat ca produs</a></li>
       <li><a href="#rel-60ae039">v0.36 — site-ul era live, butoanele lui nu</a></li>
       <li><a href="#rel-2e512d4">v0.35 — 30 de jucători, nouă rulări, un verdict</a></li>
       <li><a href="#rel-c648c6d">v0.34.1 — pagina pentru jucător</a></li>
@@ -438,11 +439,17 @@
 </div>
 <section class="tight"><div class="wrap">
 <div class="cl-grid">
+      <a class="cl-card" href="#rel-3dd9cdd">
+        <span>v0.37</span>
+        <b>Jar-ul, verificat ca produs</b>
+        <code>3dd9cdd</code>
+      </a>
       <a class="cl-card" href="#rel-60ae039">
         <span>v0.36</span>
         <b>Site-ul era live, butoanele lui nu</b>
         <code>60ae039</code>
       </a>
+      
       <a class="cl-card" href="#rel-2e512d4">
         <span>v0.35</span>
         <b>30 de jucători, nouă rulări, un verdict</b>
@@ -637,6 +644,24 @@
       <button type="button" data-filter="dec" aria-pressed="false">hotărât</button>
     </div>
 
+    <div class="rel" id="rel-3dd9cdd" data-commit="3dd9cdd" data-date="2026-12-09">
+      <div class="rel-head">
+        <span class="rel-ver">v0.37</span>
+        <h3>Jar-ul era verificat ca sursă, nu ca produs.</h3>
+        <code class="rel-sha">3dd9cdd</code>
+        <time>2026-12-09</time>
+      </div>
+      <h4 class="rel-group">Ce nu putea fi prins citind sursele</h4>
+      <ul class="rel-list">
+        <li><span class="tag fix">reparat</span><code>build_mod.sh</code> copia <code>mods.toml</code> și <code>pack.mcmeta</code> și nimic altceva: manifestul numea <code>oxihybrid-core.mixins.json</code> de la primul mixin, iar fișierul nu era în niciun jar. Un jar care trimite la un fișier ce nu există în el pică la încărcare, și doar atât — modul părea că s-a încărcat</li>
+        <li><span class="tag fix">reparat</span>configul de mixin declara un <code>refmap</code>. Refmap-ul îl scrie procesorul de adnotări dintr-un build ForgeGradle, care aici nu există: numele trimitea la un fișier care nu se genera niciodată, iar Mixin raporta eroarea ca pe o metodă greșită. Absent e starea corectă</li>
+        <li><span class="tag add">adăugat</span><code>tools/ci/verify_jar_reachability.py</code> deschide jar-ul terminat și întreabă două lucruri: are fiecare declarație <code>native</code> un simbol în <code>.so</code>-ul împachetat, și o cheamă cineva? Răspunsul se citește din fișierele de clasă, nu din surse</li>
+        <li><span class="tag num">măsurat</span>13 declarații native trăiau în <code>hybrid/src/main/java</code>, un arbore pe care build-ul modului nu-l compilează. <code>bench/verify_jni_names.py</code> raporta PASS pentru toate, pentru că citea sursa, nu artefactul</li>
+        <li><span class="tag fix">reparat</span><code>EntityBoxHook.summary()</code> exista fără niciun apelant — un contor pe care nimeni nu-l tipărea. Acum e citit de un shutdown hook și apare în log la oprirea serverului, iar jobul îl caută</li>
+        <li><span class="tag ok">verificat</span>aceleași verificări au propriile cazuri: 8 pentru verificatorul de jar (4 fișiere de clasă construite de mână, 2 jar-uri reale cu tabelă de simboluri), dintre care două au prins bug-uri reale în el însuși — un prefiltru care arunca exact clasele căutate și o căutare de apelant care găsea doar semnături</li>
+      </ul>
+      <p class="rel-foot">Ce nu e încă măsurat: dacă mixin-ul se aplică pe un server real. Jobul are acum un bot care merge și citește contorul la oprire; rularea care răspunde nu s-a terminat încă.</p>
+    </div>
     <div class="rel" id="rel-60ae039" data-commit="60ae039" data-date="2026-12-08">
       <div class="rel-head">
         <span class="rel-ver">v0.36</span>
