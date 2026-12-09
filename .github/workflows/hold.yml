@@ -213,24 +213,20 @@ jobs:
           # build_mod.sh. The diagnostics file in bench/hold is what showed it --
           # build/ held nothing but its own diag/ subdirectory.
           mkdir -p build
-          curl -fsSL --retry 3 --max-time 300 -o build/arclight-server.jar \
-            "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar"
-          # The annotations live in a NESTED jar inside a Forge hybrid server, so
-          # the grep that used to be here looked at the wrong level and failed a
-          # build whose input was fine. The helper finds them either way and says
-          # which path it took.
-          bash tools/ci/fetch_mixin_jar.sh build/arclight-server.jar build/mixin-annotations.jar \
-            || { echo "::error::no Mixin annotations available";                  echo "nested jars found: $(unzip -Z1 build/arclight-server.jar | grep -ciE '\.jar$')";                  unzip -Z1 build/arclight-server.jar | head -20; exit 1; }
-          # TEE THE WHOLE BUILD. build_mod.sh exits 1 on a javac failure and its
-          # reason goes to stdout, which is the one channel this sandbox cannot
-          # read. Writing it to build/diag/ puts the compiler's own words in the
-          # repository, next to the diagnostics that already got us this far.
-          mkdir -p build/diag
-          set +e
-          OUT=mods/oxihybrid-core/build/libs \
-            MIXIN_SERVER_JAR=build/arclight-server.jar \
-            MIXIN_ANNOTATIONS=build/mixin-annotations.jar \
-            bash tools/ci/build_mod.sh 2>&1 | tee build/diag/build_mod.log
+          # TWO MEGABYTES, NOT A HUNDRED, for the same reason mod-jar.yml was
+          # changed: javac needs org.spongepowered.asm.mixin.* and nothing else
+          # from that jar -- every Minecraft type comes from build/mixin-stubs.
+          # The Arclight bootstrap redirects to objects.githubusercontent.com,
+          # which is a different host with a different timeout, and this step
+          # died there on every run. Which is why no kernel has ever run on a
+          # server: the jar that carries them was never built.
+          curl -fsSL --retry 3 --max-time 120 \
+            -o build/mixin.jar \
+            "https://repo1.maven.org/maven2/org/spongepowered/mixin/0.8.5/mixin-0.8.5.jar"
+          unzip -l build/mixin.jar | grep -q "org/spongepowered/asm/mixin/Mixin.class" \
+            || { echo "::error::mixin-0.8.5.jar has no Mixin.class"; exit 1; }
+          export MIXIN_SERVER_JAR="$PWD/build/mixin.jar"
+          bash tools/ci/build_mod.sh 2>&1 | tee build/diag/build_mod.log
           rc=${PIPESTATUS[0]}
           echo "build_mod.sh exit: $rc"
           # DO NOT exit HERE. The tee and PIPESTATUS were added to capture the
