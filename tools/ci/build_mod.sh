@@ -48,7 +48,16 @@ echo "jar is how class-loading conflicts start"
 
 # 2. compile. --release 8 so the jar loads on a 1.16.5 server running JDK 8,
 #    even though the build itself may run on 17.
-find mods/oxihybrid-core/src/main/java -name '*.java' > build/mod-sources.txt
+# The jar built here ships the decision layer, not the Mixin: a Mixin needs
+# org.spongepowered.asm and net.minecraft.* on the classpath, and the whole point
+# of this build is that it needs neither. The file is compiled and checked by
+# tools/ci/verify_mixin_sources.py against stubs, and by the Forge build when one
+# exists. Shipping a .java that javac cannot see here would break this build for
+# a file that would not work in the jar anyway -- the mixin config names a class
+# the jar must contain, so a jar built here without it is a jar that fails at load
+# with "mixin config refers to a missing class", which is at least visible.
+find mods/oxihybrid-core/src/main/java -name '*.java' \
+  ! -path '*/mixin/*' > build/mod-sources.txt
 echo "compiling $(wc -l < build/mod-sources.txt) sources"
 javac --release 8 -encoding UTF-8 -nowarn \
       -cp "$CP" -d "$WORK/classes" @build/mod-sources.txt || {
