@@ -196,6 +196,33 @@ impl PacketSink {
 mod tests {
     use super::*;
 
+    /// The offset is not the length, and the first packet makes them differ.
+    ///
+    /// PacketSink::stage returns where it wrote, which is 0 for the first
+    /// packet of every tick. The JNI wrapper forwarded that number and the
+    /// Java side documents "the new total length", so every caller read the
+    /// first packet of every tick as `nothing staged`. It shipped, and a real
+    /// server printed:
+    ///
+    ///     net_stage: sinkStage a scris 0 din 4
+    ///
+    /// The bytes were right the whole time -- the framing, the checksum, the
+    /// ordering -- and the one number that says "did it work" was wrong. This
+    /// test pins the two values apart so a future reader of stage() cannot
+    /// mistake one for the other.
+    #[test]
+    fn first_packet_reports_offset_zero_and_the_caller_needs_the_total() {
+        let mut sink = PacketSink::new(64);
+        let at = sink.stage(&[0xAA, 0xBB]).expect("fits");
+        assert_eq!(at, 0, "stage() returns the write offset, which is 0 first");
+        assert_eq!(sink.bytes().len(), 2 + 4 + 1,
+                   "the total the JNI boundary must return: payload + 4 header + 1 checksum");
+        let second = sink.stage(&[0xCC]).expect("fits");
+        assert_eq!(second, 7, "second packet starts where the first ended");
+        assert_eq!(sink.bytes().len(), 7 + 1 + 4 + 1);
+    }
+
+
     #[test]
     fn one_packet_is_framed_length_payload_checksum() {
         let mut s = PacketSink::new(64);

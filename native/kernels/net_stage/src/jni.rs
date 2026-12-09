@@ -278,8 +278,19 @@ pub unsafe extern "C" fn Java_ro_oxihybrid_jni_NativeBindings_sinkStage(
         };
         match t.get_mut(slot) {
             Some(s) if s.generation == generation => match s.sink.as_mut() {
+                // PacketSink::stage returns the OFFSET it wrote at, which is
+                // the natural thing for a buffer to report and the wrong thing
+                // for this method: NativeBindings.sinkStage documents "the new
+                // total length", every caller reads it that way, and the C
+                // transliteration returns 0 for success. So the first packet
+                // of every tick returned 0 and every caller read that as
+                // "nothing staged" -- caught on a real server as
+                // "sinkStage a scris 0 din 4".
+                //
+                // The bytes were always correct; only the number was wrong,
+                // which is the quietest kind of bug in this project so far.
                 Some(sink) => match sink.stage(bytes) {
-                    Ok(total) => total as i32,
+                    Ok(_offset) => sink.bytes().len() as i32,
                     Err(_) => ERR_TOO_BIG,
                 },
                 None => ERR_HANDLE,
