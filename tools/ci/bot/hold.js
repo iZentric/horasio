@@ -21,6 +21,21 @@ const mineflayer = require('mineflayer')
 // which is 1.16.5, and it presents the server's own mod list back to it so the
 // mod set matches without this file knowing a single mod name.
 //
+// WHY version:false AND NOT version:'1.16.5'
+// -------------------------------------------
+// forgeHandshake3 does its work by setting client.tagHost = '\0FML3\0' and
+// registering the fml:loginwrapper channel, and node-minecraft-protocol folds
+// tagHost into the handshake packet inside setProtocol. With the version passed
+// explicitly, setProtocol has already run before this file gets control, so the
+// tag is set too late and the server sees a vanilla client -- which is exactly
+// what happened: the handler was installed, the channel was registered, and all
+// hundred bots still got "requires Forge to be installed on the client".
+//
+// version:false makes node-minecraft-protocol ping first and run its
+// autoVersionHooks, which is the documented path: the hook sees
+// response.forgeData.d, installs FML3, and THEN setProtocol runs and picks up
+// tagHost. The version is still detected -- just detected in the right order.
+//
 // Optional on purpose. A plain Paper or vanilla server has no forgeData, the
 // hook returns without installing anything, and the holder behaves exactly as
 // it did before -- a server that does not need this must not be measured
@@ -61,7 +76,9 @@ function spawnOne(i) {
       host, port: parseInt(port, 10),
       username: 'OxiBot' + String(i).padStart(2, '0'),
       auth: 'offline',
-      version: '1.16.5',
+      // false, not '1.16.5': the Forge handshake has to be installed before
+      // setProtocol runs. See the note at the top of this file.
+      version: false,
       hideErrors: true,
     })
     // Attached before the login packets go out: the handshake happens during
@@ -72,6 +89,9 @@ function spawnOne(i) {
       } catch (e) {
         errors.push('forge handshake: ' + (e && e.message ? e.message : e))
       }
+    } else if (!autoVersionForge && i === 0) {
+      errors.push('minecraft-protocol-forge missing: a modded server will ' +
+                  'refuse these bots and it will look like a capacity limit')
     }
     bots.push(bot)
     const t0 = Date.now()
