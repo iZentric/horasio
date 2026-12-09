@@ -1,0 +1,46 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-09T06:59:06Z
+boți: ramp 200, ținuți 120s fiecare
+
+=== catserver-mods ===============================================
+  moduri pe server: 9 (din bench/lineup/modpack/mods)
+  jar: 8009491 bytes
+  heap: 4G..4G 
+  nuclee: server 0-1, boți 2-3 (separate)
+  BOOT: Done în 102s
+  boți: 30 în 4 procese
+  consum: CPU 2.5 nuclee (62% din 4 nuclee) | RSS 4735 MB | 58 eșantioane în 2.9 min
+  shard VERDICT catserver-mods-s0: HELD all 50 for 120s
+  shard VERDICT catserver-mods-s2: BROKE at 50 -- held 49 of 50
+  shard VERDICT catserver-mods-s1: BROKE at 50 -- held 49 of 50
+  shard VERDICT catserver-mods-s3: HELD all 50 for 120s
+  ceruți 200, intrați 70, încă conectați 198  (4 procese)
+  bot: kicked: {"text":"Timed out"}
+  bot: kicked: {"translate":"multiplayer.disconnect.slow_login"}
+  rust: nemăsurat (modul nu a scris niciun verdict)
+  GC: pauses     70 total      4234.307 ms 
+
+=== oxihybrid ===============================================
+  moduri pe server: 9 (din bench/lineup/modpack/mods)
+  mod: oxihybrid-core.jar
+  jar: 8009491 bytes
+  heap: 4G..4G 
+  nuclee: server 0-1, boți 2-3 (separate)
+  BOOT: Done în 109s
+  boți: 30 în 4 procese
+  consum: CPU 2.5 nuclee (63% din 4 nuclee) | RSS 4702 MB | 58 eșantioane în 2.9 min
+  shard VERDICT oxihybrid-s3: BROKE at 50 -- held 40 of 50
+  shard VERDICT oxihybrid-s2: HELD all 50 for 120s
+  shard VERDICT oxihybrid-s0: HELD all 50 for 120s
+  shard VERDICT oxihybrid-s1: HELD all 50 for 120s
+  ceruți 200, intrați 68, încă conectați 190  (4 procese)
+  bot: kicked: {"text":"Timed out"}
+  rust: INFO: OxiHybrid backend: nativ activ (ABI 1)
+  GC: pauses     68 total      4070.339 ms 
+
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.
