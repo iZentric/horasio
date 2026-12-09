@@ -64,6 +64,18 @@ cargo build --release --manifest-path native/Cargo.toml 2>&1 | tail -3 | tee -a 
 #
 # Not fatal when unavailable: a runner without perf still gets the numbers,
 # it just does not get the explanation.
+# FLAMEGRAPH, WHICH SPEAKS RUST WHERE fast-anything DOES NOT.
+# fast-anything's language list is Python/Node/Ruby/Java/Go/PHP/C/C++/C#/R/
+# PowerShell/Swift/CUDA. Rust is not on it, so the tool that found the 79.4%
+# loop cannot see the code we actually ship. flamegraph-rs does, and it answers
+# the same question: which instruction the cycles are in.
+if command -v cargo >/dev/null 2>&1; then
+  echo "== cargo flamegraph (available for the next measurement):" | tee -a "$OUT"
+  ( cargo flamegraph --version 2>/dev/null || \
+    cargo install --quiet flamegraph --version 0.11 2>&1 | tail -2 ) \
+    | tee -a "$OUT" || echo "  flamegraph: not installable here" | tee -a "$OUT"
+fi
+
 if command -v perf >/dev/null 2>&1; then
   echo "== perf record (kernel self-bench, 3s sampling):" | tee -a "$OUT"
   perf record -q -g --call-graph dwarf -o build/perf.data \
