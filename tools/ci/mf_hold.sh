@@ -269,14 +269,31 @@ print(sorted(c, key=lambda s:[int(x) for x in s.split('.')])[-1] if c else '')
       # quoted. The suffix makes the difference explicit in the receipt -- a row
       # named "arclight" is bare, a row named "arclight-mods" has the pack.
       case "$name" in
-        oxihybrid)      base_jar=arclight; with_mod=yes ;;
+        # CATSERVER, NOT ARCLIGHT. Measured: Arclight dies at boot with the
+        # owner's nine mods ("Critical injection failure" -- Arclight rewrites
+        # Minecraft classes through Mixin and these mods collide with it), while
+        # CatServer boots and holds sixty. Putting the Rust kernel on top of a
+        # base that does not start would produce a boot failure and call it a
+        # Rust result.
+        oxihybrid)      base_jar=catserver; with_mod=yes ;;
         arclight-mods)  base_jar=arclight; with_mod=no  ;;
         catserver-mods) base_jar=catserver; with_mod=no ;;
         forge-mods)     base_jar=forge;    with_mod=no  ;;
       esac
       case "$base_jar" in
         arclight)  curl -fsSL --retry 3 -o "$dir/server.jar" "$ARCLIGHT" || { say "  descărcare eșuată"; continue; } ;;
-        catserver) cp -f catserver/server.jar "$dir/server.jar" 2>/dev/null || curl -fsSL --retry 3 -o "$dir/server.jar" "$CATSERVER" || { say "  descărcare eșuată"; continue; } ;;
+        catserver)
+          # Built from the release asset, in the same shape the catserver row
+          # uses, and cached in catserver/ so a second row in the same run does
+          # not download it twice.
+          if [ ! -s catserver/server.jar ]; then
+            mkdir -p catserver
+            curl -fsSL --retry 3 -o catserver/server.jar \
+              "$CATSERVER" \
+              || { say "  descărcare eșuată"; continue; }
+          fi
+          cp -f catserver/server.jar "$dir/server.jar" || { say "  copiere eșuată"; continue; }
+          ;;
         forge)     cp -f forge/server.jar "$dir/server.jar" 2>/dev/null || { say "  lipsește jar-ul Forge pregătit"; continue; } ;;
       esac
       mkdir -p "$dir/mods"
