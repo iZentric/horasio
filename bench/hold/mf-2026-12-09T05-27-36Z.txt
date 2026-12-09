@@ -1,0 +1,39 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-09T05:23:57Z
+boți: ramp 60,100, ținuți 120s fiecare
+
+=== catserver-mods ===============================================
+  moduri pe server: 9 (din bench/lineup/modpack/mods)
+  jar: 8009491 bytes
+  heap: 6G..8G (+ extra flags)
+  BOOT: Done în 68s
+  consum: CPU 1.1 nuclee (29% din 4 nuclee) | RSS 6939 MB | 41 eșantioane în 2.0 min
+  VERDICT catserver-mods: BROKE at 60 -- held 2 of 100
+  ceruți 100, intrați 0, încă conectați 2
+  bot: kicked: {"text":"This server has mods that require Forge to be installed on the client. Contact your server admin for more detai
+  bot: kicked: {"text":"This server has mods that require Forge to be installed on the client. Contact your server admin for more detai
+  bot: kicked: {"text":"This server has mods that require Forge to be installed on the client. Contact your server admin for more detai
+  GC: pauses     16 total      390.385 ms 
+
+=== arclight-mods ===============================================
+  moduri pe server: 9 (din bench/lineup/modpack/mods)
+  jar: 9954594 bytes
+  heap: 6G..8G (+ extra flags)
+  procesul a murit înainte de Done
+  NU A BOOTAT -- nu se măsoară jucători pe el
+    cauza:   Extra com/mojang/datafixers/types/Type$FieldNotFoundException.class
+    cauza:   Extra com/mojang/authlib/exceptions/AuthenticationException.class
+    cauza:   Extra com/mojang/authlib/exceptions/AuthenticationUnavailableException.class
+    tip:       1 Critical injection failure
+    tip:       1 Fail to launch
+    coada: [m[0m[05:27:35] [main/INFO] [STDERR/]: [java.lang.Throwable:printStackTrace:671]: 	at org.spongepowered.asm.mixin.transformer.MixinProcessor.applyMi
+    coada: [m[0m[05:27:35] [main/INFO] [STDERR/]: [java.lang.Throwable:printStackTrace:671]: 	... 42 more
+    coada: [m[0m[05:27:35] [main/INFO] [STDERR/]: [io.izzel.arclight.common.ArclightMain:run:53]: Fail to launch Arclight.
+    coada: [m
+
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.
