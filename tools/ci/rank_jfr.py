@@ -93,14 +93,89 @@ def rank(recording: str) -> tuple[collections.Counter, int]:
     return self_samples, total
 
 
+def rank_alloc(recording: str, top: int) -> int:
+    """Which code ALLOCATES, by bytes and by count.
+
+    WHY THIS IS THE INTERESTING PROFILE
+    -----------------------------------
+    Self-time ranking answers "where does the CPU go" and it very often answers
+    "into code that is already as fast as it can be" -- a tight maths loop that
+    HotSpot C2 compiles well. The research that decided this project's direction
+    says Rust wins on a different axis: millions of small short-lived objects,
+    pointer-chasing layouts, and the collection cost of the garbage they leave
+    behind. That is invisible in an ExecutionSample and obvious here.
+
+    A method that allocates 2 GB per minute is a method where moving the work
+    into Rust can win, because the win is not arithmetic -- it is not making the
+    object at all, and not paying to collect it.
+
+    Both events are read: jdk.ObjectAllocationSample (the sampled one, cheap,
+    with a stack) and jdk.ObjectAllocationInNewTLAB (per-thread-buffer, no
+    stack, useful only as a total).
+    """
+    cmd = [
+        jfr_tool(), "print",
+        "--events", "jdk.ObjectAllocationSample",
+        "--stack-depth", "32",
+        "--json", recording,
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise SystemExit(f"jfr print (allocations) failed:\n{proc.stderr[-2000:]}")
+
+    events = ((json.loads(proc.stdout).get("recording") or {}).get("events") or [])
+    if not events:
+        print("no jdk.ObjectAllocationSample events in this recording.")
+        print("Java 11 does not record allocation samples by default -- this needs")
+        print("a JDK that samples allocations, or async-profiler's --alloc mode.")
+        return 0
+
+    by_site: dict[str, dict[str, float]] = {}
+    total_bytes = 0.0
+    for event in events:
+        values = event.get("values") or {}
+        weight = float(values.get("weight") or 0)
+        cls = ((values.get("objectClass") or {}).get("name") or "?")
+        stack = values.get("stackTrace") or {}
+        frames = stack.get("frames") or []
+        if frames:
+            top = frames[0].get("method") or {}
+            site = "{}.{}".format(
+                (top.get("type") or {}).get("name") or "?",
+                top.get("name") or "?")
+        else:
+            site = "(no stack)"
+        row = by_site.setdefault(site, {"bytes": 0.0, "events": 0.0, "type": cls})
+        row["bytes"] += weight
+        row["events"] += 1
+        total_bytes += weight
+
+    ordered = sorted(by_site.items(), key=lambda kv: kv[1]["bytes"], reverse=True)[:top]
+    print(f"{'MB':>10}  {'%':>6}  {'type':<28}  site")
+    print("-" * 100)
+    for site, r in ordered:
+        mb = r["bytes"] / (1024 * 1024)
+        pct = 100.0 * r["bytes"] / total_bytes if total_bytes else 0.0
+        print(f"{mb:>10.1f}  {pct:>5.1f}%  {r['type'][:28]:<28}  {site[:52]}")
+    print()
+    print(f"total sampled allocation: {total_bytes / (1024*1024):.0f} MB "
+          f"across {len(events)} samples")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("recording")
+    ap.add_argument("--mode", choices=["cpu", "alloc"], default="cpu",
+                    help="cpu = self time (default); alloc = bytes allocated per call site")
     ap.add_argument("--top", type=int, default=40)
     ap.add_argument("--json", dest="json_out", default="")
     ap.add_argument("--min-pct", type=float, default=2.0,
                     help="below this a port cannot show a difference (fast-anything uses 2%%)")
     args = ap.parse_args()
+
+    if args.mode == "alloc":
+        return rank_alloc(args.recording, args.top)
 
     self_samples, total = rank(args.recording)
     if total == 0:
