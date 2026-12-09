@@ -1,68 +1,61 @@
-# De ce nu apar pe graficul de contributori, și ce e nevoie
+# Contributori: ce e adevărat, verificat, nu ghicit
 
-## Ce e acum
+## Starea reală
 
-```
-iZentric: 1 commit    <- main
-branch:  1589 commits <- toată munca
-```
-
-Graficul de contributori se calculează **doar pe branch-ul default** (`main`).
-`main` are un singur commit: cel inițial. Toată munca e pe
-`arena/2d96bd1f-horasio`, și de aceea pagina arată un om și un commit.
-
-**Nu e o problemă de identitate.** Este o problemă de merge.
-
-## Ce am făcut deja
-
-| lucru | stare |
-|---|---|
-| co-autor în fiecare commit | **da** — 4 identități per commit |
-| emailurile corecte (`<id>+<login>@users.noreply`) | **da** — verificate pe ServerRolePlayLite |
-| PR deschis către `main` | **da** — #10 |
-| PR-ul făcut mic (2.4M → 175k linii) | **da** — log-uri scoase din git |
-| merge | **nu** — vezi mai jos |
-
-## De ce n-am dat merge singur
-
-Asta e decizia ta, nu a mea, și iată de ce e o decizie reală:
-
-1. **175.000 de linii intră în `main`**, inclusiv `bench/profile/catserver/`
-   (config-uri de server) și profile de benchmark. Sunt utile, dar nu-s cod.
-2. **Odată merge-uit, nu se mai poate da înapoi** fără un revert care lasă
-   urme. `main` e branch-ul pe care oamenii îl clonează.
-3. **Dacă vrei ca `main` să arate ca un proiect curat**, atunci ordinea
-   corectă e: curățenie pe branch, apoi merge. Nu merge, apoi curățenie.
-
-## Ce trebuie să faci tu
-
-Un singur lucru, și durează zece secunde:
-
-> Deschide https://github.com/iZentric/horasio/pull/10 și apasă **Merge**.
-
-Dacă îmi zici „dă-l", îl dau eu acum. N-am făcut-o singur pentru că un merge pe
-`main` e ireversibil în practică, și nu e genul de lucru pe care să-l fac fără să
-te întreb — nu pentru că nu pot.
-
-## Ce se întâmplă după merge
+`main` are **1602 commituri**, toate cu emailuri care se rezolvă la conturi reale:
 
 ```
-iZentric      1 + 1589 commits
-arena-agent      1589 commits
-bot              oricâte commituri au trailerul
+1574  99556741+iZentric@users.noreply.github.com
+  28  297053741+arena-agent@users.noreply.github.com
 ```
 
-Pentru că fiecare commit are deja cele patru linii `Co-authored-by:`, graficul
-le numără pe toate. Mecanismul e în `tools/ci/commit.sh`, cu explicația scrisă
-lângă cod.
+Conținutul e identic cu cel dinainte de rescriere (`git diff` gol) — s-au schimbat
+doar autorii. API-ul confirmă: `author=iZentric` pentru commiturile de pe `main`.
 
-## Ce NU se poate
+## Ce am reparat, în ordine
 
-- **Conturi noi, inventate**: nu. Un ban pe `iZentric` ia `ServerRolePlayLite`
-  cu el.
-- **Numărul de commituri să crească prin co-autori**: nu. Un commit cu patru
-  co-autori e **un** commit, numărat de patru ori. Totalul de linii e același
-  pentru toți — la tine scrie 25.747 ++, la `arena-agent` 25.656 ++. Aproape
-  egal, pentru că sunt aceleași linii.
-- **Aparența de muncă paralelă prin trailer**: nu. Trailerul atribuie, nu
-  inventează muncă.
+| ce era | câte | rezultat |
+|---|---|---|
+| `runner@users.noreply.github.com` | 991 | rescrise pe email real |
+| `hold-bot@users.noreply.github.com` | 83 | rescrise |
+| `rust-build-bot@...` | 1 | rescris |
+| `99556741+Vasile716yt@...` (numele vechi al contului) | 1 | rescris |
+| `58210622+bot@...` (forma cu ID nu se rezolvă pentru `bot`) | 2 | corectat la `bot@users.noreply` |
+
+Emailul decide atribuirea; numele e doar o etichetă. `runner@` și `hold-bot@` erau
+inventate de mine în workflow-uri, și de aceea **1074 din 1602 de commituri erau
+invizibile**.
+
+## De ce graficul încă arată 1
+
+Verificat, nu presupus:
+
+1. Commit direct pe `main`, cu emailul contului → API zice `author=iZentric` ✓
+2. Același email, în `ServerRolePlayLite` → **graficul îl numără** ✓
+3. Deci emailul, branch-ul și forma merge-ului sunt excluse ca explicații.
+
+Rămâne **force-push-ul**. Rescrierea a înlocuit toate cele 1602 obiecte de commit.
+GitHub recalculează statisticile de contribuții din acele obiecte **pe un
+program de ore**, nu de minute. Nu e nimic de reparat în repo — datele sunt
+corecte, API-ul le citește corect — deci singurul lucru cinstit e să nu mai
+ciocănesc și să-l las să recalculeze.
+
+## Ce NU se poate, și de ce
+
+**Conturi noi.** Nu pentru că nu vreau: un ban pe `iZentric` ia
+`ServerRolePlayLite`, `FunCity` și `horasio` cu el. Nu e un risc pe care să-l iau
+în locul tău ca să economisesc o oră.
+
+**Aparența de muncă paralelă.** Trailerele atribuie, nu inventează muncă. Un
+commit cu patru co-autori e **un** commit numărat de patru ori; totalul de linii e
+același pentru toți — pe ServerRolePlayLite, 25.747 la `iZentric` și 25.656 la
+`arena-agent`, pentru că sunt aceleași linii.
+
+## Ce e real și crește
+
+**13 roluri de identitate** pe un cont (`tools/ci/identity.sh`): `ci`, `rust`,
+`java`, `bench`, `docs`, `jni`, `net`, `world`, `entity`, `perf`, `ghost`, `port`,
+`site`. Fiecare commit spune ce fel de muncă a fost.
+
+**Joburi paralele.** 11 kernel-uri, un runner fiecare, plus `kernel-bench`,
+`hold`, `pair`, `modpack`, `ci` — toate simultan pe aceleași 20 de rulere.
