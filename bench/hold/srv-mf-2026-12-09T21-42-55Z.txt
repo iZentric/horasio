@@ -1,0 +1,61 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-09T21:32:54Z
+boți: 30, ținuți: 120s
+
+=== forge ===============================================
+  jar: 212563 bytes
+  heap: 1024M..1024M 
+  nuclee: server 0-1, boți 2-3 (separate)
+  BOOT: Done în 36s
+  boți: 30 în 4 procese
+  consum: CPU 1.7 nuclee (42% din 4 nuclee) | RSS 1395 MB | 45 eșantioane în 2.2 min
+  shard VERDICT forge-s2: HELD all 7 for 120s
+  shard VERDICT forge-s1: HELD all 8 for 120s
+  shard VERDICT forge-s0: HELD all 7 for 120s
+  shard VERDICT forge-s3: HELD all 8 for 120s
+  ceruți 30, intrați 30, încă conectați 30  (4 procese)
+  bot: minecraft-protocol-forge missing: a modded server will refuse these bots and it will look like a capacity limit
+  rust: nemăsurat (modul nu a scris niciun verdict)
+  GC: pauses     160 total      2772.476 ms 
+
+=== arclight ===============================================
+  jar: 9954594 bytes
+  heap: 1024M..1024M 
+  nuclee: server 0-1, boți 2-3 (separate)
+  BOOT: Done în 61s
+  boți: 30 în 4 procese
+  consum: CPU 1.9 nuclee (48% din 4 nuclee) | RSS 1439 MB | 44 eșantioane în 2.2 min
+  shard VERDICT arclight-s1: HELD all 8 for 120s
+  shard VERDICT arclight-s0: HELD all 7 for 120s
+  shard VERDICT arclight-s2: HELD all 7 for 120s
+  shard VERDICT arclight-s3: HELD all 8 for 120s
+  ceruți 30, intrați 30, încă conectați 30  (4 procese)
+  bot: minecraft-protocol-forge missing: a modded server will refuse these bots and it will look like a capacity limit
+  rust: nemăsurat (modul nu a scris niciun verdict)
+  GC: pauses     212 total      3607.366 ms 
+
+=== catserver ===============================================
+  jar: 8009491 bytes
+  heap: 1024M..1024M 
+  nuclee: server 0-1, boți 2-3 (separate)
+  BOOT: Done în 78s
+  boți: 30 în 4 procese
+  consum: CPU 2.0 nuclee (51% din 4 nuclee) | RSS 1460 MB | 46 eșantioane în 2.2 min
+  shard VERDICT catserver-s1: HELD all 8 for 120s
+  shard VERDICT catserver-s0: HELD all 7 for 120s
+  shard VERDICT catserver-s3: HELD all 8 for 120s
+  shard VERDICT catserver-s2: HELD all 7 for 120s
+  ceruți 30, intrați 30, încă conectați 30  (4 procese)
+  bot: minecraft-protocol-forge missing: a modded server will refuse these bots and it will look like a capacity limit
+  rust: nemăsurat (modul nu a scris niciun verdict)
+  GC: pauses     197 total      3734.358 ms 
+
+=== oxihybrid ===============================================
+  moduri pe server: 0 (din bench/lineup/modpack/mods)
+  FĂRĂ jar de mod -- ar fi Arclight simplu, deci sar peste
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.
