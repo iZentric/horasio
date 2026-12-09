@@ -37,7 +37,31 @@ public final class NativePerf {
      * <p>Returns the number of new orbs decided, or a negative value when the
      * caller must run Clumps' own Java path.
      */
-    public static native int clumpsPick(long[] xs, long[] ys, long[] zs,
+    /**
+     * The five performance entry points, declared under the names the Rust
+     * library actually exports.
+     *
+     * <p><b>Why the names look like that.</b> JNI resolves a method {@code foo}
+     * in {@code ro.oxihybrid.core.NativePerf} to exactly one symbol:
+     * {@code Java_ro_oxihybrid_core_NativePerf_foo}. The kernels also export
+     * plain C names ({@code oxi_clumps_pick}) because {@code bench/} links them
+     * directly, and they carry those C names as functions rather than as an
+     * alias. Declaring the Java method as {@code oxi_clumps_pick} is what makes
+     * both sides agree without {@code RegisterNatives} and without a bridging
+     * library: the JVM looks for
+     * {@code Java_ro_oxihybrid_core_NativePerf_oxi_clumps_pick}, and
+     * {@code native/kernels/&#42;/src/lib.rs} exports exactly that.
+     *
+     * <p><b>This was broken and invisible.</b> Until 2026-12-09 the declarations
+     * used the short names ({@code clumpsPick}), so the symbol the JVM wanted did
+     * not exist, the first call threw {@code UnsatisfiedLinkError}, the catch
+     * below reported "the kernel declined", and the server ran pure Java while
+     * the log said the native path was active. {@code bench/verify_jni_names.py}
+     * now reads both sides and fails on a mismatch; it existed the whole time and
+     * was not run against these five.
+     */
+
+    public static native int oxi_clumps_pick(long[] xs, long[] ys, long[] zs,
                                         byte[] alive, byte[] isSelf, int n,
                                         long[] probeX, long[] probeY, long[] probeZ, int m,
                                         int[] out, int outLen);
@@ -50,7 +74,7 @@ public final class NativePerf {
      * The state is returned rather than mutated in place so a failed call cannot
      * leave the level half-advanced.
      */
-    public static native int randomTickBatch(int state, int[] origins, int mask,
+    public static native int oxi_random_tick_batch(int state, int[] origins, int mask,
                                              int n, int[] out, int outLen);
 
     /**
@@ -62,15 +86,15 @@ public final class NativePerf {
      * {@code skipOut[1]} the tick count; otherwise {@code skipOut[0]} is -1 and
      * the caller logs nothing.
      */
-    public static native long tickBegin(long nextTickNanos, long lastWarningNanos,
+    public static native long oxi_tick_begin(long nextTickNanos, long lastWarningNanos,
                                         long nowNanos, long nanosPerTick,
                                         long[] skipOut, int skipLen);
 
     /** How long to park before the next tick. Never negative, by contract. */
-    public static native long parkNanos(long nextTickNanos, long nowNanos);
+    public static native long oxi_park_nanos(long nextTickNanos, long nowNanos);
 
     /** Nanoseconds per tick for a target rate; 0 for an invalid rate. */
-    public static native long nanosPerTick(int tps);
+    public static native long oxi_nanos_per_tick(int tps);
 
     /**
      * Whether the performance kernels are loadable at all.
@@ -108,7 +132,7 @@ public final class NativePerf {
             return -1;
         }
         try {
-            return clumpsPick(xs, ys, zs, alive, isSelf, n, probeX, probeY, probeZ, m,
+            return oxi_clumps_pick(xs, ys, zs, alive, isSelf, n, probeX, probeY, probeZ, m,
                               out, out.length);
         } catch (UnsatisfiedLinkError | RuntimeException e) {
             NativeLibrary.notePerfFallback(e);
@@ -143,12 +167,12 @@ public final class NativePerf {
         }
         final long[] skip = new long[2];
         try {
-            final long next = tickBegin(nextTickNanos, lastWarningNanos, nowNanos,
+            final long next = oxi_tick_begin(nextTickNanos, lastWarningNanos, nowNanos,
                                         nanosPerTick, skip, skip.length);
             if (next == Long.MIN_VALUE) {
                 return null;
             }
-            final long park = parkNanos(next, nowNanos);
+            final long park = oxi_park_nanos(next, nowNanos);
             if (park < 0) {
                 // Cannot happen: parkNanos clamps at zero. If it ever does, the
                 // caller must not sleep for a negative duration, which panics.
@@ -170,7 +194,7 @@ public final class NativePerf {
             return -1;
         }
         try {
-            return randomTickBatch(state, origins, mask, origins.length / 3, out, out.length);
+            return oxi_random_tick_batch(state, origins, mask, origins.length / 3, out, out.length);
         } catch (UnsatisfiedLinkError | RuntimeException e) {
             NativeLibrary.notePerfFallback(e);
             return -1;

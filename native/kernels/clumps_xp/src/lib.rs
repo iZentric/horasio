@@ -163,6 +163,50 @@ pub unsafe extern "C" fn oxi_clumps_pick(
 }
 
 #[cfg(test)]
+/// The JVM's name for {@link oxi_clumps_pick}.
+///
+/// # Why a second symbol instead of one
+///
+/// The kernels export C names (`oxi_clumps_pick`) because `bench/` links them
+/// directly and a C oracle has no reason to know about JNI. The JVM looks up
+/// `Java_ro_oxihybrid_core_NativePerf_oxi_clumps_pick` and nothing else, so
+/// without this alias the method is unresolved: the JVM throws
+/// `UnsatisfiedLinkError` on the first call, the call site catches it and reports
+/// "the kernel declined", and the server runs pure Java while the log says the
+/// native path is active. That was the state of the project from the first kernel
+/// until this alias existed, and no test could see it because every test called
+/// the C name.
+///
+/// # Why the mapping is mechanical, and must stay so
+///
+/// The JNI name is `Java_` + the declaring class's binary name with `.` replaced
+/// by `_` + `_` + the method. Any hand-made mapping drifts: `bench/verify_jni_names.py`
+/// reads both sides and fails on a mismatch, which is why this file must not
+/// invent a different convention.
+///
+/// # Safety
+///
+/// Identical to {@link oxi_clumps_pick}; the JVM satisfies it by construction.
+#[no_mangle]
+pub unsafe extern "C" fn Java_ro_oxihybrid_core_NativePerf_oxi_clumps_pick(
+    xs: *const i64,
+    ys: *const i64,
+    zs: *const i64,
+    alive: *const u8,
+    is_self: *const u8,
+    n: i32,
+    px: *const i64,
+    py: *const i64,
+    pz: *const i64,
+    m: i32,
+    out: *mut i32,
+    out_len: i32,
+) -> i32 {
+    // The `unsafe` block is not decoration: this function is called with raw
+    // pointers from the JVM, and it makes the same promise the C entry does.
+    unsafe { oxi_clumps_pick(xs, ys, zs, alive, is_self, n, px, py, pz, m, out, out_len) }
+}
+
 mod tests {
     use super::*;
 
