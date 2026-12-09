@@ -232,7 +232,13 @@ jobs:
           # the directory this line writes into is created two steps later, by
           # build_mod.sh. The diagnostics file in bench/hold is what showed it --
           # build/ held nothing but its own diag/ subdirectory.
-          mkdir -p build
+          # build/diag AS WELL, AND IT IS THE WHOLE REASON THIS STEP NEVER SAID WHY.
+          # The tee on the next lines writes build/diag/build_mod.log. build/diag
+          # was created by the DIAGNOSTIC step, which runs AFTER this one fails.
+          # So tee could not open its output, the pipe died, build_mod.sh never
+          # ran, and the log was empty every single time. A mkdir four steps too
+          # late, on the one line that was supposed to explain the failure.
+          mkdir -p build build/diag
           # TWO MEGABYTES, NOT A HUNDRED, for the same reason mod-jar.yml was
           # changed: javac needs org.spongepowered.asm.mixin.* and nothing else
           # from that jar -- every Minecraft type comes from build/mixin-stubs.
