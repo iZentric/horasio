@@ -1,0 +1,22 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-09T05:40:09Z
+boți: ramp 30,60, ținuți 120s fiecare
+
+=== catserver-mods ===============================================
+  moduri pe server: 9 (din bench/lineup/modpack/mods)
+  jar: 8009491 bytes
+  heap: 4G..4G 
+  BOOT: Done în 92s
+  consum: CPU 1.3 nuclee (33% din 4 nuclee) | RSS 3511 MB | 92 eșantioane în 4.6 min
+  VERDICT catserver-mods: HELD all 60 for 120s
+  ceruți 60, intrați 59, încă conectați 60
+  bot: kicked: {"text":"Invalid move player packet received"}
+  bot: kicked: {"text":"Invalid move player packet received"}
+  GC: pauses     44 total      1025.593 ms 
+
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.
