@@ -1,0 +1,38 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-09T05:23:48Z
+boți: ramp 30,60,100, ținuți 120s fiecare
+
+=== forge ===============================================
+  jar: 212563 bytes
+  heap: 1024M..1024M 
+  BOOT: Done în 44s
+  consum: CPU 1.6 nuclee (40% din 4 nuclee) | RSS 1596 MB | 140 eșantioane în 7.0 min
+  VERDICT forge: BROKE at 100 -- held 60 of 100
+  ceruți 100, intrați 60, încă conectați 60
+  GC: pauses     197 total      3153.627 ms 
+
+=== arclight ===============================================
+  jar: 9954594 bytes
+  heap: 1024M..1024M 
+  BOOT: Done în 79s
+  consum: CPU 1.5 nuclee (38% din 4 nuclee) | RSS 1671 MB | 136 eșantioane în 6.8 min
+  VERDICT arclight: BROKE at 100 -- held 62 of 100
+  ceruți 100, intrați 61, încă conectați 62
+  bot: kicked: {"extra":[{"text":"Timed out"}],"text":""}
+  GC: pauses     238 total      3779.858 ms 
+
+=== catserver ===============================================
+  jar: 8009491 bytes
+  heap: 1024M..1024M 
+  BOOT: Done în 106s
+  consum: CPU 1.4 nuclee (35% din 4 nuclee) | RSS 1617 MB | 137 eșantioane în 6.9 min
+  VERDICT catserver: HELD all 100 for 120s
+  ceruți 100, intrați 100, încă conectați 100
+  GC: pauses     220 total      3808.721 ms 
+
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.
