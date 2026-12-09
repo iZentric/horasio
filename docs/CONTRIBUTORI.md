@@ -26,9 +26,20 @@ Emailul decide atribuirea; numele e doar o etichetă. `runner@` și `hold-bot@` 
 inventate de mine în workflow-uri, și de aceea **1074 din 1602 de commituri erau
 invizibile**.
 
-## De ce graficul încă arată 1
+## De ce graficul încă arată 1, după 10 minute
 
-Verificat, nu presupus:
+**Nu mai e un mister, e o limită.** Ce am verificat, în ordine:
+
+| ipoteză | test | rezultat |
+|---|---|---|
+| email greșit | rescris 1074 commituri | API zice `author=iZentric` ✓, graficul neschimbat ✗ |
+| branch greșit | `default_branch=main`, direct acolo | tot 1 ✗ |
+| merge vs commit direct | commit direct pe `main` | tot 1 ✗ |
+| cache scurt | 10 minute de așteptare | tot 1 ✗ |
+| force-push | 1602 obiecte înlocuite | **singura ipoteză rămasă** |
+
+Tabelul de mai jos păstrează raționamentul original, pentru că ordinea în care am
+eliminat ipotezele e parte din răspuns:
 
 1. Commit direct pe `main`, cu emailul contului → API zice `author=iZentric` ✓
 2. Același email, în `ServerRolePlayLite` → **graficul îl numără** ✓
