@@ -275,7 +275,20 @@ print(sorted(c, key=lambda s:[int(x) for x in s.split('.')])[-1] if c else '')
         # CatServer boots and holds sixty. Putting the Rust kernel on top of a
         # base that does not start would produce a boot failure and call it a
         # Rust result.
-        oxihybrid)      base_jar=catserver; with_mod=yes ;;
+        # ARCLIGHT, NOT CATSERVER, AND THE RECEIPT IS WHY.
+        # mf-2026-12-09T23-12-51Z has the two rows next to each other:
+        #
+        #   arclight-pack  ceruți 100, intrați 100, încă conectați 100
+        #   oxihybrid      procesul a murit înainte de Done
+        #                  Mixin apply failed ferritecore...VoxelShapeAccess
+        #
+        # arclight-pack is Arclight + the same ten mods and NO kernel, and it
+        # holds a hundred. oxihybrid was CatServer + the same mods + the kernel,
+        # and the failure is FERRITECORE's mixin, not ours: 2.1.1 cannot resolve
+        # field_197768_g on the class CatServer builds. The kernel was being
+        # blamed for a base that does not take the pack -- and the base that does
+        # take it was sitting in the row above, without the kernel in it.
+        oxihybrid)      base_jar=arclight; with_mod=yes ;;
         catserver-mods) base_jar=catserver; with_mod=no ;;
         forge-mods)     base_jar=forge;    with_mod=no  ;;
         # arclight-mods DELETED. It selected with_mod=no, so it copied the
