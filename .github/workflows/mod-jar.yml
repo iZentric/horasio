@@ -168,14 +168,12 @@ jobs:
               --play move --warmup 3 $EXTRA \
               --report "/tmp/bot-$MODE.json" > "/tmp/bot-$MODE.txt" 2>&1 || true
             tail -4 "/tmp/bot-$MODE.txt" || true
-            python3 -c "
-import json,sys
-try:
-    r=json.load(open('/tmp/bot-$MODE.json'))
-    print('   joined=%s alive=%s errors=%s' % (r.get('joined'), r.get('still_connected'), (r.get('errors') or ['-'])[:1]))
-except Exception as e:
-    print('   no report:', e)
-"
+            # Not an inline heredoc: a multi-line python -c inside a YAML
+            # block scalar loses its indentation for the FIRST line only, and
+            # that was enough to make the file stop parsing. A one-liner with
+            # semicolons is uglier and it parses.
+            python3 -c "import json;r=json.load(open('/tmp/bot-$MODE.json'));print('   joined=%s alive=%s err=%s' % (r.get('joined'), r.get('still_connected'), (r.get('errors') or ['-'])[:1]))" \
+              || echo "   no report for $MODE"
           done
           kill -TERM $SRV 2>/dev/null
           for i in $(seq 1 60); do
