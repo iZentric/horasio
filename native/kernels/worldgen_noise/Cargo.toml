@@ -1,0 +1,35 @@
+[package]
+name = "oxihybrid-worldgen-noise"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0"
+description = "Minecraft worldgen noise: Perlin and Simplex octave stacks, ported 1:1 from Pumpkin (GPL-3.0)."
+rust-version = "1.88"
+
+# WHY THIS EXISTS AND WHY IT IS GPL
+# ---------------------------------
+# HOTSPOTS.csv ranks NoiseChunkGenerator at 4.13% self time and LazyArea at
+# 1.08% -- 6.8% of a tick spent computing noise. It is the largest block in the
+# profile that CAN go native: it takes and returns numbers, and no Java object
+# crosses the boundary.
+#
+# The owner's rule was "copy 1:1 from every project that has it". Pumpkin has it:
+# 1,785 lines of perlin/simplex/volume, plus the random and math they need. That
+# is years of parity work against vanilla. Rewriting it by hand would have been
+# the eighth kernel I wrote from nothing, and the previous seven are why this
+# repository has a ledger of kernels that lost.
+#
+# Pumpkin is GPL-3.0. Copying it makes THIS crate GPL-3.0. The owner approved
+# GPL: "NU TE LIMITA DELOC... TOT E PUBLIC". The rest of the kernels stay MIT;
+# licenses are recorded per crate, not per repository.
+#
+# NOT YET VERIFIED AGAINST VANILLA 1.16.5. Pumpkin tracks a much newer version,
+# and its noise may differ. bench/worldgen/parity must prove bit-equality on the
+# owner's seed before this is enabled on anything. Until then the module reports
+# it as unavailable and Java computes.
+
+[lib]
+name = "oxihybrid_worldgen_noise"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
