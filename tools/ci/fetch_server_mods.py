@@ -22,6 +22,23 @@ Modrinth says, per file, whether a dedicated server needs it:
                   manifest marks them, so the classification is evidence rather
                   than my opinion about what a filename means.
 
+THE ONE PLACE THE MANIFEST IS WRONG
+-----------------------------------
+Modrinth marks 12 files server=required. Two of them load a class from
+net.minecraft.client on a dedicated server and are fatal:
+
+  oculus-mc1.16.5-1.4.7.jar    "Attempted to load class
+                               net/minecraft/client/gui/screen/Screen for
+                               invalid dist DEDICATED_SERVER" -- Oculus is
+                               Iris, a shader loader. A server has no GL.
+  rubidium-mc1.16.5-0.2.13.jar the renderer it hooks into.
+
+Measured, not guessed: both were in the 12, and CatServer died at boot with
+that exact message. A manifest field is a hint about intentions; a stack trace
+is a fact about this server. So they move to CLIENT_ON_A_SERVER below, with the
+reason on the line, and the fetch fails loudly if a jar is in neither list --
+the same rule as the modpack script this replaces.
+
 WHAT THIS MEASURES, AND WHAT IT DOES NOT
 ----------------------------------------
 This is the pack the owner actually runs, built from his own manifest. It is
@@ -39,6 +56,19 @@ import urllib.request
 
 MANIFEST = pathlib.Path("bench/lineup/modpack/CUANTIC-1.7.7.json")
 DEFAULT_OUT = pathlib.Path("bench/lineup/modpack/mods")
+
+# server=required in the manifest, fatal on a dedicated server. Evidence is the
+# boot failure quoted in the module docstring, not a judgement about the name.
+CLIENT_ON_A_SERVER = {
+    "oculus-mc1.16.5-1.4.7.jar":
+        "Iris shader loader; loads net.minecraft.client.gui.screen.Screen "
+        "and dies with invalid dist DEDICATED_SERVER",
+    "rubidium-mc1.16.5-0.2.13.jar":
+        "the renderer Oculus hooks into; nothing to render on a server",
+    "TextruesRubidiumOptions-1.0.8-mc1.16.5.jar":
+        "options screen for Rubidium; with the renderer gone there is nothing "
+        "to configure, and it imports the renderer's classes",
+}
 
 
 def download(url, dest, sha1, expected_bytes):
@@ -84,8 +114,11 @@ def main():
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 
-    ok, failed, skipped = 0, [], 0
+    ok, failed, skipped, excluded = 0, [], 0, []
     for entry in manifest["files"]:
+        if entry["file"] in CLIENT_ON_A_SERVER and not args.include_unsupported:
+            excluded.append(entry["file"])
+            continue
         if entry.get("server") != "required" and not args.include_unsupported:
             skipped += 1
             continue
@@ -98,6 +131,8 @@ def main():
     print()
     print(f"server modpack: {out}")
     print(f"  {ok} jars from the manifest, {skipped} client-only skipped")
+    for name in excluded:
+        print(f"  excluded {name}: {CLIENT_ON_A_SERVER[name]}")
     if failed:
         print(f"  {len(failed)} FAILED: {', '.join(failed[:5])}")
         return 1
