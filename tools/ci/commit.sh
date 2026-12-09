@@ -36,9 +36,25 @@ OXI_AUTHOR_NAME="${OXI_AUTHOR_NAME:-oxi-ci}"
 OXI_AUTHOR_EMAIL="${OXI_AUTHOR_EMAIL:-99556741+iZentric@users.noreply.github.com}"
 
 # login|address for every co-author to credit on every commit.
+# THE EXACT ADDRESSES THAT ARE PROVEN TO RESOLVE, from ServerRolePlayLite's own
+# history:
+#
+#     43  iZentric            <- 99556741+iZentric@users.noreply.github.com
+#     38  bot                 <- bot@users.noreply.github.com
+#     11  github-actions[bot] <- 41898282+github-actions[bot]@users.noreply.github.com
+#      6  NELINKED           <- bot@cuantic.local
+#      2  NELINKED           <- bot@arena.local
+#
+# The third column is not a formula. `bot` resolves as the PLAIN
+# `bot@users.noreply.github.com`; adding its numeric id in front, as this script
+# did for two commits, produces an address no account owns, which is the same
+# grey circle as bot@cuantic.local. Two shapes of address work and they are not
+# the same shape: some accounts are reachable by name, some only by id. These
+# four strings were copied from commits that appear on the graph, which is the
+# only test that answers the question.
 CO_AUTHORS=(
   "arena-agent|297053741+arena-agent@users.noreply.github.com"
-  "bot|58210622+bot@users.noreply.github.com"
+  "bot|bot@users.noreply.github.com"
   "github-actions[bot]|41898282+github-actions[bot]@users.noreply.github.com"
   "arena-ai-coding-agent[bot]|arena-ai-coding-agent[bot]@users.noreply.github.com"
 )
