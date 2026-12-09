@@ -208,7 +208,13 @@ jobs:
             grep -aiE 'oxihybrid' boot.log | head -20 || echo "none"
             echo
             echo "== what the bot did"
-            tail -6 /tmp/bot.txt 2>/dev/null || echo "(no bot log)"
+            # The loop writes per-mode files. This still looked for /tmp/bot.txt,
+            # the single-mode name, and printed "(no bot log)" for a run that
+            # had two. Naming the files the loop writes is the whole fix.
+            for MODE in fml vanilla; do
+              echo "-- $MODE"
+              tail -6 "/tmp/bot-$MODE.txt" 2>/dev/null || echo "   (no log)"
+            done
             echo
             echo "== did it reach Done"
             grep -aE 'Done \(' boot.log | tail -2
