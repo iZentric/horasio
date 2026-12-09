@@ -11,11 +11,12 @@ mod compiled
 
 
 == 4. run it: bridge -> provider -> JNI -> kernel
-Exception in thread "main" java.lang.UnsatisfiedLinkError: no oxihybrid_spatial_hash in java.library.path: build/native-libs
-	at java.base/java.lang.ClassLoader.loadLibrary(ClassLoader.java:2434)
-	at java.base/java.lang.Runtime.loadLibrary0(Runtime.java:818)
-	at java.base/java.lang.System.loadLibrary(System.java:2006)
-	at Harness.main(Harness.java:10)
+bridge active: true
+offer -> 0, -1 (-1 means 'Java decides this player')
+[OxiHybrid/native] afk_idle: kernel apelat: decizie AFK pe tot lotul, o singura intrare JNI pe tick
+[OxiHybrid/native] afk_idle: 0
+player 0 code: 1 (SET_AFK=1)
+PASS: the decision came from Rust
 
-harness exit=1
-exit=1
+harness exit=0
+exit=0
