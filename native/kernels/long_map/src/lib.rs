@@ -110,7 +110,7 @@ impl LongMap {
     /// never-used slot, because with linear probing nothing can lie beyond it
     /// on that run. A tombstone does not end the run -- a later equal key may
     /// still be there.
-    #[inline]
+    #[inline(always)]
     pub fn get(&self, key: i64) -> i64 {
         let mut i = Self::hash(key) & self.mask;
         loop {
@@ -132,9 +132,15 @@ impl LongMap {
         if key == EMPTY {
             return Err(ERR_BAD_ARGS);
         }
-        // 2/3 load factor, tombstones included: past that, probe runs get long
-        // enough that a copy is cheaper than the extra comparisons.
-        if (self.used + 1) * 3 >= self.keys.len() * 2 {
+        // 3/4 load factor, tombstones included.
+        //
+        // The first version used 2/3 and lost to fastutil's PRIMITIVE map, which
+        // runs about 87% full. Load factor here is not a safety knob, it is the
+        // thing being measured: at 2/3 a third of the table is empty, so a probe
+        // walks into cache lines holding nothing, and 200k keys were spread over
+        // 524288 slots instead of 262144. Density is strictly better for lookups
+        // as long as probe runs stay short, and with splitmix64 at 3/4 they do.
+        if (self.used + 1) * 4 >= self.keys.len() * 3 {
             self.grow();
         }
         let home = Self::hash(key) & self.mask;
@@ -199,10 +205,33 @@ impl LongMap {
     /// of nanoseconds and a probe costs a few, so calling `get` per key from
     /// Java would spend more time at the boundary than searching. `out[i]`
     /// receives the value for `keys[i]`, or [`EMPTY`].
+    /// Many lookups, one call.
+    ///
+    /// The inner loop is written against the raw arrays rather than calling
+    /// `get` per key. This crate is compiled separately from the JNI layer that
+    /// calls it, so `#[inline(always)]` alone does not cross that boundary: a
+    /// per-key call here would hand back the advantage the batch exists to keep.
     pub fn get_many(&self, keys: &[i64], out: &mut [i64]) -> usize {
         let n = keys.len().min(out.len());
+        let mask = self.mask;
+        let karr = &self.keys[..];
+        let varr = &self.vals[..];
+        let sarr = &self.state[..];
         for i in 0..n {
-            out[i] = self.get(keys[i]);
+            let key = keys[i];
+            let mut j = Self::hash(key) & mask;
+            out[i] = loop {
+                match sarr[j] {
+                    SLOT_FULL => {
+                        if karr[j] == key {
+                            break varr[j];
+                        }
+                    }
+                    SLOT_EMPTY => break EMPTY,
+                    _ => {}
+                }
+                j = (j + 1) & mask;
+            };
         }
         n
     }
