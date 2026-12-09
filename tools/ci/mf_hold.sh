@@ -303,6 +303,12 @@ print(sorted(c, key=lambda s:[int(x) for x in s.split('.')])[-1] if c else '')
         for m in "$pack"/*.jar; do [ -f "$m" ] && cp -f "$m" "$dir/mods/" && n=$((n+1)); done
       fi
       say "  moduri pe server: $n (din $pack)"
+      # The owner's mods do not boot on Arclight out of the box: ModernFix and
+      # Arclight both rewrite BreakBlockGoal and only one may. The switch that
+      # resolves it is ModernFix's own, and it goes in before java starts. See
+      # tools/ci/hybrid_mod_fixes.py for the log line this came from.
+      python3 tools/ci/hybrid_mod_fixes.py --dir "$dir" --cell "arclight-1025" \
+        || say "  AVERTISMENT: hybrid_mod_fixes.py a eșuat; rularea continuă fără fix"
       if [ "$with_mod" = "yes" ]; then
         if [ -f "lineup-modjar/oxihybrid-core.jar" ]; then
           cp -f "lineup-modjar/oxihybrid-core.jar" "$dir/mods/"

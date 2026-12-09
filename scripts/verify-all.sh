@@ -99,6 +99,16 @@ run "jar reachability: its own eight cases (6 class files, 2 jars)" \
 # the jar, which is exactly the operation that invites them.
 run "java: no 9+ API in a --release 8 tree" \
     python3 tools/ci/check_java8_api.py
+# The delta column is the only place this project claims a Rust effect. It
+# claimed +20.7% for two days, pooling a mean with a median and comparing Java
+# to Java. This refuses to let a delta exist without a statistic and a kernel.
+run "table: a delta names its statistic and had a kernel behind it" \
+    python3 bench/verify_one_statistic.py
+# Arclight does not boot with the owner's mods; the fix is a ModernFix switch
+# applied before java starts. This checks the switch is real, idempotent, and
+# that both boot paths actually call it.
+run "hybrid mods: every conflict fix is justified and applied" \
+    python3 bench/verify_hybrid_mod_fixes.py
 # A tool that is behind is a tool that will break on its own schedule. This
 # asks the registries; offline it only checks that the pins exist.
 run "tools: every pinned external tool is the newest one" \
