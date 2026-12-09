@@ -1,22 +1,22 @@
 == building the kernel with cargo
-[1m[33mwarning[0m[1m:[0m `oxihybrid-entity-cull` (lib) generated 1 warning
+[1m[32m   Compiling[0m oxihybrid-tick-budget v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/tick_budget)
 [1m[33mwarning[0m[1m:[0m `oxihybrid-net-stage` (lib) generated 1 warning (run `cargo fix --lib -p oxihybrid-net-stage` to apply 1 suggestion)
-[1m[32m    Finished[0m `release` profile [optimized] target(s) in 0.77s
+[1m[32m    Finished[0m `release` profile [optimized] target(s) in 0.61s
   native/target/release/liboxihybrid_spatial_hash.so (417216 bytes)
 == symbols
   ok   Java_ro_oxihybrid_jni_NativeBindings_bruteForcePairs
   ok   Java_ro_oxihybrid_jni_NativeBindings_hashedPairs
 == parity: hashed vs brute force, set and order
-[0m   [0m[0m[1m[38;5;12m--> [0m[0m/home/runner/work/horasio/horasio/native/kernels/spatial_hash/src/lib.rs:302:8[0m
-[0m    [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;12m302[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0mpub fn hashed_pairs([0m
-[0m    [0m[0m[1m[38;5;12m|[0m[0m        [0m[0m[1m[38;5;10m^^^^^^^^^^^^[0m
-[0m[1m[38;5;14mhelp[0m[0m: provide the argument[0m
-[0m    [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;12m218[0m[0m [0m[0m[1m[38;5;12m| [0m[0m        hashed_pairs(&poisoned, &ok_cells, &mut out[0m[0m[38;5;10m, /* &mut HashedScratch */[0m[0m),[0m
-[0m    [0m[0m[1m[38;5;12m|[0m[0m                                                    [0m[0m[38;5;10m++++++++++++++++++++++++++[0m
 
-[0m[1mFor more information about this error, try `rustc --explain E0061`.[0m
-[1m[31merror[0m[1m:[0m could not compile `oxihybrid-spatial-hash` (test "parity") due to 3 previous errors
-[1m[33mwarning[0m[1m:[0m build failed, waiting for other jobs to finish...
+thread 'jni::jni_common::tests::the_accessor_uses_the_critical_slots_not_the_copying_ones' panicked at kernels/spatial_hash/src/../../../jni_common.rs:547:9:
+pin_* must not go back to the copying accessors
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    jni::jni_common::tests::the_accessor_uses_the_critical_slots_not_the_copying_ones
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[31merror[0m[1m:[0m test failed, to rerun pass `-p oxihybrid-spatial-hash --lib`
 FAILED: parity -- the optimization changed the answer
