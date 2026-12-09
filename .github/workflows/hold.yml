@@ -196,6 +196,8 @@ jobs:
       #
       # The kernels are built here rather than reused from a cache because a
       # cached .so is a claim about a file nobody in this run compiled.
+      - uses: ./.github/actions/rust-toolchain
+
       - name: build the Rust kernels and the mod jar that carries them
         timeout-minutes: 25
         run: |
@@ -205,8 +207,16 @@ jobs:
           # ran is the only evidence there is. xtrace costs a few hundred lines
           # in a log nobody reads until it is red.
           set -euxo pipefail
-          curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.88.0
-          . "$HOME/.cargo/env"
+          # THE TOOLCHAIN COMES FROM THE ACTION THAT ALREADY WORKS.
+          # This step used to run `curl https://sh.rustup.rs | sh` and had failed
+          # on every run. kernel-bench.yml builds the same workspace with
+          # ./.github/actions/rust-toolchain and is green. Two ways to install
+          # one toolchain, and the one that only hold.yml used was the one that
+          # never succeeded -- the same mistake as the two copies of the Arclight
+          # download, and this is the copy that mattered.
+          #
+          # It runs earlier in the job now (a step of its own), so cargo is on
+          # PATH before this step starts.
           cargo build --release --manifest-path native/Cargo.toml
           echo "== .so files:"
           for so in native/target/release/*.so; do printf '  %s %s bytes\n' "$(basename "$so")" "$(stat -c%s "$so")"; done
