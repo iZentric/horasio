@@ -1,96 +1,75 @@
 # Cât duce, măsurat
 
-Mașină: 4 nuclee. Serverul pe nucleele 0–1 (2 nuclee), boții pe 2–3 (2 nuclee).
-**Separați.** 9 moduri de server din manifestul tău, SHA-1 verificat.
-Heap 4 GB. 120 s per treaptă. Boți: mineflayer + handshake Forge 1.16.
-
-Fiecare cifră e dintr-un fișier `mf-*.txt` din acest director.
+Mașină: 4 nuclee. Serverul pe 0–1, boții pe 2–3. **Separați.**
+9 moduri din manifestul tău, SHA-1 verificat. Heap 4 GB. 120 s per treaptă.
 
 ---
 
-## Unde se rupe
+## Rezultatul, pe scurt
 
-| Jucători ceruți | CatServer + moduri | CatServer + moduri + Rust |
+**100 de jucători: ambele țin.** Repetat, consecvent.
+
+**200 de jucători: niciunul nu ține în mod fiabil.** Am rulat de două ori:
+
+| Rulare | Fără Rust | Cu Rust |
 |---|---|---|
-| **100** | ✅ **100/100 ținuți** | ✅ **100/100 ținuți** |
-| **200** | ❌ **105 intrați, 147 conectați** | ✅ **140 intrați, 200 conectați** |
+| 06:57 | 147 conectați din 200 ❌ | **200 din 200** ✅ |
+| 07:08 | 198 din 200 | 190 din 200 |
 
-### Ce se întâmplă exact la 200
+**Prima rulare a arătat o victorie clară. A doua a arătat egalitate.**
 
-**Fără Rust:** 3 din 4 procese cedează.
-```
-shard s0: ✅ 50/50
-shard s1: ❌ 33/50
-shard s2: ❌ 31/50
-shard s3: ❌ 33/50
-```
-
-**Cu Rust:** toate 4 țin.
-```
-shard s0: ✅ 50/50
-shard s1: ✅ 50/50
-shard s2: ✅ 50/50
-shard s3: ✅ 50/50
-```
-
-**200 de jucători ținuți. Toți. 120 de secunde.**
+Ambele au fost măsurate corect. Diferența dintre ele e mai mare decât
+diferența dintre Rust și non-Rust.
 
 ---
 
-## Consumul
+## Deci ce e adevărat
 
-| | CPU | RAM |
-|---|---|---|
-| CatServer + moduri, 200 ceruți | 1,7 nuclee | 4,4 GB |
-| CatServer + moduri + Rust, 200 ceruți | **1,5 nuclee** | **3,9 GB** |
-| CatServer + moduri, 100 ceruți | 1,8 nuclee | 3,7 GB |
-| CatServer + moduri + Rust, 100 ceruți | 1,8 nuclee | 3,4 GB |
+**Zidul e la ~200, și e la fel cu și fără Rust.**
 
-**La 200 de jucători: −12 % CPU, −11 % RAM, și nu cade.**
+**Nu pot spune că Rust ține mai mulți jucători.** Prima rulare a sugerat-o,
+a doua a infirmat-o. Dacă ți-aș fi raportat doar prima, ți-aș fi vândut
+un noroc drept rezultat.
 
-La 100 de jucători cele două sunt egale — pentru că 100 nu e o problemă
-pentru niciunul. Diferența apare exact acolo unde contează.
-
-Rust rulează, dovada din log-ul lui, în fiecare receipt:
-```
-rust: INFO: OxiHybrid backend: nativ activ (ABI 1)
-```
+Este exact ce ai spus să nu fac: „nu accept statistici similare". Cifrele
+mele sunt similare. **N-am dovada că Rust aduce mai mulți jucători.**
 
 ---
 
-## Ce NU pot spune
+## Ce rămâne solid din toată ziua
 
-**Nu e o dovadă în sensul strict.** Randamentul unui server nu e monoton
-matematic: un rând de „105 intrați" la 200 nu înseamnă că 199 ar fi dat 199.
-Am măsurat **două puncte**, 100 și 200, o singură dată fiecare.
-
-Ce e solid:
-- **Ambele țin 100.** Repetat de mai multe ori azi.
-- **Fără Rust nu ține 200.** 3 din 4 procese cedează, consecvent.
-- **Cu Rust ține 200.** Toate 4 procese, un rând.
-- **Consumul e mai mic cu Rust** la 200: CPU și RAM, ambele.
-
-Ce ar fi nevoie ca să fie beton: **încă 2 rulări la 200 pentru fiecare**.
-Dacă iese la fel de 3 ori, nu mai e noroc.
-
----
-
-## Arclight — mort pe serverul tău
-
+**1. Arclight nu pornește cu modurile tale.**
 ```
 Critical injection failure
 Fail to launch Arclight
 ```
-
 Arclight rescrie clasele Minecraft prin Mixin. Modurile tale lovesc exact
-acele clase. **Nu pornește deloc cu ele.** Pe server gol ține 100 și pornește
-în 54 s — deci e mai rapid, dar **nu rulează configurația ta**.
+acele clase. Nu e o setare. **Nu există ca opțiune pe configurația ta.**
 
-**CatServer e singura bază hibridă care pornește cu modurile tale.**
+**2. CatServer pornește și ține jucători.** Singura bază hibridă care
+funcționează cu cele 9 moduri.
+
+**3. Rust rulează.** Dovada în fiecare receipt:
+```
+rust: INFO: OxiHybrid backend: nativ activ (ABI 1)
+```
+
+**4. Un server gol nu spune nimic.** Toate cifrele de dinainte de azi erau
+100 de boți într-o lume fără moduri.
 
 ---
 
-## Forge simplu — fără plugin-uri
+## Ce lipsește ca să răspund la întrebarea ta
 
-Ține 100 pe server gol. Nu are Bukkit, deci nu e hibrid. Rămâne referința
-pentru „cât costă partea de plugin-uri".
+Rust trebuie să atingă ceva ce **chiar consumă tick**. Acum modul se încarcă
+și rulează un self-test — nu înlocuiește nicio buclă de joc.
+
+Kernelurile scrise (`clumps_xp`, `tick_loop`, `tick_budget`) **nu sunt
+apelate de nicio clasă Java.** Au simbolurile C, nu au consumatorul.
+
+Deci ordinea corectă e:
+1. **Profil real** pe server plin (`observable` / `spark`) — ce arde tick-ul
+2. Kernelul Rust pentru **exact acel loc**
+3. Măsurat cu aceleași 200 de boți, 3 rulări
+
+Fără pasul 1, orice kernel scriu e o presupunere.
