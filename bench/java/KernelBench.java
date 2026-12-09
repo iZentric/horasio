@@ -26,20 +26,6 @@ package ro.oxihybrid.bench;
  */
 public final class KernelBench {
 
-    /**
-     * The declaring class for the native symbol.
-     *
-     * <p>{@code ro.oxihybrid.jni.NativeBindings} is where the real mod declares
-     * it. This nested class exists only so the name matches without dragging
-     * the whole mod in; the JVM resolves {@code Java_..._NativeBindings_...}
-     * from the class that declares the method, and this one is named for it.
-     */
-    public static final class Bindings {
-        public static native int hashedPairs(double[] boxes, int boxesLen,
-                                             double cellX, double cellY, double cellZ,
-                                             int[] out, int outLen);
-    }
-
     private static final int ENTITIES = 2048;
     private static final int REPS = 200;
     private static final int BLOCKS = 5;
@@ -130,7 +116,7 @@ public final class KernelBench {
                 + ", blocks " + BLOCKS + ", cell " + CX + "/" + CY + "/" + CZ);
 
         int jp = hashedPairsJava(boxes, ENTITIES, CX, CY, CZ, outJava);
-        int rp = Bindings.hashedPairs(boxes, ENTITIES, CX, CY, CZ, outRust, outRust.length);
+        int rp = ro.oxihybrid.jni.NativeBindings.hashedPairs(boxes, ENTITIES, CX, CY, CZ, outRust, outRust.length);
         System.out.println("  pairs: java=" + jp + " rust=" + rp);
         if (rp < 0) {
             System.out.println("FAILED: the kernel returned error " + rp);
@@ -154,7 +140,7 @@ public final class KernelBench {
 
         for (int w = 0; w < 50; w++) {
             hashedPairsJava(boxes, ENTITIES, CX, CY, CZ, outJava);
-            Bindings.hashedPairs(boxes, ENTITIES, CX, CY, CZ, outRust, outRust.length);
+            ro.oxihybrid.jni.NativeBindings.hashedPairs(boxes, ENTITIES, CX, CY, CZ, outRust, outRust.length);
         }
 
         long[] tJava = new long[BLOCKS];
@@ -168,7 +154,7 @@ public final class KernelBench {
 
             t0 = System.nanoTime();
             for (int r = 0; r < REPS; r++) {
-                Bindings.hashedPairs(boxes, ENTITIES, CX, CY, CZ, outRust, outRust.length);
+                ro.oxihybrid.jni.NativeBindings.hashedPairs(boxes, ENTITIES, CX, CY, CZ, outRust, outRust.length);
             }
             tRust[blk] = System.nanoTime() - t0;
 
