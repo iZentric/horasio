@@ -224,7 +224,17 @@ jobs:
           #
           # It runs earlier in the job now (a step of its own), so cargo is on
           # PATH before this step starts.
-          cargo build --release --manifest-path native/Cargo.toml
+          # NOT set -e SAFE HERE, AND IT NEVER WAS.
+          # This single line has failed five times and the diagnostic could not
+          # say why, because with set -e the step dies on the failing command and
+          # the tail of its output is never captured. Capture it first, then
+          # decide: a failure that names its own line is worth more than a step
+          # that exits early.
+          if ! cargo build --release --manifest-path native/Cargo.toml 2>&1 | tee build/diag/cargo-build.log; then
+            echo "::error::cargo build failed; last 40 lines follow"
+            tail -40 build/diag/cargo-build.log
+            exit 1
+          fi
           echo "== .so files:"
           for so in native/target/release/*.so; do printf '  %s %s bytes\n' "$(basename "$so")" "$(stat -c%s "$so")"; done
           # (directories already created at the top of this step)
