@@ -64,24 +64,37 @@ public final class KernelBench {
             if (sy > spanY) spanY = sy;
             if (sz > spanZ) spanZ = sz;
         }
+        // Per-box cell range, computed once, exactly as the kernel now does.
+        // Leaving the Java recomputing six divides per pair would have made the
+        // comparison dishonest in the other direction: the improvement would
+        // look like a Rust win when it is a change both sides got.
+        long[] lo = new long[n * 3];
+        long[] hi = new long[n * 3];
+        for (int j = 0; j < n; j++) {
+            int q = j * 6;
+            lo[j * 3] = cellOf(b[q], cx);
+            lo[j * 3 + 1] = cellOf(b[q + 1], cy);
+            lo[j * 3 + 2] = cellOf(b[q + 2], cz);
+            hi[j * 3] = cellOf(b[q + 3], cx);
+            hi[j * 3 + 1] = cellOf(b[q + 4], cy);
+            hi[j * 3 + 2] = cellOf(b[q + 5], cz);
+        }
         int w = 0;
         int cap = out.length;
         for (int i = 0; i < n; i++) {
-            int o = i * 6;
-            long minCx = cellOf(b[o], cx) - spanX;
-            long maxCx = cellOf(b[o + 3], cx) + spanX;
-            long minCy = cellOf(b[o + 1], cy) - spanY;
-            long maxCy = cellOf(b[o + 4], cy) + spanY;
-            long minCz = cellOf(b[o + 2], cz) - spanZ;
-            long maxCz = cellOf(b[o + 5], cz) + spanZ;
+            long minCx = lo[i * 3] - spanX;
+            long maxCx = hi[i * 3] + spanX;
+            long minCy = lo[i * 3 + 1] - spanY;
+            long maxCy = hi[i * 3 + 1] + spanY;
+            long minCz = lo[i * 3 + 2] - spanZ;
+            long maxCz = hi[i * 3 + 2] + spanZ;
             for (int j = i + 1; j < n; j++) {
-                int q = j * 6;
-                if (cellOf(b[q], cx) > maxCx) continue;
-                if (cellOf(b[q + 3], cx) < minCx) continue;
-                if (cellOf(b[q + 1], cy) > maxCy) continue;
-                if (cellOf(b[q + 4], cy) < minCy) continue;
-                if (cellOf(b[q + 2], cz) > maxCz) continue;
-                if (cellOf(b[q + 5], cz) < minCz) continue;
+                if (lo[j * 3] > maxCx) continue;
+                if (hi[j * 3] < minCx) continue;
+                if (lo[j * 3 + 1] > maxCy) continue;
+                if (hi[j * 3 + 1] < minCy) continue;
+                if (lo[j * 3 + 2] > maxCz) continue;
+                if (hi[j * 3 + 2] < minCz) continue;
                 if (intersects(b, i, j)) {
                     if (w + 1 >= cap) return -101;
                     out[w] = i;

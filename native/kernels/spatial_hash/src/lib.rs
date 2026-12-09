@@ -273,50 +273,71 @@ pub fn hashed_pairs(boxes: &[f64], cells: &CellSize, out: &mut [i32]) -> i32 {
         }
     }
 
+    // CELL RANGE PER BOX, COMPUTED ONCE.
+    //
+    // This loop used to call cell_of -- a float divide and a floor -- six times
+    // for every (i, j) PAIR, on values that depend only on j. With 2048 boxes
+    // that is six divides times two million pairs, recomputing the same
+    // integers over and over. Measured against the Java transcription, which
+    // had the same flaw, the whole function took 45.6 ms where Java took 27.5:
+    // the "fast" language was losing to its own arithmetic.
+    //
+    // One pass now fills a per-box cell range, and the inner loop reads i64s.
+    // Nothing about the accepted pair set changes -- the same comparisons in the
+    // same order -- so the output is bit-identical and the golden vectors still
+    // have to pass.
+    let mut cell_lo = vec![0i64; count * 3];
+    let mut cell_hi = vec![0i64; count * 3];
+    for j in 0..count {
+        let Some(b) = read_box(boxes, j) else {
+            return code::ERR_BOX_LAYOUT;
+        };
+        cell_lo[j * 3] = cell_of(b.min_x, cells.x);
+        cell_lo[j * 3 + 1] = cell_of(b.min_y, cells.y);
+        cell_lo[j * 3 + 2] = cell_of(b.min_z, cells.z);
+        cell_hi[j * 3] = cell_of(b.max_x, cells.x);
+        cell_hi[j * 3 + 1] = cell_of(b.max_y, cells.y);
+        cell_hi[j * 3 + 2] = cell_of(b.max_z, cells.z);
+    }
+
     let mut w = 0usize;
     for i in 0..count {
         let Some(a) = read_box(boxes, i) else {
             return code::ERR_BOX_LAYOUT;
         };
-        let min_cx = cell_of(a.min_x, cells.x) - span_x;
-        let max_cx = cell_of(a.max_x, cells.x) + span_x;
-        let min_cy = cell_of(a.min_y, cells.y) - span_y;
-        let max_cy = cell_of(a.max_y, cells.y) + span_y;
-        let min_cz = cell_of(a.min_z, cells.z) - span_z;
-        let max_cz = cell_of(a.max_z, cells.z) + span_z;
+        let min_cx = cell_lo[i * 3] - span_x;
+        let max_cx = cell_hi[i * 3] + span_x;
+        let min_cy = cell_lo[i * 3 + 1] - span_y;
+        let max_cy = cell_hi[i * 3 + 1] + span_y;
+        let min_cz = cell_lo[i * 3 + 2] - span_z;
+        let max_cz = cell_hi[i * 3 + 2] + span_z;
 
         // j ascends, so emitted pairs ascend with it and the output order
         // matches brute force without a sort.
         for j in (i + 1)..count {
+            // Integer rejection test, now read instead of recomputed. This never
+            // changes the accepted set, only how many float comparisons happen.
+            if cell_lo[j * 3] > max_cx {
+                continue;
+            }
+            if cell_hi[j * 3] < min_cx {
+                continue;
+            }
+            if cell_lo[j * 3 + 1] > max_cy {
+                continue;
+            }
+            if cell_hi[j * 3 + 1] < min_cy {
+                continue;
+            }
+            if cell_lo[j * 3 + 2] > max_cz {
+                continue;
+            }
+            if cell_hi[j * 3 + 2] < min_cz {
+                continue;
+            }
             let Some(b) = read_box(boxes, j) else {
                 return code::ERR_BOX_LAYOUT;
             };
-            // Integer rejection test. This never changes the accepted set,
-            // only how many float comparisons happen.
-            let bx0 = cell_of(b.min_x, cells.x);
-            if bx0 > max_cx {
-                continue;
-            }
-            let bx1 = cell_of(b.max_x, cells.x);
-            if bx1 < min_cx {
-                continue;
-            }
-            let by0 = cell_of(b.min_y, cells.y);
-            if by0 > max_cy {
-                continue;
-            }
-            let by1 = cell_of(b.max_y, cells.y);
-            if by1 < min_cy {
-                continue;
-            }
-            let bz0 = cell_of(b.min_z, cells.z);
-            if bz0 > max_cz {
-                continue;
-            }
-            let bz1 = cell_of(b.max_z, cells.z);
-            if bz1 < min_cz {
-                continue;
-            }
             if a.intersects(&b) {
                 if w + 1 >= out.len() {
                     return code::ERR_OUT_TOO_SMALL;

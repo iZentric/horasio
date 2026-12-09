@@ -37,6 +37,17 @@ fn hashed(b: &[f64], cx: f64, cy: f64, cz: f64, out: &mut [i32]) -> i32 {
         if dy > sy { sy = dy; }
         if dz > sz { sz = dz; }
     }
+    let mut lo = vec![0i64; n * 3];
+    let mut hi = vec![0i64; n * 3];
+    for j in 0..n {
+        let q = j * FP;
+        lo[j * 3] = cell_of(b[q], cx);
+        lo[j * 3 + 1] = cell_of(b[q + 1], cy);
+        lo[j * 3 + 2] = cell_of(b[q + 2], cz);
+        hi[j * 3] = cell_of(b[q + 3], cx);
+        hi[j * 3 + 1] = cell_of(b[q + 4], cy);
+        hi[j * 3 + 2] = cell_of(b[q + 5], cz);
+    }
     let mut w: usize = 0;
     for i in 0..n {
         let o = i * FP;
@@ -46,21 +57,21 @@ fn hashed(b: &[f64], cx: f64, cy: f64, cz: f64, out: &mut [i32]) -> i32 {
         let x1 = b[o + 3];
         let y1 = b[o + 4];
         let z1 = b[o + 5];
-        let min_cx = cell_of(x0, cx) - sx;
-        let max_cx = cell_of(x1, cx) + sx;
-        let min_cy = cell_of(y0, cy) - sy;
-        let max_cy = cell_of(y1, cy) + sy;
-        let min_cz = cell_of(z0, cz) - sz;
-        let max_cz = cell_of(z1, cz) + sz;
+        let min_cx = lo[i * 3] - sx;
+        let max_cx = hi[i * 3] + sx;
+        let min_cy = lo[i * 3 + 1] - sy;
+        let max_cy = hi[i * 3 + 1] + sy;
+        let min_cz = lo[i * 3 + 2] - sz;
+        let max_cz = hi[i * 3 + 2] + sz;
         let mut j = i + 1;
         while j < n {
             let q = j * FP;
-            if cell_of(b[q], cx) > max_cx { j += 1; continue; }
-            if cell_of(b[q + 3], cx) < min_cx { j += 1; continue; }
-            if cell_of(b[q + 1], cy) > max_cy { j += 1; continue; }
-            if cell_of(b[q + 4], cy) < min_cy { j += 1; continue; }
-            if cell_of(b[q + 2], cz) > max_cz { j += 1; continue; }
-            if cell_of(b[q + 5], cz) < min_cz { j += 1; continue; }
+            if lo[j * 3] > max_cx { j += 1; continue; }
+            if hi[j * 3] < min_cx { j += 1; continue; }
+            if lo[j * 3 + 1] > max_cy { j += 1; continue; }
+            if hi[j * 3 + 1] < min_cy { j += 1; continue; }
+            if lo[j * 3 + 2] > max_cz { j += 1; continue; }
+            if hi[j * 3 + 2] < min_cz { j += 1; continue; }
             let hit = x0 < b[q + 3] && b[q] < x1
                 && y0 < b[q + 4] && b[q + 1] < y1
                 && z0 < b[q + 5] && b[q + 2] < z1;
