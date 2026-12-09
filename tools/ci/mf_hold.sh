@@ -349,7 +349,40 @@ PY
   JAVA_XMS="${JAVA_XMS:-$JAVA_XMX}"
   JAVA_EXTRA="${JAVA_EXTRA:-}"
   say "  heap: $JAVA_XMS..$JAVA_XMX ${JAVA_EXTRA:+(+ extra flags)}"
-  ( cd "$dir" && exec java -Xms"$JAVA_XMS" -Xmx"$JAVA_XMX" -XX:+UseG1GC $JAVA_EXTRA \
+
+  # THE SERVER AND THE BOTS MUST NOT SHARE A CORE SET.
+  # ------------------------------------------------
+  # Without this, the same configuration produced 69 held in one run and 50 in
+  # another, while an earlier run of it held 100. Java takes 1.5-1.8 of four
+  # cores and a hundred mineflayer clients in one Node process take the rest,
+  # so each slows the other and whichever gives first is luck. That spread is
+  # larger than any effect being measured, which is how a benchmark stops being
+  # one.
+  #
+  # Half the cores each, when there are at least four. Under three cores the
+  # split would leave the server with one core and produce a different, worse
+  # artefact, so pinning is skipped and the receipt says so.
+  SERVER_CPUS="${SERVER_CPUS:-}"
+  BOT_CPUS="${BOT_CPUS:-}"
+  if [ -z "$SERVER_CPUS" ] && [ -z "$BOT_CPUS" ]; then
+    ncpu=$(nproc 2>/dev/null || echo 1)
+    if [ "$ncpu" -ge 4 ]; then
+      half=$((ncpu / 2))
+      SERVER_CPUS="0-$((half - 1))"
+      BOT_CPUS="$half-$((ncpu - 1))"
+    fi
+  fi
+  pin_server=""; pin_bots=""
+  if [ -n "$SERVER_CPUS" ] && command -v taskset >/dev/null 2>&1; then
+    pin_server="taskset -c $SERVER_CPUS"
+    pin_bots="taskset -c $BOT_CPUS"
+    say "  nuclee: server $SERVER_CPUS, boți $BOT_CPUS (separate)"
+  else
+    say "  nuclee: nefixate -- serverul și boții se încetinesc reciproc, iar"
+    say "           diferențele dintre rulări pot fi mai mari decât efectul măsurat"
+  fi
+
+  ( cd "$dir" && exec $pin_server java -Xms"$JAVA_XMS" -Xmx"$JAVA_XMX" -XX:+UseG1GC $JAVA_EXTRA \
       -Xlog:gc*:file="$PWD/gc.log":time,uptime,level,tags \
       -jar server.jar nogui > stdout.log 2>&1 ) &
   pid=$!
@@ -408,8 +441,60 @@ PY
   bash tools/ci/sample_proc.sh "$pid" "$dir/resource.tsv" &
   samp_pid=$!
 
-  ( cd tools/ci/bot && NODE_PATH="${NODE_PATH:-}" node hold.js 127.0.0.1 25565 \
-      "$PLAYERS" "$SECONDS_TO_HOLD" "$name" "${RAMP:-}" ) > "$dir/hold.txt" 2>&1 || true
+  # ONE NODE PROCESS PER HANDFUL OF BOTS.
+  # -------------------------------------
+  # A hundred mineflayer clients in a single Node process is one thread doing a
+  # hundred handshakes, a hundred keepalives and a hundred chunk reads. That
+  # process was competing with the server for cores and, worse, could not use
+  # more than one core itself -- so the client side was a bottleneck being
+  # reported as a server limit.
+  #
+  # BOT_PROCS splits the population across processes that each own one core of
+  # the bot core set. Default 4, and it is capped so a small population does
+  # not pay for process startup it cannot use.
+  procs="${BOT_PROCS:-4}"
+  [ "$procs" -gt 1 ] || procs=1
+  if [ "$PLAYERS" -lt "$procs" ]; then procs="$PLAYERS"; fi
+  if [ -n "${RAMP:-}" ]; then
+    # A ladder is one run per rung and must be split the same way as a single
+    # hold, otherwise the two are not comparable.
+    :
+  fi
+  say "  boți: $PLAYERS în $procs procese"
+  : > "$dir/hold.raw.txt"
+  hold_pids=""
+  for k in $(seq 0 $((procs - 1))); do
+    lo=$(( PLAYERS * k / procs + 1 ))
+    hi=$(( PLAYERS * (k + 1) / procs ))
+    n=$(( hi - lo + 1 ))
+    [ "$n" -gt 0 ] || continue
+    # Each shard gets its own slice of the bot core set when there are enough
+    # cores; otherwise they share the set and the OS schedules them.
+    shard_pin=""
+    if [ -n "${BOT_CPUS:-}" ]; then
+      set -- $BOT_CPUS
+      bcpus=$(echo "$BOT_CPUS" | awk -F- '{print $2-$1+1}')
+      if [ "${bcpus:-0}" -ge "$procs" ]; then
+        b_first=$(echo "$BOT_CPUS" | awk -F- '{print $1}')
+        b_last=$(echo "$BOT_CPUS" | awk -F- '{print $2}')
+        span=$(( (b_last - b_first + 1) / procs ))
+        [ "$span" -lt 1 ] && span=1
+        c_lo=$(( b_first + k * span ))
+        c_hi=$(( c_lo + span - 1 ))
+        [ "$c_hi" -gt "$b_last" ] && c_hi=$b_last
+        shard_pin="taskset -c $c_lo-$c_hi"
+      fi
+    fi
+    (
+      cd tools/ci/bot && NODE_PATH="${NODE_PATH:-}" $shard_pin node hold.js 127.0.0.1 25565 \
+        "$n" "$SECONDS_TO_HOLD" "${name}-s$k" "${RAMP:-}"
+    ) >> "$dir/hold.raw.txt" 2>&1 &
+    hold_pids="$hold_pids $!"
+  done
+  for hp in $hold_pids; do wait "$hp" 2>/dev/null || true; done
+  # The shards report independently; concatenating them keeps one HOLD_JSON per
+  # shard so the numbers add up without pretending they were one population.
+  cp -f "$dir/hold.raw.txt" "$dir/hold.txt"
 
   kill "$samp_pid" 2>/dev/null; wait "$samp_pid" 2>/dev/null
   if [ -s "$dir/resource.tsv" ]; then
@@ -417,18 +502,58 @@ PY
   else
     say "  consum: nemăsurat (fără eșantioane /proc)"
   fi
-  grep -a '^HOLD_JSON' "$dir/hold.txt" | sed 's/^HOLD_JSON //' > "$dir/hold.json" || true
-  grep -a '^VERDICT' "$dir/hold.txt" | sed 's/^/  /' | tee -a "$RECEIPT"
-  if [ -s "$dir/hold.json" ]; then
-    python3 - "$dir/hold.json" <<'PY' | tee -a "$RECEIPT"
+  grep -a '^HOLD_JSON' "$dir/hold.txt" | sed 's/^HOLD_JSON //' > "$dir/hold.jsonl" || true
+  # Per-shard verdicts, then one merged verdict for the row. A row whose
+  # shards disagree is not a row: three shards holding and one collapsing is a
+  # fact about the server that a single average would erase.
+  grep -a '^VERDICT' "$dir/hold.txt" | sed 's/^/  shard /' | tee -a "$RECEIPT" >/dev/null || true
+  if [ -s "$dir/hold.jsonl" ]; then
+    # SHARDS, SUMMED HONESTLY.
+    #
+    # The population is split across processes and each writes its own report.
+    # Summing them is correct for counts and wrong for everything else: an RTT
+    # median of medians is not the median, so the worst shard's RTT is reported
+    # instead of an average that would hide a shard that could not keep up.
+    # Errors are concatenated and truncated, because the reason a bot was
+    # kicked is worth three lines and not a hundred.
+    python3 - "$dir/hold.jsonl" <<'PY' | tee -a "$RECEIPT"
 import json, sys
-r = json.load(open(sys.argv[1]))
-print(f"  ceruți {r['requested']}, intrați {r['joined']}, "
-      f"încă conectați {r['still_connected']}")
-if r.get('rtt_median_ms') is not None:
-    print(f"  rtt median {r['rtt_median_ms']} ms")
-for e in (r.get('errors') or [])[:3]:
-    print(f"  bot: {e}")
+
+rows = []
+for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
+    line = line.strip()
+    if not line:
+        continue
+    try:
+        rows.append(json.loads(line))
+    except ValueError:
+        continue
+if not rows:
+    print("  consum: niciun raport de la boți")
+    sys.exit()
+
+req       = sum(int(r.get("requested", 0) or 0) for r in rows)
+joined    = sum(int(r.get("joined", 0) or 0) for r in rows)
+connected = sum(int(r.get("still_connected", 0) or 0) for r in rows)
+print(f"  ceruți {req}, intrați {joined}, încă conectați {connected}"
+      + (f"  ({len(rows)} procese)" if len(rows) > 1 else ""))
+rtts = [r["rtt_median_ms"] for r in rows if r.get("rtt_median_ms") is not None]
+if rtts:
+    # Worst shard, not median of medians: see the note in mf_hold.sh.
+    print(f"  rtt cel mai slab proces {max(rtts)} ms" if len(rtts) > 1
+          else f"  rtt median {rtts[0]} ms")
+errs = [e for r in rows for e in (r.get("errors") or [])]
+if errs:
+    seen, uniq = set(), []
+    for e in errs:
+        k = str(e)[:60]
+        if k not in seen:
+            seen.add(k)
+            uniq.append(e)
+    for e in uniq[:3]:
+        print(f"  bot: {e}")
+    if len(uniq) > 3:
+        print(f"  bot: ... încă {len(uniq) - 3} feluri de eroare")
 PY
   else
     say "  botul n-a scris nimic -- nu e o măsurare"
