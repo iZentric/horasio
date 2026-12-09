@@ -1,6 +1,5 @@
 package ro.oxihybrid.parity;
 
-import java.util.Arrays;
 import java.util.Objects;
 
 /**
@@ -145,8 +144,20 @@ public final class CollisionKernel {
         if (oracleN < 0) {
             return oracleN == nativeN;
         }
-        int n = oracleN * 2;
-        return Arrays.equals(oracle, 0, n, nativeOut, 0, n);
+        // Arrays.equals(a, from, to, b, from, to) is Java 9. This class ships
+        // in a jar built with --release 8, because a 1.16.5 server can be
+        // running JDK 8. A range compare in a loop costs an array-length check
+        // and no allocation, and it is the only version that loads there.
+        final int n = oracleN * 2;
+        if (oracle.length < n || nativeOut.length < n) {
+            return false;
+        }
+        for (int i = 0; i < n; i++) {
+            if (oracle[i] != nativeOut[i]) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Error codes, matching {@code native::code}. */
