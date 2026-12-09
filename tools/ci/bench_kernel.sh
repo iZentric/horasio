@@ -181,6 +181,18 @@ else
   echo "  fastutil could not be fetched; the profiled class is NOT measured" | tee -a "$OUT"
 fi
 
+# The split that decides whether more layout work is worth doing at all: how much
+# of the batched column is the map, and how much is the JVM copying two 16 MB
+# primitive arrays per call. Needs no fastutil, so it runs regardless.
+echo "" | tee -a "$OUT"
+echo "-- the boundary vs the probes, isolated" | tee -a "$OUT"
+if javac -encoding UTF-8 -d build/lbench \
+      bench/java/LongMapRustOnly.java bench/java/NativeLongMap.java 2>&1 | tee -a "$OUT"; then
+  java -Doxi.lib="$LIBDIR/liboxihybrid_long_map.so" \
+       -cp build/lbench ro.oxihybrid.bench.LongMapRustOnly 2>&1 | tee -a "$OUT"
+  [ "${PIPESTATUS[0]}" -eq 0 ] || { echo "FAILED: boundary bench" | tee -a "$OUT"; exit 1; }
+fi
+
 echo "== compiling the bench" | tee -a "$OUT"
 mkdir -p build/kbench
 # BOTH files, named explicitly. javac resolves a cross-package reference from

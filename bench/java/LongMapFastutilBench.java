@@ -56,6 +56,101 @@ public final class LongMapFastutilBench {
         return (int) ((rnd() >>> 1) % n);
     }
 
+
+    /**
+     * The current Rust layout, written in Java: {key, val} pairs, sixteen bytes,
+     * slot state encoded in the key word.
+     *
+     * <p>This is the isolating experiment. If this beats fastutil then the layout
+     * is right and the remaining gap is the JNI boundary or Rust codegen. If it
+     * loses to fastutil too, the layout itself is wrong and no amount of kernel
+     * work will fix it. One column separates two hypotheses that the Rust
+     * numbers alone cannot tell apart.
+     */
+    static final class JavaEntryMap {
+        private long[] k;
+        private long[] v;
+        private int mask;
+        private int size;
+        private static final long EMPTY = Long.MIN_VALUE;
+        private static final long TOMB = Long.MIN_VALUE + 1;
+
+        JavaEntryMap(int hint) {
+            int cap = Integer.highestOneBit(Math.max(16, hint - 1)) << 1;
+            k = new long[cap];
+            v = new long[cap];
+            java.util.Arrays.fill(k, EMPTY);
+            mask = cap - 1;
+        }
+
+        private int hash(long key) {
+            long z = key;
+            z = (z ^ (z >>> 30)) * 0xbf58476d1ce4e5b9L;
+            z = (z ^ (z >>> 27)) * 0x94d049bb133111ebL;
+            return (int) ((z ^ (z >>> 31)) & mask);
+        }
+
+        long get(long key) {
+            int i = hash(key);
+            while (true) {
+                long kk = k[i];
+                if (kk == key) {
+                    return v[i];
+                }
+                if (kk == EMPTY) {
+                    return EMPTY;
+                }
+                i = (i + 1) & mask;
+            }
+        }
+
+        void put(long key, long val) {
+            if ((size + 1) * 4 >= k.length * 3) {
+                grow();
+            }
+            int i = hash(key);
+            int tomb = -1;
+            while (true) {
+                long kk = k[i];
+                if (kk == key) {
+                    v[i] = val;
+                    return;
+                }
+                if (kk == EMPTY) {
+                    break;
+                }
+                if (kk == TOMB && tomb < 0) {
+                    tomb = i;
+                }
+                i = (i + 1) & mask;
+            }
+            int t = tomb >= 0 ? tomb : i;
+            if (k[t] == EMPTY) {
+                size++;
+            }
+            k[t] = key;
+            v[t] = val;
+        }
+
+        private void grow() {
+            long[] ok = k, ov = v;
+            k = new long[ok.length * 2];
+            v = new long[ok.length * 2];
+            java.util.Arrays.fill(k, EMPTY);
+            mask = k.length - 1;
+            size = 0;
+            for (int j = 0; j < ok.length; j++) {
+                if (ok[j] != EMPTY && ok[j] != TOMB) {
+                    put(ok[j], ov[j]);
+                }
+            }
+        }
+
+        int size() {
+            return size;
+        }
+    }
+
     private static long[] sorted(long[] v) {
         long[] c = v.clone();
         java.util.Arrays.sort(c);
@@ -94,11 +189,13 @@ public final class LongMapFastutilBench {
 
         Long2ObjectLinkedOpenHashMap<Long> fobj = new Long2ObjectLinkedOpenHashMap<>(KEYS);
         Long2LongOpenHashMap fprim = new Long2LongOpenHashMap(KEYS);
+        JavaEntryMap jem = new JavaEntryMap(KEYS);
         NativeLongMap nm = new NativeLongMap(KEYS);
         for (int i = 0; i < KEYS; i++) {
             Long boxed = Long.valueOf(i);
             fobj.put(present[i], boxed);
             fprim.put(present[i], i);
+            jem.put(present[i], i);
             nm.put(present[i], i);
         }
 
@@ -110,9 +207,14 @@ public final class LongMapFastutilBench {
             pSum += fprim.get(probes[i]) + 1;
             nSum += nm.get(probes[i]) + 1;
         }
+        long eSum = 0;
+        for (int i = 0; i < OPS; i++) {
+            eSum += jem.get(probes[i]) + 1;
+        }
+        fSum += eSum;
         System.out.println("  parity: fastutil-obj=" + fSum + " fastutil-prim=" + pSum
-                + " rust=" + nSum);
-        if (fSum != pSum || pSum != nSum) {
+                + " rust=" + nSum + " java-entry=" + eSum);
+        if (fSum - eSum != pSum || pSum != nSum || eSum != nSum) {
             System.out.println("FAILED: the maps disagree on what is present");
             System.exit(3);
         }
@@ -135,6 +237,7 @@ public final class LongMapFastutilBench {
         long[] out = new long[OPS];
         long[] tObj = new long[ROUNDS];
         long[] tPrim = new long[ROUNDS];
+        long[] tEntry = new long[ROUNDS];
         long[] tRustScalar = new long[ROUNDS];
         long[] tRustBatch = new long[ROUNDS];
         double[] ratioObj = new double[ROUNDS];
@@ -166,6 +269,14 @@ public final class LongMapFastutilBench {
             nSum ^= s;
 
             t0 = System.nanoTime();
+            s = 0;
+            for (int i = 0; i < OPS; i++) {
+                s += jem.get(probes[i]);
+            }
+            tEntry[b] = System.nanoTime() - t0;
+            nSum ^= s;
+
+            t0 = System.nanoTime();
             nSum ^= nm.getMany(probes, OPS, out);
             tRustBatch[b] = System.nanoTime() - t0;
 
@@ -178,6 +289,7 @@ public final class LongMapFastutilBench {
         System.out.println();
         report("fastutil Long2ObjectLinked (server)", tObj);
         report("fastutil Long2Long (primitive)", tPrim);
+        report("java {key,val} entry map", tEntry);
         report("rust scalar (per-key JNI)", tRustScalar);
         report("rust batched (getMany)", tRustBatch);
         // How much of the batched column is the map, and how much is the
