@@ -231,12 +231,22 @@ jobs:
             bash tools/ci/build_mod.sh 2>&1 | tee build/diag/build_mod.log
           rc=${PIPESTATUS[0]}
           echo "build_mod.sh exit: $rc"
-          exit "$rc"
+          # DO NOT exit HERE. The tee and PIPESTATUS were added to capture the
+          # compiler's words, and the 'exit $rc' that came with them sat ABOVE
+          # the three lines that publish the jar -- so the build went green, the
+          # jar was never copied to lineup-modjar/, and the oxihybrid row in the
+          # next receipt read "FĂRĂ jar de mod -- ar fi Arclight simplu, deci sar
+          # peste". A run that succeeds and measures nothing is the exact failure
+          # this project keeps repeating in new shapes.
+          [ "$rc" = "0" ] || exit "$rc"
           cp mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar lineup-modjar/oxihybrid-core.jar
           echo "== natives packed in the mod:"
           unzip -l lineup-modjar/oxihybrid-core.jar | grep -E 'natives/|\.so' | head -12
           echo "== manifest the probe reads:"
           unzip -p lineup-modjar/oxihybrid-core.jar oxihybrid-native.properties
+          echo "== the mixin is in the jar (this is what 'sweeps seen' depends on):"
+          unzip -l lineup-modjar/oxihybrid-core.jar | grep -i mixin || \
+            { echo "::error::no mixin class in the jar"; exit 1; }
 
       # A RED STEP WITH NO READABLE LOG
       # ------------------------------
