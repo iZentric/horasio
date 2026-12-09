@@ -60,23 +60,42 @@ jobs:
       # rather than in the build script keeps build_mod.sh free of network I/O --
       # a build that reaches the network can pass locally and fail on a runner
       # for a reason nobody sees.
-      - name: fetch the server jar the mixin compiles against
+      - name: fetch the Mixin annotations the mod compiles against
         run: |
           set -euo pipefail
           mkdir -p build
-          curl -fsSL --retry 3 --max-time 300 \
-            -o build/arclight-server.jar \
-            "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar"
-          ls -lh build/arclight-server.jar
-          # It is a zip with Minecraft inside, or it is an HTML error page. The
-          # second kind downloads with exit 0 and fails ten minutes later as an
-          # unresolvable import.
-          unzip -l build/arclight-server.jar | grep -q "org/spongepowered/asm/mixin/Mixin.class" \
-            || { echo "::error::the downloaded jar has no org.spongepowered.asm.mixin.Mixin: not a server jar"; exit 1; }
+          # TWO MEGABYTES, NOT A HUNDRED.
+          #
+          # This step used to download arclight-forge-1.16.5-1.0.25.jar -- the
+          # whole bootstrap -- purely so javac could see org.spongepowered.asm.
+          # mixin.Mixin and its three friends. Everything Minecraft-shaped that
+          # the mod imports is already provided by build/mixin-stubs, generated
+          # from verify_mixin_sources.py's own table. So the hundred-megabyte
+          # download was, for this step's purpose, a way of fetching annotations.
+          #
+          # It also never finished. The asset redirects to objects.githubusercontent.com,
+          # which is a different host on a different timeout, and the step died
+          # there on every run -- after which the jar build was skipped and the
+          # mod was never assembled. The mixin could compile for weeks without
+          # this ever being noticed, because the failure was always one step
+          # earlier.
+          #
+          # Mixin 0.8.5 is the line 1.16.5 runs. Maven Central serves it in one
+          # connection with no redirect.
+          curl -fsSL --retry 3 --max-time 120 \
+            -o build/mixin.jar \
+            "https://repo1.maven.org/maven2/org/spongepowered/mixin/0.8.5/mixin-0.8.5.jar"
+          ls -lh build/mixin.jar
+          # It is a jar of annotations, or it is an HTML error page. The second
+          # kind downloads with exit 0 and fails later as an unresolvable import.
+          unzip -l build/mixin.jar | grep -q "org/spongepowered/asm/mixin/Mixin.class" \
+            || { echo "::error::mixin-0.8.5.jar has no Mixin.class"; exit 1; }
+          unzip -l build/mixin.jar | grep -q "injection/callback/CallbackInfoReturnable.class" \
+            || { echo "::error::mixin-0.8.5.jar has no CallbackInfoReturnable.class"; exit 1; }
 
       - name: build the jar (javac plus a jar that contains FML)
         env:
-          MIXIN_SERVER_JAR: build/arclight-server.jar
+          MIXIN_SERVER_JAR: build/mixin.jar
         run: |
           set +e
           mkdir -p .live

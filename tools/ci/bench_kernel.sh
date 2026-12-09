@@ -208,6 +208,57 @@ java -Djava.library.path="$LIBDIR" -Doxi.lib="$LIBDIR/liboxihybrid_spatial_hash.
      -cp build/kbench ro.oxihybrid.bench.KernelBench 2>&1 | tee -a "$OUT"
 rc=${PIPESTATUS[0]}
 echo | tee -a "$OUT"
+
+# ---------------------------------------------------------------------------
+# THE AFK BENCH, in the same run.
+#
+# The spatial-hash number came out 1.02x -- two compilers converging on the same
+# tight loop, which is the right answer for a function that allocates nothing.
+# The AFK kernel is the opposite shape: the Java path runs a method per player
+# into an object graph, the Rust path is one call per timer tick over flat
+# arrays. If Rust is going to win anywhere, it is here, and this is also the
+# only kernel that is already wired to a real server through the EssentialsX
+# patch -- so its number is the first one that describes something that ships.
+#
+# Runs even if the spatial bench above failed: a red number in one kernel says
+# nothing about the other, and losing the second measurement to the first
+# measurement's exit code is how a project ends up with one number and a
+# shrug.
+# ---------------------------------------------------------------------------
+echo "== afk: the batched kernel that is wired to EssentialsX" | tee -a "$OUT"
+AFK_SO=$(ls native/target/release/liboxihybrid_afk_idle.so 2>/dev/null | head -1)
+if [ -z "$AFK_SO" ]; then
+  echo "  no liboxihybrid_afk_idle.so -- skipped" | tee -a "$OUT"
+else
+  mkdir -p build/afkbench
+  # The mod's own classes are needed: AfkBench calls NativeLibrary.afkDecideAll
+  # and asks NativeLoader whether anything loaded. Compiling bench/java alone
+  # gives "package ro.oxihybrid.core does not exist", which is a missing
+  # argument, not a missing class.
+  if javac -encoding UTF-8 -d build/afkbench \
+        bench/java/AfkBench.java \
+        mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/NativeLibrary.java \
+        mods/oxihybrid-core/src/main/java/ro/oxihybrid/jni/NativeLoader.java \
+        2>&1 | tee -a "$OUT"; then
+    # oxi.lib names the exact library to load; NativeLoader's bundled-resource
+    # path does not exist outside a jar, so it is pointed at the build output.
+    java -Djava.library.path="$(pwd)/native/target/release" \
+         -Doxi.lib="$AFK_SO" \
+         -cp build/afkbench ro.oxihybrid.bench.AfkBench 2>&1 | tee -a "$OUT"
+    afk_rc=${PIPESTATUS[0]}
+    if [ "$afk_rc" -ne 0 ]; then
+      echo "  afk bench FAILED rc=$afk_rc" | tee -a "$OUT"
+      # It does not take the whole job down: the spatial number above is still
+      # a real measurement, and losing it because this one did not load the .so
+      # would be throwing away evidence to punish a missing one.
+      rc=${rc:-$afk_rc}
+    fi
+  else
+    echo "  afk bench: javac failed -- skipped" | tee -a "$OUT"
+  fi
+fi
+
+echo | tee -a "$OUT"
 if [ "$rc" -eq 0 ]; then
   echo "kernel bench: done, written to $OUT" | tee -a "$OUT"
 else
