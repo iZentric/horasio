@@ -112,6 +112,15 @@ public final class KernelBench {
         int[] outJava = new int[ENTITIES * 32 * 2];
         int[] outRust = new int[outJava.length];
 
+        // BEFORE ANY NATIVE CALL. See NativeBindings.load for why this is not
+        // java.library.path.
+        String loaded = ro.oxihybrid.jni.NativeBindings.load();
+        System.out.println("  kernel: " + loaded);
+        if (!loaded.startsWith("loaded")) {
+            System.out.println("FAILED: the kernel is not in this process");
+            System.exit(2);
+        }
+
         System.out.println("  entities " + ENTITIES + ", reps " + REPS
                 + ", blocks " + BLOCKS + ", cell " + CX + "/" + CY + "/" + CZ);
 
