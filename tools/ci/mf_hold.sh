@@ -260,14 +260,14 @@ print(sorted(c, key=lambda s:[int(x) for x in s.split('.')])[-1] if c else '')
       say "  launcher: $(basename "$launch") ($(stat -c%s "$launch") B)"
       cp "$launch" "$dir/server.jar"
       ;;
-    oxihybrid|arclight-mods|catserver-mods|forge-mods)
+    oxihybrid|catserver-mods|forge-mods|arclight-pack)
       # WHY THE NAME CARRIES "-mods"
       # ----------------------------
       # Until this line existed, every run booted the server jar with an empty
       # mods/ directory. A hundred bots then stood in a void: a measurement of a
       # server nobody runs, which is worse than no measurement because it gets
       # quoted. The suffix makes the difference explicit in the receipt -- a row
-      # named "arclight" is bare, a row named "arclight-mods" has the pack.
+      # named "arclight" is bare, a row named "arclight-pack" has the pack.
       case "$name" in
         # CATSERVER, NOT ARCLIGHT. Measured: Arclight dies at boot with the
         # owner's nine mods ("Critical injection failure" -- Arclight rewrites
@@ -276,9 +276,15 @@ print(sorted(c, key=lambda s:[int(x) for x in s.split('.')])[-1] if c else '')
         # base that does not start would produce a boot failure and call it a
         # Rust result.
         oxihybrid)      base_jar=catserver; with_mod=yes ;;
-        arclight-mods)  base_jar=arclight; with_mod=no  ;;
         catserver-mods) base_jar=catserver; with_mod=no ;;
         forge-mods)     base_jar=forge;    with_mod=no  ;;
+        # arclight-mods DELETED. It selected with_mod=no, so it copied the
+        # whole pack into mods/ and the Rust jar was never placed: a row that
+        # is named after the pack and measures a server without the kernel.
+        # The cell that answered the real question -- does Arclight boot the
+        # owner's pack -- is arclight-pack below, which puts the pack in and
+        # nothing of ours on top.
+        arclight-pack)  base_jar=arclight; with_mod=no  ;;
       esac
       case "$base_jar" in
         arclight)  curl -fsSL --retry 3 -o "$dir/server.jar" "$ARCLIGHT" || { say "  descărcare eșuată"; continue; } ;;

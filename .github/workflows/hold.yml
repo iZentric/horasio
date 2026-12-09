@@ -222,7 +222,18 @@ jobs:
           n=$(ls -1 bench/lineup/modpack/mods/*.jar | wc -l)
           echo "$n server mods from the manifest"
           ls -l bench/lineup/modpack/mods | tail -n +2 | awk '{print "  " $9, $5, "bytes"}'
+          # Nine was the floor while the local jars were assumed present. They
+          # are not: fourteen of the owner's twenty-nine are kind="local", are
+          # excluded by .gitignore, and a runner has never had them. A run here
+          # measures ten of the owner's mods, and the step above prints which
+          # fourteen are absent, so the receipt can say so too. The floor stays
+          # at nine because below it the Modrinth subset itself is broken.
           [ "$n" -ge 9 ] || { echo "::error::only $n server jars; nine are server-safe after the three renderer jars are excluded. Capacity measured on this would be a measurement of a nearly empty server."; exit 1; }
+          # The receipt must carry the caveat or the number will be quoted
+          # without it. Twelve is the Modrinth half of the owner's pack; a
+          # fourteen-jar gap is the difference between "his server" and "a
+          # server with some of his mods".
+          echo "PACK CAVEAT: $n of 29 owner jars. The local fourteen are not fetchable."
           for m in modernfix ferritecore; do
             ls bench/lineup/modpack/mods/ | grep -qi "$m" || { echo "::error::$m is server=required in the pack and it is not on the server"; exit 1; }
           done
