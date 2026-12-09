@@ -1,4 +1,4 @@
-== date: 2026-12-09T22:59:11Z
+== date: 2026-12-09T23:03:44Z
 == rustc/cargo:
 rustc 1.88.0 (6b00bc388 2025-06-23)
 cargo 1.88.0 (873a06493 2025-05-10)
@@ -15,53 +15,82 @@ cargo 1.88.0 (873a06493 2025-05-10)
 [0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_imports)]` on by default[0m
 
 [1m[33mwarning[0m[1m:[0m `oxihybrid-net-stage` (lib) generated 1 warning (run `cargo fix --lib -p oxihybrid-net-stage` to apply 1 suggestion)
-[1m[32m    Finished[0m `release` profile [optimized] target(s) in 0.00s
+[1m[32m    Finished[0m `release` profile [optimized] target(s) in 0.01s
 == java:
 openjdk version "11.0.33.1" 2026-11-17
 OpenJDK Runtime Environment Temurin-11.0.33.1+1 (build 11.0.33.1+1)
 OpenJDK 64-Bit Server VM Temurin-11.0.33.1+1 (build 11.0.33.1+1, mixed mode)
 == files:
-total 1076
-drwxr-xr-x  4 runner runner    4096 Dec  9 22:59 .
-drwxr-xr-x 20 runner runner    4096 Dec  9 22:59 ..
-drwxr-xr-x  2 runner runner    4096 Dec  9 22:59 diag
--rw-r--r--  1 runner runner 1069391 Dec  9 22:59 mixin-annotations.jar
-drwxr-xr-x  5 runner runner    4096 Dec  9 22:59 mod
--rw-r--r--  1 runner runner    1096 Dec  9 22:59 mod-main-sources.txt
--rw-r--r--  1 runner runner      84 Dec  9 22:59 mod-mixin-sources.txt
--rw-r--r--  1 runner runner    1180 Dec  9 22:59 mod-sources.txt
+total 1080
+drwxr-xr-x  5 runner runner    4096 Dec  9 23:03 .
+drwxr-xr-x 20 runner runner    4096 Dec  9 23:03 ..
+drwxr-xr-x  2 runner runner    4096 Dec  9 23:03 diag
+-rw-r--r--  1 runner runner 1069391 Dec  9 23:03 mixin-annotations.jar
+drwxr-xr-x  3 runner runner    4096 Dec  9 23:03 mixin-stubs
+drwxr-xr-x  5 runner runner    4096 Dec  9 23:03 mod
+-rw-r--r--  1 runner runner    1096 Dec  9 23:03 mod-main-sources.txt
+-rw-r--r--  1 runner runner      84 Dec  9 23:03 mod-mixin-sources.txt
+-rw-r--r--  1 runner runner    1180 Dec  9 23:03 mod-sources.txt
 ls: cannot access 'build/mod/mixin-stubs': No such file or directory
--rw-r--r-- 1 runner runner 1069391 Dec  9 22:59 build/mixin-annotations.jar
+-rw-r--r-- 1 runner runner 1069391 Dec  9 23:03 build/mixin-annotations.jar
 == stubs (the build writes build/mixin-stubs, NOT build/mod/mixin-stubs):
-find: ‘build/mixin-stubs’: No such file or directory
+build/mixin-stubs/net/minecraft/util/math/shapes/VoxelShapes.java
+build/mixin-stubs/net/minecraft/util/math/shapes/VoxelShape.java
+build/mixin-stubs/net/minecraft/util/math/shapes/ISelectionContext.java
+build/mixin-stubs/net/minecraft/util/math/AxisAlignedBB.java
+build/mixin-stubs/net/minecraft/entity/Entity.java
+build/mixin-stubs/net/minecraft/world/IBlockReader.java
 == classes javac produced before it stopped:
-build/mod/classes/ro/oxihybrid/parity/CollisionKernel.class
-build/mod/classes/ro/oxihybrid/parity/PairSeam.class
-build/mod/classes/ro/oxihybrid/parity/ParityOracle.class
-build/mod/classes/ro/oxihybrid/parity/CollisionKernel$Codes.class
+build/mod/classes/net/minecraft/util/math/shapes/VoxelShape.class
+build/mod/classes/net/minecraft/util/math/shapes/ISelectionContext.class
+build/mod/classes/net/minecraft/util/math/shapes/VoxelShapes.class
+build/mod/classes/net/minecraft/util/math/AxisAlignedBB.class
+build/mod/classes/net/minecraft/entity/Entity.class
+build/mod/classes/net/minecraft/world/IBlockReader.class
+build/mod/classes/ro/oxihybrid/jni/NativeLoader.class
 build/mod/classes/ro/oxihybrid/jni/NativeBindings.class
-   (5 class files)
+build/mod/classes/ro/oxihybrid/parity/ParityOracle.class
+build/mod/classes/ro/oxihybrid/parity/PairSeam.class
+build/mod/classes/ro/oxihybrid/parity/CollisionKernel.class
+build/mod/classes/ro/oxihybrid/parity/CollisionKernel$Codes.class
+build/mod/classes/ro/oxihybrid/core/essentials/EssentialsAfkProvider$Handler.class
+build/mod/classes/ro/oxihybrid/core/essentials/EssentialsAfkProvider$1.class
+build/mod/classes/ro/oxihybrid/core/essentials/EssentialsAfkProvider.class
+build/mod/classes/ro/oxihybrid/core/NativePerf.class
+build/mod/classes/ro/oxihybrid/core/backend/BackendSelector.class
+build/mod/classes/ro/oxihybrid/core/backend/Backend.class
+build/mod/classes/ro/oxihybrid/core/backend/BackendSelector$Probe.class
+build/mod/classes/ro/oxihybrid/core/NativeSelfTest.class
+build/mod/classes/ro/oxihybrid/core/OxiHybridCore.class
+build/mod/classes/ro/oxihybrid/core/NativeLibrary.class
+build/mod/classes/ro/oxihybrid/core/hook/EntityBoxHook.class
+build/mod/classes/ro/oxihybrid/core/BackendState.class
+build/mod/classes/ro/oxihybrid/core/NativeProbe.class
+build/mod/classes/ro/oxihybrid/core/NativeSelfTest$Report.class
+build/mod/classes/ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.class
+   (27 class files)
 == the jar, if it got that far:
-total 8
-drwxr-xr-x 2 runner runner 4096 Dec  9 22:59 .
-drwxr-xr-x 3 runner runner 4096 Dec  9 22:59 ..
+total 1536
+drwxr-xr-x 2 runner runner    4096 Dec  9 23:03 .
+drwxr-xr-x 3 runner runner    4096 Dec  9 23:03 ..
+-rw-r--r-- 1 runner runner 1561576 Dec  9 23:03 oxihybrid-core-0.1.0.jar
 == sources:
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/jni/NativeLoader.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/jni/NativeBindings.java
 mods/oxihybrid-core/src/main/java/ro/oxihybrid/parity/CollisionKernel.java
 mods/oxihybrid-core/src/main/java/ro/oxihybrid/parity/PairSeam.java
 mods/oxihybrid-core/src/main/java/ro/oxihybrid/parity/ParityOracle.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/jni/NativeBindings.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/jni/NativeLoader.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/backend/Backend.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/backend/BackendSelector.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/hook/EntityBoxHook.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/OxiHybridCore.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/NativeLibrary.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/NativeProbe.java
 mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/essentials/EssentialsAfkProvider.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/NativePerf.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/BackendState.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/NativeLibrary.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/OxiHybridCore.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/NativeProbe.java
 mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/NativeSelfTest.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/NativePerf.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/backend/BackendSelector.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/backend/Backend.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/hook/EntityBoxHook.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/BackendState.java
 
 == build_mod.log (the compiler's own words):
 compiling the @Mod stub
@@ -70,23 +99,133 @@ runtime Forge provides the real annotation and a duplicate class in a mod
 jar is how class-loading conflicts start
 sources include the mixin: 1 file(s)
 compiling 15 sources (decision layer)
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/jni/NativeLoader.java:126: error: cannot find symbol
-                        lastReasonFromDir = "loaded " + file + " but its self-test returned "
-                        ^
-  symbol:   variable lastReasonFromDir
-  location: class NativeLoader
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/jni/NativeLoader.java:129: error: cannot find symbol
-                        lastReasonFromDir = "could not load " + file + ": " + t;
-                        ^
-  symbol:   variable lastReasonFromDir
-  location: class NativeLoader
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/jni/NativeLoader.java:132: error: cannot find symbol
-                reason = "no kernel loaded from " + dir + " (" + lastReasonFromDir + ")";
-                                                                 ^
-  symbol:   variable lastReasonFromDir
-  location: class NativeLoader
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/jni/NativeLoader.java:149: error: variable dir is already defined in method ensureAttempted()
-                Path dir = Files.createTempDirectory("oxihybrid-native");
-                     ^
-4 errors
-FAILED: javac
+minecraft stubs only; the annotations come from the real jar
+mixin compiled against mixin-annotations.jar
+mixin annotations from mixin-annotations.jar
+packed 10 native libraries
+ABI witness: liboxihybrid_long_map.so
+# Written by tools/ci/build_mod.sh. Not edited by hand.
+library.count=10
+library.0.name=liboxihybrid_long_map.so
+library.0.platform=linux-x86_64
+library.1.name=liboxihybrid_afk_idle.so
+library.1.platform=linux-x86_64
+library.2.name=liboxihybrid_clumps_xp.so
+library.2.platform=linux-x86_64
+library.3.name=liboxihybrid_entity_cull.so
+library.3.platform=linux-x86_64
+library.4.name=liboxihybrid_net_stage.so
+library.4.platform=linux-x86_64
+library.5.name=liboxihybrid_packet_zlib.so
+library.5.platform=linux-x86_64
+library.6.name=liboxihybrid_spatial_hash.so
+library.6.platform=linux-x86_64
+library.7.name=liboxihybrid_stove_cook.so
+library.7.platform=linux-x86_64
+library.8.name=liboxihybrid_tick_budget.so
+library.8.platform=linux-x86_64
+library.9.name=liboxihybrid_tick_loop.so
+library.9.platform=linux-x86_64
+library.name=liboxihybrid_long_map.so
+library.platform=linux-x86_64
+native.count=10
+packed the mixin config: oxihybrid-core.mixins.json
+== built mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar (1561576 bytes)
+Archive:  mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+        0  2026-12-09 23:03   META-INF/
+       67  2026-12-09 23:03   META-INF/MANIFEST.MF
+     1493  2026-12-09 23:03   META-INF/mods.toml
+      425  2026-12-09 23:03   pack.mcmeta
+      263  2026-12-09 23:03   oxihybrid-core.mixins.json
+      895  2026-12-09 23:03   oxihybrid-native.properties
+        0  2026-12-09 23:03   natives/
+   408856  2026-12-09 23:03   natives/liboxihybrid_net_stage.so
+   412504  2026-12-09 23:03   natives/liboxihybrid_long_map.so
+    15720  2026-12-09 23:03   natives/liboxihybrid_tick_budget.so
+   402912  2026-12-09 23:03   natives/liboxihybrid_afk_idle.so
+   397680  2026-12-09 23:03   natives/liboxihybrid_clumps_xp.so
+   554040  2026-12-09 23:03   natives/liboxihybrid_packet_zlib.so
+    15992  2026-12-09 23:03   natives/liboxihybrid_tick_loop.so
+   402984  2026-12-09 23:03   natives/liboxihybrid_entity_cull.so
+   408632  2026-12-09 23:03   natives/liboxihybrid_spatial_hash.so
+   402992  2026-12-09 23:03   natives/liboxihybrid_stove_cook.so
+        0  2026-12-09 23:03   net/
+        0  2026-12-09 23:03   net/minecraft/
+        0  2026-12-09 23:03   net/minecraft/util/
+        0  2026-12-09 23:03   net/minecraft/util/math/
+        0  2026-12-09 23:03   net/minecraft/util/math/shapes/
+      225  2026-12-09 23:03   net/minecraft/util/math/shapes/VoxelShape.class
+      146  2026-12-09 23:03   net/minecraft/util/math/shapes/ISelectionContext.class
+      592  2026-12-09 23:03   net/minecraft/util/math/shapes/VoxelShapes.class
+      318  2026-12-09 23:03   net/minecraft/util/math/AxisAlignedBB.class
+        0  2026-12-09 23:03   net/minecraft/entity/
+      207  2026-12-09 23:03   net/minecraft/entity/Entity.class
+        0  2026-12-09 23:03   net/minecraft/world/
+      125  2026-12-09 23:03   net/minecraft/world/IBlockReader.class
+        0  2026-12-09 23:03   ro/
+        0  2026-12-09 23:03   ro/oxihybrid/
+        0  2026-12-09 23:03   ro/oxihybrid/jni/
+     5782  2026-12-09 23:03   ro/oxihybrid/jni/NativeLoader.class
+      604  2026-12-09 23:03   ro/oxihybrid/jni/NativeBindings.class
+        0  2026-12-09 23:03   ro/oxihybrid/parity/
+     3087  2026-12-09 23:03   ro/oxihybrid/parity/ParityOracle.class
+     2189  2026-12-09 23:03   ro/oxihybrid/parity/PairSeam.class
+     2477  2026-12-09 23:03   ro/oxihybrid/parity/CollisionKernel.class
+     1111  2026-12-09 23:03   ro/oxihybrid/parity/CollisionKernel$Codes.class
+        0  2026-12-09 23:03   ro/oxihybrid/core/
+        0  2026-12-09 23:03   ro/oxihybrid/core/essentials/
+     2247  2026-12-09 23:03   ro/oxihybrid/core/essentials/EssentialsAfkProvider$Handler.class
+      269  2026-12-09 23:03   ro/oxihybrid/core/essentials/EssentialsAfkProvider$1.class
+     1205  2026-12-09 23:03   ro/oxihybrid/core/essentials/EssentialsAfkProvider.class
+     1610  2026-12-09 23:03   ro/oxihybrid/core/NativePerf.class
+        0  2026-12-09 23:03   ro/oxihybrid/core/backend/
+     3149  2026-12-09 23:03   ro/oxihybrid/core/backend/BackendSelector.class
+     1087  2026-12-09 23:03   ro/oxihybrid/core/backend/Backend.class
+     1899  2026-12-09 23:03   ro/oxihybrid/core/backend/BackendSelector$Probe.class
+     4152  2026-12-09 23:03   ro/oxihybrid/core/NativeSelfTest.class
+     2861  2026-12-09 23:03   ro/oxihybrid/core/OxiHybridCore.class
+     1822  2026-12-09 23:03   ro/oxihybrid/core/NativeLibrary.class
+        0  2026-12-09 23:03   ro/oxihybrid/core/hook/
+     1174  2026-12-09 23:03   ro/oxihybrid/core/hook/EntityBoxHook.class
+      982  2026-12-09 23:03   ro/oxihybrid/core/BackendState.class
+     7572  2026-12-09 23:03   ro/oxihybrid/core/NativeProbe.class
+      607  2026-12-09 23:03   ro/oxihybrid/core/NativeSelfTest$Report.class
+        0  2026-12-09 23:03   ro/oxihybrid/core/mixin/
+     1561  2026-12-09 23:03   ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.class
+---------                     -------
+  3474515                     60 files
+== checks
+ok   META-INF/mods.toml
+ok   pack.mcmeta
+ok   oxihybrid-native.properties
+ok   ro/oxihybrid/core/OxiHybridCore.class
+ok   oxihybrid-core.mixins.json
+ok   ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.class
+ok   ro/oxihybrid/core/hook/EntityBoxHook.class
+ok   natives/liboxihybrid_afk_idle.so
+ok   natives/liboxihybrid_clumps_xp.so
+ok   natives/liboxihybrid_entity_cull.so
+ok   natives/liboxihybrid_long_map.so
+ok   natives/liboxihybrid_net_stage.so
+ok   natives/liboxihybrid_packet_zlib.so
+ok   natives/liboxihybrid_spatial_hash.so
+ok   natives/liboxihybrid_stove_cook.so
+ok   natives/liboxihybrid_tick_budget.so
+ok   natives/liboxihybrid_tick_loop.so
+all required entries present
+== mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar
+  10 native libraries packed
+  4 class file(s) mention `native`; 4 declare a symbol the packed .so exports
+    ro/oxihybrid/jni/NativeBindings.class  ->  Java_ro_oxihybrid_jni_NativeBindings_*
+    ro/oxihybrid/core/NativePerf.class  ->  Java_ro_oxihybrid_core_NativePerf_*
+    ro/oxihybrid/core/NativeLibrary.class  ->  Java_ro_oxihybrid_core_NativeLibrary_*
+    ro/oxihybrid/core/NativeProbe.class  ->  Java_ro_oxihybrid_core_NativeProbe_*
+    called from: ro/oxihybrid/core/NativeSelfTest.class, ro/oxihybrid/jni/NativeLoader.class, ro/oxihybrid/parity/PairSeam.class, ro/oxihybrid/parity/ParityOracle.class
+    UNWIRED (declared debt): ro/oxihybrid/core/NativePerf.class
+      wrappers for clumps_xp, tick_budget, tick_loop and random_tick exist and nothing on a tick path calls them; a caller here means a real tick hook, not a smoke test
+    called from: ro/oxihybrid/core/NativePerf.class, ro/oxihybrid/core/NativeProbe.class, ro/oxihybrid/core/NativeSelfTest.class, ro/oxihybrid/core/essentials/EssentialsAfkProvider$Handler.class ...
+    called from: ro/oxihybrid/core/OxiHybridCore.class
+    1 unwired class(es) on the debt register, each with a reason
+  PASS: 3 of 4 native-declaring class(es) in the jar have a caller; 1 on the debt register
