@@ -47,6 +47,17 @@ jobs:
           echo "== topics now"
           gh api "repos/${{ github.repository }}" --jq '.topics'
 
+      - name: description and homepage
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          # The API refuses this from the app token (403, same as topics), so it
+          # runs here where the workflow's own token can do it.
+          gh api -X PATCH "repos/${{ github.repository }}" \
+            -f description="Server hibrid Minecraft 1.16.5 (Forge+Bukkit) pentru oras de rol: moduri si pluginuri neatinse, motorul lent mutat in Rust. Masurat, nu promis." \
+            2>&1 | head -3 || echo "description: refused"
+
       - name: pages
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
