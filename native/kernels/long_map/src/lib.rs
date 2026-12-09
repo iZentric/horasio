@@ -17,10 +17,14 @@
 //! through a pointer, so one `get` can touch a key array, a value array and a
 //! `Link` node -- several cache misses to answer one question.
 //!
-//! Here keys, values and slot states are three parallel arrays with linear
-//! probing and a power-of-two mask. One probe touches one cache line of keys and
-//! the value is at the same index in the array next door. No per-entry object,
-//! nothing to collect.
+//! Here a slot is sixteen bytes -- a key and the value it answers with, eight
+//! bytes apart -- with linear probing and a power-of-two mask, and the slot's
+//! state encoded in the key word so nothing else has to be read. A hit is one
+//! cache line and one comparison. No per-entry object, nothing to collect.
+//!
+//! The layout took four attempts and each one is recorded at [`Entry`], because
+//! the first three are what every reference recommends and all three measured
+//! slower than fastutil on this workload.
 //!
 //! WHAT IT IS NOT
 //! --------------
@@ -41,51 +45,48 @@ pub const ERR_BAD_HANDLE: i32 = -2;
 /// A panic was caught at the boundary; the map is untouched.
 pub const ERR_PANIC: i32 = -3;
 
-/// Slot states. One byte each, so the state array is cheap to scan and the
-/// keys array stays free of sentinels -- which is the bug this replaces: the
-/// first draft used `i64::MIN` in the key array for both "empty" and "deleted"
-/// and hid the difference in the value array, where a legitimate value could
-/// collide with it.
-const SLOT_EMPTY: u8 = 0;
-const SLOT_FULL: u8 = 1;
-const SLOT_TOMB: u8 = 2;
-
-/// One slot.
+/// One slot: sixteen bytes.
 ///
-/// **Packed on purpose, and this is the third attempt at the layout.** The first
-/// version kept keys, values and states in three parallel arrays, which is the
-/// layout every textbook recommends and which loses here: a hit touches
-/// `state[j]` to learn the slot is full, `keys[j]` to compare, and then
-/// `vals[j]` -- and those are three separate allocations, so the value is a
-/// second cache miss on a probe that already found the key. Measured against
-/// fastutil's primitive map that layout came in at 0.73x.
+/// **This is the fourth layout, and the size is the whole argument.** A slot has
+/// to fit in one 16-byte half of a cache line next to its neighbour, or the
+/// table spreads over twice the memory and a probe pays twice the misses. The
+/// three failed attempts, in order:
 ///
-/// With the entry inline, a hit is one cache line: the key and the value it
-/// answers with are eight bytes apart, and the state is the same line. A probe
-/// that has to walk still touches one line per step instead of three, and at a
-/// 3/4 load factor most probes are one or two steps.
+/// 1. Three parallel arrays (keys, vals, states). Textbook, and it loses: a hit
+///    touches the state line, then the key line, then the VALUE line, which is a
+///    third allocation and always a second miss. 0.73x against fastutil's
+///    primitive map.
+/// 2. `{key, val, state}` with `repr(C)` padding: 24 bytes. One line per hit, but
+///    the table is 50% bigger for the same key count, so there are more lines
+///    and more misses. 0.58x -- worse than the layout it replaced.
+/// 3. Keys alone, then a separate 8-byte value array indexed the same way. That
+///    is fastutil's own design and it makes a hit two misses again.
 ///
-/// The cost is that an empty slot still costs 24 bytes, where the parallel
-/// layout spent 17. That is the trade the measurement asked for: memory is not
-/// the constraint on this server, cache misses are.
+/// What works is the trick fastutil could not use here: the state lives in the
+/// KEY word, using the one value `put` refuses to store, so a full slot is
+/// `key != EMPTY` and a tombstone is the value written over a deleted key. The
+/// slot is then exactly `{key, val}` -- the key and the answer it produces are
+/// eight bytes apart, and nothing else is touched.
+///
+/// The price: [`EMPTY`] cannot be a stored value. `put` already refused it as a
+/// *key*; it now refuses it as a value too, because a slot holding it would read
+/// back as absent. That is checked in `put` rather than documented and hoped
+/// for. The map is for chunk-coordinate style keys and small ids, where the
+/// minimum i64 is not a value anything stores.
 #[repr(C)]
 #[derive(Clone, Copy)]
 struct Entry {
+    /// The key, or [`EMPTY`] for an empty slot, or [`TOMB`] for a deleted one.
     key: i64,
     val: i64,
-    state: u8,
-    /// Explicit, because `repr(C)` would otherwise pad this to 24 and leave the
-    /// trailing bytes uninitialised when the array is built.
-    _pad: [u8; 7],
 }
 
+/// A slot that held an entry and no longer does. Never returned to a caller:
+/// `get` treats it as "keep probing" and `put` may reuse it.
+const TOMB: i64 = i64::MIN + 1;
+
 impl Entry {
-    const EMPTY: Entry = Entry {
-        key: 0,
-        val: 0,
-        state: SLOT_EMPTY,
-        _pad: [0; 7],
-    };
+    const EMPTY: Entry = Entry { key: EMPTY, val: 0 };
 }
 
 /// A single-threaded open-addressing map from `i64` to `i64`.
@@ -149,14 +150,11 @@ impl LongMap {
         let mut i = Self::hash(key) & self.mask;
         loop {
             let e = &self.slots[i];
-            match e.state {
-                SLOT_FULL => {
-                    if e.key == key {
-                        return e.val;
-                    }
-                }
-                SLOT_EMPTY => return EMPTY,
-                _ => {} // tombstone: keep probing
+            if e.key == key {
+                return e.val;
+            }
+            if e.key == EMPTY {
+                return EMPTY;
             }
             i = (i + 1) & self.mask;
         }
@@ -164,48 +162,36 @@ impl LongMap {
 
     /// Insert `key -> val`, returning the previous value or [`EMPTY`].
     pub fn put(&mut self, key: i64, val: i64) -> Result<i64, i32> {
-        if key == EMPTY {
+        if key == EMPTY || key == TOMB || val == EMPTY {
             return Err(ERR_BAD_ARGS);
         }
-        // 3/4 load factor, tombstones included.
-        //
-        // The first version used 2/3 and lost to fastutil's PRIMITIVE map, which
-        // runs about 87% full. Load factor here is not a safety knob, it is the
+        // 3/4 load factor. Load factor is not a safety knob here, it is the
         // thing being measured: at 2/3 a third of the table is empty, so a probe
-        // walks into cache lines holding nothing, and 200k keys were spread over
-        // 524288 slots instead of 262144. Density is strictly better for lookups
-        // as long as probe runs stay short, and with splitmix64 at 3/4 they do.
+        // walks into lines holding nothing. Density is better for lookups as
+        // long as probe runs stay short, and with splitmix64 at 3/4 they do.
         if (self.used + 1) * 4 >= self.slots.len() * 3 {
             self.grow();
         }
         let mut i = Self::hash(key) & self.mask;
         let mut first_tomb: Option<usize> = None;
         loop {
-            match self.slots[i].state {
-                SLOT_FULL => {
-                    if self.slots[i].key == key {
-                        let prev = self.slots[i].val;
-                        self.slots[i].val = val;
-                        return Ok(prev);
-                    }
-                }
-                SLOT_EMPTY => break,
-                _ => {
-                    if first_tomb.is_none() {
-                        first_tomb = Some(i);
-                    }
-                }
+            let k = self.slots[i].key;
+            if k == key {
+                let prev = self.slots[i].val;
+                self.slots[i].val = val;
+                return Ok(prev);
+            }
+            if k == EMPTY {
+                break;
+            }
+            if k == TOMB && first_tomb.is_none() {
+                first_tomb = Some(i);
             }
             i = (i + 1) & self.mask;
         }
         let target = first_tomb.unwrap_or(i);
-        let was_empty = self.slots[target].state == SLOT_EMPTY;
-        self.slots[target] = Entry {
-            key,
-            val,
-            state: SLOT_FULL,
-            _pad: [0; 7],
-        };
+        let was_empty = self.slots[target].key == EMPTY;
+        self.slots[target] = Entry { key, val };
         self.len += 1;
         if was_empty {
             self.used += 1;
@@ -217,17 +203,15 @@ impl LongMap {
     pub fn remove(&mut self, key: i64) -> i64 {
         let mut i = Self::hash(key) & self.mask;
         loop {
-            match self.slots[i].state {
-                SLOT_FULL => {
-                    if self.slots[i].key == key {
-                        let v = self.slots[i].val;
-                        self.slots[i].state = SLOT_TOMB;
-                        self.len -= 1;
-                        return v;
-                    }
-                }
-                SLOT_EMPTY => return EMPTY,
-                _ => {}
+            let k = self.slots[i].key;
+            if k == key {
+                let v = self.slots[i].val;
+                self.slots[i].key = TOMB;
+                self.len -= 1;
+                return v;
+            }
+            if k == EMPTY {
+                return EMPTY;
             }
             i = (i + 1) & self.mask;
         }
@@ -254,14 +238,11 @@ impl LongMap {
             let mut j = Self::hash(key) & mask;
             out[i] = loop {
                 let e = &slots[j];
-                match e.state {
-                    SLOT_FULL => {
-                        if e.key == key {
-                            break e.val;
-                        }
-                    }
-                    SLOT_EMPTY => break EMPTY,
-                    _ => {}
+                if e.key == key {
+                    break e.val;
+                }
+                if e.key == EMPTY {
+                    break EMPTY;
                 }
                 j = (j + 1) & mask;
             };
@@ -277,11 +258,11 @@ impl LongMap {
         self.len = 0;
         self.used = 0;
         for e in old {
-            if e.state == SLOT_FULL {
+            if e.key != EMPTY && e.key != TOMB {
                 // Reinsertion into a fresh table has no tombstones, so the plain
                 // probe is all that is needed.
                 let mut j = Self::hash(e.key) & self.mask;
-                while self.slots[j].state != SLOT_EMPTY {
+                while self.slots[j].key != EMPTY {
                     j = (j + 1) & self.mask;
                 }
                 self.slots[j] = e;

@@ -60,6 +60,12 @@ fn min_value_cannot_be_a_key() {
     // EMPTY is the absent marker; storing it would make get unable to answer.
     let mut m = LongMap::new(4);
     assert!(m.put(EMPTY, 1).is_err());
+    // Since the fourth layout encodes slot state in the key word, a stored value
+    // of EMPTY would be indistinguishable from an absent slot once the two are
+    // read through the same sixteen bytes. put refuses it for the same reason it
+    // refuses the key: a map that cannot answer "absent" is not a map.
+    assert!(m.put(2, EMPTY).is_err(), "EMPTY as a value must be refused");
+    assert_eq!(m.get(2), EMPTY);
     assert_eq!(m.len(), 0);
     assert_eq!(m.get(EMPTY), EMPTY);
 }
