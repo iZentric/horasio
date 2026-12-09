@@ -535,19 +535,31 @@ mod tests {
         // avoid a copy per tick cannot pay one per call. If a future edit puts
         // the old pairs back, this file still compiles and the kernel is
         // silently slower -- so the assertion lives beside them, not in a doc.
+        // Strip comments FIRST. The accessor's own documentation names
+        // Get<Type>ArrayElements repeatedly -- explaining why it is not used --
+        // and a test that matches raw text finds those mentions and calls them
+        // a regression. That is precisely what happened: this test failed on
+        // its own explanatory comment, which is the most embarrassing kind of
+        // false positive, because the prose was the proof and the proof
+        // tripped the alarm.
         let src = include_str!("jni_common.rs");
         let accessor = src
             .split("macro_rules! array_accessor")
             .nth(1)
             .expect("the accessor macro is gone");
+        let code: String = accessor
+            .lines()
+            .filter(|l| !l.trim_start().starts_with("//"))
+            .collect::<Vec<_>>()
+            .join("\n");
         assert!(
-            accessor.contains("GET_PRIMITIVE_ARRAY_CRITICAL"),
+            code.contains("GET_PRIMITIVE_ARRAY_CRITICAL"),
             "pin_* must open a critical section"
         );
         assert!(
-            !accessor.contains("GET_DOUBLE_ARRAY_ELEMENTS")
-                && !accessor.contains("GET_INT_ARRAY_ELEMENTS"),
-            "pin_* must not go back to the copying accessors"
+            !code.contains("GET_DOUBLE_ARRAY_ELEMENTS")
+                && !code.contains("GET_INT_ARRAY_ELEMENTS"),
+            "pin_* must not go back to the copying accessors in CODE"
         );
     }
 
