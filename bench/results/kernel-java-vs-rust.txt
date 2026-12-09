@@ -1,21 +1,32 @@
 == building the kernel with cargo
 
-[1m[33mwarning[0m[1m:[0m `oxihybrid-net-stage` (lib) generated 1 warning (run `cargo fix --lib -p oxihybrid-net-stage` to apply 1 suggestion)
-[1m[32m    Finished[0m `release` profile [optimized] target(s) in 0.80s
+[1m[33mwarning[0m[1m:[0m `oxihybrid-entity-cull` (lib) generated 1 warning
+[1m[32m    Finished[0m `release` profile [optimized] target(s) in 0.85s
   native/target/release/liboxihybrid_spatial_hash.so (403744 bytes)
 == symbols
   ok   Java_ro_oxihybrid_jni_NativeBindings_bruteForcePairs
   ok   Java_ro_oxihybrid_jni_NativeBindings_hashedPairs
 == plain Rust reference (no JNI in the path)
-error: couldn't create a temp dir: No such file or directory (os error 2) at path "/home/runner/work/horasio/horasio/build/rmeta1HV5lX"
-
-error: aborting due to 1 previous error
-
+{"pairs":1321,"ms_per_run":39.4091}
+  plain rust: {"pairs":1321,"ms_per_run":39.4091}
 == compiling the bench
 == running: -Djava.library.path=/home/runner/work/horasio/horasio/native/target/release
+  kernel: loaded liboxihybrid_spatial_hash.so (403744 bytes)
   entities 2048, reps 200, blocks 5, cell 2.0/2.0/2.0
-Exception in thread "main" java.lang.UnsatisfiedLinkError: 'int ro.oxihybrid.jni.NativeBindings.hashedPairs(double[], int, double, double, double, int[], int)'
-	at ro.oxihybrid.jni.NativeBindings.hashedPairs(Native Method)
-	at ro.oxihybrid.bench.KernelBench.main(KernelBench.java:119)
+[OxiHybrid/native] spatial_hash: kernel apelat: perechi prin hash spatial, cu marime de celula pe fiecare axa
+  pairs: java=1321 rust=1321
+  block 1: java 27.9618 ms  rust 46.2704 ms
+  block 2: java 27.4972 ms  rust 45.5850 ms
+  block 3: java 27.4964 ms  rust 45.5616 ms
+  block 4: java 27.4337 ms  rust 45.3252 ms
+  block 5: java 27.4970 ms  rust 45.5146 ms
 
-kernel bench: FAILED rc=1
+  java median 27.4970 ms per run
+  rust median 45.5616 ms per run
+  java costs 0.60x the rust time on this function
+
+  One function: candidate pairs for a spatial hash, called
+  every tick per entity batch. It is not a claim about server
+  throughput -- that is measured on a server, separately.
+
+kernel bench: done, written to bench/results/kernel-java-vs-rust.txt
