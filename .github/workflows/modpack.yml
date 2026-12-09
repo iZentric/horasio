@@ -104,8 +104,9 @@ jobs:
           cp -v /tmp/tiers/tiers.json bench/modpack/tiers.json 2>/dev/null || true
           cp -v /tmp/srv/boot-*.txt bench/modpack/ 2>/dev/null || true
           cp -v /tmp/srv/tier-*.txt bench/modpack/ 2>/dev/null || true
-          git config user.name  'oxi-ci'
-          git config user.email 'ci@oxihybrid.invalid'
+          # One account, several names: email decides attribution, name labels the work.
+          source tools/ci/identity.sh
+          identify docs
           git add bench/modpack
           git diff --cached --quiet || git commit -m "modpack: boot receipts for the owner's mods, tier by tier"
           git push || true

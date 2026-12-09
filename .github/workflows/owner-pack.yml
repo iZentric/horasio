@@ -261,8 +261,9 @@ jobs:
         if: always()
         run: |
           set -uo pipefail
-          git config user.name "oxi runner"
-          git config user.email "runner@users.noreply.github.com"
+          # One account, several names: email decides attribution, name labels the work.
+          source tools/ci/identity.sh
+          identify docs
           git add -f bench/lineup/owner-pack 2>/dev/null || true
           if ! git diff --cached --quiet; then
             git commit -q -m "owner pack: boot + client join, $(date -u +%Y-%m-%d)" || true

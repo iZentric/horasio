@@ -73,8 +73,10 @@ jobs:
             java -version 2>&1 | head -2
           } > .live/bench-fetch.txt 2>&1
           cat .live/bench-fetch.txt
-          git config user.name "oxi runner"
-          git config user.email "runner@users.noreply.github.com"
+          # One account, several names: the email decides attribution, the name
+          # only labels the kind of work. See tools/ci/identity.sh.
+          source tools/ci/identity.sh
+          identify bench
           git add -f .live/bench-fetch.txt
           if ! git diff --cached --quiet; then
             git commit -q -m "bench: jars fetched" || true
@@ -98,8 +100,9 @@ jobs:
           python3 tools/ci/bench_farm.py --candidates candidates.json --seconds 90 \
             > .live/bench-trace.txt 2>&1 || true
           tail -40 .live/bench-trace.txt || true
-          git config user.name "oxi runner"
-          git config user.email "runner@users.noreply.github.com"
+          # One account, several names: email decides attribution, name labels the work.
+          source tools/ci/identity.sh
+          identify bench
           git add -f .live/bench-report.md .live/bench/results.json .live/bench-trace.txt 2>/dev/null || true
           if ! git diff --cached --quiet; then
             git commit -q -m "bench: results" || true

@@ -90,8 +90,10 @@ jobs:
           # `if: always()`, and the whole job aborted before reaching them on
           # the run that first produced this file. A failure report that only
           # exists on success is not a failure report.
-          git config user.name "oxi runner"
-          git config user.email "runner@users.noreply.github.com"
+          # One account, several names: the email decides attribution, the name
+          # only labels the kind of work. See tools/ci/identity.sh.
+          source tools/ci/identity.sh
+          identify rust
           git add -f .live/rust-test.txt
           if git diff --cached --quiet; then
             echo "no test log to commit"
@@ -151,8 +153,9 @@ jobs:
       - name: publish the build log where it can be read
         if: always()
         run: |
-          git config user.name "oxi runner"
-          git config user.email "runner@users.noreply.github.com"
+          # One account, several names: email decides attribution, name labels the work.
+          source tools/ci/identity.sh
+          identify rust
           git add -f .live/rust-build.txt
           # The test file only exists when the test step ran and wrote it.
           [ -f .live/rust-test.txt ] && git add -f .live/rust-test.txt

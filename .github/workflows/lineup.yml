@@ -335,8 +335,10 @@ jobs:
       - name: publish this row
         if: always()
         run: |
-          git config user.name "oxi runner"
-          git config user.email "runner@users.noreply.github.com"
+          # One account, several names: the email decides attribution, the name
+          # only labels the kind of work. See tools/ci/identity.sh.
+          source tools/ci/identity.sh
+          identify bench
           DAY=$(date -u +%Y-%m-%d)
           mkdir -p "bench/lineup/$DAY"
           # The row file is written by lineup.sh and named by cell. The CSV is
@@ -425,8 +427,9 @@ jobs:
       - name: publish
         if: always()
         run: |
-          git config user.name "oxi runner"
-          git config user.email "runner@users.noreply.github.com"
+          # One account, several names: email decides attribution, name labels the work.
+          source tools/ci/identity.sh
+          identify bench
           git add -f bench/lineup site/index.html site/detalii.html 2>/dev/null || true
           if ! git diff --cached --quiet; then
             git commit -q -m "lineup: ranked" || true
