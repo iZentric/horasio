@@ -54,7 +54,7 @@ def java_declarations() -> List[Tuple[str, str, str, str]]:
             for cls, body in _classes(src):
                 full = f"{pkg}.{cls}" if pkg else cls
                 for m in re.finditer(
-                    r"\bnative\s+[\w<>\[\], .]+?\s+(\w+)\s*\(", body
+                    r"\bnative\s+(?:@\w+\s+)*[\w$.<>\[\], ]+?\s+(\w+)\s*\(", body
                 ):
                     name = m.group(1)
                     mangled = "Java_" + full.replace(".", "_") + "_" + name
@@ -83,6 +83,11 @@ def _classes(src: str) -> List[Tuple[str, str]]:
     sit inside an inner class or an interface, and the JVM mangles the name
     with the *declaring* class, not the file name.
     """
+    # A Javadoc `{@code {...}}` used to count as a brace, so the body of a class
+    # whose comment mentioned `{@code ...}` was cut short and every native method
+    # after it disappeared from this checker without a word. `NativePerf` was
+    # invisible for exactly that reason, which is how five unreachable methods
+    # passed CI. Comments are stripped in `strip()`, so this counts real braces.
     found = []
     for m in re.finditer(r"\b(?:class|interface|enum)\s+(\w+)[^{]*\{", src):
         start = m.end()
@@ -137,6 +142,22 @@ def main() -> int:
         print(f"  {sym}   ({src})")
 
     missing = [(s, m, c, n) for (s, m, c, n) in decls if m not in exports]
+
+    # THE BARE-NAME FALLBACK IS NOT FREE, AND ASSUMING IT NEARLY SHIPPED A BUG.
+    #
+    # JNI tries `Java_a_b_C_foo` and then, as a second attempt, `foo`. So a
+    # library that exports `foo` does satisfy a declaration named `foo` without
+    # the mangled form -- but only through RegisterNatives, which this repo calls
+    # nowhere. Worse, the original version of this check counted a bare-name
+    # export as a match for ANY declaration, so when five methods in NativePerf
+    # were declared as `clumpsPick` while the kernel exported `oxi_clumps_pick`,
+    # the check printed PASS. The methods were unreachable: every call threw
+    # UnsatisfiedLinkError, the call site caught it, and the server ran Java
+    # while the log said the native path was active.
+    #
+    # The rule below is what actually decides reachability: a declaration is
+    # satisfied only by its own mangled symbol. `--explain` prints the rename,
+    # which is the fix that needs no C shim and no JNI_OnLoad.
     if not missing:
         print("\nPASS: every declared native method has an exported symbol.")
         return 0

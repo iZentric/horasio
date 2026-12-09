@@ -237,3 +237,21 @@ mod tests {
         assert_eq!(rc, 42);
     }
 }
+
+/// The JVM's name for {@link oxi_random_tick_batch}. See the alias in
+/// `native/kernels/clumps_xp/src/lib.rs` for why these exist at all.
+///
+/// # Safety
+///
+/// As {@link oxi_random_tick_batch}.
+#[no_mangle]
+pub unsafe extern "C" fn Java_ro_oxihybrid_core_NativePerf_oxi_random_tick_batch(
+    state: i32,
+    origins: *const i32,
+    mask: i32,
+    n: i32,
+    out: *mut i32,
+    out_len: i32,
+) -> i32 {
+    unsafe { oxi_random_tick_batch(state, origins, mask, n, out, out_len) }
+}

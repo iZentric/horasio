@@ -320,3 +320,37 @@ mod tests {
         assert_eq!(out[0], -1);
     }
 }
+
+/// The JVM's name for {@link oxi_tick_begin}. See the alias in
+/// `native/kernels/clumps_xp/src/lib.rs` for why these exist at all.
+///
+/// # Safety
+///
+/// As {@link oxi_tick_begin}.
+#[no_mangle]
+pub unsafe extern "C" fn Java_ro_oxihybrid_core_NativePerf_oxi_tick_begin(
+    next_tick_nanos: i64,
+    last_warning_nanos: i64,
+    now_nanos: i64,
+    nanos_per_tick: i64,
+    skip_out: *mut i64,
+    skip_len: i32,
+) -> i64 {
+    unsafe { oxi_tick_begin(next_tick_nanos, last_warning_nanos, now_nanos,
+                            nanos_per_tick, skip_out, skip_len) }
+}
+
+/// The JVM's name for {@link oxi_park_nanos}.
+#[no_mangle]
+pub extern "C" fn Java_ro_oxihybrid_core_NativePerf_oxi_park_nanos(
+    next_tick_nanos: i64,
+    now_nanos: i64,
+) -> i64 {
+    oxi_park_nanos(next_tick_nanos, now_nanos)
+}
+
+/// The JVM's name for {@link oxi_nanos_per_tick}.
+#[no_mangle]
+pub extern "C" fn Java_ro_oxihybrid_core_NativePerf_oxi_nanos_per_tick(tps: i32) -> i64 {
+    oxi_nanos_per_tick(tps)
+}
