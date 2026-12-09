@@ -1,0 +1,26 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-09T05:21:31Z
+boți: ramp 60,100, ținuți 120s fiecare
+
+=== catserver-mods ===============================================
+  moduri pe server: 12 (din bench/lineup/modpack/mods)
+  jar: 8009491 bytes
+  heap: 6G..8G (+ extra flags)
+  procesul a murit înainte de Done
+  NU A BOOTAT -- nu se măsoară jucători pe el
+    cauza: java.lang.RuntimeException: Attempted to load class net/minecraft/client/gui/screen/Screen for invalid dist DEDICATED_SERVER
+    cauza: java.lang.reflect.InvocationTargetException: null
+    cauza: Caused by: net.minecraftforge.fml.ModLoadingException: Oculus has class loading errors
+    coada: 	at jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[?:?]
+    coada: 	at java.lang.reflect.Method.invoke(Method.java:566) ~[?:?]
+    coada: 	at foxlaunch.FoxServerLauncher.main(FoxServerLauncher.java:33) [server.jar:?]
+    coada: 	at catserver.server.CatServerLaunch.main(CatServerLaunch.java:8) [server.jar:1.16.5-1d8d6313]
+
+=== forge-mods ===============================================
+  lipsește jar-ul Forge pregătit
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.
