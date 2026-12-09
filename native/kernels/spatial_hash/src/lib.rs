@@ -217,9 +217,6 @@ pub fn choose_cell_size(boxes: &[f64]) -> Option<CellSize> {
     })
 }
 
-/// Cell coordinate for a world coordinate. `floor` division, so negatives
-/// land in the cell below zero rather than collapsing onto it.
-#[inline]
 /// Reusable scratch for [`hashed_pairs`]: the two per-box cell ranges.
 ///
 /// # Why this type exists
@@ -265,23 +262,28 @@ impl HashedScratch {
         self.cell_lo.len() == self.cell_hi.len()
     }
 
-    fn lo(&self) -> &[i64] {
-        &self.cell_lo
+    /// Both halves at once, mutable.
+    ///
+    /// # Why one method and not `lo_mut()` + `hi_mut()`
+    ///
+    /// Two `&mut self` borrows cannot coexist, so calling `lo_mut()` and then
+    /// `hi_mut()` is E0499 -- the first borrow is still live while the second
+    /// starts. Splitting the two fields in a single method is the borrow
+    /// checker's own answer: it can see that `cell_lo` and `cell_hi` are
+    /// disjoint, which a caller cannot prove through two method calls.
+    fn ranges_mut(&mut self) -> (&mut [i64], &mut [i64]) {
+        (&mut self.cell_lo, &mut self.cell_hi)
     }
 
-    fn lo_mut(&mut self) -> &mut [i64] {
-        &mut self.cell_lo
-    }
-
-    fn hi(&self) -> &[i64] {
-        &self.cell_hi
-    }
-
-    fn hi_mut(&mut self) -> &mut [i64] {
-        &mut self.cell_hi
+    /// Both halves at once, shared. Same reason as [`HashedScratch::ranges_mut`].
+    fn ranges(&self) -> (&[i64], &[i64]) {
+        (&self.cell_lo, &self.cell_hi)
     }
 }
 
+/// Cell coordinate for a world coordinate. `floor` division, so negatives
+/// land in the cell below zero rather than collapsing onto it.
+#[inline]
 pub fn cell_of(value: f64, cell_size: f64) -> i64 {
     (value / cell_size).floor() as i64
 }
@@ -359,8 +361,7 @@ pub fn hashed_pairs(
     // FILL THE SCRATCH. No allocation happens here after the first busy tick:
     // `ensure` grows once and every later call writes into the same memory.
     {
-        let cell_lo = scratch.lo_mut();
-        let cell_hi = scratch.hi_mut();
+        let (cell_lo, cell_hi) = scratch.ranges_mut();
         for j in 0..count {
             let Some(b) = read_box(boxes, j) else {
                 return code::ERR_BOX_LAYOUT;
@@ -373,8 +374,7 @@ pub fn hashed_pairs(
             cell_hi[j * 3 + 2] = cell_of(b.max_z, cells.z);
         }
     }
-    let cell_lo = scratch.lo();
-    let cell_hi = scratch.hi();
+    let (cell_lo, cell_hi) = scratch.ranges();
 
     let mut w = 0usize;
     for i in 0..count {
