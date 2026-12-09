@@ -29,7 +29,12 @@ public @interface SubscribeEvent {}
 EOF
 
 javac --release 8 -nowarn -d "$WORK/stub-classes" $(find "$WORK/stub" -name '*.java') || exit 1
-find mods/oxihybrid-core/src/main/java -name '*.java' > "$WORK/srcs.txt"
+# The mixin is NOT in this list, and build_mod.sh is the reason: it needs
+# org.spongepowered.asm and net.minecraft.*, neither of which exists without a
+# Forge toolchain. Including it here compiled it against a stub @Mod and failed
+# with 20 "cannot find symbol" errors -- a red job pointing at the one file the
+# jar does not even carry. It is checked by tools/ci/verify_mixin_sources.py.
+find mods/oxihybrid-core/src/main/java -name '*.java' ! -path '*/mixin/*' > "$WORK/srcs.txt"
 echo "compiling $(wc -l < "$WORK/srcs.txt") files against the stub"
 if javac --release 8 -encoding UTF-8 -Xlint:-options -d "$WORK/classes" \
       -cp "$WORK/stub-classes" @"$WORK/srcs.txt"; then

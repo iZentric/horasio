@@ -52,7 +52,12 @@ mkdir -p "$WORK/mod-classes"
 # The provider is deliberately written so it does NOT need the bridge to
 # compile: it talks to it through reflection. Compiling it with the bridge on
 # the classpath would hide a mistake there, so it is compiled *without*.
-find mods/oxihybrid-core/src/main/java -name '*.java' > "$WORK/srcs.txt"
+# The mixin is NOT in this list, and build_mod.sh is the reason: it needs
+# org.spongepowered.asm and net.minecraft.*, neither of which exists without a
+# Forge toolchain. Including it here compiled it against a stub @Mod and failed
+# with 20 "cannot find symbol" errors -- a red job pointing at the one file the
+# jar does not even carry. It is checked by tools/ci/verify_mixin_sources.py.
+find mods/oxihybrid-core/src/main/java -name '*.java' ! -path '*/mixin/*' > "$WORK/srcs.txt"
 javac --release 8 -nowarn -cp "$WORK/stub-classes" -d "$WORK/mod-classes" \
   @"$WORK/srcs.txt" 2>/dev/null || {
     echo "note: compiled against the @Mod stub is not available here; retrying with a generated stub"

@@ -133,6 +133,19 @@ cp mods/oxihybrid-core/src/main/resources/pack.mcmeta "$WORK/classes/pack.mcmeta
 mkdir -p "$WORK/classes/META-INF"
 cp mods/oxihybrid-core/src/main/resources/META-INF/mods.toml "$WORK/classes/META-INF/mods.toml"
 [ -s "$WORK/classes/META-INF/mods.toml" ] || { echo "FAILED: mods.toml missing"; exit 1; }
+
+# 3d. THE MIXIN CONFIG, WHICH mods.toml NAMES AND THE JAR DID NOT CARRY.
+#     mods.toml has said `mixins="oxihybrid-core.mixins.json"` since the mixin
+#     landed, and this script copied mods.toml and pack.mcmeta and nothing else.
+#     A jar whose manifest points at a config it does not contain fails at load
+#     with "mixin config refers to a missing file" -- and only that, so the
+#     mod still looked like it loaded. Checked by name, not by a glob: a copied
+#     file with the wrong name is the same failure with a greener log.
+MIXIN_CFG=mods/oxihybrid-core/src/main/resources/oxihybrid-core.mixins.json
+if [ -f "$MIXIN_CFG" ]; then
+  cp "$MIXIN_CFG" "$WORK/classes/oxihybrid-core.mixins.json"
+  echo "packed the mixin config: $(basename "$MIXIN_CFG")"
+fi
 JAR="$OUT/oxihybrid-core-0.1.0.jar"
 rm -f "$JAR"
 jar --create --file "$JAR" --manifest /dev/null -C "$WORK/classes" . 2>/dev/null \
@@ -149,6 +162,9 @@ echo "== checks"
 # hand-written list was correct for four kernels and silently wrong at five and
 # eight -- it would have passed while three kernels sat unpacked and unreachable.
 NEEDED="META-INF/mods.toml pack.mcmeta oxihybrid-native.properties ro/oxihybrid/core/OxiHybridCore.class"
+# The config mods.toml names, when one exists. Without this line the file above
+# could be copied and still absent from the jar and this build would pass.
+if [ -f "$MIXIN_CFG" ]; then NEEDED="$NEEDED oxihybrid-core.mixins.json"; fi
 for so in native/target/release/*.so; do
   NEEDED="$NEEDED natives/$(basename "$so")"
 done
