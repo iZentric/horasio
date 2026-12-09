@@ -88,6 +88,11 @@ run "languages: what ships is Java + Rust, nothing else (23 checks)" \
 # is not read. It is green, so it goes back in the gate where it belongs.
 run "jni: native declarations <-> exported symbols" \
     python3 bench/verify_jni_names.py
+# The jar checker's own cases. Needs no JDK and no jar: it builds four class
+# files by hand and asserts the ACC_NATIVE parser says yes to the two that
+# declare one and no to the two that do not.
+run "jar reachability: its own four synthetic cases" \
+    python3 tools/ci/verify_jar_reachability.py --self-test
 # A tool that is behind is a tool that will break on its own schedule. This
 # asks the registries; offline it only checks that the pins exist.
 run "tools: every pinned external tool is the newest one" \
