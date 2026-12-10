@@ -1,0 +1,60 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-10T09:53:16Z
+boți: ramp 30,60,100, ținuți 120s fiecare
+
+=== arclight-pack ===============================================
+  moduri pe server: 10 (din bench/lineup/modpack/mods)
+  jar: 9954594 bytes
+  heap: 1024M..1024M 
+  nuclee: server 0-1, boți 2-3 (separate)
+  jvm: aikar (20 flags)
+  BOOT: Done în 70s
+  boți: 30 în 4 procese
+  == tick health (from the server's own log and the login times):
+    Can't keep up: 1 occurrence(s) -- the tick overran its 50 ms budget
+      [m[33m[09:54:36] [Server thread/WARN] [minecraft/MinecraftServer]: Can't keep up! Is the server overloaded? Running 2020ms or 40 ticks behind
+    login: nemăsurat (niciun join_ms în hold.jsonl)
+  consum: CPU 0.8 nuclee (20% din 4 nuclee) | RSS 1505 MB | 133 eșantioane în 6.7 min
+  shard VERDICT arclight-pack-s3: HELD all 25 for 120s
+  shard VERDICT arclight-pack-s0: HELD all 25 for 120s
+  shard VERDICT arclight-pack-s1: HELD all 25 for 120s
+  shard VERDICT arclight-pack-s2: HELD all 25 for 120s
+  ceruți 100, intrați 100, încă conectați 100  (4 procese)
+  == procentul, nu numarul de boti:
+    tinut: 100 jucatori din 25 ceruti
+    CPU/jucator: 0.0080 nuclee (20.0% din 4 nuclee, la 100 jucatori)
+    pe un server de 4 nuclee, la acest cost: 500 jucatori
+    RSS/jucator: 15.1 MB (1.47 GB pentru 100 jucatori)
+  rust: nemăsurat (modul nu a scris niciun verdict)
+  GC: pauses     126 total      2413.539 ms 
+
+=== oxihybrid ===============================================
+  moduri pe server: 10 (din bench/lineup/modpack/mods)
+  mod: oxihybrid-core.jar (din lineup-modjar/oxihybrid-core.jar)
+  jar: 9954594 bytes
+  heap: 1024M..1024M 
+  nuclee: server 0-1, boți 2-3 (separate)
+  jvm: aikar (20 flags)
+  procesul a murit înainte de Done
+  NU A BOOTAT -- nu se măsoară jucători pe el
+    cauza:   Extra com/mojang/datafixers/types/Type$FieldNotFoundException.class
+    cauza:   Extra com/mojang/authlib/exceptions/AuthenticationException.class
+    cauza:   Extra com/mojang/authlib/exceptions/AuthenticationUnavailableException.class
+    tip:       3 Critical injection failure
+    tip:       1 Fail to launch
+    coada: [m[0m[10:01:45] [main/INFO] [STDERR/]: [java.lang.Throwable:printEnclosedStackTrace:713]: 	at org.spongepowered.asm.mixin.transformer.MixinProcessor
+    coada: [m[0m[10:01:45] [main/INFO] [STDERR/]: [java.lang.Throwable:printEnclosedStackTrace:713]: 	... 38 more
+    coada: [m[0m[10:01:45] [main/INFO] [STDERR/]: [io.izzel.arclight.common.ArclightMain:run:53]: Fail to launch Arclight.
+    coada: [m
+    --- throwable (what was actually missing) ---
+    X [m[0m[10:01:44] [main/INFO] [STDERR/]: [java.lang.Throwable:printStackTrace:648]: Caused by: org.spongepowered.asm.mixin.transformer.throwables.MixinTransformerError: An unexpected critical error was encountered
+    X [m[0m[10:01:45] [main/INFO] [STDERR/]: [java.lang.Throwable:printStackTrace:671]: Caused by: org.spongepowered.asm.mixin.throwables.MixinApplyError: Mixin [oxihybrid-core.mixins.json:VoxelShapeSweepMixin] from phase [DEFAULT] in config [oxihybrid-core.mixins.json] FAILED during APPLY
+    X [m[0m[10:01:45] [main/INFO] [STDERR/]: [java.lang.Throwable:printStackTrace:671]: 	at org.spongepowered.asm.mixin.transformer.MixinProcessor.handleMixinApplyError(MixinProcessor.java:588)
+    at 	at net.minecraft.server.Main.main(MainMixin.java:92) ~[?:?] {re:classloading,pl:accesstransformer:B,re:mixin,pl:accesstransformer:B,pl:mixin:A}
+
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.
