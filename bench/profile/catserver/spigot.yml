@@ -11,13 +11,6 @@
 # Forums: http://www.spigotmc.org/
 
 config-version: 12
-messages:
-  whitelist: You are not whitelisted on this server!
-  unknown-command: Unknown command. Type "/help" for help.
-  server-full: The server is full!
-  outdated-client: Outdated client! Please use {0}
-  outdated-server: Outdated server! I'm still on {0}
-  restart: Server is restarting
 settings:
   moved-too-quickly-multiplier: 10.0
   log-villager-deaths: true
@@ -57,6 +50,13 @@ commands:
   - summon
   - testforblock
   - tellraw
+messages:
+  restart: Server is restarting
+  whitelist: You are not whitelisted on this server!
+  unknown-command: Unknown command. Type "/help" for help.
+  server-full: The server is full!
+  outdated-client: Outdated client! Please use {0}
+  outdated-server: Outdated server! I'm still on {0}
 stats:
   disable-saving: false
   forced-stats: {}
