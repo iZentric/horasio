@@ -63,6 +63,8 @@ public final class PacketCompressHook {
     }
 
     private static volatile long nativeCalls;
+    /** Incremented by every call the mixin makes, before any decision. */
+    private static volatile long reached;
     private static volatile long javaCalls;
     private static volatile long bytesIn;
     private static volatile long bytesOut;
@@ -88,7 +90,24 @@ public final class PacketCompressHook {
      * @return the number of bytes written into {@code dst}, or {@code 0} to
      *         mean "keep the JDK's bytes"
      */
+    /**
+     * HOW MANY TIMES THE REDIRECT RAN AT ALL.
+     *
+     * <p>Every other counter here answers "did the kernel answer". This one
+     * answers the question that has cost this project more time than any other:
+     * <b>did the mixin apply?</b> A redirect that never matches and a redirect
+     * that matches and refuses both print {@code native=0}, and for two rounds
+     * they were indistinguishable -- so "the kernel is not being called" was
+     * read as "the kernel does not work" when it meant "the hook is not
+     * installed". Incremented before every check, so it cannot be zero on a
+     * server that is sending packets.
+     */
+    public static long reachCount() {
+        return reached;
+    }
+
     public static int deflateInto(byte[] src, int off, int len, byte[] dst, int dstOff) {
+        reached++;
         if (src == null || dst == null || len < NATIVE_MIN || off < 0 || dstOff < 0
                 || off + len > src.length || dstOff + packetBound(len) > dst.length) {
             javaCalls++;
@@ -145,7 +164,8 @@ public final class PacketCompressHook {
         final String pct = total == 0 ? "n/a" : String.format("%.1f%%", 100.0 * n / total);
         final String saved = bytesIn == 0 ? "n/a"
                 : String.format("%.1f%%", 100.0 * (bytesIn - bytesOut) / bytesIn);
-        return "packet compress: native=" + n + " java=" + j + " (" + pct
+        return "packet compress: reached=" + reached
+                + " native=" + n + " java=" + j + " (" + pct
                 + " native) in=" + bytesIn + "B out=" + bytesOut + "B (" + saved
                 + " smaller) refusals=" + refusals;
     }

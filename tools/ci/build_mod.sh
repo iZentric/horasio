@@ -11,6 +11,12 @@
 # thing the jar will run beside.
 set -uo pipefail
 
+# THE COMPILER IS A VARIABLE, NOT AN ASSUMPTION.
+# Eleven javac calls in this file, and every one of them failed on a machine
+# without a JDK with the same three words. tools/ci/javac_shim.sh uses a real
+# javac when there is one, and fetches the Eclipse compiler when there is not.
+JAVAC_BIN="${JAVAC_BIN:-bash $(dirname "${BASH_SOURCE[0]}")/javac_shim.sh}"
+
 OUT="${OUT:-mods/oxihybrid-core/build/libs}"
 FML_JAR="${FML_JAR:-}"
 WORK=build/mod
@@ -39,7 +45,7 @@ public @interface Mod {
 }
 EOF
 echo "compiling the @Mod stub"
-javac --release 8 -nowarn -d "$WORK/stub-classes" \
+$JAVAC_BIN --release 8 -nowarn -d "$WORK/stub-classes" \
   "$WORK/stub/net/minecraftforge/fml/common/Mod.java" || exit 1
 CP="$WORK/stub-classes"
 echo "the stub is compile-only; the shipped jar does not contain it, because at"
@@ -83,7 +89,7 @@ grep -v '/mixin/' build/mod-sources.txt > "$MAIN_SOURCES" || true
 grep    '/mixin/' build/mod-sources.txt > "$MIXIN_SOURCES" || true
 
 echo "compiling $(wc -l < "$MAIN_SOURCES") sources (decision layer)"
-javac --release 8 -encoding UTF-8 -nowarn \
+$JAVAC_BIN --release 8 -encoding UTF-8 -nowarn \
       -cp "$CP" -d "$WORK/classes" @"$MAIN_SOURCES" || {
         echo "FAILED: javac"; exit 1; }
 
@@ -167,11 +173,11 @@ PYS
     #
     # Now: stubs go to their own directory, which is never jarred.
     rm -rf "$WORK/stubclasses"; mkdir -p "$WORK/stubclasses"
-    javac --release 8 -encoding UTF-8 -nowarn -proc:none \
+    $JAVAC_BIN --release 8 -encoding UTF-8 -nowarn -proc:none \
           -cp "$CP:$MIXIN_ANNOTATIONS:$WORK/classes:$MIXIN_SERVER_JAR" \
           -d "$WORK/stubclasses" \
           $(find build/mixin-stubs -name '*.java') || { echo "FAILED: javac (stubs)"; exit 1; }
-    javac --release 8 -encoding UTF-8 -nowarn -proc:none \
+    $JAVAC_BIN --release 8 -encoding UTF-8 -nowarn -proc:none \
           -cp "$CP:$MIXIN_ANNOTATIONS:$WORK/classes:$WORK/stubclasses:$MIXIN_SERVER_JAR" \
           -d "$WORK/classes" \
           @"$MIXIN_SOURCES" || { echo "FAILED: javac (mixin)"; exit 1; }
@@ -199,7 +205,7 @@ fi
 # BUILD, not a run three hours later.
 echo "== running the compression proof"
 mkdir -p "$WORK/proof"
-javac --release 8 -encoding UTF-8 -nowarn -proc:none \
+$JAVAC_BIN --release 8 -encoding UTF-8 -nowarn -proc:none \
       -cp "$WORK/classes" -d "$WORK/proof" \
       mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/net/PacketCompressProof.java \
       || { echo "FAILED: the compression proof does not compile"; exit 1; }
