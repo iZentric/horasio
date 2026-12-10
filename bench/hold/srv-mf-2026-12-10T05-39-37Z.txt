@@ -1,0 +1,77 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-10T05:26:27Z
+boți: 30, ținuți: 120s
+
+=== forge ===============================================
+  jar: 212563 bytes
+  heap: 1024M..1024M 
+  nuclee: server 0-1, boți 2-3 (separate)
+  jvm: aikar (20 flags)
+  BOOT: Done în 80s
+  boți: 30 în 4 procese
+  == tick health (from the server's own log and the login times):
+    Can't keep up: 2 occurrence(s) -- the tick overran its 50 ms budget
+      [05:28:46] [Server thread/WARN] [minecraft/MinecraftServer]: Can't keep up! Is the server overloaded? Running 16223ms or 324 ticks behind
+    login: nemăsurat (niciun join_ms în hold.jsonl)
+  consum: CPU 3.2 nuclee (80% din 4 nuclee) | RSS 1414 MB | 49 eșantioane în 2.4 min
+  shard VERDICT forge-s3: HELD all 8 for 120s
+  shard VERDICT forge-s0: HELD all 7 for 120s
+  shard VERDICT forge-s1: HELD all 8 for 120s
+  shard VERDICT forge-s2: HELD all 7 for 120s
+  ceruți 30, intrați 30, încă conectați 30  (4 procese)
+  bot: minecraft-protocol-forge missing: a modded server will refuse these bots and it will look like a capacity limit
+  bot: kicked: {"translate":"disconnect.timeout"}
+  rust: nemăsurat (modul nu a scris niciun verdict)
+  GC: pauses     262 total      2744.98 ms 
+
+=== arclight ===============================================
+  jar: 9954594 bytes
+  heap: 1024M..1024M 
+  nuclee: server 0-1, boți 2-3 (separate)
+  jvm: aikar (20 flags)
+  BOOT: Done în 119s
+  boți: 30 în 4 procese
+  == tick health (from the server's own log and the login times):
+    Can't keep up: 1 occurrence(s) -- the tick overran its 50 ms budget
+      [m[33m[05:32:47] [Server thread/WARN] [minecraft/MinecraftServer]: Can't keep up! Is the server overloaded? Running 4293ms or 85 ticks behind
+    login: nemăsurat (niciun join_ms în hold.jsonl)
+  consum: CPU 3.5 nuclee (87% din 4 nuclee) | RSS 1459 MB | 49 eșantioane în 2.4 min
+  shard VERDICT arclight-s0: HELD all 7 for 120s
+  shard VERDICT arclight-s3: HELD all 8 for 120s
+  shard VERDICT arclight-s1: HELD all 8 for 120s
+  shard VERDICT arclight-s2: HELD all 7 for 120s
+  ceruți 30, intrați 30, încă conectați 30  (4 procese)
+  bot: minecraft-protocol-forge missing: a modded server will refuse these bots and it will look like a capacity limit
+  bot: kicked: {"extra":[{"text":"Timed out"}],"text":""}
+  rust: nemăsurat (modul nu a scris niciun verdict)
+  GC: pauses     293 total      4435.391 ms 
+
+=== catserver ===============================================
+  jar: 8009491 bytes
+  heap: 1024M..1024M 
+  nuclee: server 0-1, boți 2-3 (separate)
+  jvm: aikar (20 flags)
+  BOOT: Done în 123s
+  boți: 30 în 4 procese
+  == tick health (from the server's own log and the login times):
+    Can't keep up: 0 -- no tick overrun was reported under this population
+    login: nemăsurat (niciun join_ms în hold.jsonl)
+  consum: CPU 3.4 nuclee (84% din 4 nuclee) | RSS 1431 MB | 48 eșantioane în 2.4 min
+  shard VERDICT catserver-s2: HELD all 7 for 120s
+  shard VERDICT catserver-s0: HELD all 7 for 120s
+  shard VERDICT catserver-s3: HELD all 8 for 120s
+  shard VERDICT catserver-s1: HELD all 8 for 120s
+  ceruți 30, intrați 30, încă conectați 30  (4 procese)
+  bot: minecraft-protocol-forge missing: a modded server will refuse these bots and it will look like a capacity limit
+  rust: nemăsurat (modul nu a scris niciun verdict)
+  GC: pauses     241 total      2920.662 ms 
+
+=== oxihybrid ===============================================
+  moduri pe server: 0 (din bench/lineup/modpack/mods)
+  FARA jar de mod -- ar fi Arclight simplu, deci sar peste
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.
