@@ -43,6 +43,9 @@ on:
       serve:
         description: "lasa serverul PORNIT si iesi (cu-rust | fara-rust | gol=masoara)"
         default: ""
+      tickload:
+        description: "MSPT fara jucatori: da = ruleaza tick_load.sh in loc de masuratoarea cu boti"
+        default: ""
       port:
         description: "port fix (gol = alege unul liber din 25580-25680)"
         default: ""
@@ -173,7 +176,20 @@ jobs:
           set +e
           STAMP="$(date -u +%Y-%m-%dT%H-%M-%SZ)"
           LOG="vps-measure-$STAMP.log"
-          if [ -n "${{ inputs.serve }}" ]; then
+          if [ -n "${{ inputs.tickload }}" ]; then
+            # TICK LOAD IS RUN TWICE, AND THAT IS THE WHOLE POINT.
+            # The first run has no jar, the second has the jar. Same commands,
+            # same world, same machine, minutes apart -- so the difference
+            # between the two p50 numbers is the jar and nothing else. It is the
+            # A/B this project has never been able to produce.
+            WITH_JAR=no  PORT=25581 DUR=120 bash tools/ci/tick_load.sh > /tmp/load-nojar.txt 2>&1
+            cp -f bench/live/load-*.txt bench/live/load-nojar-$(date -u +%Y-%m-%dT%H-%M-%SZ).txt 2>/dev/null
+            WITH_JAR=yes PORT=25582 DUR=120 bash tools/ci/tick_load.sh > /tmp/load-jar.txt 2>&1
+            cp -f bench/live/load-*.txt bench/live/load-jar-$(date -u +%Y-%m-%dT%H-%M-%SZ).txt 2>/dev/null
+            echo "=== fara jar ==="; grep -aE "idle MSPT|MSPT sub load" /tmp/load-nojar.txt
+            echo "=== cu jar ===";   grep -aE "idle MSPT|MSPT sub load" /tmp/load-jar.txt
+            RC=0
+          elif [ -n "${{ inputs.serve }}" ]; then
             bash tools/ci/vps_measure.sh --serve "${{ inputs.serve }}" > "$LOG" 2>&1
           else
             bash tools/ci/vps_measure.sh > "$LOG" 2>&1
