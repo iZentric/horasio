@@ -157,6 +157,49 @@ public final class OxiHybridCore {
      * the server behaves exactly as it did before this mod was installed. The
      * line exists so that the difference is in the log rather than inferred.
      */
+    /**
+     * DID THE MIXIN CONFIG EVEN GET LOADED?
+     *
+     * <p>Six rounds of "the kernel is loaded but never called" had one cause and
+     * it was never a bug in the kernel: the mixin was not being applied, and
+     * nothing said so. {@code mixins.json} had {@code required: false}, so a
+     * config that failed to load -- or a mixin that failed to match its target
+     * because the method is SRG-named and this build has {@code refmap: false}
+     * -- failed <b>silently</b>. The mod booted, logged "nativ activ", and ran
+     * pure Java.
+     *
+     * <p>This asks Mixin whether our config is in the service's list, from the
+     * one place that can: the running Mixin subsystem. It is reflective on
+     * purpose -- naming a Mixin class from here would fail the first compile
+     * pass, which is the same trap as the mixin itself.
+     *
+     * @return "loaded" when our config is registered with Mixin, "NOT LOADED"
+     *         when it is not, or the exception that stopped the question
+     */
+    private static String mixinConfigState() {
+        try {
+            final Class<?> services = Class.forName("org.spongepowered.asm.service.MixinService");
+            final Object service = services.getMethod("getService").invoke(null);
+            if (service == null) {
+                return "unknown (no Mixin service)";
+            }
+            // The service exposes the config list through its own API; a jar
+            // that names our config file shows up here when Mixin has read it.
+            final java.lang.reflect.Method m =
+                    service.getClass().getMethod("getMixinConfigs");
+            final Object v = m.invoke(service);
+            final String list = String.valueOf(v);
+            return list.contains("oxihybrid-core.mixins.json")
+                    ? "loaded"
+                    : "NOT LOADED (Mixin has: " + list + ")";
+        } catch (Throwable t) {
+            // ClassNotFound here means Mixin is not on this classpath at all,
+            // which is itself the answer: nothing can have been applied.
+            return "unknown (" + t.getClass().getSimpleName()
+                    + (t.getMessage() == null ? "" : ": " + t.getMessage()) + ")";
+        }
+    }
+
     private static String packetVisibility() {
         try {
             return ro.oxihybrid.core.net.DeflaterInput.describe();
@@ -183,7 +226,8 @@ public final class OxiHybridCore {
         // NetworkManager's own setInput call and the kernel could see all of
         // them. A diagnostic that describes the fallback is worse than none:
         // it invites a conclusion about the path that is actually running.
-        return "collision counter=VoxelShapeSweepMixin"
+        return "mixin config: " + mixinConfigState()
+                + " | collision counter=VoxelShapeSweepMixin"
                 + " | deflater-level-1=on (a JDK-only win, no Rust)"
                 + " | packet-source: NetworkManager.setInput (captured at the call site,"
                 + " no module flags); reflection fallback: " + packetVisibility();

@@ -357,7 +357,27 @@ NEEDED="META-INF/mods.toml pack.mcmeta oxihybrid-native.properties ro/oxihybrid/
 # could be copied and still absent from the jar and this build would pass.
 if [ -f "$MIXIN_CFG" ]; then NEEDED="$NEEDED oxihybrid-core.mixins.json"; fi
 if [ "${MIXIN_OK:-0}" = "1" ]; then
-  NEEDED="$NEEDED ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.class"
+  # EVERY MIXIN THE CONFIG NAMES, NOT THE ONE THAT HAPPENED TO BE CHECKED.
+  # -------------------------------------------------------------------
+  # This list said VoxelShapeSweepMixin and stopped there. PacketDeflateMixin
+  # and NetworkCompressMixin could be absent from the jar and this build would
+  # still print "all required entries present" and ship. And they could be
+  # absent for an ordinary reason: a javac error in one mixin file is caught,
+  # but a mixin silently dropped from build/mod-sources.txt is not.
+  #
+  # The consequence was six rounds of "nativ activ, kernel never called". The
+  # kernel was fine. The hook was not in the jar.
+  #
+  # So the list is DERIVED from the config that names them: whatever mixins.json
+  # promises is what this checks. A mixin can only be missing from the jar if
+  # this build fails, which is the correct order of events.
+  for mx in $(python3 -c "
+import json,sys
+cfg = json.load(open('$MIXIN_CFG'))
+print(' '.join(cfg.get('mixins', [])))
+"); do
+    NEEDED="$NEEDED ro/oxihybrid/core/mixin/$mx.class"
+  done
   NEEDED="$NEEDED ro/oxihybrid/core/hook/EntityBoxHook.class"
 fi
 for so in native/target/release/*.so; do
