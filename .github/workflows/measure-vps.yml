@@ -103,6 +103,29 @@ jobs:
           fi
           ls -l mods/oxihybrid-core/build/libs/*.jar
 
+      # THE ONLY CHANNEL THAT SURVIVES.
+      # --------------------------------
+      # Job logs are served from a blob host this sandbox cannot reach, and a
+      # committed file only helps if the commit step runs. The step summary is
+      # served from github.com itself and is visible through the API, so the
+      # failing lines go there too -- before anything can skip.
+      - name: the build log, in the summary
+        if: always()
+        run: |
+          {
+            echo "## vps build: $(date -u +%FT%TZ)"
+            echo '### last 60 lines of build/diag/build.txt'
+            echo '```'
+            tail -60 build/diag/build.txt 2>/dev/null || echo "(no build.txt: the step died before writing it)"
+            echo '```'
+            echo '### the jar'
+            ls -l mods/oxihybrid-core/build/libs/ 2>/dev/null || echo "(none)"
+            echo '### toolchain on this runner'
+            java -version 2>&1 | head -2
+            cargo --version 2>&1 || echo "no cargo"
+            rustc --version 2>&1 || echo "no rustc"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: measure — same mods, with and without the jar, on this machine
         env:
           PLAYERS: ${{ inputs.players || '30' }}
