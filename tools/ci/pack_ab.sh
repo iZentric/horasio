@@ -53,12 +53,56 @@ say ""
 if [ ! -f "$JAR" ]; then
   say "pack-ul nu e pe disc ($SRC) -- aduc CatServer de pe GitHub"
   mkdir -p "$SRC/mods" "$SRC/plugins"
-  bash "$ROOT/tools/ci/fetch_servers.sh" catserver-1d8d6313 2>&1 | tail -5 | sed 's/^/  /' | tee -a "$RAPORT"
-  if [ ! -f "$JAR" ]; then
-    # fetch_servers.sh may name it differently; accept the one jar it produced
-    local_found="$(find "$SRC" -maxdepth 1 -name 'CatServer*.jar' 2>/dev/null | head -1)"
-    [ -n "$local_found" ] && JAR="$local_found"
+  # fetch_servers.sh writes to srv/jars/, NOT here. That is why the first
+  # attempt reported success and then found nothing: the download worked and the
+  # script looked in the wrong directory. It fetches there by design (that
+  # directory is shared by every b air), so read the jar from where it lands.
+  OUT="$ROOT/srv/jars" bash "$ROOT/tools/ci/fetch_servers.sh" catserver-1d8d6313 2>&1 \
+    | tail -5 | sed 's/^/  /' | tee -a "$RAPORT"
+  local_found="$(find "$ROOT/srv/jars" "$SRC" -maxdepth 1 -name 'CatServer*.jar' 2>/dev/null | head -1)"
+  if [ -n "$local_found" ]; then
+    cp -f "$local_found" "$JAR"
+    say "  CatServer: $(basename "$local_found") -> $(basename "$JAR")"
   fi
+fi
+
+# THE MODS THAT HAVE A URL GET FETCHED. The rest cannot be.
+# --------------------------------------------------------
+# manifest-cuantic.json lists 29 files; 15 carry a download URL and 14 are
+# 'local' (the owner's own edits, no public source). So a clean runner can
+# assemble 15 of 29 and MUST say which 14 are missing -- a run on half a pack is
+# a different experiment, not a cheaper one.
+if [ "${FETCH_MODS:-yes}" = "yes" ] && [ ! -f "$SRC/mods/$(python3 -c "
+import json;d=json.load(open('$ROOT/bench/lineup/modpack/CUANTIC-FULL.json'))
+h=[f['file'] for f in d['files'] if f.get('download')]
+print(h[0] if h else 'NONE')" 2>/dev/null)" ]; then
+  say "moduri: aduc cele cu URL din manifest"
+  python3 - "$ROOT" <<'FETCH' 2>&1 | tail -6 | sed 's/^/  /' | tee -a "$RAPORT"
+import json, os, sys, urllib.request
+root = sys.argv[1]
+man = json.load(open(os.path.join(root, "bench/lineup/modpack/CUANTIC-FULL.json")))
+dst = os.path.join(root, "bench/lineup/srv-live/mods")
+os.makedirs(dst, exist_ok=True)
+got = miss = 0
+for f in man.get("files", []):
+    url = f.get("download")
+    name = f.get("file")
+    if not url or not name:
+        miss += 1
+        continue
+    path = os.path.join(dst, name)
+    if os.path.exists(path):
+        got += 1
+        continue
+    try:
+        with urllib.request.urlopen(url, timeout=90) as r, open(path, "wb") as o:
+            o.write(r.read())
+        got += 1
+    except Exception as e:
+        miss += 1
+        print(f"  nu: {name} ({type(e).__name__})")
+print(f"  aduse {got}, lipsa {miss} (cele 'local', fara sursa publica)")
+FETCH
 fi
 
 if [ ! -f "$JAR" ]; then
