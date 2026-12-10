@@ -11,33 +11,6 @@
 # Forums: http://www.spigotmc.org/
 
 config-version: 12
-settings:
-  moved-too-quickly-multiplier: 10.0
-  log-villager-deaths: true
-  bungeecord: false
-  sample-count: 12
-  player-shuffle: 0
-  user-cache-size: 1000
-  moved-wrongly-threshold: 0.0625
-  timeout-time: 60
-  restart-on-crash: true
-  restart-script: ./start.sh
-  netty-threads: 4
-  save-user-cache-on-stop-only: false
-  debug: false
-  attribute:
-    maxHealth:
-      max: 2048.0
-    movementSpeed:
-      max: 2048.0
-    attackDamage:
-      max: 2048.0
-advancements:
-  disable-saving: false
-  disabled:
-  - minecraft:story/disabled
-players:
-  disable-saving: false
 commands:
   tab-complete: 0
   send-namespaced: true
@@ -50,6 +23,27 @@ commands:
   - summon
   - testforblock
   - tellraw
+settings:
+  timeout-time: 60
+  restart-on-crash: true
+  restart-script: ./start.sh
+  netty-threads: 4
+  bungeecord: false
+  sample-count: 12
+  player-shuffle: 0
+  user-cache-size: 1000
+  moved-wrongly-threshold: 0.0625
+  moved-too-quickly-multiplier: 10.0
+  log-villager-deaths: true
+  save-user-cache-on-stop-only: false
+  debug: false
+  attribute:
+    maxHealth:
+      max: 2048.0
+    movementSpeed:
+      max: 2048.0
+    attackDamage:
+      max: 2048.0
 messages:
   restart: Server is restarting
   whitelist: You are not whitelisted on this server!
@@ -57,6 +51,12 @@ messages:
   server-full: The server is full!
   outdated-client: Outdated client! Please use {0}
   outdated-server: Outdated server! I'm still on {0}
+advancements:
+  disable-saving: false
+  disabled:
+  - minecraft:story/disabled
+players:
+  disable-saving: false
 stats:
   disable-saving: false
   forced-stats: {}
