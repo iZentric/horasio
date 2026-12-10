@@ -706,6 +706,21 @@ PY
     head -20 "$dir/hold.txt" 2>/dev/null | cut -c1-170 | sed 's/^/    /' | tee -a "$RECEIPT"
   fi
 
+  # THE PERCENTAGE, NOT THE BOT COUNT.
+  # Every earlier receipt answered "how many stayed connected", and a cheap
+  # server and an expensive one looked identical at the same count. The two
+  # numbers that make a count a measurement are cost per player (CPU and RSS
+  # divided by players held) and the rung where it broke; both are computed
+  # here from data already in the receipt, so nothing is invented at report
+  # time. See tools/ci/hold_pct.py for what it refuses to do -- it never
+  # prints a rung the server did not reach.
+  if [ -s "$dir/hold.jsonl" ] && [ -s "$dir/resource.tsv" ]; then
+    python3 tools/ci/hold_pct.py "$dir" "$RECEIPT" \
+      || say "  %: nemasurat (hold_pct.py a esuat)"
+  else
+    say "  %: nemasurat (fara hold.jsonl sau resource.tsv)"
+  fi
+
   server_health "$dir"
 
   # DID RUST ACTUALLY RUN? A row named "oxihybrid" claims the kernel is on the
@@ -718,8 +733,23 @@ PY
   # and getTicked against the Java answer. `hook:` says the mixin applied.
   # The receipt printed only the first for a day, which is how a server that
   # loaded a kernel and a server that ran one looked identical in every file.
+  # ANSI ESCAPES, AND THE LINE THAT WAS NEVER PRINTED.
+  # ------------------------------------------------------------------
+  # Two defects, one line, both found in mf-2026-12-10T06-16-46Z:
+  #
+  #   1. The three lines came out as `[m[0m[06:11:12] [modloading-worker-0/...`
+  #      -- ANSI colour codes from the server's own console were carried into
+  #      the receipt and every line looked like a log dump rather than a
+  #      verdict. The mod's verdict is the TEXT AFTER the last `]: `, so that is
+  #      what is kept.
+  #   2. `head -3` with three matching lines of the SAME class (there are two
+  #      "backend:" lines because stdout.log and latest.log are both grepped)
+  #      dropped the fourth. The hook summary is printed by a shutdown hook and
+  #      was therefore never in the receipt at all -- the one line that says
+  #      whether the mixin applied. It is cut from a de-duplicated list now.
   be=$(grep -ahE "OxiHybrid (backend|kernel|hook):" "$dir/stdout.log" "$dir/logs/latest.log" 2>/dev/null \
-       | head -3 | sed 's/^\s*//' | cut -c1-160)
+       | sed -e 's/\x1b\[[0-9;]*m//g' -e 's/^.*\]: //' \
+       | awk '!seen[$0]++' | cut -c1-200)
   if [ -n "$be" ]; then
     printf '%s\n' "$be" | sed 's/^/  rust: /' | tee -a "$RECEIPT"
   else

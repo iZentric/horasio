@@ -458,6 +458,33 @@ jobs:
           # number that every server passes, which is what the December round
           # did and why it answered nothing. Walking up until one breaks
           # produces the rung where it broke, and that rung is the capacity.
+          # THE JAR CANNOT DISAPPEAR BETWEEN STEPS, AND IT DID.
+          # -----------------------------------------------------
+          # mf-2026-12-10T06-16-46Z is the run that put Rust on a real server
+          # for the first time -- `OxiHybrid backend: nativ activ (ABI 1)` with
+          # the jar loaded in mods/. The receipt before it, 06-05-29Z, had the
+          # row `oxihybrid: moduri pe server: 0 / FARA jar de mod`.
+          #
+          # The jar is built into lineup-modjar/, which .gitignore excludes (a
+          # 1.5 MB binary has no business in a commit). The commit-the-receipt
+          # step at the end of this job does a `git pull --rebase`; autostash
+          # restores tracked files and does NOT restore ignored ones, so a run
+          # that commits anything between the build and the boot deletes the
+          # jar. mf_hold.sh searches three paths and all three are ignored.
+          #
+          # So the jar is rebuilt here, from the same sources, when it is gone.
+          # It costs one javac and no cargo (the .so files are still there).
+          if ! ls lineup-modjar/oxihybrid-core.jar mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar >/dev/null 2>&1; then
+            echo "::warning::the mod jar built earlier is gone (pull --rebase does not restore ignored paths); rebuilding it before boot"
+            bash tools/ci/fetch_mixin_jar.sh "" build/mixin-annotations.jar \
+              || { echo "::error::cannot rebuild the jar: no Mixin annotations"; exit 1; }
+            MIXIN_SERVER_JAR="$PWD/build/mixin-annotations.jar" bash tools/ci/build_mod.sh \
+              || { echo "::error::cannot rebuild the jar: build_mod.sh failed"; exit 1; }
+            mkdir -p lineup-modjar
+            cp mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar lineup-modjar/oxihybrid-core.jar
+          fi
+          ls -l lineup-modjar/oxihybrid-core.jar
+
           export RAMP="${{ inputs.ramp || '30,60,100' }}"
           export JAVA_XMX="${{ inputs.heap || '1024M' }}"
           if [ "${{ inputs.flags || 'none' }}" = "aikar" ]; then
@@ -503,8 +530,30 @@ jobs:
       # them: a flag set measured on a different machine at a different hour is
       # not a comparison, and this repo has already produced one receipt that
       # contradicted another for exactly that reason.
+      # THE HONEST DISPATCH CHECK.
+      # --------------------------
+      # `on: workflow_dispatch` with inputs reads ${{ inputs.* }}; a push run has
+      # none. A step whose guard is `inputs.x == 'true'` is silently skipped
+      # whenever the field is empty, which is the third time in this project
+      # that a green run measured less than it claimed to. This step fails the
+      # run when a value the job depends on is absent, so the next reader does
+      # not have to diff two receipts to notice.
+      - name: the dispatch inputs were actually delivered
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          IN_RAMP: ${{ inputs.ramp }}
+          IN_JARS: ${{ inputs.jars }}
+          IN_PLAYERS: ${{ inputs.players }}
+        run: |
+          set -eu
+          for v in IN_RAMP IN_JARS IN_PLAYERS; do
+            val=$(eval "printf '%s' \"\$$v\"")
+            [ -n "$val" ] || { echo "::error::$v is empty on a workflow_dispatch run"; exit 1; }
+          done
+          echo "inputs delivered: ramp=$IN_RAMP jars=$IN_JARS players=$IN_PLAYERS"
+
       - name: the same servers with tuned GC flags, for the A/B
-        if: inputs.gc_ab == 'true'
+        if: github.event_name == 'workflow_dispatch' && inputs.gc_ab == 'true'
         run: |
           set -uo pipefail
           JVM_FLAGS_SET=aikar bash tools/ci/mf_hold.sh \

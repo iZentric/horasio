@@ -54,6 +54,14 @@ public final class OxiHybridCore {
                 BackendSelector.forCurrentProcess(NativeProbe.probe());
         selector.decide();
         LOG.info("OxiHybrid backend: " + selector.describe());
+        // Printed at BOOT, not only at shutdown: a server killed with SIGKILL
+        // never runs a shutdown hook, and the run that finally put Rust on a
+        // real server was exactly that -- the backend line was there, the
+        // hook line was not, and the difference between "the kernel loaded"
+        // and "the kernel compressed a packet" had to be reconstructed by
+        // hand. This line says what WILL be attempted; the hook line says what
+        // actually happened, and the pair is what a receipt can be trusted on.
+        LOG.info("OxiHybrid hook: " + ro.oxihybrid.core.net.PacketCompressHook.availability());
 
         // "Loaded" and "usable" are not the same claim, and confusing them cost
         // two rounds of measurements. One real kernel call, once, on four
@@ -86,9 +94,42 @@ public final class OxiHybridCore {
         // says "0 sweeps", which is the honest reading of "we do not know".
         // A mixin that fails to apply looks exactly like one that works until
         // something counts.
+        // THE LINE THAT SAYS WHICH SIDE OF THE BOUNDARY IS LIVE.
+        //
+        // The four counters below are the only ones a receipt can be built
+        // from, and each answers a different question:
+        //
+        //   backends   the library mapped. Not a win, a precondition.
+        //   compress   the kernel answered at least once, and how many bytes.
+        //   level 1    the Deflater redirect applied (a JDK-only win).
+        //   sweeps     the collision mixin applied. It counts; it does not
+        //              replace anything, and the line says so rather than
+        //              letting a count imply an optimisation.
+        //
+        // `PacketCompressHook.proven()` is the one that decides whether any
+        // Rust claim in a report is true, so it is printed FIRST, and the word
+        // UNPROVEN is printed when it is false. A run that ends before the
+        // shutdown hook fires prints none of this, and absence is also a
+        // truthful answer: the receipt then says the module wrote no verdict.
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            LOG.info("OxiHybrid hook: " + EntityBoxHook.summary());
-            LOG.info("OxiHybrid hook: " + ro.oxihybrid.core.hook.CompressLevelHook.summary());
+            try {
+                LOG.info("OxiHybrid hook: packet compress: "
+                        + (ro.oxihybrid.core.net.PacketCompressHook.proven()
+                            ? "PROVEN" : "UNPROVEN")
+                        + " -- " + ro.oxihybrid.core.net.PacketCompressHook.stats());
+            } catch (Throwable t) {
+                LOG.warning("OxiHybrid hook: compress counters unavailable: " + t);
+            }
+            try {
+                LOG.info("OxiHybrid hook: " + ro.oxihybrid.core.hook.CompressLevelHook.summary());
+            } catch (Throwable t) {
+                LOG.warning("OxiHybrid hook: compress level unavailable: " + t);
+            }
+            try {
+                LOG.info("OxiHybrid hook: " + EntityBoxHook.summary());
+            } catch (Throwable t) {
+                LOG.warning("OxiHybrid hook: sweep counter unavailable: " + t);
+            }
         }, "oxihybrid-hook-summary"));
     }
 }

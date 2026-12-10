@@ -188,6 +188,24 @@ PYS
   fi
 fi
 
+# 2b. RUN THE COMPRESSION PROOF, ON THE MACHINE THAT JUST COMPILED IT.
+# -------------------------------------------------------------------
+# PacketCompressHook had no test, and its first version compressed the JDK's
+# OUTPUT instead of the payload -- a zlib stream of a zlib stream, which the
+# client cannot read. Every fallback path was correct, so nothing would have
+# looked wrong in a log: the server would have said "native active" and every
+# player would have been kicked. The proof below starts one step earlier than a
+# kernel round trip (it recovers what the Deflater was holding) and fails the
+# BUILD, not a run three hours later.
+echo "== running the compression proof"
+mkdir -p "$WORK/proof"
+javac --release 8 -encoding UTF-8 -nowarn -proc:none \
+      -cp "$WORK/classes" -d "$WORK/proof" \
+      mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/net/PacketCompressProof.java \
+      || { echo "FAILED: the compression proof does not compile"; exit 1; }
+java -cp "$WORK/classes:$WORK/proof" ro.oxihybrid.core.net.PacketCompressProof \
+      || { echo "FAILED: PacketCompressHook would corrupt packets"; exit 1; }
+
 # 3. the native libraries, if they were built. A jar without them is still a
 #    valid mod: NativeProbe reports the native side absent and Java runs.
 NATIVES=""
