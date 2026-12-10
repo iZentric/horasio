@@ -110,6 +110,25 @@ function spawnOne(i) {
       joined++
       finish('joined in ' + ((Date.now() - t0) / 1000).toFixed(1) + 's')
     })
+    // WHAT VERSION DID WE ACTUALLY SPEAK, AND DID FORGE ENGAGE?
+    // ------------------------------------------------------
+    // version:false pings first and then picks a protocol. Nothing logged which
+    // one it picked, so when the server answers 'socket closed by the server'
+    // there is no way to tell a protocol mismatch from a handshake bug from a
+    // server limit. Three days went into that ambiguity.
+    //
+    // join_ms in the receipt has room for one token per bot. This puts the
+    // detected version and the FML handshake outcome into that token, once, on
+    // the first bot -- not per bot, because a hundred identical lines is how a
+    // receipt stops being read.
+    let versionReported = false
+    bot.on('login', () => {
+      if (versionReported) return
+      versionReported = true
+      const v = (bot.version && (bot.version.minecraftVersion || bot.version)) || '?'
+      const fml = autoVersionForge ? 'fml=applied' : 'fml=ABSENT'
+      errors.push('version=' + v + ' ' + fml)
+    })
     bot.on('error', (e) => {
       // `write EPIPE` IS NOT THE BUG, IT IS THE SOCKET CLOSING.
       // ----------------------------------------------------
