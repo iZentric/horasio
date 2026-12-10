@@ -209,11 +209,31 @@ java -cp "$WORK/classes:$WORK/proof" ro.oxihybrid.core.net.PacketCompressProof \
 # 3. the native libraries, if they were built. A jar without them is still a
 #    valid mod: NativeProbe reports the native side absent and Java runs.
 NATIVES=""
-if ls native/target/release/*.so >/dev/null 2>&1; then
+# A CARGO WORKSPACE PUTS ITS ARTIFACTS IN FIVE PLACES.
+# ---------------------------------------------------
+# A measurement server printed "jar fara parte nativa (build fara Rust)" on a
+# machine where cargo had just built every crate. The reason: this glob was
+# native/target/release/*.so, and the workspace root has no [[bin]], so cargo
+# writes each member's cdylib to native/target/<triple>/release/ and the
+# shared deps to native/target/release/deps/. Looking in one directory out of
+# three is how a jar ships "Java-only" and calls it a design decision.
+for d in native/target/release native/target/*/release native/target/release/deps \
+         native/target/*/release/deps; do
+  [ -d "$d" ] || continue
+  found=$(ls "$d"/liboxihybrid_*.so 2>/dev/null | wc -l)
+  [ "$found" -gt 0 ] || continue
   mkdir -p "$WORK/classes/natives"
-  cp native/target/release/*.so "$WORK/classes/natives/"
-  NATIVES=$(ls native/target/release/*.so | wc -l)
-  echo "packed $NATIVES native libraries"
+  # cp -L: cargo's deps/ entries are fine as hard links, but a symlinked one
+  # must be dereferenced or the jar gets a dangling name.
+  for f in "$d"/liboxihybrid_*.so; do
+    cp -fL "$f" "$WORK/classes/natives/" 2>/dev/null || true
+  done
+  echo "natives: $found from $d"
+done
+if [ -d "$WORK/classes/natives" ]; then
+  # One per kernel: the same name from a second directory is the same library.
+  NATIVES=$(ls -1 "$WORK/classes/natives" | wc -l)
+  echo "packed $NATIVES native libraries: $(ls -1 "$WORK/classes/natives" | tr '\n' ' ')"
 else
   echo "no native libraries built: the jar will run Java-only, by design"
 fi
@@ -231,7 +251,12 @@ if [ -n "$NATIVES" ]; then
   # present in the jar, refused at boot. A witness is not a file, it is a file
   # with the symbol.
   WITNESS=""
-  for so in native/target/release/*.so; do
+  # From the packed directory, not from a path guess: whatever reached the jar
+  # is exactly what the probe will try to load, and the two must not be able to
+  # disagree. (They did: the manifest globbed native/target/release/, which a
+  # cargo workspace leaves empty, while the packer had just copied nine .so
+  # files from target/<triple>/release/.)
+  for so in "$WORK/classes/natives"/*.so; do
     if nm -D --defined-only "$so" 2>/dev/null | grep -q 'Java_ro_oxihybrid_core_NativeProbe_nativeAbiVersion'; then
       WITNESS=$(basename "$so"); break
     fi
@@ -245,7 +270,7 @@ if [ -n "$NATIVES" ]; then
     echo "library.0.name=$WITNESS"
     echo "library.0.platform=linux-x86_64"
     i=1
-    for so in native/target/release/*.so; do
+    for so in "$WORK/classes/natives"/*.so; do
       base=$(basename "$so")
       [ "$base" = "$WITNESS" ] && continue
       echo "library.$i.name=$base"
