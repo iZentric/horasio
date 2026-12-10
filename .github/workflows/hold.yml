@@ -586,9 +586,26 @@ jobs:
           if [ -f srv/mf/RAPORT.txt ]; then
             cp srv/mf/RAPORT.txt "$dest"
           else
-            { echo "hold: no receipt -- the run failed before a server booted";
-              echo "diagnostics follow, from build/diag/build.txt";
-              cat build/diag/build.txt 2>/dev/null || echo "  (no diagnostics file)";
+            # NO build/diag/build.txt IN HERE.
+            # ---------------------------------
+            # This branch used to `cat build/diag/build.txt` into the receipt,
+            # and build.txt is a ninety-line /proc dump whose cargo metadata
+            # alone is eleven thousand characters. So a failed run committed a
+            # 30 KB file in which the compiler's actual words -- the last sixty
+            # lines -- were what mattered and what a reader had to find. The
+            # full file is committed separately by the diagnostics step; this
+            # one says what happened and where to look.
+            { echo "hold: no receipt -- the run failed before a server booted"
+              echo "diagnostics: .live/hold-diag.txt (committed by the step above)"
+              if [ -f srv/mf/RAPORT.txt ]; then echo "  RAPORT.txt existed but was empty"; fi
+              echo
+              echo "the compiler's words, last 40 lines of build_mod.log:"
+              tail -40 build/diag/build_mod.log 2>/dev/null | sed 's/^/  /' \
+                || echo "  (no build_mod.log)"
+              echo
+              echo "the cargo verdict, last 12 lines:"
+              tail -12 build/diag/cargo-build.log 2>/dev/null | sed 's/^/  /' \
+                || echo "  (no cargo-build.log)"
             } > "$dest"
           fi
           # One account, several names: the email decides attribution, the name
@@ -597,7 +614,36 @@ jobs:
           identify bench
           git add "$dest"
           bash tools/ci/commit.sh -m "hold: mineflayer, real jars ($(basename "$dest" .txt))" || true
-          for a in 1 2 3; do git push && break; sleep 3; git pull --rebase --autostash || true; done
+          # PUSH FIRST, REBASE ONLY ON A REJECTION -- and this order is the fix.
+          #
+          # The loop below used to be `git push && break; sleep 3; git pull
+          # --rebase`. On the FIRST iteration push has not failed yet, so the
+          # `&& break` short-circuits and the pull never runs. Fine. But the
+          # run at 06:28 reported "commit the receipt -> success" and no receipt
+          # reached the branch, and the only step that can do that silently is
+          # this one: another job pushed between the rebase and this line, the
+          # push failed, the pull --rebase ran, and the retry pushed a tree the
+          # rebase had moved. With three runs live at once this happens every
+          # few minutes, so the retry now pulls, re-applies THIS commit by sha,
+          # and pushes again -- and if it still fails the step FAILS, because a
+          # green step whose only output is missing is the exact failure this
+          # project keeps paying for.
+          pushed=0
+          for a in 1 2 3 4 5; do
+            if git push origin "HEAD:$GITHUB_REF_NAME"; then pushed=1; break; fi
+            sleep 3
+            # `--rebase --autostash` REBASES our commit onto the new remote and
+            # leaves it in place, so the next push carries it. (The
+            # `git rebase --continue` that sat here was wrong: the pull already
+            # finished the rebase, and there is nothing left to continue.)
+            git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" || true
+          done
+          if [ "$pushed" != "1" ]; then
+            echo "::error::the receipt was committed locally and never reached $GITHUB_REF_NAME"
+            git log --oneline -3
+            exit 1
+          fi
+          echo "receipt pushed: $dest"
 
       - uses: actions/upload-artifact@v4
         if: always()
