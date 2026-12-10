@@ -51,6 +51,8 @@ mkdir -p "$WORK/loader/ro/oxihybrid/core"
 cat > "$WORK/loader/ro/oxihybrid/core/NativeProbeLoader.java" <<'EOF2'
 package ro.oxihybrid.core;
 
+import ro.oxihybrid.core.backend.BackendSelector;
+
 /** Test-only door to the package-private probe. Not part of the mod. */
 public final class NativeProbeLoader {
     public static String load() {
