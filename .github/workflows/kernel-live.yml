@@ -67,6 +67,7 @@ jobs:
       - name: the smallest real test — Java, then Rust, on the same bytes
         run: |
           set -uo pipefail
+          set +e
           bash tools/ci/kernel_live.sh > .live/kernel-live.txt 2>&1
           rc=$?
           # PRINT IT BEFORE COMMITTING. The sandbox cannot download job logs
@@ -74,9 +75,18 @@ jobs:
           # commits a file is a step whose error I cannot read until the commit
           # lands -- and if the commit step also fails, never. The last forty
           # lines go to the job output, which is the one place I CAN see.
-          echo "---- kernel_live.sh exit $rc, last 40 lines ----"
-          tail -40 .live/kernel-live.txt
+          echo "---- kernel_live.sh exit $rc, last 60 lines ----"
+          tail -60 .live/kernel-live.txt
           echo "---- end ----"
+          # ALSO INTO THE STEP SUMMARY, which is served from github.com and not
+          # from the blob host this sandbox cannot reach. The summary is the one
+          # channel that survives both a failing step and a blocked log fetch.
+          {
+            echo "### kernel-live: exit $rc"
+            echo '```'
+            tail -30 .live/kernel-live.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY" || true
           echo "exit: $rc"
           mkdir -p bench/live
           cp .live/kernel-live.txt "bench/live/kernel-live-$(date -u +%FT%TZ).txt" || true
