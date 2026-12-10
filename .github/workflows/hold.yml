@@ -438,6 +438,12 @@ jobs:
           # fourteen-jar gap is the difference between "his server" and "a
           # server with some of his mods".
           echo "PACK CAVEAT: $n of 29 owner jars. The local fourteen are not fetchable."
+          # The pack is rebuilt here, so it is also the first place a Jar-in-Jar
+          # or a duplicated library can stop Arclight dead -- and the only place
+          # whose printout survives in the run's own log rather than in a file
+          # that a red run never writes. List what is actually in mods/.
+          echo "== server mods, as they will boot:"
+          ls -l bench/lineup/modpack/mods | tail -n +2 | awk '{print "  " $9, $5}' | sort
           for m in modernfix ferritecore; do
             ls bench/lineup/modpack/mods/ | grep -qi "$m" || { echo "::error::$m is server=required in the pack and it is not on the server"; exit 1; }
           done
@@ -466,7 +472,30 @@ jobs:
             export JAVA_EXTRA=""
             echo "flags: none (the command line every earlier receipt used)"
           fi
-          bash tools/ci/mf_hold.sh "${{ inputs.players || '30' }}" "${{ inputs.seconds || '120' }}" "${{ inputs.jars || 'arclight-pack,oxihybrid' }}"
+          # WHY THE RECEIPT CAN BE MISSING FROM A GREEN STEP
+          # ----------------------------------------------
+          # This step has reported success while srv/mf/RAPORT.txt did not
+          # exist. RAPORT.txt is created by the second line of mf_hold.sh, so a
+          # missing receipt means the script never reached line 2 -- the boot
+          # never happened, and four runs were spent reading a "no receipt"
+          # placeholder that named no cause.
+          #
+          # It cannot happen silently again: the log below carries the script's
+          # first lines and its exit status, and the step fails if a boot was
+          # asked for and no receipt appeared. A green hold with no evidence is
+          # worse than a red one, because it gets quoted.
+          set +e
+          bash tools/ci/mf_hold.sh "${{ inputs.players || '30' }}" "${{ inputs.seconds || '120' }}" "${{ inputs.jars || 'arclight-pack,oxihybrid' }}" 2>&1 | tee -a .live/hold-run.txt
+          rc=${PIPESTATUS[0]}
+          echo "== mf_hold exit=$rc"
+          echo "== receipt: $(ls -l srv/mf/RAPORT.txt 2>/dev/null || echo MISSING)"
+          echo "== first 40 lines of the run, for the next time the log expires:"
+          head -40 .live/hold-run.txt
+          if [ ! -s srv/mf/RAPORT.txt ]; then
+            echo "::error::mf_hold.sh exited $rc and wrote no receipt -- no server booted, and this run measures nothing"
+            exit 1
+          fi
+          exit "$rc"
 
       # THE A/B THAT MAKES THE FLAG SET A MEASUREMENT INSTEAD OF A BELIEF.
       # Same jars, same bots, same machine, same heap. Only the collector flags
