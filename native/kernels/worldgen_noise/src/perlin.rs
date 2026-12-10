@@ -925,6 +925,7 @@ impl Noise for NormalNoise {
         self.stack
             .add_to_volume(buffer, volume, xz_scale, y_scale, amplitude);
     }
+}
 
 #[cfg(test)]
 mod band_parity_test {
