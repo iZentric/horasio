@@ -41,14 +41,29 @@
 use flate2::{Compress, Compression, Decompress, FlushCompress, FlushDecompress, Status};
 use std::cell::RefCell;
 
-/// `Deflater.DEFAULT_COMPRESSION`, which is zlib's level 6.
-const LEVEL: u32 = 6;
-
 thread_local! {
     // A compressor's state is ~270 KB: one per thread, reset between uses.
     static COMPRESS: RefCell<Compress> = RefCell::new(Compress::new(Compression::new(LEVEL), true));
     static DECOMPRESS: RefCell<Decompress> = RefCell::new(Decompress::new(true));
 }
+
+/// The level the kernel actually compresses at.
+///
+/// <b>Why 1 and not 6.</b> The JDK's default is 6 and that is what the Java path
+/// uses. This kernel exists to be faster, and zlib's own documentation is
+/// unambiguous about where the speed is: level 1 is "fastest", level 6 is
+/// "default". PacketFixer -- server-side, 45k downloads -- documents the same
+/// trade for the same reason, and so does Velocity's `compression-level`.
+///
+/// <b>What it costs.</b> A level-1 stream is a few percent larger than a level-6
+/// stream of the same bytes. That is a real cost, paid in bandwidth, to buy CPU
+/// on the one thread that runs the tick.
+///
+/// <b>What it does NOT cost.</b> Correctness. Any zlib stream at any level
+/// decodes to the same bytes, including the JDK's own Inflater on the client.
+/// The parity test below asserts exactly that: deflate at 1, inflate with a
+/// stock reader, compare against the input.
+const LEVEL: u32 = 1;
 
 /// The output size [`deflate`] always fits in: zlib's `compressBound`.
 ///
@@ -157,6 +172,26 @@ mod tests {
                 }
             })
             .collect()
+    }
+
+    /// Level 1 must decode with a stock reader, byte for byte.
+    ///
+    /// This is the test that makes the level change safe: the client's Inflater
+    /// does not know or care which level produced the stream, and this proves it
+    /// on the real data shape (100 KB of chunk-like bytes) rather than asserting
+    /// it in a comment.
+    #[test]
+    fn level_one_decodes_with_a_stock_reader() {
+        let data = sample();
+        let mut out = vec![0; bound(data.len())];
+        let n = deflate(&data, &mut out).expect("bound() is enough room");
+        let mut back = Vec::with_capacity(data.len());
+        flate2::read::ZlibDecoder::new(&out[..n])
+            .read_to_end(&mut back)
+            .expect("level 1 is a valid zlib stream");
+        assert_eq!(back, data, "level 1 changed the bytes on the way back");
+        // And it is smaller than the input, or the trade is not worth making.
+        assert!(n < data.len(), "compressing chunk-like data produced {n} of {}", data.len());
     }
 
     #[test]

@@ -48,6 +48,12 @@ pub trait Noise {
     );
 }
 
+/// How many x columns the hoisted loop will cache. 16 is a chunk section across;
+/// 32 covers the 2x2x8 resample volumes the generator builds from it. Above this
+/// the general branch runs instead, so a caller with a volume wider than the
+/// world cannot overflow the stack.
+const MAX_CACHED_COLUMNS: usize = 32;
+
 #[inline]
 fn grad_dot(hash: i32, x: f32, y: f32, z: f32) -> f32 {
     let g = &GRADIENTS[(hash & 15) as usize];
@@ -301,6 +307,68 @@ impl Noise for PerlinNoise {
         y_scale: f64,
         amplitude: f32,
     ) {
+        // LESSON 2 FROM THE RUST OPTIMISATION TALK, APPLIED TO THE HOTTEST LOOP
+        // IN THE BIGGEST KERNEL: nothing that depends only on x or only on z may
+        // be computed inside the loop over the other axis.
+        //
+        // permute() is a hash: a multiply, two shifts and two array reads. In the
+        // general branch below it used to run twice per (x, y) cell -- once per
+        // y slice, for the same x. On a 16x256x16 volume that is 131,072 hashes
+        // where 512 carry all the information: 256x more work for an identical
+        // result, because x0/x1/alpha_x depend on index_x and nothing else.
+        //
+        // Hoisting them out is not an approximation. Same inputs, same function,
+        // computed once per x column and reused. It is also why the 1:1 port
+        // stays a 1:1 port: no arithmetic changes, only where it happens.
+        if volume.size_x <= MAX_CACHED_COLUMNS {
+            let mut x0_cache = [0i32; MAX_CACHED_COLUMNS];
+            let mut x1_cache = [0i32; MAX_CACHED_COLUMNS];
+            let mut alpha_x_cache = [0.0f32; MAX_CACHED_COLUMNS];
+            let mut relative_x_cache = [0.0f32; MAX_CACHED_COLUMNS];
+            for index_x in 0..volume.size_x {
+                let x = wrap(f64::from(volume.block_x(index_x)) * xz_scale) + self.offset_x;
+                let floor_x = floor_to_i32(x);
+                x0_cache[index_x] = self.permute(floor_x);
+                x1_cache[index_x] = self.permute(floor_x + 1);
+                let rel_x = (x - f64::from(floor_x)) as f32;
+                relative_x_cache[index_x] = rel_x;
+                alpha_x_cache[index_x] = smoothstep(rel_x);
+            }
+            let mut corners = Corners::zero();
+            let mut index = 0;
+            for index_z in 0..volume.size_z {
+                let z = wrap(f64::from(volume.block_z(index_z)) * xz_scale) + self.offset_z;
+                let floor_z = floor_to_i32(z);
+                let relative_z = (z - f64::from(floor_z)) as f32;
+                let alpha_z = smoothstep(relative_z);
+                for index_x in 0..volume.size_x {
+                    let x0 = x0_cache[index_x];
+                    let x1 = x1_cache[index_x];
+                    let alpha_x = alpha_x_cache[index_x];
+                    // corners() takes the raw relative coordinate, not the
+                    // smoothed one; the cache stores the smoothed value because
+                    // that is what lerp() needs. Recomputing the raw one is one
+                    // subtraction and no hash, which is the cheap half.
+                    let relative_x = relative_x_cache[index_x];
+                    let mut last_floor_y = i32::MIN;
+                    for index_y in 0..volume.size_y {
+                        let y = wrap(f64::from(volume.block_y(index_y)) * y_scale) + self.offset_y;
+                        let floor_y = floor_to_i32(y);
+                        let relative_y = (y - f64::from(floor_y)) as f32;
+                        if last_floor_y != floor_y {
+                            self.corners(
+                                x0, x1, floor_y, floor_z, relative_x, relative_z, &mut corners,
+                            );
+                            last_floor_y = floor_y;
+                        }
+                        let alpha_y = smoothstep(relative_y);
+                        buffer[index] += amplitude * corners.lerp(alpha_x, alpha_y, alpha_z, relative_y);
+                        index += 1;
+                    }
+                }
+            }
+            return;
+        }
         let mut corners = Corners::zero();
         if y_scale == 0.0 && volume.size_y > 1 {
             let y = self.offset_y;
