@@ -69,12 +69,17 @@ jobs:
       # the load. No mods, no plugins, no players.
       - name: Optimizare masurata (flags + config)
         if: inputs.optimize == 'yes'
-        timeout-minutes: 60
-        continue-on-error: true
+        timeout-minutes: 90
         run: |
           set +e
+          set +e
           HEAP="${{ inputs.heap || '4G' }}" IDLE=120 bash tools/ci/optimize.sh 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
-          echo "rc=$?" >> "$GITHUB_STEP_SUMMARY"
+          rc=${PIPESTATUS[0]}
+          echo "rc=$rc" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::optimize.sh a iesit cu $rc -- vezi sumarul, nu e o rulare reusita"
+            exit "$rc"
+          fi
           git add -f bench/live/opt-*.txt bench/live/opt-*.tsv 2>/dev/null
           bash tools/ci/commit.sh -m "optimize: measured flags+config, no players" || true
           git push origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null || true

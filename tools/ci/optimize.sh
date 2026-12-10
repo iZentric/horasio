@@ -26,6 +26,18 @@ say(){ echo "$@" | tee -a "$OUT"; }
 say "== optimizare masurata, CatServer gol (0 moduri, 0 pluginuri, 0 jucatori)"
 say "   $STAMP  heap: $HEAP  idle: ${IDLE}s  forceload: 49 chunk-uri"
 
+# THE JAR IS NOT IN GIT. bench/lineup/srv-live/ is gitignored, so on a clean
+# runner the first version of this exited in one second and the step still said
+# 'success' because of continue-on-error. Fetch it here, and fail for real.
+if [ ! -f "$JAR" ]; then
+  say "jar-ul nu e pe disc -- il aduc"
+  OUT="$ROOT/srv/jars" bash "$ROOT/tools/ci/fetch_servers.sh" catserver-1d8d6313 \
+    2>&1 | tail -3 | sed 's/^/  /' | tee -a "$OUT"
+  found="$(find "$ROOT/srv/jars" -maxdepth 1 -iname 'catserver*.jar' 2>/dev/null | head -1)"
+  if [ -n "$found" ]; then
+    mkdir -p "$SRC"; cp -f "$found" "$JAR"; say "  $(basename "$found") -> $(basename "$JAR")"
+  fi
+fi
 [ -f "$JAR" ] || { say "ESEC: lipseste $JAR"; exit 2; }
 
 # One clean directory per variant, seeded from the same world so the chunk
