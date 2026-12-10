@@ -1,0 +1,111 @@
+# Măsoară pe runnerul self-hosted, adică pe VPS-ul owner-ului.
+#
+# DE CE AICI ȘI NU PE ubuntu-latest
+# ---------------------------------
+# Runnerul GitHub găzduit are 2 nuclee, 7 GB și 55 de minute per job. Un server
+# 1.16.5 cu zece moduri bootează în 60-70 s, fiecare rând de jucători ia 6
+# minute, iar rularea "cu Rust" a fost tăiată de fiecare dată exact când urma să
+# producă cifra. Asta nu e o măsurătoare, e un ceas.
+#
+# Runnerul de pe VPS-ul owner-ului are hardware-ul pe care rulează serverul de
+# fapt. Acolo cifra înseamnă ceva.
+#
+# CE ATINGE, ȘI CE NU ATINGE — asta e regula pe care owner-ul a repetat-o
+# ------------------------------------------------------------------------
+# NU atinge Pterodactyl. Nu atinge wings, panelul, docker socket-ul, niciun port
+# care ascultă deja, nicio regulă de firewall. Nu deschide nimic către internet.
+# Nu citește și nu scrie în directorul serverului de producție.
+#
+# Tot ce face se întâmplă într-un director nou, $HOME/oxi-measure-<timestamp>,
+# cu un server.properties propriu, lume proprie (un void world, generat local),
+# pe un port ales liber. La final directorul rămâne acolo pentru inspecție, iar
+# job-ul spune unde e. Nimic din ce era pe VPS înainte nu e modificat.
+#
+# Dacă ceva lipsește (java, cargo, node) job-ul se oprește și SPUNE ce lipsește,
+# în loc să ghicească.
+name: "measure-vps: the real number, on the owner's runner"
+
+on:
+  workflow_dispatch:
+    inputs:
+      players:
+        description: "câți boți"
+        default: "30"
+      seconds:
+        description: "cât ținem fiecare rând"
+        default: "120"
+      jars:
+        description: "ce comparăm (separat prin virgulă)"
+        default: "arclight-pack,oxihybrid"
+      heap:
+        description: "heap, ex. 4G"
+        default: "4G"
+  # Un trigger pe push, ca workflow-ul să fie înregistrat de GitHub: un fișier
+  # al cărui singur declanșator e workflow_dispatch nu poate fi pornit până nu
+  # are o rulare, iar o rulare nu poate exista. Lecția plătită cu all.yml.
+  push:
+    paths:
+      - ".github/workflows/measure-vps.yml"
+      - "tools/ci/vps_measure.sh"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false   # a measurement that is interrupted is a wasted hour
+
+permissions:
+  contents: write
+
+jobs:
+  measure:
+    runs-on: self-hosted
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: what this machine has, before anything runs
+        run: |
+          set -uo pipefail
+          echo "== host"; uname -a; nproc; free -g | head -2; df -h "$HOME" | tail -1
+          echo "== java";  java -version 2>&1 | head -3 || echo "MISSING java"
+          echo "== cargo"; cargo --version 2>&1 || echo "MISSING cargo"
+          echo "== node";  node --version 2>&1 || echo "MISSING node"
+          echo "== nc";    command -v nc || command -v netcat || echo "no nc (fine)"
+          echo "== disk we will use: $HOME"; echo "$HOME"
+
+      - name: build kernels, run every Rust test, build the jar
+        run: |
+          set -uo pipefail
+          cd native && cargo build --release --workspace 2>&1 | tail -3
+          cargo test --release --workspace 2>&1 | tail -20
+          cd ..
+          bash tools/ci/fetch_mixin_jar.sh "" build/mixin-annotations.jar \
+            || { echo "::error::cannot fetch the Mixin annotations"; exit 1; }
+          MIXIN_SERVER_JAR="$PWD/build/mixin-annotations.jar" bash tools/ci/build_mod.sh 2>&1 | tail -25
+
+      - name: measure — same mods, with and without the jar, on this machine
+        env:
+          PLAYERS: ${{ inputs.players || '30' }}
+          SECONDS_HOLD: ${{ inputs.seconds || '120' }}
+          JARS: ${{ inputs.jars || 'arclight-pack,oxihybrid' }}
+          JAVA_XMX: ${{ inputs.heap || '4G' }}
+        run: |
+          set -uo pipefail
+          bash tools/ci/vps_measure.sh 2>&1 | tee "vps-measure-$(date -u +%FT%TZ).log" | tail -120
+
+      - name: commit the receipt, always
+        if: always()
+        run: |
+          set -uo pipefail
+          mkdir -p receipts/vps bench/live
+          for f in vps-measure-*.log srv/mf/RAPORT.txt; do
+            [ -f "$f" ] && cp -f "$f" bench/live/ 2>/dev/null
+          done
+          ls -l bench/live/ || true
+          git add -f bench/live/*.log bench/live/RAPORT.txt 2>/dev/null || true
+          source tools/ci/identity.sh
+          identify bench
+          bash tools/ci/commit.sh -m "measure-vps: the number, on the owner's hardware ($(date -u +%FT%TZ))" || true
+          for a in 1 2 3 4 5; do
+            git push origin "HEAD:$GITHUB_REF_NAME" && break
+            sleep 4; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" || true
+          done

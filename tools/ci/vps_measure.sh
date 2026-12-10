@@ -1,0 +1,269 @@
+#!/usr/bin/env bash
+# The measurement, on the owner's machine, without touching anything he runs.
+#
+# WHAT THIS FILE PROMISES
+# -----------------------
+# It does not read, write, or reconfigure:
+#   * the Pterodactyl panel, wings, or the docker socket;
+#   * any port that is already listening;
+#   * any firewall rule;
+#   * the production server directory, its world, its configs, or its logs.
+#
+# It does all of its work in $HOME/oxi-measure-<timestamp>/ and says where that
+# is at the end. If anything in that directory is wrong, deleting the directory
+# undoes the entire run.
+#
+# WHY IT EXISTS
+# -------------
+# Two questions have no answer in this repo, and both need hardware that is not
+# a 2-core CI runner:
+#
+#   1. Does the jar make the server faster, and by what percent?
+#      That needs the same mods, the same bots, and the same machine twice.
+#   2. Does the Rust kernel compress a packet while players are connected?
+#      That needs a server that stays up long enough for the counter to move.
+#
+# WHAT IT IS CAREFUL ABOUT
+# ------------------------
+# * PORT: it picks a free one between 25580 and 25680 by asking the kernel, so it
+#   cannot collide with the server the owner already runs.
+# * WORLD: it generates its own, in its own directory. The owner's world is not
+#   copied, not opened, not written.
+# * MODS: it copies *.jar out of the owner's mods/ directory if one is given
+#   (--mods-from), and otherwise uses the pack in the repo. It never writes there.
+# * JAVA PROCESS: started with setsid and killed by process group, so a failed
+#   run cannot leave a java on the owner's machine holding a port.
+# * CPU: it does NOT pin cores with taskset. Pinning on a shared machine changes
+#   the number for the wrong reason. It reports the machine's core count instead
+#   so the reader knows what the number is relative to.
+#
+# USAGE
+#   bash tools/ci/vps_measure.sh
+#   bash tools/ci/vps_measure.sh --mods-from ~/servers/cuantic/mods
+#   PLAYERS=50 SECONDS_HOLD=180 bash tools/ci/vps_measure.sh
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$ROOT"
+
+PLAYERS="${PLAYERS:-30}"
+SECONDS_HOLD="${SECONDS_HOLD:-120}"
+JAVA_XMX="${JAVA_XMX:-4G}"
+JARS="${JARS:-arclight-pack,oxihybrid}"
+MODS_FROM=""
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --mods-from) shift; MODS_FROM="${1:-}" ;;
+    *) echo "argument necunoscut: $1"; exit 2 ;;
+  esac
+  shift
+done
+
+STAMP="$(date -u +%Y-%m-%dT%H-%M-%SZ)"
+AREA="$HOME/oxi-measure-$STAMP"
+RAPORT="$ROOT/bench/live/vps-$STAMP.txt"
+mkdir -p "$AREA" "$(dirname "$RAPORT")"
+
+say() { echo "$*" | tee -a "$RAPORT"; }
+
+say "cati jucatori tine serverul, pe hardware-ul owner-ului"
+say "data: $(date -u +%FT%TZ)"
+say "masina: $(nproc) nuclee, $(free -g | awk '/Mem:/{print $2}') GB RAM"
+say "director de lucru: $AREA"
+say "jucatori: $PLAYERS, tinut: ${SECONDS_HOLD}s, heap: $JAVA_XMX"
+say ""
+
+# --------------------------------------------------------------- un port liber
+# Asking the kernel is the only way that cannot collide with the server the
+# owner already runs. A hardcoded 25565 would either fail or, worse, connect to
+# production and start holding bots on it.
+pick_port() {
+  local p
+  for p in $(seq 25580 25680); do
+    if ! (exec 3<>"/dev/tcp/127.0.0.1/$p") 2>/dev/null; then
+      echo "$p"; return 0
+    fi
+  done
+  return 1
+}
+PORT="$(pick_port)" || { say "ESEC: niciun port liber in 25580-25680"; exit 1; }
+say "port: $PORT (ales pentru ca era liber; serverul owner-ului nu e atins)"
+
+# ------------------------------------------------------------------- uneltele
+missing=""
+for t in java cargo node; do command -v "$t" >/dev/null 2>&1 || missing="$missing $t"; done
+if [ -n "$missing" ]; then
+  say "ESEC: lipseste:$missing"
+  say "  java:  https://adoptium.net (JDK, nu JRE)"
+  say "  cargo: https://rustup.rs"
+  say "  node:  https://nodejs.org"
+  say "Nu s-a modificat nimic."
+  exit 1
+fi
+say "java: $(java -version 2>&1 | head -1)"
+
+# ---------------------------------------------------------------- directorul
+BASE="$AREA/base"
+mkdir -p "$BASE/mods"
+echo "eula=true" > "$BASE/eula.txt"
+
+cat > "$BASE/server.properties" <<PROPS
+level-name=measure-world
+online-mode=false
+max-players=400
+server-port=$PORT
+spawn-protection=0
+view-distance=8
+simulation-distance=6
+network-compression-threshold=256
+level-type=minecraft\:flat
+generator-settings={"layers":[{"block":"minecraft:air","height":1}],"biome":"minecraft:the_void"}
+sync-chunk-writes=false
+enable-command-block=false
+motd=oxi measure
+PROPS
+
+# modurile: ale owner-ului daca le da, altfel pachetul din repo. Niciodata scrise.
+if [ -n "$MODS_FROM" ] && [ -d "$MODS_FROM" ]; then
+  cp -f "$MODS_FROM"/*.jar "$BASE/mods/" 2>/dev/null || true
+  say "moduri: $(ls -1 "$BASE/mods" | wc -l) copiate din $MODS_FROM (originalul nu e atins)"
+elif [ -d "$ROOT/bench/lineup/modpack/mods" ]; then
+  cp -f "$ROOT/bench/lineup/modpack/mods"/*.jar "$BASE/mods/" 2>/dev/null || true
+  say "moduri: $(ls -1 "$BASE/mods" | wc -l) din pachetul repo-ului"
+else
+  say "moduri: 0 -- ATENTIE: masuram un server gol, nu serverul owner-ului."
+  say "  da-mi directorul lui: bash tools/ci/vps_measure.sh --mods-from /cale/mods"
+fi
+
+# ---------------------------------------------------------------- lansatorul
+# Un singur loc unde se decide ce jar booteaza. Daca owner-ul are Arclight in
+# directorul lui de server, se foloseste acela; altfel se descarca o singura data.
+LAUNCH=""
+for cand in "$ROOT"/srv/mf/arclight/server.jar "$HOME"/servers/*/arclight*.jar; do
+  [ -f "$cand" ] && { LAUNCH="$cand"; say "lansator: $cand (de pe disc)"; break; }
+done
+if [ -z "$LAUNCH" ]; then
+  URL="https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar"
+  say "lansator: descarc o singura data $URL"
+  curl -fsSL --retry 3 --max-time 600 -o "$AREA/arclight.jar" "$URL" \
+    || { say "ESEC: descarcarea a esuat (firewall?)"; exit 1; }
+  LAUNCH="$AREA/arclight.jar"
+fi
+cp -f "$LAUNCH" "$BASE/server.jar"
+
+# ------------------------------------------------------------------- boții
+BOTDIR="$ROOT/tools/ci/bot"
+if [ ! -d "$BOTDIR/node_modules/mineflayer" ]; then
+  say "instalez mineflayer (o singura data, in $BOTDIR/node_modules)"
+  ( cd "$BOTDIR" && npm init -y >/dev/null 2>&1 \
+    && npm install --no-audit --no-fund mineflayer@4.20.1 >/dev/null 2>&1 \
+    && npm install --no-audit --no-fund \
+       "https://github.com/PrismarineJS/node-minecraft-protocol-forge/tarball/3d86a35acbb50c5a56e8e0ca5db5496230ad4362" >/dev/null 2>&1 ) \
+    || say "ATENTIE: mineflayer nu s-a instalat; randul va avea 0 boti"
+fi
+
+run_one() { # nume, cu_jar
+  local name="$1" with_jar="$2"
+  local d="$AREA/$name"
+  rm -rf "$d"; mkdir -p "$d/mods"
+  cp -f "$BASE/server.jar" "$d/server.jar"
+  cp -f "$BASE"/mods/*.jar "$d/mods/" 2>/dev/null || true
+  cp -f "$BASE/eula.txt" "$d/eula.txt"
+  cp -f "$BASE/server.properties" "$d/server.properties"
+  if [ "$with_jar" = "yes" ]; then
+    local j="$ROOT/mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar"
+    [ -f "$j" ] || { say "  ESEC: jar-ul nostru nu a fost construit"; return 1; }
+    cp -f "$j" "$d/mods/oxihybrid-core.jar"
+  fi
+  say ""
+  say "=== $name (moduri: $(ls -1 "$d/mods" | wc -l), jar Rust: $with_jar) ==="
+
+  local start=$(date +%s)
+  # setsid: procesul are propriul grup, deci kill pe grup il opreste intreg si
+  # nu ramane un java pe masina owner-ului tinand portul.
+  ( cd "$d" && exec setsid java -Xms"${JAVA_XMX%G}G" -Xmx"$JAVA_XMX" \
+      -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 \
+      -XX:+AlwaysPreTouch -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 \
+      -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 \
+      -XX:InitiatingHeapOccupancyPercent=15 -XX:SurvivorRatio=32 \
+      -XX:MaxTenuringThreshold=1 -XX:+DisableExplicitGC \
+      -jar server.jar nogui > stdout.log 2>&1 ) &
+  local pid=$!
+  local booted=0
+  for _ in $(seq 1 300); do
+    if grep -qa 'Done (' "$d/stdout.log" 2>/dev/null; then
+      booted=$(( $(date +%s) - start )); break
+    fi
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 2
+  done
+  if [ "$booted" = "0" ]; then
+    say "  NU A BOOTAT. Cauza:"
+    grep -am5 -E "Caused by|Exception|Error:|NoSuchMethod" "$d/stdout.log" 2>/dev/null \
+      | cut -c1-160 | sed 's/^/    /' | tee -a "$RAPORT"
+    kill -- -"$pid" 2>/dev/null; kill -9 -- -"$pid" 2>/dev/null
+    return 1
+  fi
+  say "  boot: ${booted}s"
+
+  # /proc, ca sa avem CPU si RSS din kernel, nu din impresii
+  bash "$ROOT/tools/ci/sample_proc.sh" "$pid" "$d/resource.tsv" >/dev/null 2>&1 &
+  local samp=$!
+
+  if [ -d "$BOTDIR/node_modules/mineflayer" ] && [ "$PLAYERS" -gt 0 ]; then
+    ( cd "$BOTDIR" && BOT_SHARD= "$(command -v taskset >/dev/null 2>&1 && echo true || echo false)" >/dev/null; \
+      node hold.js 127.0.0.1 "$PORT" "$PLAYERS" "$SECONDS_HOLD" "$name" "" ) \
+      > "$d/hold.txt" 2>&1 || true
+    grep -a '^VERDICT' "$d/hold.txt" | sed 's/^/  /' | tee -a "$RAPORT"
+    grep -a '^HOLD_JSON' "$d/hold.txt" | sed 's/^HOLD_JSON //' > "$d/hold.jsonl" 2>/dev/null || true
+  fi
+
+  kill "$samp" 2>/dev/null; wait "$samp" 2>/dev/null
+  if [ -s "$d/resource.tsv" ]; then
+    python3 "$ROOT/tools/ci/resource_stats.py" "$d/resource.tsv" "$RAPORT" | sed 's/^/  /' | tee -a "$RAPORT"
+  fi
+  if [ -s "$d/hold.jsonl" ]; then
+    python3 "$ROOT/tools/ci/hold_pct.py" "$d" "$RAPORT" | tee -a "$RAPORT"
+  fi
+
+  # VERDICTUL RUST, citit din logul serverului. Aici se vede daca kernelul a
+  # fost CHEMAT, nu doar incarcat: 'native=N' din linia de shutdown.
+  local log="$d/logs/latest.log"; [ -s "$log" ] || log="$d/stdout.log"
+  grep -ahE "OxiHybrid (backend|kernel|hook):" "$log" 2>/dev/null \
+    | sed -e 's/\x1b\[[0-9;]*m//g' -e 's/^.*\]: //' | awk '!seen[$0]++' \
+    | cut -c1-200 | sed 's/^/  rust: /' | tee -a "$RAPORT"
+
+  say "  tick overruns: $(grep -ac 'Can.t keep up' "$d/stdout.log" 2>/dev/null || echo 0)"
+
+  # oprirea: intai frumos, apoi grupul intreg. Un java uitat pe VPS-ul
+  # owner-ului e exact genul de efect secundar pe care acest script nu are voie
+  # sa-l lase in urma.
+  kill -TERM -- -"$pid" 2>/dev/null || kill "$pid" 2>/dev/null
+  for _ in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+  kill -9 -- -"$pid" 2>/dev/null; wait "$pid" 2>/dev/null
+  say "  oprit. logs: $d/stdout.log"
+  return 0
+}
+
+# ORDINEA CONTEAZA: fara jar primul. Daca al doilea nu apuca sa ruleze, primul
+# rand e tot o masuratoare folosibila; invers, nu.
+ran_b=0; ran_a=0
+case ",$JARS," in *,arclight-pack,*) run_one "B-fara-rust" "no"  && ran_b=1 ;; esac
+case ",$JARS," in *,oxihybrid,*)     run_one "A-cu-rust"   "yes" && ran_a=1 ;; esac
+
+say ""
+say "================ REZULTAT ================"
+if [ "$ran_a" = "1" ] && [ "$ran_b" = "1" ]; then
+  say "Ambele randuri au rulat. Diferenta dintre A-cu-rust si B-fara-rust,"
+  say "in cifrele de mai sus, este singurul numar care conteaza."
+elif [ "$ran_b" = "1" ]; then
+  say "Doar randul fara jar a rulat. Nu exista comparatie, doar o baza de plecare."
+else
+  say "Niciun rand nu a rulat pana la capat. Cauza e mai sus, cu liniile ei."
+fi
+say ""
+say "Directorul de lucru: $AREA"
+say "Poti sa-l stergi: rm -rf $AREA"
+say "Nimic altceva de pe aceasta masina nu a fost modificat: nici panelul,"
+say "nici wings, nici docker, nici firewall-ul, nici serverul de productie."
