@@ -33,6 +33,25 @@ import ro.oxihybrid.core.net.PacketCompressHook;
 
 public class Probe {
     public static void main(String[] a) throws Exception {
+        // LOAD THE LIBRARY, THEN SAY SO.
+        // The first version of this probe called the hook without loading anything
+        // and got "native did not compress a 64 KiB packet" -- the hook was right,
+        // the test was wrong. NativeLibrary.isLoaded() is false until the real
+        // loader has vouched for the ABI, so a test that skips the loading is
+        // measuring the fallback and calling the kernel broken.
+        for (String so : a) {
+            try {
+                System.load(so);
+            } catch (Throwable t) {
+                System.out.println("note: could not load " + so + ": " + t);
+            }
+        }
+        try {
+            ro.oxihybrid.core.NativeLibrary.markLoaded();
+        } catch (Throwable t) {
+            System.out.println("FAIL could not mark the library loaded: " + t);
+            System.exit(1);
+        }
         // 64 KiB, structured like a chunk section.
         byte[] big = new byte[64 * 1024];
         for (int i = 0; i < big.length / 8; i++)
@@ -121,7 +140,7 @@ def main() -> int:
         # whichever one exports the hook's symbols.
         res = subprocess.run(
             ["java", "-Djava.library.path=" + str(SO_DIR),
-             "-cp", str(tmp_p / "classes"), "Probe"],
+             "-cp", str(tmp_p / "classes"), "Probe"] + [str(x) for x in sos],
             capture_output=True, text=True, cwd=ROOT)
         print(res.stdout)
         if res.returncode != 0:
