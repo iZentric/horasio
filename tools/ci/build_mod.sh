@@ -393,8 +393,54 @@ MF="$WORK/MANIFEST.MF"
 
 # jar --create wants CRLF-safe attributes and a blank line at the end; the file
 # above is valid input and `jar` normalises it.
-jar --create --file "$JAR" --manifest "$MF" -C "$WORK/classes" . 2>/dev/null \
-  || (cd "$WORK/classes" && jar cfm "$OLDPWD/$JAR" "$MF" .)
+# NO `jar` TOOL, NO `cfm`, NO DIRECTORY WALK.
+# ------------------------------------------
+# Three fixes in a row tried to make `jar cfm` stop packing Minecraft classes,
+# and three runs later Arclight still printed "Extra com/mojang/...". Whatever
+# the cause -- a stale directory, a second compile pass, a javac that writes a
+# stub next to the thing that references it -- the lesson is the method:
+# ARCHIVING A DIRECTORY trusts its contents. This project cannot afford to trust
+# a directory it has been wrong about three times.
+#
+# So the jar is built ONLY from an explicit list of paths: the mod's own sources'
+# output plus the resources it declares plus the natives it packed. Nothing else
+# can get in, because nothing else is named. And `zip` is used instead of `jar`,
+# so the build works on a machine without a JDK -- which is the other thing that
+# has cost this project a week.
+INCLUDE="$WORK/jar-include.txt"
+: > "$INCLUDE"
+# DIRECTORY NAMES ARE NOT ENOUGH: `zip -@` with "ro/oxihybrid/" stores the
+# directory entry and nothing inside it. Tested, not assumed -- the archive came
+# out with one zero-length entry. Every file is named explicitly, taken from the
+# whitelist trees, and a tree with no files in it is a build failure rather than
+# a mod jar with no classes.
+add_tree() { # prefix
+  local p="$1" n=0 f
+  while IFS= read -r f; do
+    echo "${f#./}" >> "$INCLUDE"; n=$((n+1))
+  done < <( cd "$WORK/classes" && find ".$p" -name '*.class' 2>/dev/null )
+  [ "$n" -gt 0 ] || { echo "FAILED: no .class files under $p -- the jar would be empty"; exit 1; }
+}
+add_tree "/ro/oxihybrid"
+for f in META-INF/mods.toml pack.mcmeta oxihybrid-core.mixins.json oxihybrid-native.properties; do
+  [ -f "$WORK/classes/$f" ] && echo "$f" >> "$INCLUDE"
+done
+if [ -d "$WORK/classes/natives" ]; then
+  while IFS= read -r f; do echo "${f#./}" >> "$INCLUDE"; done \
+    < <( cd "$WORK/classes" && find ./natives -type f 2>/dev/null )
+fi
+echo "jar will contain $(wc -l < "$INCLUDE") entries, all named"
+
+rm -f "$JAR"
+( cd "$WORK/classes" && zip -q -X -@ "$OLDPWD/$JAR" < "$INCLUDE" ) \
+  || { echo "FAILED: could not zip the mod's own files"; exit 1; }
+
+# THE MANIFEST GOES IN AS ITS OWN ENTRY, last, so it cannot be overwritten by a
+# file inside the classes tree.
+mkdir -p "$WORK/mf/META-INF"
+cp "$MF" "$WORK/mf/META-INF/MANIFEST.MF"
+( cd "$WORK/mf" && zip -q -X "$OLDPWD/$JAR" META-INF/MANIFEST.MF ) \
+  || { echo "FAILED: could not add the manifest"; exit 1; }
 
 # THE JAR MAY NOT CONTAIN A SINGLE MINECRAFT CLASS.
 # -----------------------------------------------
