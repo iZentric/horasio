@@ -59,16 +59,21 @@ public final class PacketCompressProof {
 
     private static byte[] deflate(Deflater d, byte[] payload) {
         try {
+            // finish(), or the stream never ends -- and this is a bug the proof
+            // caught on itself before it caught a packet. setInput() alone stops
+            // at the input's end only because the JDK treats a zero-length
+            // subsequent call as "no more input"; a loop that keeps asking for
+            // bytes without finish() spins until the output buffer is full. The
+            // server's own compresses set Level/Strategy and call finish() when
+            // the packet is done, so that is what this models.
             d.setInput(payload);
-            final byte[] buf = new byte[payload.length * 2 + 64];
+            d.finish();
+            final byte[] buf = new byte[payload.length + payload.length / 8 + 1024];
             int n = 0;
             while (!d.finished()) {
                 final int wrote = d.deflate(buf, n, buf.length - n);
-                if (wrote == 0 && !d.finished()) {
-                    break;
-                }
                 n += wrote;
-                if (n >= buf.length) {
+                if (n >= buf.length && !d.finished()) {
                     break;
                 }
             }
