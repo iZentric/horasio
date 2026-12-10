@@ -81,6 +81,13 @@ on:
       # twenty minutes booting two servers that are no longer the decision --
       # and when a run has to be stopped early, the row that matters is the one
       # that never started.
+      gc_ab:
+        # Same jars, same bots, same machine, same heap, twice: once with the
+        # GC flags every earlier receipt used, once with the tuned set. Two runs
+        # back to back is the only way this is a comparison instead of a belief.
+        description: "also run the same servers with tuned GC flags (true/false)"
+        type: string
+        default: "false"
       jars:
         description: "comma list: arclight-pack,oxihybrid,forge,catserver"
         type: string
