@@ -148,11 +148,41 @@ PYS
     #
     # -proc:none turns annotation processing off entirely. If a refmap is ever
     # needed, the alternative is adding ASM to the classpath, not removing this.
+    # THE STUBS ARE COMPILED, NOT SHIPPED, AND THE `-d` BELOW USED TO FORGET THAT
+    # --------------------------------------------------------------------------
+    # `-d "$WORK/classes"` sent the compiled stubs and the compiled mixin to the
+    # same directory, and the jar is made from that directory. So the jar carried
+    # net/minecraft/util/math/shapes/VoxelShapes.class -- our four-line stand-in,
+    # with exactly two methods on it -- into a running server. The classloader
+    # takes the first VoxelShapes it finds, Arclight's patches call a third method
+    # on it, and the boot dies before Done with:
+    #
+    #   NoSuchMethodError: VoxelShape VoxelShapes.func_197873_a(d,d,d,d,d,d)
+    #   at net.minecraft.server.Main.main(MainMixin.java:92)
+    #   Fail to launch Arclight.
+    #
+    # A mod that is supposed to change nothing had replaced a core Minecraft
+    # class with a stub. That is the whole reason the server would not boot, and
+    # it looked like an Arclight bug for two runs.
+    #
+    # Now: stubs go to their own directory, which is never jarred.
+    rm -rf "$WORK/stubclasses"; mkdir -p "$WORK/stubclasses"
     javac --release 8 -encoding UTF-8 -nowarn -proc:none \
           -cp "$CP:$MIXIN_ANNOTATIONS:$WORK/classes:$MIXIN_SERVER_JAR" \
+          -d "$WORK/stubclasses" \
+          $(find build/mixin-stubs -name '*.java') || { echo "FAILED: javac (stubs)"; exit 1; }
+    javac --release 8 -encoding UTF-8 -nowarn -proc:none \
+          -cp "$CP:$MIXIN_ANNOTATIONS:$WORK/classes:$WORK/stubclasses:$MIXIN_SERVER_JAR" \
           -d "$WORK/classes" \
-          $(find build/mixin-stubs -name '*.java') \
           @"$MIXIN_SOURCES" || { echo "FAILED: javac (mixin)"; exit 1; }
+    # AND THE CHECK THAT WOULD HAVE CAUGHT IT: the jar may not contain a single
+    # class from the net/minecraft, net/minecraftforge or com/mojang trees. Those
+    # belong to the server, never to a mod.
+    for stale in $(find "$WORK/classes/net" "$WORK/classes/com" -name '*.class' 2>/dev/null); do
+      echo "FAILED: the jar would ship $stale -- a Minecraft class inside a mod is"
+      echo "        a classloader conflict by construction, not by accident"
+      exit 1
+    done
     echo "mixin compiled against $(basename "$MIXIN_SERVER_JAR")"
     echo "mixin annotations from $(basename "$MIXIN_ANNOTATIONS")"
   fi
