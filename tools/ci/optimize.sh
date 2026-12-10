@@ -17,11 +17,18 @@ SRC="$ROOT/bench/lineup/srv-live"
 JAR="${JAR:-$SRC/CatServer-1.16.5-1d8d6313-server.jar}"
 STAMP="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 OUT="$ROOT/bench/live/opt-$STAMP.txt"
+# A FIXED NAME AS WELL, BECAUSE THE GLOB KEEPS MATCHING NOTHING.
+# ------------------------------------------------------------
+# The stamp has colons in it; the step then globbed bench/live/opt-*.txt and
+# committed nothing, eight runs in a row, silently. A path known before the
+# script starts cannot be missed, and it is the one the workflow commits.
+LAST="$ROOT/bench/live/OPTIMIZE-LAST.txt"
 IDLE="${IDLE:-120}"
 HEAP="${HEAP:-4G}"
 RCON_PORT="${RCON_PORT:-25575}"
 mkdir -p "$ROOT/bench/live"
-say(){ echo "$@" | tee -a "$OUT"; }
+say(){ echo "$@" | tee -a "$OUT" | tee -a "$LAST" >/dev/null; }
+: > "$LAST"
 
 # FIND JAVA, AND SAY WHERE IT IS.
 # ------------------------------
