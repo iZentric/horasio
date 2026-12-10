@@ -29,35 +29,17 @@ on:
   workflow_dispatch:
     inputs:
       players:
-        description: "câți boți"
-        default: "30"
+        description: "cati boti"
+        default: "20"
       seconds:
-        description: "cât ținem fiecare rând"
-        default: "120"
+        description: "cat tinem fiecare rand"
+        default: "90"
       jars:
-        description: "ce comparăm (separat prin virgulă)"
+        description: "arclight-pack,oxihybrid"
         default: "arclight-pack,oxihybrid"
       heap:
-        description: "heap, ex. 4G"
+        description: "heap"
         default: "4G"
-  # Un trigger pe push, ca workflow-ul să fie înregistrat de GitHub: un fișier
-  # al cărui singur declanșator e workflow_dispatch nu poate fi pornit până nu
-  # are o rulare, iar o rulare nu poate exista. Lecția plătită cu all.yml.
-  # NICIO PORNIRE AUTOMATĂ.
-  # ------------------------
-  # Owner-ul, textual: "NU TE ATINGI DE ELE". Fiecare push al meu declanșa o
-  # rulare pe VPS-ul lui și îi pornea un server acolo fără să fi cerut el. Un
-  # scurtătură care bootează mașina altcuiva când eu salvez un fișier nu e o
-  # măsurătoare, e o obrăznicie. Workflow-ul rămâne întreg, cu tot ce trebuie ca
-  # să meargă -- dar pornește NUMAI din butonul Run workflow, adică atunci când
-  # owner-ul vrea o cifră.
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false   # a measurement that is interrupted is a wasted hour
-
-permissions:
-  contents: write
 
 jobs:
   measure:
