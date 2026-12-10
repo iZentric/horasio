@@ -11,6 +11,16 @@ mixins="oxihybrid-core.mixins.json"
 [[mods]]
 modId="oxihybridcore"
 version="0.1.0"
+# SERVER-SIDE ONLY, AND THIS LINE IS WHY THE CLIENT NEEDS NOTHING.
+# -----------------------------------------------------------------
+# Forge's default display test asks every connecting client to have the same
+# mod at the same version. A stock 1.16.5 client would be rejected before the
+# world loaded, which is the opposite of what is wanted: the owner joins with
+# his own mods, unchanged, and this jar never touches his client.
+#
+# IGNORE_ALL_VERSION turns the handshake off in both directions, so the mod is
+# invisible to the client while still running on the server.
+displayTest="IGNORE_ALL_VERSION"
 displayName="OxiHybrid Core"
 description='''
 Punctul de decizie pentru partea nativa.
@@ -43,3 +53,15 @@ displayURL="https://oxihybrid-status.vercel.app"
     versionRange="[1.16.5,1.17)"
     ordering="NONE"
     side="BOTH"
+
+# THE MOD IS SERVER-SIDE ONLY, AND FORGE HAS TO BE TOLD.
+# -----------------------------------------------------
+# A mod that loads on both sides gets a channel handshake: Forge asks every
+# client "do you have oxihybridcore, version 0.1.0?". A client with only its
+# own mods answers "no", and the connection dies before the world loads. That
+# is the exact failure mode the owner does not want -- he wants to join with
+# the mods he already has.
+#
+# `displayTest="IGNORE_ALL_VERSION"` in [mods] is the switch: Forge registers
+# the mod as server-side, skips the handshake, and a stock 1.16.5 client with
+# no OxiHybrid jar connects normally.
