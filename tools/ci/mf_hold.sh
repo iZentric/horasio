@@ -664,7 +664,12 @@ PY
   # when the .so files loaded and answered the ABI, or a named failure mode.
   # Without this line in the receipt the row is a claim, not a measurement --
   # a jar that did not load looks identical to a jar that loaded and helped.
-  be=$(grep -ahE "OxiHybrid( backend)?:" "$dir/stdout.log" "$dir/logs/latest.log" 2>/dev/null \
+  # THREE LINES, AND THE THIRD IS THE ONLY ONE THAT IS A MEASUREMENT.
+  # `backend:` says the library loaded. `kernel:` says a real call went through it
+  # and getTicked against the Java answer. `hook:` says the mixin applied.
+  # The receipt printed only the first for a day, which is how a server that
+  # loaded a kernel and a server that ran one looked identical in every file.
+  be=$(grep -ahE "OxiHybrid (backend|kernel|hook):" "$dir/stdout.log" "$dir/logs/latest.log" 2>/dev/null \
        | head -3 | sed 's/^\s*//' | cut -c1-160)
   if [ -n "$be" ]; then
     printf '%s\n' "$be" | sed 's/^/  rust: /' | tee -a "$RECEIPT"
