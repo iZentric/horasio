@@ -40,6 +40,18 @@ if [ ! -f "$JAR" ]; then
 fi
 [ -f "$JAR" ] || { say "ESEC: lipseste $JAR"; exit 2; }
 
+# KILL ANY SURVIVOR BEFORE MEASURING ANYTHING.
+# ------------------------------------------
+# The first version killed $! -- the subshell -- not java. Variant A stayed up,
+# held the RCON port and burned CPU, so variant B was measured against a machine
+# already busy. That is worse than no number: it is a wrong number.
+for d in "$ROOT"/bench/live/opt-run/*/; do
+  [ -d "$d" ] || continue
+  pkill -f "server.jar nogui" -P 1 2>/dev/null
+done
+pkill -f "opt-run/.*/server.jar" 2>/dev/null
+sleep 2
+
 # One clean directory per variant, seeded from the same world so the chunk
 # work is identical. Without this the second variant generates different
 # terrain and the comparison is against a different map.
@@ -48,6 +60,14 @@ WORLD_SEED="${WORLD_SEED:-1234567890}"
 run_variant(){
   local name="$1"; shift
   local flags="$*"
+  # each variant gets its own port: a port still held by the previous server
+  # would make rcon connect to the WRONG server and read the wrong number
+  case "$name" in
+    aikar) RCON_PORT=25575 ;;
+    zgc) RCON_PORT=25576 ;;
+    aikar-view6) RCON_PORT=25577 ;;
+    no-pretouch) RCON_PORT=25578 ;;
+  esac
   local d="$ROOT/bench/live/opt-run/$name"
   rm -rf "$d"; mkdir -p "$d/mods" "$d/plugins"
   cp "$JAR" "$d/server.jar"
@@ -71,15 +91,23 @@ EOF
   cat > "$d/eula.txt" <<EOF
 eula=true
 EOF
+  sed -i "s/^rcon.port=.*/rcon.port=$RCON_PORT/" "$d/server.properties" 2>/dev/null
   # shellcheck disable=SC2086
   ( cd "$d" && exec setsid nohup java -Xms"${HEAP}" -Xmx"$HEAP" $flags \
       -Dterminal.jline=false -Dterminal.ansi=false -jar server.jar nogui ) \
       > "$d/boot.log" 2>&1 &
-  local pid=$! t0=$SECONDS
+  local t0=$SECONDS
+  # $! IS THE SUBSHELL, NOT JAVA. The launcher is
+  #   ( cd ... && exec setsid nohup java ... ) &
+  # and `exec setsid` replaces the subshell and forks -- so $! is gone within
+  # milliseconds while java keeps running. The first version checked kill -0 $!
+  # and concluded 'NU A BOOTAT' one second in, for every variant. Liveness is
+  # asked of the process pattern instead, which is what actually matters.
+  local pat="opt-run/$name/server.jar"
   # wait for "Done (" -- that is the same instant every time
   for _ in $(seq 1 300); do
     if grep -qa "Done (" "$d/boot.log" 2>/dev/null; then break; fi
-    if ! kill -0 "$pid" 2>/dev/null; then
+    if ! pgrep -f "$pat" >/dev/null 2>&1; then
       say "  $name: NU A BOOTAT"; tail -8 "$d/boot.log" | sed 's/^/    /' | tee -a "$OUT"
       return 1
     fi
@@ -88,8 +116,10 @@ EOF
   local boot=$((SECONDS - t0))
   if ! grep -qa "Done (" "$d/boot.log" 2>/dev/null; then
     say "  $name: boot > ${boot}s, abandonat"
-    kill -9 "$pid" 2>/dev/null; return 1
+    pkill -9 -f "$pat" 2>/dev/null; return 1
   fi
+  local pid
+  pid="$(pgrep -f "$pat" | head -1)"
   # real load: 49 chunks, a 7x7 square around spawn
   python3 "$ROOT/tools/ci/rcon.py" 127.0.0.1 "$RCON_PORT" optpass \
     "forceload add -48 -48 48 48" "save-off" "save-all flush" >/dev/null 2>&1
@@ -100,9 +130,19 @@ EOF
   rss=$(awk '/VmRSS/{print $2}' "/proc/$pid/status" 2>/dev/null)
   say "  $name: boot ${boot}s  tick ${tick:-?}ms  cpu ${cpu:-?}%  rss $(( ${rss:-0} / 1024 ))MB"
   echo "$name	$boot	${tick:-}	${cpu:-}	$(( ${rss:-0} / 1024 ))" >> "$ROOT/bench/live/opt-$STAMP.tsv"
-  kill -9 "$pid" 2>/dev/null
-  wait "$pid" 2>/dev/null
-  sleep 3
+  # STOP THROUGH RCON, THEN VERIFY IT IS GONE.
+  # 'stop' flushes the world and shuts java down in order; kill -9 leaves a
+  # half-written region file and, in the first version, left the process alive.
+  python3 "$ROOT/tools/ci/rcon.py" 127.0.0.1 "$RCON_PORT" optpass "stop" >/dev/null 2>&1
+  for _ in $(seq 1 40); do
+    pgrep -f "opt-run/$name/server.jar" >/dev/null 2>&1 || break
+    sleep 1
+  done
+  pkill -9 -f "opt-run/$name/server.jar" 2>/dev/null
+  sleep 2
+  if pgrep -f "opt-run/$name/server.jar" >/dev/null 2>&1; then
+    say "  ATENTIE: $name a supravietuit opririi; urmatoarea varianta ar fi poluata"
+  fi
 }
 
 AIKAR="-XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+AlwaysPreTouch -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:InitiatingHeapOccupancyPercent=15 -XX:SurvivorRatio=32 -XX:MaxTenuringThreshold=1 -XX:+DisableExplicitGC"
