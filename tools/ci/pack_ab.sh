@@ -59,7 +59,9 @@ if [ ! -f "$JAR" ]; then
   # directory is shared by every b air), so read the jar from where it lands.
   OUT="$ROOT/srv/jars" bash "$ROOT/tools/ci/fetch_servers.sh" catserver-1d8d6313 2>&1 \
     | tail -5 | sed 's/^/  /' | tee -a "$RAPORT"
-  local_found="$(find "$ROOT/srv/jars" "$SRC" -maxdepth 1 -name 'CatServer*.jar' 2>/dev/null | head -1)"
+  # fetch_servers.sh names it catserver-1d8d6313.jar; the original search was
+  # case-sensitive on 'CatServer' and found nothing. -iname, and both spellings.
+  local_found="$(find "$ROOT/srv/jars" "$SRC" -maxdepth 1 -iname 'catserver*.jar' 2>/dev/null | head -1)"
   if [ -n "$local_found" ]; then
     cp -f "$local_found" "$JAR"
     say "  CatServer: $(basename "$local_found") -> $(basename "$JAR")"
