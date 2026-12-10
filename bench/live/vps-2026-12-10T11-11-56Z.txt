@@ -1,0 +1,36 @@
+cati jucatori tine serverul, pe hardware-ul owner-ului
+data: 2026-12-10T11:11:56Z
+masina: 12 nuclee, 47 GB RAM
+director de lucru: /home/mcrunner/oxi-measure-2026-12-10T11-11-56Z
+jucatori: 20, tinut: 90s, heap: 4G
+
+port: 25580 (ales pentru ca era liber; serverul owner-ului nu e atins)
+java: openjdk version "17.0.21.1" 2026-11-17
+moduri: 0 -- ATENTIE: masuram un server GOL, nu serverul owner-ului.
+  REZULTATUL DE MAI JOS NU ESTE SERVERUL LUI. Modurile lui nu sunt in
+  repo (regula: moduri terțe nu se commit). Ca sa masori serverul real,
+  ruleaza cu --mods-from DIR (directorul lui de moduri).
+  da-mi directorul lui: bash tools/ci/vps_measure.sh --mods-from /cale/mods
+lansator: descarc o singura data https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar
+instalez mineflayer (o singura data, in /opt/actions-runner-horasio/_work/horasio/horasio/tools/ci/bot/node_modules)
+mineflayer: instalat (89 pachete)
+  jar: 13327581 bytes
+  jar entries: 40
+  jar com/mojang count: 0
+  jar net/minecraft count: 0
+          318  2026-12-10 12:11   oxihybrid-core.mixins.json
+          130  2026-12-10 12:11   META-INF/MANIFEST.MF
+
+=== server-cu-rust (moduri: 1, jar Rust: yes) ===
+  boot: 133s
+
+================ SERVERUL E PORNIT ================
+  adresa:  169.58.65.236:25580
+  versiune: 1.16.5 Forge + Arclight (moduri + pluginuri merg)
+  pid:     2060020
+  direct:  /home/mcrunner/oxi-measure-2026-12-10T11-11-56Z/server-cu-rust
+  log:     /home/mcrunner/oxi-measure-2026-12-10T11-11-56Z/server-cu-rust/stdout.log
+  opreste: kill -- -2060020     (sau: kill 2060020)
+  ramane pornit dupa ce acest script se termina.
+===================================================
+  scris in /home/mcrunner/oxi-measure-2026-12-10T11-11-56Z/SERVE_INFO.txt
