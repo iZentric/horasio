@@ -221,8 +221,19 @@ jobs:
           # went ahead with other people's changes.
           echo "--- fisiere opt scrise:" >> "$GITHUB_STEP_SUMMARY"
           ls -la bench/live/OPTIMIZE-LAST.txt bench/live/opt-* 2>/dev/null | tee -a "$GITHUB_STEP_SUMMARY" || echo "  NICIUNUL" | tee -a "$GITHUB_STEP_SUMMARY"
-          # DETERMINISTIC PATHS, NOT GLOBS.
-          git add -f bench/live/OPTIMIZE-LAST.txt bench/live/opt-*.txt bench/live/opt-*.tsv 2>/dev/null
+          # DETERMINISTIC PATHS, NOT GLOBS, AND NO SUPPRESSED ERRORS.
+          # `git add ... 2>/dev/null` swallowed the reason twice. If add fails,
+          # the reason has to be in the summary, not in a log that expires.
+          for f in bench/live/OPTIMIZE-LAST.txt bench/live/opt-*.txt bench/live/opt-*.tsv; do
+            [ -e "$f" ] || continue
+            if git add -f "$f" 2>>"$GITHUB_STEP_SUMMARY"; then
+              echo "add ok: $f" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "ADD A ESBUAT: $f" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+          echo "--- status:" >> "$GITHUB_STEP_SUMMARY"
+          git status --short | head -20 >> "$GITHUB_STEP_SUMMARY"
           echo "--- staged:" >> "$GITHUB_STEP_SUMMARY"
           git diff --cached --name-only | tee -a "$GITHUB_STEP_SUMMARY"
           bash tools/ci/commit.sh -m "optimize: measured flags+config, no players (rc=$rc)" || true
