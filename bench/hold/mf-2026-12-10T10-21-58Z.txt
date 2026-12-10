@@ -1,0 +1,58 @@
+hold: no receipt -- the run failed before a server booted
+diagnostics: .live/hold-diag.txt (committed by the step above)
+
+the compiler's words, last 40 lines of build_mod.log:
+  ok   null input -> 0
+  ok   null output -> 0
+  ok   packetBound(1000000) = 1000145 matches the kernel's output_bound
+  ok   stats() names what it counts: packet compress: reached=6 native=0 java=6 (0.0% native) in=0B out=0B (n/a smaller) refusals=0
+  == PASS: level 1 produces a readable stream, and every unproven path keeps the JDK's bytes
+  natives: 11 from native/target/release
+  natives: 11 from native/target/release/deps
+  packed 11 native libraries: liboxihybrid_afk_idle.so liboxihybrid_clumps_xp.so liboxihybrid_entity_cull.so liboxihybrid_long_map.so liboxihybrid_net_stage.so liboxihybrid_packet_zlib.so liboxihybrid_spatial_hash.so liboxihybrid_stove_cook.so liboxihybrid_tick_budget.so liboxihybrid_tick_loop.so liboxihybrid_worldgen_noise.so 
+  ABI witness: liboxihybrid_long_map.so
+  # Written by tools/ci/build_mod.sh. Not edited by hand.
+  library.count=11
+  library.0.name=liboxihybrid_long_map.so
+  library.0.platform=linux-x86_64
+  library.1.name=liboxihybrid_afk_idle.so
+  library.1.platform=linux-x86_64
+  library.2.name=liboxihybrid_clumps_xp.so
+  library.2.platform=linux-x86_64
+  library.3.name=liboxihybrid_entity_cull.so
+  library.3.platform=linux-x86_64
+  library.4.name=liboxihybrid_net_stage.so
+  library.4.platform=linux-x86_64
+  library.5.name=liboxihybrid_packet_zlib.so
+  library.5.platform=linux-x86_64
+  library.6.name=liboxihybrid_spatial_hash.so
+  library.6.platform=linux-x86_64
+  library.7.name=liboxihybrid_stove_cook.so
+  library.7.platform=linux-x86_64
+  library.8.name=liboxihybrid_tick_budget.so
+  library.8.platform=linux-x86_64
+  library.9.name=liboxihybrid_tick_loop.so
+  library.9.platform=linux-x86_64
+  library.10.name=liboxihybrid_worldgen_noise.so
+  library.10.platform=linux-x86_64
+  library.name=liboxihybrid_long_map.so
+  library.platform=linux-x86_64
+  native.count=11
+  packed the mixin config: oxihybrid-core.mixins.json
+  jar will contain 39 entries, all named
+  tools/ci/build_mod.sh: line 435: build/mod/jar-include.txt: No such file or directory
+  FAILED: could not zip the mod's own files
+
+the cargo verdict, last 12 lines:
+  [0m  [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/benches/noise.rs:13:5[0m
+  [0m   [0m[0m[1m[38;5;12m|[0m
+  [0m[1m[38;5;12m13[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse oxihybrid_worldgen_noise::random::RandomImpl;[0m
+  [0m   [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [0m   [0m[0m[1m[38;5;12m|[0m
+  [0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_imports)]` on by default[0m
+  
+  [1m[33mwarning[0m[1m:[0m `oxihybrid-clumps-xp` (lib) generated 2 warnings
+  [1m[32m   Compiling[0m oxihybrid-long-map v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/long_map)
+  [1m[33mwarning[0m[1m:[0m `oxihybrid-net-stage` (lib) generated 1 warning (run `cargo fix --lib -p oxihybrid-net-stage` to apply 1 suggestion)
+  [1m[33mwarning[0m[1m:[0m `oxihybrid-worldgen-noise` (bin "noise_bench") generated 1 warning (run `cargo fix --bin "noise_bench"` to apply 1 suggestion)
+  [1m[32m    Finished[0m `release` profile [optimized] target(s) in 4.40s
