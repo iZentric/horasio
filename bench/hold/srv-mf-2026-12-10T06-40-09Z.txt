@@ -1,0 +1,93 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-10T06:28:51Z
+boți: 30, ținuți: 120s
+
+=== forge ===============================================
+  jar: 212563 bytes
+  heap: 1024M..1024M 
+  nuclee: server 0-1, boți 2-3 (separate)
+  jvm: aikar (20 flags)
+  BOOT: Done în 53s
+  boți: 30 în 4 procese
+  == tick health (from the server's own log and the login times):
+    Can't keep up: 1 occurrence(s) -- the tick overran its 50 ms budget
+      [06:30:06] [Server thread/WARN] [minecraft/MinecraftServer]: Can't keep up! Is the server overloaded? Running 2386ms or 47 ticks behind
+    login: nemăsurat (niciun join_ms în hold.jsonl)
+  consum: CPU 2.3 nuclee (57% din 4 nuclee) | RSS 1401 MB | 46 eșantioane în 2.3 min
+  shard VERDICT forge-s0: HELD all 7 for 120s
+  shard VERDICT forge-s3: HELD all 8 for 120s
+  shard VERDICT forge-s2: HELD all 7 for 120s
+  shard VERDICT forge-s1: HELD all 8 for 120s
+  ceruți 30, intrați 30, încă conectați 30  (4 procese)
+  bot: minecraft-protocol-forge missing: a modded server will refuse these bots and it will look like a capacity limit
+  == procentul, nu numarul de boti:
+    tinut: 30 jucatori din 8 ceruti
+    CPU/jucator: 0.0767 nuclee (57.5% din 4 nuclee, la 30 jucatori)
+    pe un server de 4 nuclee, la acest cost: 52 jucatori
+    RSS/jucator: 46.7 MB (1.37 GB pentru 30 jucatori)
+    erori la boti: 1 feluri (vezi mai sus)
+  rust: nemăsurat (modul nu a scris niciun verdict)
+  GC: pauses     255 total      2188.547 ms 
+
+=== arclight ===============================================
+  jar: 9954594 bytes
+  heap: 1024M..1024M 
+  nuclee: server 0-1, boți 2-3 (separate)
+  jvm: aikar (20 flags)
+  BOOT: Done în 82s
+  boți: 30 în 4 procese
+  == tick health (from the server's own log and the login times):
+    Can't keep up: 1 occurrence(s) -- the tick overran its 50 ms budget
+      [m[33m[06:33:51] [Server thread/WARN] [minecraft/MinecraftServer]: Can't keep up! Is the server overloaded? Running 4410ms or 88 ticks behind
+    login: nemăsurat (niciun join_ms în hold.jsonl)
+  consum: CPU 2.5 nuclee (63% din 4 nuclee) | RSS 1460 MB | 46 eșantioane în 2.3 min
+  shard VERDICT arclight-s2: HELD all 7 for 120s
+  shard VERDICT arclight-s0: HELD all 7 for 120s
+  shard VERDICT arclight-s3: HELD all 8 for 120s
+  shard VERDICT arclight-s1: HELD all 8 for 120s
+  ceruți 30, intrați 30, încă conectați 30  (4 procese)
+  bot: minecraft-protocol-forge missing: a modded server will refuse these bots and it will look like a capacity limit
+  == procentul, nu numarul de boti:
+    tinut: 30 jucatori din 8 ceruti
+    CPU/jucator: 0.0833 nuclee (62.5% din 4 nuclee, la 30 jucatori)
+    pe un server de 4 nuclee, la acest cost: 48 jucatori
+    RSS/jucator: 48.7 MB (1.43 GB pentru 30 jucatori)
+    erori la boti: 1 feluri (vezi mai sus)
+  rust: nemăsurat (modul nu a scris niciun verdict)
+  GC: pauses     273 total      2874.51 ms 
+
+=== catserver ===============================================
+  jar: 8009491 bytes
+  heap: 1024M..1024M 
+  nuclee: server 0-1, boți 2-3 (separate)
+  jvm: aikar (20 flags)
+  BOOT: Done în 106s
+  boți: 30 în 4 procese
+  == tick health (from the server's own log and the login times):
+    Can't keep up: 0 -- no tick overrun was reported under this population
+    login: nemăsurat (niciun join_ms în hold.jsonl)
+  consum: CPU 2.5 nuclee (62% din 4 nuclee) | RSS 1432 MB | 46 eșantioane în 2.3 min
+  shard VERDICT catserver-s2: HELD all 7 for 120s
+  shard VERDICT catserver-s3: HELD all 8 for 120s
+  shard VERDICT catserver-s1: HELD all 8 for 120s
+  shard VERDICT catserver-s0: HELD all 7 for 120s
+  ceruți 30, intrați 30, încă conectați 30  (4 procese)
+  bot: minecraft-protocol-forge missing: a modded server will refuse these bots and it will look like a capacity limit
+  == procentul, nu numarul de boti:
+    tinut: 30 jucatori din 8 ceruti
+    CPU/jucator: 0.0833 nuclee (62.5% din 4 nuclee, la 30 jucatori)
+    pe un server de 4 nuclee, la acest cost: 48 jucatori
+    RSS/jucator: 47.7 MB (1.40 GB pentru 30 jucatori)
+    erori la boti: 1 feluri (vezi mai sus)
+  rust: nemăsurat (modul nu a scris niciun verdict)
+  GC: pauses     252 total      2623.384 ms 
+
+=== oxihybrid ===============================================
+  moduri pe server: 0 (din bench/lineup/modpack/mods)
+  FARA jar de mod -- ar fi Arclight simplu, deci sar peste
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.
