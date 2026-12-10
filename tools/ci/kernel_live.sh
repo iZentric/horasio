@@ -43,6 +43,30 @@ echo "   java: $(java -version 2>&1 | head -1)"
 # test the copy.
 echo "== compiling the decision layer (18 sources, no Minecraf)"
 find mods/oxihybrid-core/src/main/java -name '*.java' ! -path '*/mixin/*' > "$WORK/srcs.txt"
+# THE LOADER, IN THE PROBE'S OWN PACKAGE.
+# NativeProbe is package-private on purpose: only the mod decides when to load.
+# A test that wants to exercise that decision needs a door in the same package,
+# and this is it -- three lines, compiled with the mod, never packed into a jar.
+mkdir -p "$WORK/loader/ro/oxihybrid/core"
+cat > "$WORK/loader/ro/oxihybrid/core/NativeProbeLoader.java" <<'EOF2'
+package ro.oxihybrid.core;
+
+/** Test-only door to the package-private probe. Not part of the mod. */
+public final class NativeProbeLoader {
+    public static String load() {
+        BackendSelector.Probe p = NativeProbe.probe();
+        // Probe carries public fields (libraryPresent, loadSucceeded,
+        // reportedAbi, detail) -- not a describe() method. Guessing accessor
+        // names is what turned the previous version of a harness into a red
+        // run whose cause took two attempts to read.
+        return "present=" + p.libraryPresent + " loaded=" + p.loadSucceeded
+                + " abi=" + p.reportedAbi + " detail=" + p.detail;
+    }
+    private NativeProbeLoader() {
+    }
+}
+EOF2
+echo "$WORK/loader/ro/oxihybrid/core/NativeProbeLoader.java" >> "$WORK/srcs.txt"
 mkdir -p "$WORK/stub/net/minecraftforge/fml/common" "$WORK/classes" "$WORK/proof"
 cat > "$WORK/stub/net/minecraftforge/fml/common/Mod.java" <<'EOF'
 package net.minecraftforge.fml.common;
@@ -131,7 +155,38 @@ public final class KernelLive {
         }
     }
 
+    /**
+     * Load the kernel the way the mod loads it at boot.
+     *
+     * <p><b>This is the bug this harness had on its first run.</b> It called
+     * {@code NativeLibrary.isLoaded()} without ever loading anything: the probe
+     * that maps the .so files lives in the mod's constructor, which a plain
+     * {@code java -cp} never runs. So {@code isLoaded()} returned false, every
+     * payload was refused by the hook's first guard, and the run printed
+     * NO-GO about a kernel that had never been asked.
+     *
+     * <p>{@code NativeProbeLoader} is a one-line bridge in the same package as
+     * {@link NativeProbe} (which is package-private by design). It exists so a
+     * test outside the mod can trigger the real loading path instead of
+     * reimplementing it.
+     */
+    static void loadKernel() {
+        try {
+            Class<?> c = Class.forName("ro.oxihybrid.core.NativeProbeLoader");
+            Object r = c.getMethod("load").invoke(null);
+            System.out.println("   probe: " + r);
+        } catch (Throwable t) {
+            System.out.println("   probe FAILED to load the kernel: " + t);
+            Throwable cause = t.getCause();
+            while (cause != null) {
+                System.out.println("     caused by: " + cause);
+                cause = cause.getCause();
+            }
+        }
+    }
+
     public static void main(String[] args) {
+        loadKernel();
         boolean nativeLoaded = NativeLibrary.isLoaded();
         System.out.println("   native library loaded: " + nativeLoaded);
 
