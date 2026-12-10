@@ -1,0 +1,45 @@
+   java: /home/mcrunner/.oxi-tools/jdk/bin/java  (openjdk version "17.0.21.1" 2026-11-17)
+== optimizare masurata, CatServer gol (0 moduri, 0 pluginuri, 0 jucatori)
+   2026-12-10T22:46:46Z  heap: 4G  idle: 120s  forceload: 49 chunk-uri
+
+--- A: Aikar (referinta) ---
+  aikar: NU A BOOTAT (131 linii in boot.log)
+    cauza: java.lang.NullPointerException: Ca
+    	at net.minecraft.server.MinecraftServer.func_213211_a(MinecraftServer.java:607) ~[?:?]
+    	at net.minecraft.server.MinecraftServer.func_71260_j(MinecraftServer.java:667) ~[?:?]
+    	at net.minecraft.server.dedicated.DedicatedServer.func_71260_j(DedicatedServer.java:595) ~[?:?]
+    	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:818) ~[?:?]
+    	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:265) ~[?:?]
+    	at java.lang.Thread.run(Thread.java:840) [?:?]
+
+--- B: Aikar + ZGC ---
+  zgc: NU A BOOTAT (120 linii in boot.log)
+    cauza: java.lang.NullPointerException: Ca
+    	at net.minecraft.server.MinecraftServer.func_213211_a(MinecraftServer.java:607) ~[?:?]
+    	at net.minecraft.server.MinecraftServer.func_71260_j(MinecraftServer.java:667) ~[?:?]
+    	at net.minecraft.server.dedicated.DedicatedServer.func_71260_j(DedicatedServer.java:595) ~[?:?]
+    	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:818) ~[?:?]
+    	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:265) ~[?:?]
+    	at java.lang.Thread.run(Thread.java:840) [?:?]
+
+--- C: Aikar, view 6 / sim 4 (mai putin de incarcat) ---
+  aikar-view6: NU A BOOTAT (141 linii in boot.log)
+    cauza: java.lang.NullPointerException: Ca
+    	at net.minecraft.server.MinecraftServer.func_213211_a(MinecraftServer.java:607) ~[?:?]
+    	at net.minecraft.server.MinecraftServer.func_71260_j(MinecraftServer.java:667) ~[?:?]
+    	at net.minecraft.server.dedicated.DedicatedServer.func_71260_j(DedicatedServer.java:595) ~[?:?]
+    	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:818) ~[?:?]
+    	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:265) ~[?:?]
+    	at java.lang.Thread.run(Thread.java:840) [?:?]
+
+--- D: Aikar fara AlwaysPreTouch (boot mai rapid?) ---
+  no-pretouch: NU A BOOTAT (122 linii in boot.log)
+    cauza: java.lang.NullPointerException: Ca
+    	at net.minecraft.server.MinecraftServer.func_213211_a(MinecraftServer.java:607) ~[?:?]
+    	at net.minecraft.server.MinecraftServer.func_71260_j(MinecraftServer.java:667) ~[?:?]
+    	at net.minecraft.server.dedicated.DedicatedServer.func_71260_j(DedicatedServer.java:595) ~[?:?]
+    	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:818) ~[?:?]
+    	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:265) ~[?:?]
+    	at java.lang.Thread.run(Thread.java:840) [?:?]
+
+================ REZULTAT ================
