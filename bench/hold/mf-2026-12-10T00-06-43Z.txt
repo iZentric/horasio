@@ -1,0 +1,26 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-10T00:05:39Z
+boți: ramp 30,60,100, ținuți 120s fiecare
+
+=== oxihybrid ===============================================
+  moduri pe server: 10 (din bench/lineup/modpack/mods)
+  mod: oxihybrid-core.jar
+  jar: 8009491 bytes
+  heap: 1024M..1024M 
+  nuclee: server 0-1, boți 2-3 (separate)
+  procesul a murit înainte de Done
+  NU A BOOTAT -- nu se măsoară jucători pe el
+    cauza: [00:06:42] [main/FATAL]: Mixin apply failed ferritecore.blockstatecache.mixin.json:VoxelShapeAccess -> net.minecraft.util.math.shapes.VoxelShape: org.spongepowered.asm.mixin.gen.throwables.InvalidAcce
+    cauza: org.spongepowered.asm.mixin.gen.throwables.InvalidAccessorException: No candidates were found matching field_197768_g:Lnet/minecraft/util/math/shapes/VoxelShapePart; in net/minecraft/util/math/shapes/
+    cauza: Exception in thread "main" [00:06:42] [main/INFO]: [java.lang.ThreadGroup:uncaughtException:1050]: java.lang.reflect.InvocationTargetException
+    coada: [00:06:42] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:713]: 	at org.spongepowered.asm.mixin.transformer.TargetClassContext.apply(Target
+    coada: [00:06:42] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:713]: 	at org.spongepowered.asm.mixin.transformer.TargetClassContext.applyMixins(
+    coada: [00:06:42] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:713]: 	at org.spongepowered.asm.mixin.transformer.MixinProcessor.applyMixins(Mixi
+    coada: [00:06:42] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:713]: 	... 41 more
+
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.
