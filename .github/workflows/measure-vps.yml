@@ -43,22 +43,14 @@ on:
   # Un trigger pe push, ca workflow-ul să fie înregistrat de GitHub: un fișier
   # al cărui singur declanșator e workflow_dispatch nu poate fi pornit până nu
   # are o rulare, iar o rulare nu poate exista. Lecția plătită cu all.yml.
-  # The kernel, the mixin, the loader and the packer are the things being
-  # measured, so a change to any of them is a reason to measure again. Before
-  # this, a fix to PacketDeflateMixin pushed and measured NOTHING: the workflow
-  # only watched its own two files, and the fix sat in the repository while the
-  # old number stood. A measurement workflow that ignores the measured code is
-  # a stopwatch that only runs when you shake it.
-  push:
-    paths:
-      - ".github/workflows/measure-vps.yml"
-      - "tools/ci/vps_measure.sh"
-      - "tools/ci/vps_toolchain.sh"
-      - "tools/ci/build_mod.sh"
-      - "mods/oxihybrid-core/src/main/java/**"
-      - "mods/oxihybrid-core/src/main/resources/**"
-      - "native/kernels/**"
-      - "native/Cargo.toml"
+  # NICIO PORNIRE AUTOMATĂ.
+  # ------------------------
+  # Owner-ul, textual: "NU TE ATINGI DE ELE". Fiecare push al meu declanșa o
+  # rulare pe VPS-ul lui și îi pornea un server acolo fără să fi cerut el. Un
+  # scurtătură care bootează mașina altcuiva când eu salvez un fișier nu e o
+  # măsurătoare, e o obrăznicie. Workflow-ul rămâne întreg, cu tot ce trebuie ca
+  # să meargă -- dar pornește NUMAI din butonul Run workflow, adică atunci când
+  # owner-ul vrea o cifră.
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
