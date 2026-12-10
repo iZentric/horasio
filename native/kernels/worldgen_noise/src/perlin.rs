@@ -384,7 +384,15 @@ impl Noise for PerlinNoise {
             buffer, volume, xz_scale, y_scale, amplitude, 0, volume.size_z,
         );
     }
+}
 
+/// The band helper lives in its own inherent impl, not in `impl Noise`.
+///
+/// E0407 is what happens when it does not: a method defined inside a trait impl
+/// that the trait does not declare is an error, and the compiler says so in one
+/// line. It is a helper, not part of the contract `Noise` promises -- callers of
+/// the trait should keep seeing exactly two methods.
+impl PerlinNoise {
     /// One horizontal band of the volume: `z` from `z_begin` to `z_end`.
     ///
     /// `buffer` must hold exactly `(z_end - z_begin) * size_x * size_y` floats.
