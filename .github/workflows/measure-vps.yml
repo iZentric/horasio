@@ -49,6 +49,9 @@ on:
       port:
         description: "port fix (gol = alege unul liber din 25580-25680)"
         default: ""
+      pack_ab:
+        description: "A/B pe pack-ul real CUANTIC pe CatServer (yes)"
+        default: ""
 
 jobs:
   measure:
@@ -218,6 +221,14 @@ jobs:
           bash tools/ci/commit.sh -m "measure-vps: report $STAMP (rc=$RC)" || true
           for a in 1 2 3 4 5; do git push origin "HEAD:$GITHUB_REF_NAME" && break; sleep 4; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" || true; done
           exit "$RC"
+
+      - name: A/B pe pack-ul real (CatServer + CUANTIC)
+        if: inputs.pack_ab == 'yes'
+        continue-on-error: true
+        run: |
+          set +e
+          bash tools/ci/pack_ab.sh 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "rc=$?" >> "$GITHUB_STEP_SUMMARY"
 
       - name: commit the receipt, always
         if: always()
