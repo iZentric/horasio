@@ -88,6 +88,7 @@ public final class OxiHybridCore {
         // something counts.
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             LOG.info("OxiHybrid hook: " + EntityBoxHook.summary());
+            LOG.info("OxiHybrid hook: " + ro.oxihybrid.core.hook.CompressLevelHook.summary());
         }, "oxihybrid-hook-summary"));
     }
 }

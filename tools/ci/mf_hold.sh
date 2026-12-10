@@ -594,6 +594,50 @@ PY
   # shard so the numbers add up without pretending they were one population.
   cp -f "$dir/hold.raw.txt" "$dir/hold.txt"
 
+  # THE TICK, READ FROM WHAT THE SERVER ALREADY PRINTS.
+  #
+  # Every receipt until now carried boot time, CPU cores and RSS, and none of
+  # those is what a player feels. A server can sit at 1.0 cores and still be at
+  # 8 TPS because one thread IS the tick. "HELD all 100" says the sockets were
+  # open, not that the world was running.
+  #
+  # Two signals need no console, no RCON, no plugin, and no FIFO that can hang:
+  #   1. Bukkit forks (Arclight, CatServer) print "Can't keep up!" when the tick
+  #      overruns. Its presence is a fact; its absence is a fact.
+  #   2. Every bot's login time. A slow tick shows up as a slow login before it
+  #      shows up anywhere else, and hold.js already records join_ms per rung.
+  {
+    echo "  == tick health (from the server's own log and the login times):"
+    lag=$(grep -ac "Can't keep up" "$dir/stdout.log" 2>/dev/null || echo 0)
+    if [ "$lag" -gt 0 ]; then
+      echo "    Can't keep up: $lag occurrence(s) -- the tick overran its 50 ms budget"
+      grep -a "Can't keep up" "$dir/stdout.log" | tail -1 | cut -c1-160 | sed 's/^/      /'
+    else
+      echo "    Can't keep up: 0 -- no tick overrun was reported under this population"
+    fi
+    python3 - "$dir/hold.jsonl" <<'PY2'
+import json,sys,statistics
+vals=[]
+try:
+    for line in open(sys.argv[1]):
+        line=line.strip()
+        if not line: continue
+        try: d=json.loads(line)
+        except Exception: continue
+        for r in d.get("rungs",[]):
+            for v in (r.get("join_ms") or []):
+                if isinstance(v,(int,float)) and v>=0: vals.append(v)
+except Exception:
+    pass
+if vals:
+    vals.sort()
+    p95=vals[min(len(vals)-1,int(len(vals)*0.95))]
+    print(f"    login: n={len(vals)} median={statistics.median(vals):.0f}ms p95={p95:.0f}ms")
+else:
+    print("    login: nemăsurat (niciun join_ms în hold.jsonl)")
+PY2
+  } | tee -a "$RECEIPT"
+
   kill "$samp_pid" 2>/dev/null; wait "$samp_pid" 2>/dev/null
   if [ -s "$dir/resource.tsv" ]; then
     python3 tools/ci/resource_stats.py "$dir/resource.tsv" "$RECEIPT"
