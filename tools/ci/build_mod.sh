@@ -407,7 +407,7 @@ MF="$WORK/MANIFEST.MF"
 # can get in, because nothing else is named. And `zip` is used instead of `jar`,
 # so the build works on a machine without a JDK -- which is the other thing that
 # has cost this project a week.
-INCLUDE="$WORK/jar-include.txt"
+INCLUDE="$(cd "$WORK" && pwd)/jar-include.txt"
 : > "$INCLUDE"
 # DIRECTORY NAMES ARE NOT ENOUGH: `zip -@` with "ro/oxihybrid/" stores the
 # directory entry and nothing inside it. Tested, not assumed -- the archive came
@@ -432,7 +432,7 @@ fi
 echo "jar will contain $(wc -l < "$INCLUDE") entries, all named"
 
 rm -f "$JAR"
-( cd "$WORK/classes" && zip -q -X -@ "$OLDPWD/$JAR" < "$INCLUDE" ) \
+( cd "$WORK/classes" && zip -q -X -@ "$(cd "$OLDPWD" && pwd)/$JAR" < "$INCLUDE" ) \
   || { echo "FAILED: could not zip the mod's own files"; exit 1; }
 
 # THE MANIFEST GOES IN AS ITS OWN ENTRY, last, so it cannot be overwritten by a
