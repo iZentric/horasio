@@ -1,0 +1,23 @@
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
+cargo  MISSING
+rustc  MISSING
+java   /usr/bin/java
+javac  MISSING
+node   MISSING
+npm    MISSING
+git    /usr/bin/git
+curl   /usr/bin/curl
+== cargo build
+bash: line 1: cargo: command not found
+   rc=127
+== cargo test
+bash: line 1: cargo: command not found
+   rc=127
+== mixin annotations
+fetching https://maven.minecraftforge.net/org/spongepowered/mixin/0.8.4/mixin-0.8.4.jar
+mixin annotations: Maven, sha1 04ec7d77d9ab32596ca0b78bb123956734767e3a  <-- pin this
+   rc=0
+== build_mod
+compiling the @Mod stub
+tools/ci/build_mod.sh: line 42: javac: command not found
+   rc=1
