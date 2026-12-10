@@ -161,8 +161,32 @@ jobs:
           JARS: ${{ inputs.jars || 'arclight-pack,oxihybrid' }}
           JAVA_XMX: ${{ inputs.heap || '4G' }}
         run: |
-          set -uo pipefail
-          bash tools/ci/vps_measure.sh 2>&1 | tee "vps-measure-$(date -u +%FT%TZ).log" | tail -120
+          # A PIPE EATS THE EXIT CODE, AND A MISSING FILE EATS THE RESULT.
+          # -------------------------------------------------------------
+          # The previous run reported success here after fifty seconds. Fifty
+          # seconds is not two booted servers, it is the script exiting early,
+          # and `| tail -120` hid the reason while the .log never reached Git
+          # because the commit step only globbed *.log for the tee'd file.
+          # So: no pipe. Status captured. The report is committed from here,
+          # the moment it exists, before anything else can fail.
+          set +e
+          STAMP="$(date -u +%Y-%m-%dT%H-%M-%SZ)"
+          LOG="vps-measure-$STAMP.log"
+          bash tools/ci/vps_measure.sh > "$LOG" 2>&1
+          RC=$?
+          echo "=== vps_measure rc=$RC ==="
+          tail -100 "$LOG"
+          # Annotations are readable through the API; the step summary is not.
+          # The first line of the report and the verdict are the two that matter.
+          grep -a "OxiHybrid \|REZULTAT\|ESEC\|NU A BOOTAT" "$LOG" | head -12 \
+            | sed -e 's/\r$//' -e 's/%/%25/g' | while IFS= read -r l; do echo "::error::$l"; done
+          mkdir -p bench/live
+          [ -f "bench/live/vps-$STAMP.txt" ] && cp -f "bench/live/vps-$STAMP.txt" bench/live/ 2>/dev/null
+          git add -f bench/live/vps-*.txt "$LOG" 2>/dev/null
+          source tools/ci/identity.sh 2>/dev/null || true
+          bash tools/ci/commit.sh -m "measure-vps: report $STAMP (rc=$RC)" || true
+          for a in 1 2 3 4 5; do git push origin "HEAD:$GITHUB_REF_NAME" && break; sleep 4; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" || true; done
+          exit "$RC"
 
       - name: commit the receipt, always
         if: always()
@@ -173,7 +197,7 @@ jobs:
             [ -f "$f" ] && cp -f "$f" bench/live/ 2>/dev/null
           done
           ls -l bench/live/ || true
-          git add -f bench/live/*.log bench/live/RAPORT.txt 2>/dev/null || true
+          git add -f bench/live/*.log bench/live/*.txt bench/live/RAPORT.txt 2>/dev/null || true
           source tools/ci/identity.sh
           identify bench
           bash tools/ci/commit.sh -m "measure-vps: the number, on the owner's hardware ($(date -u +%FT%TZ))" || true
