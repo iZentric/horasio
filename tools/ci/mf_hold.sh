@@ -291,6 +291,22 @@ print(sorted(c, key=lambda s:[int(x) for x in s.split('.')])[-1] if c else '')
         oxihybrid)      base_jar=arclight; with_mod=yes ;;
         catserver-mods) base_jar=catserver; with_mod=no ;;
         forge-mods)     base_jar=forge;    with_mod=no  ;;
+        # THE SAME MOD JAR ON EVERY BASE, AND THIS IS THE QUESTION THE OWNER
+        # ACTUALLY ASKED: "la arclight am sus la fel, mai e si catserver, vezi
+        # care merge cu rust si care nu".
+        #
+        # Until now exactly one row carried the kernel, and it sat on Arclight.
+        # So every compatibility statement in this project was about Arclight --
+        # and the failure that was blamed on our kernel (mf-2026-12-09T23-12-51Z,
+        # "Mixin apply failed ferritecore...VoxelShapeAccess") was CatServer
+        # refusing FerriteCore, not Rust refusing CatServer. Three rows, one
+        # identical jar, three bases, is the only shape that answers it.
+        #
+        # The name is what goes in the receipt, so it names the BASE first:
+        # arclight-rust, forge-rust, catserver-rust.
+        arclight-rust)  base_jar=arclight;  with_mod=yes ;;
+        forge-rust)     base_jar=forge;     with_mod=yes ;;
+        catserver-rust) base_jar=catserver; with_mod=yes ;;
         # arclight-mods DELETED. It selected with_mod=no, so it copied the
         # whole pack into mods/ and the Rust jar was never placed: a row that
         # is named after the pack and measures a server without the kernel.
