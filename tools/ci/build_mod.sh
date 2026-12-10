@@ -371,6 +371,29 @@ MF="$WORK/MANIFEST.MF"
 jar --create --file "$JAR" --manifest "$MF" -C "$WORK/classes" . 2>/dev/null \
   || (cd "$WORK/classes" && jar cfm "$OLDPWD/$JAR" "$MF" .)
 
+# THE JAR MAY NOT CONTAIN A SINGLE MINECRAFT CLASS.
+# -----------------------------------------------
+# The check for this already existed, in the mixin branch, and it passed -- and
+# the jar still shipped com/mojang/authlib and com/mojang/datafixers, because
+# `jar cfm ... .` from $WORK/classes picks up anything that got written there
+# after the check ran, and a second compile pass can write into that directory.
+# Arclight said it exactly: "Extra com/mojang/...", five lines of them, and the
+# server did not boot.
+#
+# So the check moves here, to the jar itself, after it is built: list its
+# entries and refuse the three trees that belong to the server. A mod with a
+# copy of Mojang's classes is a classloader conflict by construction.
+for tree in net/minecraft net/minecraftforge com/mojang; do
+  if unzip -l "$JAR" 2>/dev/null | grep -q " $tree/"; then
+    echo "FAILED: the jar contains $tree/ -- those belong to the server."
+    echo "        A mod that ships them replaces Minecraft's own classes at"
+    echo "        classload time. Entries:"
+    unzip -l "$JAR" | grep " $tree/" | head -10 | sed 's/^/        /'
+    exit 1
+  fi
+done
+echo "ok   the jar contains no net/minecraft, net/minecraftforge or com/mojang class"
+
 # AND PROVE IT, IN THE JAR, NOT IN THE INTENTION.
 unzip -p "$JAR" META-INF/MANIFEST.MF > "$WORK/manifest-check.txt" 2>/dev/null || true
 if [ -f "$MIXIN_CFG" ]; then
