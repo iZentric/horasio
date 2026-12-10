@@ -48,6 +48,39 @@ pub trait Noise {
     );
 }
 
+/// Below this many cells, splitting costs more than it saves.
+///
+/// A 16x16x16 section is 4,096 cells and takes microseconds; handing it to
+/// threads costs more than the noise. 32x32x32 is where the crossover sits, and
+/// the guard is deliberately high because the wrong side of it is a slowdown,
+/// not a missed win. The same reasoning as `worth_splitting` in Pumpkin's
+/// chunk scheduler, and the same number.
+const PARALLEL_MIN_CELLS: usize = 32 * 32 * 32;
+
+/// How many bands to cut a volume into, or `None` to stay single-threaded.
+///
+/// Returns one band per core available to this process, capped by `size_z` so no
+/// band is empty. `std::thread::available_parallelism` is the honest number: it
+/// respects CPU affinity and cgroup quotas, so a server pinned to 2 cores does
+/// not spawn 16 threads that then fight each other for 2. That failure mode is
+/// worse than single-threaded and it is why this reads the runtime rather than a
+/// compile-time constant.
+#[must_use]
+fn split_bands(volume: &DensityVolume, buffer_len: usize) -> Option<usize> {
+    let stride = volume.size_x * volume.size_y;
+    if stride == 0 || buffer_len < stride * volume.size_z {
+        // A caller whose buffer does not cover the whole volume gets the
+        // single-threaded path: splitting would slice a buffer that is already
+        // the wrong size, and the wrong answer beats a panic here.
+        return None;
+    }
+    let cores = std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get);
+    if cores <= 1 {
+        return None;
+    }
+    Some(cores.min(volume.size_z))
+}
+
 /// How many x columns the hoisted loop will cache. 16 is a chunk section across;
 /// 32 covers the 2x2x8 resample volumes the generator builds from it. Above this
 /// the general branch runs instead, so a caller with a volume wider than the
@@ -307,6 +340,68 @@ impl Noise for PerlinNoise {
         y_scale: f64,
         amplitude: f32,
     ) {
+        // THE HYBRID STEP, AND THE ONE THING PUMPKIN DOES THAT WE DID NOT.
+        //
+        // Pumpkin does 250 players on 2 vCPUs not because it is Rust but because
+        // it "parallelizes ... chunk ticks ... across Rayon worker threads", in
+        // its own words. Their tick is a tree they own; ours is a loop inside
+        // MinecraftServer.tick, and we cannot cut that. What we CAN cut is inside
+        // the kernel: a density volume is written band by band along z, each band
+        // into its own disjoint slice of the same buffer, reading only immutable
+        // noise state.
+        //
+        // So the parallelism happens on the Rust side of the boundary, per CALL,
+        // not per element. One crossing in, N cores working, one crossing out.
+        // That is the whole reason a JNI hybrid can use more than one core at all.
+        let cells = volume.size_x * volume.size_y * volume.size_z;
+        if let Some(bands) = split_bands(volume, buffer.len()) {
+            if bands > 1 && cells >= PARALLEL_MIN_CELLS {
+                let stride = volume.size_x * volume.size_y;
+                let mut rest = buffer;
+                let mut z0 = 0usize;
+                std::thread::scope(|scope| {
+                    for _ in 0..bands {
+                        if rest.is_empty() || z0 >= volume.size_z {
+                            break;
+                        }
+                        let z1 = (z0 + volume.size_z.div_ceil(bands)).min(volume.size_z);
+                        let take = ((z1 - z0) * stride).min(rest.len());
+                        let (band, tail) = rest.split_at_mut(take);
+                        let (z0_here, z1_here) = (z0, z1);
+                        scope.spawn(move || {
+                            self.add_to_volume_band(
+                                band, volume, xz_scale, y_scale, amplitude, z0_here, z1_here,
+                            );
+                        });
+                        rest = tail;
+                        z0 = z1;
+                    }
+                });
+                return;
+            }
+        }
+        self.add_to_volume_band(
+            buffer, volume, xz_scale, y_scale, amplitude, 0, volume.size_z,
+        );
+    }
+
+    /// One horizontal band of the volume: `z` from `z_begin` to `z_end`.
+    ///
+    /// `buffer` must hold exactly `(z_end - z_begin) * size_x * size_y` floats.
+    /// Bands are contiguous and disjoint, so the result is bit-identical to the
+    /// single-threaded loop no matter how the work is divided -- which is the
+    /// property that makes this safe to enable without a parity test per thread
+    /// count. A scheduler that splits differently still produces the same chunk.
+    fn add_to_volume_band(
+        &self,
+        buffer: &mut [f32],
+        volume: &DensityVolume,
+        xz_scale: f64,
+        y_scale: f64,
+        amplitude: f32,
+        z_begin: usize,
+        z_end: usize,
+    ) {
         // LESSON 2 FROM THE RUST OPTIMISATION TALK, APPLIED TO THE HOTTEST LOOP
         // IN THE BIGGEST KERNEL: nothing that depends only on x or only on z may
         // be computed inside the loop over the other axis.
@@ -336,7 +431,7 @@ impl Noise for PerlinNoise {
             }
             let mut corners = Corners::zero();
             let mut index = 0;
-            for index_z in 0..volume.size_z {
+            for index_z in z_begin..z_end {
                 let z = wrap(f64::from(volume.block_z(index_z)) * xz_scale) + self.offset_z;
                 let floor_z = floor_to_i32(z);
                 let relative_z = (z - f64::from(floor_z)) as f32;
@@ -376,7 +471,7 @@ impl Noise for PerlinNoise {
             let relative_y = (y - f64::from(floor_y)) as f32;
             let alpha_y = smoothstep(relative_y);
             let mut index = 0;
-            for index_z in 0..volume.size_z {
+            for index_z in z_begin..z_end {
                 let z = wrap(f64::from(volume.block_z(index_z)) * xz_scale) + self.offset_z;
                 let floor_z = floor_to_i32(z);
                 let relative_z = (z - f64::from(floor_z)) as f32;
@@ -407,7 +502,7 @@ impl Noise for PerlinNoise {
             return;
         }
         let mut index = 0;
-        for index_z in 0..volume.size_z {
+        for index_z in z_begin..z_end {
             let z = wrap(f64::from(volume.block_z(index_z)) * xz_scale) + self.offset_z;
             let floor_z = floor_to_i32(z);
             let relative_z = (z - f64::from(floor_z)) as f32;
@@ -829,5 +924,46 @@ impl Noise for NormalNoise {
     ) {
         self.stack
             .add_to_volume(buffer, volume, xz_scale, y_scale, amplitude);
+    }
+
+#[cfg(test)]
+mod band_parity_test {
+    use super::*;
+
+    /// The parallel path must equal the serial path, bit for bit.
+    ///
+    /// This is the only reason the split is allowed to be enabled. Bands are
+    /// contiguous and disjoint, and each cell's arithmetic is identical either
+    /// way, so the two must agree exactly -- not approximately. Comparing with
+    /// `==` on f32 is deliberate: an epsilon would hide the one bug that matters,
+    /// an accumulator that reads a neighbour's band.
+    #[test]
+    fn bands_are_bit_identical_to_the_serial_loop() {
+        let volume = DensityVolume::new(8, 64, 8, 0, 0, 0, 4, 8, 4);
+        let cells = volume.size_x * volume.size_y * volume.size_z;
+        let mut rng = crate::random::legacy_rand::LegacyRand::from_seed(777);
+        let noise = NormalNoise::new(&mut rng, -7, &[1.0], false);
+
+        let mut serial = vec![0.0f32; cells];
+        noise.add_to_volume_band(&mut serial, &volume, 0.25, 0.125, 1.0, 0, volume.size_z);
+
+        // Every possible split of the z range, including the degenerate ones, so
+        // a band-boundary off-by-one cannot survive by luck on one thread count.
+        for bands in 1..=8usize {
+            let mut split = vec![0.0f32; cells];
+            let stride = volume.size_x * volume.size_y;
+            let mut rest = &mut split[..];
+            let mut z0 = 0usize;
+            let per = volume.size_z.div_ceil(bands);
+            while z0 < volume.size_z && !rest.is_empty() {
+                let z1 = (z0 + per).min(volume.size_z);
+                let take = ((z1 - z0) * stride).min(rest.len());
+                let (band, tail) = rest.split_at_mut(take);
+                noise.add_to_volume_band(band, &volume, 0.25, 0.125, 1.0, z0, z1);
+                rest = tail;
+                z0 = z1;
+            }
+            assert_eq!(split, serial, "splitting into {bands} bands changed the result");
+        }
     }
 }
