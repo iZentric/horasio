@@ -1,0 +1,88 @@
+# The names, from the jar, not from anyone's memory.
+#
+# Every failed mixin in this project failed the same way: the SRG method name
+# was guessed. func_244584_a_, func_179289_a_, func_241457_a_ -- each cost a
+# 15-minute hold run that booted a server and measured nothing.
+#
+# javap reads the class that will actually be loaded. Three minutes, one
+# artifact, no guessing afterwards.
+name: names (what the jar actually calls things)
+
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/names.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  names:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+
+      - name: fetch Arclight, the jar the mixin runs beside
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          curl -fsSL --retry 3 -o build/arclight.jar \
+            "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar"
+          ls -l build/arclight.jar
+
+      - name: every method of the classes we mix into
+        run: |
+          set -uo pipefail
+          mkdir -p bench/names
+          OUT=bench/names/METHODS.txt
+          : > "$OUT"
+          echo "== javap of $PWD/build/arclight.jar" >> "$OUT"
+          echo "== $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$OUT"
+          for cls in \
+              net.minecraft.network.NetworkManager \
+              net.minecraft.util.math.shapes.VoxelShapes \
+              net.minecraft.network.PacketBuffer ; do
+            echo "" >> "$OUT"
+            echo "===== $cls" >> "$OUT"
+            javap -p -classpath build/arclight.jar "$cls" >> "$OUT" 2>&1 || \
+              echo "  (not in this jar)" >> "$OUT"
+          done
+          # The answer, isolated: who touches the Deflater, and what is the
+          # method that carries it.
+          echo "" >> "$OUT"
+          echo "===== the compression question, answered" >> "$OUT"
+          {
+            grep -nE "Deflater|Compression|compress|func_" "$OUT" | grep -iE "deflate|compress" || echo "  (nothing matched 'deflate' or 'compress')"
+          } >> "$OUT"
+          # A jar is a zip; the class files themselves can be disassembled, and
+          # the constant pool names every JDK method a class calls. That is how
+          # to find which SRG method constructs a Deflater without running it.
+          echo "" >> "$OUT"
+          echo "===== who calls java/util/zip/Deflater (from the constant pool)" >> "$OUT"
+          mkdir -p build/x && (cd build/x && unzip -oq ../arclight.jar 'net/minecraft/network/*' 2>/dev/null || true)
+          for f in $(find build/x -name '*.class' | head -400); do
+            if javap -p -c "$f" 2>/dev/null | grep -q "java/util/zip/Deflater"; then
+              echo "  -- $f" >> "$OUT"
+              javap -p -c "$f" 2>/dev/null | grep -nE '^\s+(public|private|protected|static).*\(|java/util/zip/Deflater' \
+                | grep -B2 "Deflater" | head -20 >> "$OUT"
+            fi
+          done
+          echo "" >> "$OUT"
+          echo "== end" >> "$OUT"
+          wc -l "$OUT"
+          head -60 "$OUT"
+
+      - name: commit it
+        if: always()
+        run: |
+          set -uo pipefail
+          source tools/ci/identity.sh
+          identify bench
+          git add bench/names/METHODS.txt 2>/dev/null || true
+          bash tools/ci/commit.sh -m "names: what the Arclight jar actually calls things" || echo "nothing to commit"
+          for a in 1 2 3; do git push && break; sleep 3; git pull --rebase --autostash || true; done
