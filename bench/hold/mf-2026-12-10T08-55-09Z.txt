@@ -1,0 +1,30 @@
+hold: no receipt -- the run failed before a server booted
+diagnostics: .live/hold-diag.txt (committed by the step above)
+
+the compiler's words, last 40 lines of build_mod.log:
+  compiling the @Mod stub
+  the stub is compile-only; the shipped jar does not contain it, because at
+  runtime Forge provides the real annotation and a duplicate class in a mod
+  jar is how class-loading conflicts start
+  sources include the mixin: 3 file(s)
+  compiling 19 sources (decision layer)
+  minecraft stubs only; the annotations come from the real jar
+  mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/PacketDeflateMixin.java:139: error: Redirect is not a repeatable annotation type
+      @Redirect(
+      ^
+  1 error
+  FAILED: javac (mixin)
+
+the cargo verdict, last 12 lines:
+  [0m[1m[33mwarning[0m[0m[1m: unused import: `log_line`[0m
+  [0m  [0m[0m[1m[38;5;12m--> [0m[0mkernels/net_stage/src/jni.rs:53:14[0m
+  [0m   [0m[0m[1m[38;5;12m|[0m
+  [0m[1m[38;5;12m53[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    log_int, log_line, pin_byte_array, JniEnv, JObject, OnceLog,[0m
+  [0m   [0m[0m[1m[38;5;12m|[0m[0m              [0m[0m[1m[33m^^^^^^^^[0m
+  [0m   [0m[0m[1m[38;5;12m|[0m
+  [0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_imports)]` on by default[0m
+  
+  [1m[33mwarning[0m[1m:[0m `oxihybrid-entity-cull` (lib) generated 1 warning
+  [1m[33mwarning[0m[1m:[0m `oxihybrid-net-stage` (lib) generated 1 warning (run `cargo fix --lib -p oxihybrid-net-stage` to apply 1 suggestion)
+  [1m[33mwarning[0m[1m:[0m `oxihybrid-worldgen-noise` (bin "noise_bench") generated 1 warning (run `cargo fix --bin "noise_bench"` to apply 1 suggestion)
+  [1m[32m    Finished[0m `release` profile [optimized] target(s) in 4.85s
