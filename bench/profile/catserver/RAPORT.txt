@@ -2,9 +2,59 @@ profil sub sarcina: catserver
   jucători: 60, durată: 90s, heap: 4G
   moduri: 10
   Starlight: DA (motor de lumină rescris)
-  JFR: /home/runner/work/horasio/horasio/bench/profile/profile-catserver-20261210T060234Z.jfr
+  JFR: /home/runner/work/horasio/horasio/bench/profile/profile-catserver-20261210T060456Z.jfr
   setări: profile (10 ms), plus ObjectAllocationSample
   nuclee: server 0-1, boți 2-3
   se așteaptă 'Done ('
   bootat
   boți: 60
+  VERDICT prof: HELD all 60 for 90s
+  oprire (recording-ul se scrie la ieșire)
+  înregistrare: 7002085 bytes
+
+== top metode după timp propriu ==
+ self %  port   method
+------------------------------------------------------------------------------
+  5.72%  PORT   it/unimi/dsi/fastutil/longs/Long2ObjectLinkedOpenHashMap.get
+  2.83%  PORT   org/objectweb/asm/ClassReader.readCode
+  2.83%  PORT   java/lang/Math.min
+  2.13%  PORT   net/minecraft/world/gen/NoiseChunkGenerator.func_230352_b_
+  2.13%  PORT   net/minecraft/util/palette/ArrayPalette.func_186039_a
+  2.03%  PORT   java/util/HashMap.getNode
+  1.62%    -    net/minecraft/util/math/shapes/VoxelShapeSpliterator.func_234878
+  1.37%    -    net/minecraft/block/AbstractBlock$AbstractBlockState.func_204520
+  1.14%    -    net/minecraft/world/gen/layer/traits/IAreaTransformer1.func_2027
+  1.08%    -    net/minecraft/world/IWorldReader.func_217348_a
+  0.95%    -    net/minecraft/world/server/ServerChunkProvider.lambda$tickChunks
+  0.92%    -    net.minecraft.world.server.ServerChunkProvider$$Lambda$5087/1851
+  0.83%    -    com/sun/crypto/provider/GHASH.getLong
+  0.76%    -    net/minecraft/entity/player/ServerPlayerEntity.func_175149_v
+  0.67%    -    org/objectweb/asm/ClassReader.readUtf
+  0.67%    -    java/util/stream/AbstractPipeline.evaluate
+  0.67%    -    java/util/regex/Pattern$Branch.match
+  0.67%    -    net/minecraft/world/chunk/ChunkSection.func_177484_a
+  0.64%    -    java/util/ArrayList$Itr.next
+  0.60%    -    java/util/Arrays.copyOf
+  0.60%    -    it/unimi/dsi/fastutil/objects/Object2IntOpenCustomHashMap.getInt
+  0.60%    -    java/util/Arrays$ArrayList.get
+  0.57%    -    net/minecraft/world/gen/NoiseChunkGenerator.func_222552_a
+  0.57%    -    net/minecraft/world/gen/Heightmap.func_202270_a
+  0.54%    -    java/util/regex/Pattern$Start.match
+  0.54%    -    net/minecraft/world/gen/area/LazyArea.func_202678_a
+  0.54%    -    it/unimi/dsi/fastutil/longs/Long2IntLinkedOpenHashMap.removeFirs
+  0.51%    -    com/google/common/collect/RegularImmutableSet.contains
+  0.51%    -    java/util/RegularEnumSet$EnumSetIterator.next
+  0.51%    -    net/minecraft/network/datasync/EntityDataManager.func_187225_a
+  0.51%    -    net/minecraft/world/server/ChunkManager$EntityTracker.func_22984
+  0.48%    -    java/util/Comparators$NaturalOrderComparator.compare
+  0.48%    -    com/google/common/collect/Iterators$3.hasNext
+  0.48%    -    net.minecraft.world.server.ServerChunkProvider$$Lambda$4803/9253
+  0.44%    -    java/lang/String.equals
+  0.44%    -    net/md_5/specialsource/repo/JarRepo.findClass0
+  0.44%    -    java/lang/reflect/Field.copy
+  0.44%    -    java/util/regex/Pattern.expr
+
+== alocări ==
+no jdk.ObjectAllocationSample events in this recording.
+Java 11 does not record allocation samples by default -- this needs
+a JDK that samples allocations, or async-profiler's --alloc mode.
