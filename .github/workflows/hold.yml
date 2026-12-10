@@ -546,11 +546,24 @@ jobs:
           IN_PLAYERS: ${{ inputs.players }}
         run: |
           set -eu
+          # A WARNING, NOT A FAILURE -- and the difference was got wrong once.
+          #
+          # Every input already has a fallback: `${{ inputs.ramp || '30,60,100' }}`
+          # means an empty input measures the default ladder instead of nothing.
+          # Failing here would throw away a fifty-minute run over a value the
+          # job already knows how to choose. What must NOT happen silently is a
+          # step whose guard reads an empty input and therefore never runs --
+          # that is how `gc_ab` skipped the A/B on a green run. So: say which
+          # inputs arrived, say which fell back, and let the run continue.
+          missing=""
           for v in IN_RAMP IN_JARS IN_PLAYERS; do
             val=$(eval "printf '%s' \"\$$v\"")
-            [ -n "$val" ] || { echo "::error::$v is empty on a workflow_dispatch run"; exit 1; }
+            if [ -z "$val" ]; then missing="$missing $v"; fi
           done
-          echo "inputs delivered: ramp=$IN_RAMP jars=$IN_JARS players=$IN_PLAYERS"
+          if [ -n "$missing" ]; then
+            echo "::warning::workflow_dispatch delivered no value for:$missing -- those fall back to the defaults below, and the receipt says which ran"
+          fi
+          echo "inputs: ramp='$IN_RAMP' jars='$IN_JARS' players='$IN_PLAYERS'"
 
       - name: the same servers with tuned GC flags, for the A/B
         if: github.event_name == 'workflow_dispatch' && inputs.gc_ab == 'true'
