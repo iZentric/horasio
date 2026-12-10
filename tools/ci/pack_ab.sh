@@ -30,7 +30,42 @@ say "   jar: $(basename "$JAR")  moduri: $(ls -1 "$SRC/mods"/*.jar 2>/dev/null |
 say "   heap: $HEAP   durata per rand: ${SECONDS_RUN}s   jucatori: 0 (masurat idle, si scrie asa)"
 say ""
 
-[ -f "$JAR" ] || { say "ESEC: lipseste $JAR"; exit 1; }
+# THE PACK IS GITIGNORED, SO IT IS NOT ON THE RUNNER.
+# ---------------------------------------------------
+# bench/lineup/srv-live/ is in .gitignore line 86: 58 MB of third-party jars,
+# and the rule in this repo is that third-party jars are not committed. That is
+# correct, and it also means this script found nothing to boot on CI and exited
+# before writing a single line -- which the workflow reported as success because
+# the step is continue-on-error.
+#
+# So the check is explicit and the reason is printed. This script runs where the
+# pack actually is: on the owner's machine, or on a runner that has fetched it.
+# IF THE PACK IS NOT ON DISK, GET THE ENGINE. AND ONLY THE ENGINE.
+# -----------------------------------------------------------------
+# bench/lineup/srv-live/ is gitignored (58 MB of third-party jars; this repo does
+# not commit those). On a clean runner the directory does not exist and the
+# first version of this script wrote nothing at all.
+#
+# CatServer is different: it is a public release and fetch_servers.sh already
+# knows its URL. So the engine comes down from GitHub, the mods are whatever is
+# present, and the receipt says exactly how many of each it actually booted. A
+# run with 0 mods is still a run, and it is labelled one.
+if [ ! -f "$JAR" ]; then
+  say "pack-ul nu e pe disc ($SRC) -- aduc CatServer de pe GitHub"
+  mkdir -p "$SRC/mods" "$SRC/plugins"
+  bash "$ROOT/tools/ci/fetch_servers.sh" catserver-1d8d6313 2>&1 | tail -5 | sed 's/^/  /' | tee -a "$RAPORT"
+  if [ ! -f "$JAR" ]; then
+    # fetch_servers.sh may name it differently; accept the one jar it produced
+    local_found="$(find "$SRC" -maxdepth 1 -name 'CatServer*.jar' 2>/dev/null | head -1)"
+    [ -n "$local_found" ] && JAR="$local_found"
+  fi
+fi
+
+if [ ! -f "$JAR" ]; then
+  say "ESEC: nici dupa descarcare nu exista $JAR"
+  say "  ruleaza unde e pack-ul owner-ului: bash tools/ci/pack_ab.sh"
+  exit 2
+fi
 
 run_one() { # nume, cu_jar
   local name="$1" with_jar="$2" d="$OUT/$1"
