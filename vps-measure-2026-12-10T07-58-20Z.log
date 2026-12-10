@@ -1,0 +1,53 @@
+cati jucatori tine serverul, pe hardware-ul owner-ului
+data: 2026-12-10T07:58:20Z
+masina: 12 nuclee, 47 GB RAM
+director de lucru: /home/mcrunner/oxi-measure-2026-12-10T07-58-20Z
+jucatori: 30, tinut: 120s, heap: 4G
+
+port: 25580 (ales pentru ca era liber; serverul owner-ului nu e atins)
+java: openjdk version "17.0.21.1" 2026-11-17
+moduri: 0 -- ATENTIE: masuram un server GOL, nu serverul owner-ului.
+  REZULTATUL DE MAI JOS NU ESTE SERVERUL LUI. Modurile lui nu sunt in
+  repo (regula: moduri terțe nu se commit). Ca sa masori serverul real,
+  ruleaza cu --mods-from DIR (directorul lui de moduri).
+  da-mi directorul lui: bash tools/ci/vps_measure.sh --mods-from /cale/mods
+lansator: descarc o singura data https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar
+instalez mineflayer (o singura data, in /opt/actions-runner-horasio/_work/horasio/horasio/tools/ci/bot/node_modules)
+
+=== B-fara-rust (moduri: 0, jar Rust: no) ===
+  boot: 147s
+  VERDICT B-fara-rust: BROKE at 30 -- held 0 of 30
+  de ce: HOLD_ERR (none recorded -- the bots never reached the server)
+  bot: RUNG-STOP B-fara-rust first break at 30 (30 gone)
+  bot: HOLD_JSON {"label":"B-fara-rust","requested":30,"joined":0,"still_connected":0,"peak_held":0,"broke_at":30,"rungs":[{"target":30,"joined_now":0,"alive":0,"lost":30,"join_ms":["error: write EPIPE","err
+  bot: VERDICT B-fara-rust: BROKE at 30 -- held 0 of 30
+  bot: HOLD_ERR (none recorded -- the bots never reached the server)
+    consum: CPU 6.8 nuclee (57% din 12 nuclee) | RSS 5234 MB | 50 eșantioane în 2.5 min
+  %: niciun jucator tinut; nu exista procent
+  tick overruns: 1
+  oprit. logs: /home/mcrunner/oxi-measure-2026-12-10T07-58-20Z/B-fara-rust/stdout.log
+
+=== A-cu-rust (moduri: 1, jar Rust: yes) ===
+  boot: 142s
+  VERDICT A-cu-rust: BROKE at 30 -- held 0 of 30
+  de ce: HOLD_ERR (none recorded -- the bots never reached the server)
+  bot: RUNG-STOP A-cu-rust first break at 30 (30 gone)
+  bot: HOLD_JSON {"label":"A-cu-rust","requested":30,"joined":0,"still_connected":0,"peak_held":0,"broke_at":30,"rungs":[{"target":30,"joined_now":0,"alive":0,"lost":30,"join_ms":["error: write EPIPE","error
+  bot: VERDICT A-cu-rust: BROKE at 30 -- held 0 of 30
+  bot: HOLD_ERR (none recorded -- the bots never reached the server)
+    consum: CPU 6.4 nuclee (53% din 12 nuclee) | RSS 5257 MB | 52 eșantioane în 2.7 min
+  %: niciun jucator tinut; nu exista procent
+  rust: OxiHybrid backend: nativ activ (ABI 1)
+  rust: OxiHybrid hook: collision counter=VoxelShapeSweepMixin | deflater-level-1=on (a JDK-only win, no Rust) | packet-source: NetworkManager.setInput (captured at the call site, no module flags); reflection
+  rust: OxiHybrid kernel: kernel apelat: 4 jucatori de proba, 3 decizii AFK si 1 in gratie; net_stage: 4 octeti incadrati corect si parsati la intoarcere
+  tick overruns: 1
+  oprit. logs: /home/mcrunner/oxi-measure-2026-12-10T07-58-20Z/A-cu-rust/stdout.log
+
+================ REZULTAT ================
+Ambele randuri au rulat. Diferenta dintre A-cu-rust si B-fara-rust,
+in cifrele de mai sus, este singurul numar care conteaza.
+
+Directorul de lucru: /home/mcrunner/oxi-measure-2026-12-10T07-58-20Z
+Poti sa-l stergi: rm -rf /home/mcrunner/oxi-measure-2026-12-10T07-58-20Z
+Nimic altceva de pe aceasta masina nu a fost modificat: nici panelul,
+nici wings, nici docker, nici firewall-ul, nici serverul de productie.
