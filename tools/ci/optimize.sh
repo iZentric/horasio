@@ -187,7 +187,19 @@ EOF
     "forceload add -48 -48 48 48" "save-off" "save-all flush" >/dev/null 2>&1
   sleep "$IDLE"
   local tick cpu rss
-  tick=$(grep -aoE "Mean tick time: [0-9.]+ ms" "$d/boot.log" | tail -1 | grep -oE "[0-9.]+")
+  # THE TICK NUMBER, ASKED OF THE SERVER.
+  # ------------------------------------
+  # 'Mean tick time' is a Forge debug line and it did not appear -- four runs of
+  # '?' in the column that is the whole point. The server knows the answer
+  # without being asked to log it: /forge tps prints mean tick time and TPS for
+  # every dimension. One RCON call, no log level to guess.
+  tick=$(python3 "$ROOT/tools/ci/rcon.py" 127.0.0.1 "$RCON_PORT" optpass "forge tps" 2>/dev/null \
+         | grep -oE "Mean tick time: [0-9.]+" | grep -oE "[0-9.]+" | head -1)
+  [ -z "$tick" ] && tick=$(python3 "$ROOT/tools/ci/rcon.py" 127.0.0.1 "$RCON_PORT" optpass "tps" 2>/dev/null \
+         | grep -oE "\*?[0-9.]+ ?(ms|MSPT)" | grep -oE "[0-9.]+" | head -1)
+  [ -z "$tick" ] && tick=$(grep -aoE "Mean tick time: [0-9.]+ ms" "$d/boot.log" | tail -1 | grep -oE "[0-9.]+")
+  # keep the log either way: on success it is the proof, on failure the cause
+  cp "$d/boot.log" "$ROOT/bench/live/last-$name.log" 2>/dev/null
   cpu=$(ps -o %cpu= -p "$pid" 2>/dev/null | tr -d ' ')
   rss=$(awk '/VmRSS/{print $2}' "/proc/$pid/status" 2>/dev/null)
   say "  $name: boot ${boot}s  tick ${tick:-?}ms  cpu ${cpu:-?}%  rss $(( ${rss:-0} / 1024 ))MB"
