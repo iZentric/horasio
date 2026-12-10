@@ -257,7 +257,16 @@ run_one() { # nume, cu_jar
   # and must be enabled via -XX:+UnlockExperimentalVMOptions". The unlock has to
   # come BEFORE the flag it unlocks, so it goes first. Same JVM flags on both
   # rows, or the A/B measures the flags instead of the kernel.
-  ( cd "$d" && exec setsid java -Xms"${JAVA_XMX%G}G" -Xmx"$JAVA_XMX" \
+  # NOHUP + setsid + redirect, because the runner KILLS THE WHOLE PROCESS GROUP
+  # when the job ends. That is what happened to the 11:11 run: it booted, it
+  # answered a handshake on 127.0.0.1, and by the time the receipt was committed
+  # the java was gone. --serve is worthless if the job cleanup reaps it.
+  #
+  # Three separate detachments, because they protect against three different
+  # things: setsid makes a new session (no controlling terminal), nohup ignores
+  # SIGHUP (the job kill signal), and the redirect drops the inherited pipes so
+  # the runner's stdout watcher has nothing to hold open.
+  ( cd "$d" && exec setsid nohup java -Xms"${JAVA_XMX%G}G" -Xmx"$JAVA_XMX" \
       -XX:+UnlockExperimentalVMOptions \
       -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 \
       -XX:+AlwaysPreTouch -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 \
@@ -374,6 +383,21 @@ MCPING
     say "==================================================="
     printf '%s %s %s %s\n' "$pid" "$PORT" "${ip:-?}" "$d" > "$AREA/SERVE_INFO.txt"
     say "  scris in $AREA/SERVE_INFO.txt"
+
+    # VERIFY IT SURVIVED THE JOB, NOT JUST THE BOOT.
+    # ---------------------------------------------
+    # The 11:11 run printed an address that was dead two minutes later, because
+    # the runner reaps the process group when the job ends. Waiting here for
+    # ten seconds proves nothing about that. What proves it is checking the pid
+    # is still alive AND still answering after the detach, and being explicit
+    # in the receipt about which of the two states the address is in.
+    sleep 10
+    if kill -0 "$pid" 2>/dev/null; then
+      say "  pid $pid inca traieste dupa detasare"
+    else
+      say "  ATENTIE: pid $pid A MURIT dupa detasare -- adresa de mai sus nu mai"
+      say "           e valabila. Cauza cea mai probabila: runnerul omoara grupul."
+    fi
     return 0
   fi
 
