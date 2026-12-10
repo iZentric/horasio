@@ -67,8 +67,16 @@ jobs:
       - name: the smallest real test — Java, then Rust, on the same bytes
         run: |
           set -uo pipefail
-          bash tools/ci/kernel_live.sh 2>&1 | tee .live/kernel-live.txt
-          rc=${PIPESTATUS[0]}
+          bash tools/ci/kernel_live.sh > .live/kernel-live.txt 2>&1
+          rc=$?
+          # PRINT IT BEFORE COMMITTING. The sandbox cannot download job logs
+          # (GitHub redirects them to a blob host), so a failing step that only
+          # commits a file is a step whose error I cannot read until the commit
+          # lands -- and if the commit step also fails, never. The last forty
+          # lines go to the job output, which is the one place I CAN see.
+          echo "---- kernel_live.sh exit $rc, last 40 lines ----"
+          tail -40 .live/kernel-live.txt
+          echo "---- end ----"
           echo "exit: $rc"
           mkdir -p bench/live
           cp .live/kernel-live.txt "bench/live/kernel-live-$(date -u +%FT%TZ).txt" || true
