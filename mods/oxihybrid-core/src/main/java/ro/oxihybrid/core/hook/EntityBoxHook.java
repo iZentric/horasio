@@ -61,11 +61,30 @@ public final class EntityBoxHook {
      * @param approxBoxes the box volume in blocks, an upper bound on the shapes
      *                    the sweep will consider
      */
+    /**
+     * The value the sweep sampler passes: it observed one sweep, not a size.
+     *
+     * <p>The mixin used to compute the box volume on every sweep -- six
+     * subtractions, three multiplications, a round and two clamps -- to decide
+     * whether the sweep was "big enough for the kernel". On CatServer that
+     * measured as tick_p50 0.053 ms stock vs 0.134 ms with the jar. Computing a
+     * number nobody acted on cost more than the kernel could ever save.
+     *
+     * <p>-1 is not a box count: it means "count this sweep, size unknown". The
+     * summary line says so instead of pretending the sizes were measured.
+     */
+    public static final int SAMPLED_ONE = -1;
+
     public static void observeSweep(int approxBoxes) {
         sweepsSeen++;
         if (approxBoxes >= MIN_BATCH) {
             sweepsNeedingKernel++;
         }
+    }
+
+    /** Sweeps seen, scaled back up by the sampler's period. For the log line. */
+    public static long sweepsEstimated() {
+        return sweepsSeen * 256L;
     }
 
     /** Whether the native side is loaded at all; false means Java decides. */
@@ -82,9 +101,11 @@ public final class EntityBoxHook {
      * counter.
      */
     public static String summary() {
-        return "collision sweeps seen: " + sweepsSeen
-                + ", of which " + sweepsNeedingKernel + " were big enough for the kernel"
-                + " (threshold " + MIN_BATCH + " boxes), native=" + nativeAvailable();
+        // SAMPLED, AND THE LINE SAYS SO. A number that reads like a measurement
+        // when it is one in 256 is the same lie as the empty manifest: it looks
+        // like evidence. "~" and the word "sampled" are the whole difference.
+        return "collision sweeps: ~" + sweepsEstimated() + " (sampled 1 in 256)"
+                + ", " + sweepsSeen + " counted, native=" + nativeAvailable();
     }
 
     /** Test seam: forget the counters. Called by the unit test only. */
