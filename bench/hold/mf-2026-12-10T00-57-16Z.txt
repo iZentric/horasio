@@ -1,0 +1,25 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-10T00:57:13Z
+boți: 60, ținuți: 120s
+
+=== arclight-pack ===============================================
+  moduri pe server: 10 (din bench/lineup/modpack/mods)
+  jar: 9954594 bytes
+  heap: 1024M..1024M 
+  nuclee: server 0-1, boți 2-3 (separate)
+  jvm: aikar (20 flags)
+  procesul a murit înainte de Done
+  NU A BOOTAT -- nu se măsoară jucători pe el
+    cauza: Did you mean 'G1HeapWastePercent=<value>'? Error: Could not create the Java Virtual Machine.
+    cauza: Error: A fatal exception has occurred. Program will exit.
+    coada: Unrecognized VM option 'G1WastePercent=5'
+    coada: Did you mean 'G1HeapWastePercent=<value>'? Error: Could not create the Java Virtual Machine.
+    coada: Error: A fatal exception has occurred. Program will exit.
+    --- throwable (what was actually missing) ---
+
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.
