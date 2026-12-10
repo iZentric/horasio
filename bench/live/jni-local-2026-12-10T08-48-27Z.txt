@@ -1,0 +1,23 @@
+the kernel, called through JNI by a real JVM, on this machine
+date: 2026-12-10T08:48:27Z
+jvm:  openjdk version "25.0.5.1" 2026-11-17 LTS
+host: x86_64, gcc 12, zlib 1.3.1
+what is called: Java_ro_oxihybrid_core_NativeLibrary_packetDeflate
+                (JNIEnv*, jclass, ByteBuffer, jint, ByteBuffer) -> jint
+direct buffers: GetDirectBufferAddress slot 230, capacity slot 231
+verification: every stream is inflated and compared to the input
+
+JVM started, kernel loaded: /home/user/oxi-jni-proof/liboxihybrid_packet_zlib.so
+  direct buffer: addr=0x5583ca205de0 cap=326 (JNI slots 230/231)
+256    kernel     97.8 us | jdk     14.6 us |  0.15x | 256 -> 18 B | inflate==original: YES
+  direct buffer: addr=0x5583ca288e90 cap=1094 (JNI slots 230/231)
+1024   kernel     20.7 us | jdk     11.5 us |  0.55x | 1024 -> 31 B | inflate==original: YES
+  direct buffer: addr=0x5583ca28b530 cap=4166 (JNI slots 230/231)
+4096   kernel     32.2 us | jdk     29.6 us |  0.92x | 4096 -> 75 B | inflate==original: YES
+  direct buffer: addr=0x5583ca29d5a0 cap=65611 (JNI slots 230/231)
+65536  kernel    213.4 us | jdk    143.2 us |  0.67x | 65536 -> 625 B | inflate==original: YES
+called=4 faster=0 slower=4 refused=0 corrupt=0
+totals: kernel 364.2 us, jdk 198.9 us, in 70912 B out 749 B (98.9% smaller)
+VERDICT: the kernel answered, and every stream inflated to the original
+
+rc=0
