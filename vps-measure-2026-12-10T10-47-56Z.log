@@ -1,0 +1,95 @@
+cati jucatori tine serverul, pe hardware-ul owner-ului
+data: 2026-12-10T10:47:56Z
+masina: 12 nuclee, 47 GB RAM
+director de lucru: /home/mcrunner/oxi-measure-2026-12-10T10-47-56Z
+jucatori: 10, tinut: 60s, heap: 4G
+
+port: 25580 (ales pentru ca era liber; serverul owner-ului nu e atins)
+java: openjdk version "17.0.21.1" 2026-11-17
+moduri: 0 -- ATENTIE: masuram un server GOL, nu serverul owner-ului.
+  REZULTATUL DE MAI JOS NU ESTE SERVERUL LUI. Modurile lui nu sunt in
+  repo (regula: moduri terțe nu se commit). Ca sa masori serverul real,
+  ruleaza cu --mods-from DIR (directorul lui de moduri).
+  da-mi directorul lui: bash tools/ci/vps_measure.sh --mods-from /cale/mods
+lansator: descarc o singura data https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar
+instalez mineflayer (o singura data, in /opt/actions-runner-horasio/_work/horasio/horasio/tools/ci/bot/node_modules)
+mineflayer: instalat (89 pachete)
+
+=== B-fara-rust (moduri: 0, jar Rust: no) ===
+  boot: 133s
+  VERDICT B-fara-rust: BROKE at 10 -- held 2 of 10
+  de ce: HOLD_JSON {"label":"B-fara-rust","requested":10,"joined":0,"still_connected":2,"peak_held":2,"broke_at":10,"rungs":[{"target":10,"joined_now":0,"alive":2,"lost":8,"join_ms":["socket closed by the serv
+  de ce: HOLD_ERR end before spawn: socketClosed
+  de ce: HOLD_ERR end before spawn: socketClosed
+  de ce: HOLD_ERR kicked: {"extra":[{"text":"Timed out"}],"text":""}
+  bot: HOLD_ERR end before spawn: socketClosed
+  bot: HOLD_ERR end before spawn: socketClosed
+  bot: HOLD_ERR kicked: {"extra":[{"text":"Timed out"}],"text":""}
+  bot: HOLD_ERR kicked: {"extra":[{"text":"Timed out"}],"text":""}
+    consum: CPU 10.3 nuclee (86% din 12 nuclee) | RSS 5244 MB | 29 eșantioane în 1.5 min
+  == procentul, nu numarul de boti:
+    tinut: 2 jucatori din 10 ceruti; s-a rupt la 10
+    CPU/jucator: 5.1500 nuclee (85.8% din 12 nuclee, la 2 jucatori)
+    pe un server de 4 nuclee, la acest cost: 1 jucatori
+    RSS/jucator: 2622.0 MB (5.12 GB pentru 2 jucatori)
+    erori la boti: 2 feluri (vezi mai sus)
+  tick overruns: 2
+  oprit. logs: /home/mcrunner/oxi-measure-2026-12-10T10-47-56Z/B-fara-rust/stdout.log
+  jar: 13327584 bytes
+  jar entries: 40
+  jar com/mojang count: 0
+  jar net/minecraft count: 0
+          317  2026-12-10 11:47   oxihybrid-core.mixins.json
+          130  2026-12-10 11:47   META-INF/MANIFEST.MF
+
+=== A-cu-rust (moduri: 1, jar Rust: yes) ===
+  NU A BOOTAT. Ultimele linii din stdout.log:
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1077]: 	at org.spongepowered.asm.mixin.transformer.MixinProcessor.handleMixinPrepareError(MixinProcessor.java:584)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1077]: 	at org.spongepowered.asm.mixin.transformer.MixinProcessor.prepareConfigs(MixinProcessor.java:542)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1077]: 	at org.spongepowered.asm.mixin.transformer.MixinProcessor.select(MixinProcessor.java:462)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1077]: 	at org.spongepowered.asm.mixin.transformer.MixinProcessor.checkSelect(MixinProcessor.java:438)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1077]: 	at org.spongepowered.asm.mixin.transformer.MixinProcessor.applyMixins(MixinProcessor.java:290)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1077]: 	at org.spongepowered.asm.mixin.transformer.MixinTransformer.transformClass(MixinTransformer.java:250)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1077]: 	at org.spongepowered.asm.service.modlauncher.MixinTransformationHandler.processClass(MixinTransformationHandle
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1077]: 	at org.spongepowered.asm.launch.MixinLaunchPluginLegacy.processClass(MixinLaunchPluginLegacy.java:131)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1077]: 	at cpw.mods.modlauncher.serviceapi.ILaunchPluginService.processClassWithFlags(ILaunchPluginService.java:154)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1077]: 	at cpw.mods.modlauncher.LaunchPluginHandler.offerClassNodeToPlugins(LaunchPluginHandler.java:85)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1077]: 	at cpw.mods.modlauncher.ClassTransformer.transform(ClassTransformer.java:120)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1077]: 	at cpw.mods.modlauncher.TransformingClassLoader$DelegatedClassLoader.findClass(TransformingClassLoader.java:26
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1077]: 	at cpw.mods.modlauncher.TransformingClassLoader.loadClass(TransformingClassLoader.java:136)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1077]: 	at cpw.mods.modlauncher.TransformingClassLoader.loadClass(TransformingClassLoader.java:98)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1077]: 	at java.base/java.lang.ClassLoader.loadClass(ClassLoader.java:525)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1077]: 	at java.base/java.lang.Class.forName0(Native Method)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1077]: 	at java.base/java.lang.Class.forName(Class.java:469)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1077]: 	at net.minecraftforge.fml.loading.FMLServerLaunchProvider.lambda$launchService$0(FMLServerLaunchProvider.java:
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1077]: 	at cpw.mods.modlauncher.LaunchServiceHandlerDecorator.launch(LaunchServiceHandlerDecorator.java:37)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1077]: 	at cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:54)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1077]: 	at cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:72)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1077]: 	at cpw.mods.modlauncher.Launcher.run(Launcher.java:82)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1077]: 	at cpw.mods.modlauncher.Launcher.main(Launcher.java:66)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1077]: 	at net.minecraftforge.server.ServerMain$Runner.runLauncher(ServerMain.java:49)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1077]: 	at net.minecraftforge.server.ServerMain$Runner.access$100(ServerMain.java:46)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1077]: 	at net.minecraftforge.server.ServerMain.main(ServerMain.java:43)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1077]: 	at io.izzel.arclight.common.ArclightMain.run(ArclightMain.java:50)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1077]: 	at io.izzel.arclight.server.Main_Forge.main(Main_Forge.java:16)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1077]: 	at io.izzel.arclight.server.Launcher.main(Launcher.java:16)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1086]: Caused by: org.spongepowered.asm.mixin.transformer.throwables.InvalidMixinException: The specified mixin 'ro.ox
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1086]: 	at org.spongepowered.asm.mixin.transformer.MixinInfo.<init>(MixinInfo.java:864)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1086]: 	at org.spongepowered.asm.mixin.transformer.MixinConfig.prepareMixins(MixinConfig.java:850)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1086]: 	at org.spongepowered.asm.mixin.transformer.MixinConfig.prepare(MixinConfig.java:775)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1086]: 	at org.spongepowered.asm.mixin.transformer.MixinProcessor.prepareConfigs(MixinProcessor.java:539)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.ThreadGroup:uncaughtException:1086]: 	... 27 more
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.Throwable:printStackTrace:659]: Caused by: java.lang.ClassNotFoundException: The specified mixin 'ro.oxihybrid.core.mixin.VoxelShapeSweepMixin' was 
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.Throwable:printStackTrace:659]: 	at org.spongepowered.asm.mixin.transformer.MixinInfo.loadMixinClass(MixinInfo.java:1313)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.Throwable:printStackTrace:659]: 	at org.spongepowered.asm.mixin.transformer.MixinInfo.<init>(MixinInfo.java:857)
+    [m[0m[11:53:29] [main/INFO] [STDERR/]: [java.lang.Throwable:printStackTrace:659]: 	... 30 more
+    [m
+    --- full log: /home/mcrunner/oxi-measure-2026-12-10T10-47-56Z/A-cu-rust/stdout.log ---
+
+================ REZULTAT ================
+Doar randul fara jar a rulat. Nu exista comparatie, doar o baza de plecare.
+
+Directorul de lucru: /home/mcrunner/oxi-measure-2026-12-10T10-47-56Z
+Poti sa-l stergi: rm -rf /home/mcrunner/oxi-measure-2026-12-10T10-47-56Z
+Nimic altceva de pe aceasta masina nu a fost modificat: nici panelul,
+nici wings, nici docker, nici firewall-ul, nici serverul de productie.
