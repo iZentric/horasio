@@ -11,30 +11,18 @@
 # Forums: http://www.spigotmc.org/
 
 config-version: 12
-commands:
-  tab-complete: 0
-  send-namespaced: true
-  log: true
-  spam-exclusions:
-  - /skill
-  silent-commandblock-console: false
-  replace-commands:
-  - setblock
-  - summon
-  - testforblock
-  - tellraw
 settings:
   timeout-time: 60
   restart-on-crash: true
   restart-script: ./start.sh
+  netty-threads: 4
+  log-villager-deaths: true
   bungeecord: false
   sample-count: 12
   player-shuffle: 0
   user-cache-size: 1000
   moved-wrongly-threshold: 0.0625
   moved-too-quickly-multiplier: 10.0
-  log-villager-deaths: true
-  netty-threads: 4
   save-user-cache-on-stop-only: false
   debug: false
   attribute:
@@ -57,6 +45,18 @@ advancements:
   - minecraft:story/disabled
 players:
   disable-saving: false
+commands:
+  tab-complete: 0
+  send-namespaced: true
+  log: true
+  spam-exclusions:
+  - /skill
+  silent-commandblock-console: false
+  replace-commands:
+  - setblock
+  - summon
+  - testforblock
+  - tellraw
 stats:
   disable-saving: false
   forced-stats: {}
