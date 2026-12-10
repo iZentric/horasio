@@ -67,13 +67,17 @@ jobs:
       # MEASURED OPTIMISATION, FIRST.
       # Four flag/config variants, one variable each, 49 chunks forceloaded as
       # the load. No mods, no plugins, no players.
+      # NU ARE `if:`. Inputurile nu ajung aici.
+      # ----------------------------------------
+      # `gh workflow run -f` a livrat inputs=NONE la toate cele trei dispatch-uri,
+      # deci orice condiție legată de un input a fost falsă și pasul a fost sărit
+      # -- raportat ca succes. Optimizarea e prima și e necondiționată: douăzeci
+      # de minute de măsurat, întotdeauna, pentru că altfel nu se întâmplă.
       - name: Optimizare masurata (flags + config)
-        if: inputs.optimize == 'yes'
         timeout-minutes: 90
         run: |
           set +e
-          set +e
-          HEAP="${{ inputs.heap || '4G' }}" IDLE=120 bash tools/ci/optimize.sh 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          HEAP=4G IDLE=120 bash tools/ci/optimize.sh 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
           rc=${PIPESTATUS[0]}
           echo "rc=$rc" >> "$GITHUB_STEP_SUMMARY"
           if [ "$rc" -ne 0 ]; then
@@ -92,8 +96,8 @@ jobs:
       # the log showed a 'success' for it that meant 'skipped'. Running it early
       # costs nothing when the input is empty (a single if, no work) and means the
       # number exists even when something later is broken.
+      # de asemenea necondiționat: același motiv
       - name: A/B pe pack-ul real (CatServer + CUANTIC)
-        if: inputs.pack_ab == 'yes'
         continue-on-error: true
         run: |
           set +e
