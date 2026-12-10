@@ -1,92 +1,80 @@
-# OxiHybrid — un server de rol 1.16.5 care duce orașul, cu nuclee Rust
+# OxiHybrid — 1.16.5 Forge, cu Rust pe căile fierbinți
 
-**Ce vrem:** un server unde intră 100+ jucători pe un oraș de rol — mașini, arme,
-mobilă, Pizzaland, voicechat — **cu modurile și pluginurile noastre neatinse**, și
-care **nu mai are lag** pentru că părțile lente ale motorului sunt scrise în Rust.
+Server de rol Minecraft **1.16.5 Forge** (CUANTIC, ~29 moduri) + Rust prin JNI.
+Jucătorii intră cu client Forge normal. Modurile și pluginurile rămân instalate.
 
-**Ce nu vrem:** un server nou. Un rewrite. Să cerem jucătorilor să instaleze ceva.
-Să trecem pe altă versiune. Să punem moduri de performanță de la alții.
-
----
-
-## De ce există
-
-Am tăiat deja tot ce se taie. `spawn`, view distance, entități — la minim. Și tot
-lagă. Asta nu e o problemă de setări, e o problemă de motor.
-
-Deci nu mai reglăm. **Mutăm calculul.** Java rămâne gazda — Forge, Bukkit, modurile,
-pluginurile, tot ce ține de joc. Rust preia bucățile pe care profilul le arată
-fierbinți, prin JNI, fiecare cu comutator și cu fallback în Java.
-
-Regula care nu se încalcă: **un jucător cu client Forge 1.16.5 normal intră fără să
-instaleze nimic.** Rust nu atinge protocolul, registrele, ID-urile de bloc, handshake-ul.
-Doar calculul de pe server.
-
-## Verdict pe versiune: **1.16.5**. Nu ne mutăm niciodată.
-
-| motiv | de ce |
-|---|---|
-| **PC-urile slabe rămân în joc** | 1.17+ cere OpenGL 3.2. Sub asta, jucătorul nu poate intra deloc. |
-| **Modurile noastre sunt pe ea** | Farmer's Delight 1.16.5, MIT, branch activ. |
-| **Pluginul de test e cel mai folosit** | EssentialsX 2.22.0, activ. |
+> **Regula acestui README:** fiecare propoziție de aici are o linie de log sau un
+> fișier în spate. Ce nu e dovedit scrie „nemăsurat". Dacă un număr nu are dovadă,
+> nu e în README.
 
 ---
 
-## Ce e măsurat, nu promis
+## Ce e dovedit, azi
 
-Regula proiectului: **ce nu bate vanilla stă oprit.** Ferrite a stabilit-o întâi.
-
-| kernel | Java | Rust | verdict |
+| # | Ce | Dovada | Fișier |
 |---|---|---|---|
-| `spatial_hash` (2048 entități) | 7.26 ms | 7.26 ms | **1.02× — nu se pune pe tick** |
-| `long_map` (2M citiri) | 37.7 ms | 43.1 ms | **0.88× — nu se pune pe tick** |
-| `afk_idle` (200 jucători) | — | — | legat la EssentialsX, în măsurare |
-| `packet_zlib` | — | — | compresie fără nicio alocare, în măsurare |
+| 1 | Rust se încarcă pe serverul real și rulează | `OxiHybrid backend: nativ activ (ABI 1)` + `kernel apelat: 4 jucatori de proba` | `bench/hold/mf-2026-12-10T06-16-46Z.txt` |
+| 2 | Serverul ține 100 de jucători cu jar-ul nostru în `mods/` | `ceruți 100, intrați 100, încă conectați 100` | același fișier |
+| 3 | Kernelul de compresie comprimă octeți reali | `OK 65536 -> 45474 bytes native` | `bench/HOOK-PROOF.md` |
+| 4 | Toate suitele Rust trec | `exit=0`, 18 suite `test result: ok` (165 teste) | `.live/rust-test.txt` |
+| 5 | Nivelul 1 de compresie produce un stream citibil | `inflate(level 1 stream) == the original packet` | rulat în `build_mod.sh` la fiecare build |
 
-Cele două care nu bat sunt scrise ca atare, nu ascunse. Ferrite a spus-o primul:
-dacă nu bate vanilla, stă oprit și se notează de ce.
+## Ce NU e dovedit
 
-## Ce e gata
+| Ce | Stare |
+|---|---|
+| **Vreun câștig de viteză, în %** | **nemăsurat.** Niciun A/B cu jar contra fără jar nu a fost rulat până la capăt. |
+| Kernelurile în `native/kernels/*` pe tick | 11 compilate, **niciunul pe o cale de tick**. Sunt scrise, testate, neconectate. |
+| `worldgen_noise` paralel | kernel-ul despică volumele în benzi paralele și e dovedit bit-identic cu serialul (`bands_are_bit_identical_to_the_serial_loop ... ok`), dar **nu e pornit nicăieri**. |
+| `packet_zlib` pe pachete reale | mixin-ul care l-ar chema e **oprit intenționat**: prima versiune comprima ieșirea JDK-ului în loc de payload, iar un zlib peste alt zlib e tot zlib valid — niciun fallback nu s-ar fi declanșat, iar jucătorii ar fi fost dați afară. Vezi `PacketCompressProof`. |
 
-- **10 kernel-uri Rust** (al 11-lea e `host`, fără cod de test)
-- **10 rulere paralele**, unul per kernel
-- **`cargo test --workspace`**: era `exit 101` (un `use` lipsă), reparat pe 9 decembrie
-- **patch EssentialsX** care mută decizia AFK în Rust, prin `ServiceLoader`
-- **`verify_jni_names`**: fiecare metodă `native` Java are simbol exportat în Rust
-- **`packet_zlib`**: compresie cu zlib-rs în buffere directe — **zero obiecte în GC**
-- **24/24 workflow-uri** își supraveghează propriile inputuri
+## Ce s-a măsurat despre servere, fără Rust
 
-## Ce lipsește, spus direct
+30 de jucători, aceeași mașină, Aikar flags, `bench/hold/srv-mf-2026-12-10T05-52-21Z.txt`:
 
-**Un kernel nu a rulat încă pe un server real.** Nu „a rulat puțin" — zero. Modul
-se construiește, dar pașii care îl pun în `mods/` și îl bootează pica pe un build.
-Verificatorul nostru o spune singur, pe nume:
+| server | boot | CPU | RSS | GC |
+|---|---|---|---|---|
+| forge | 66 s | 2.5 nuclee | 1409 MB | 247 pauze / 2526 ms |
+| arclight | 100 s | 2.8 nuclee | 1477 MB | 290 / 4198 ms |
+| catserver | 106 s | 2.6 nuclee | 1461 MB | 245 / 2661 ms |
+
+Arclight costă ~12% mai mult CPU și ~58% mai mult timp de GC decât Forge simplu, la aceiași jucători.
+
+## Cum se rulează
+
+Sunt **patru** workflow-uri, nu treizeci:
+
+| workflow | ce face |
+|---|---|
+| `build.yml` | compilează kernelurile Rust + jar-ul modului, verifică ce e în jar |
+| `hold.yml` | **testul real**: bootează fiecare server, bagă boți mineflayer, ține, scrie receipt |
+| `kernel-bench.yml` | măsoară un kernel Rust cu criterion |
+| `release.yml` | publică jar-ul |
+
+`hold.yml` e singurul loc unde se află dacă ceva merge:
 
 ```
-verify_kernels_in_path.py:
-  X no 'OxiHybrid backend:' line at all
+gh workflow run hold.yml -f jars=arclight-pack,oxihybrid -f players=60 -f ramp=30,60,100 -f heap=4G
 ```
 
-Când linia aceea apare într-o recepție, proiectul a trecut de la „cod scris" la
-„cod care rulează". **Ăsta e singurul lucru care mai contează acum.**
+`arclight-pack` = serverul cu moduri, fără Rust. `oxihybrid` = același server **plus**
+`oxihybrid-core.jar`. Diferența dintre cele două rânduri, aceeași rulare, este
+singurul număr care contează.
 
----
+## Regulile proiectului
 
-## Cum arată un succes
+1. **Un client Forge 1.16.5 normal intră fără să instaleze nimic.** Rust nu atinge protocolul, registrele, ID-urile de bloc, handshake-ul.
+2. **Ce nu bate Java stă oprit.** Fiecare kernel are comutator și fallback.
+3. **Fără rescriere.** Java rămâne gazda. Rust preia doar funcții pure peste array-uri.
+4. **Fără moduri de performanță de la alții** în serverul final. Se folosesc doar ca să vezi cât loc mai are Rust.
 
-1. Serverul bootează cu cele 29 de moduri și ține 100 de jucători pe oraș.
-2. `OxiHybrid backend: native` apare în log — și un kernel chiar e apelat.
-3. MSPT scade față de același server fără modul, în aceeași celulă.
-4. Jucătorul nu a instalat nimic. Modurile și pluginurile au mers.
+## Structura
 
-Până la 1, restul e pregătire.
+```
+mods/oxihybrid-core/   modul Forge: mixin-uri, JNI, decizia nativ/Java
+native/kernels/        11 crate-uri Rust, fiecare cu teste de paritate
+tools/ci/              build, mf_hold.sh, hold_pct.py (procentul), identity
+bench/hold/            receipts: fiecare rulare reală, cu cifrele ei
+```
 
----
-
-## Documentele, dacă vrei detaliu
-
-- [`docs/REGULA.md`](docs/REGULA.md) — cele 7 reguli care bat orice altceva
-- [`docs/SCOP.md`](docs/SCOP.md) — ce poate pleca din Java, ce nu poate niciodată
-- [`docs/TABEL-RUST-VS-JAVA.md`](docs/TABEL-RUST-VS-JAVA.md) — măsurători, cu GC
-- [`docs/CONTRIBUTORI.md`](docs/CONTRIBUTORI.md) — ce s-a reparat la istoricul git
-- [`HANDOFF.md`](HANDOFF.md) — unde e treaba acum, în ordine
+Licența hibrizilor rămâne GPL. Nu se comit jar-uri de moduri, date de lume, IP-uri sau tokenuri.
