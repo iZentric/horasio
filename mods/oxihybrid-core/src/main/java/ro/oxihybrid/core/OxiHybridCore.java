@@ -175,8 +175,17 @@ public final class OxiHybridCore {
         // "readable" means the kernel will see packets; "NOT readable" means
         // every packet stays in the JDK and the server is exactly vanilla with
         // a journal. Both are correct outcomes; only one is a measurement.
+        // THE SOURCE IS THE CALL SITE, NOT A REFLECTION PROBE.
+        // ------------------------------------------------
+        // This used to report only whether Deflater's private field could be
+        // read, and on JDK 17 it cannot -- so the line said "packet input NOT
+        // readable" on a server where the mixin was capturing every packet at
+        // NetworkManager's own setInput call and the kernel could see all of
+        // them. A diagnostic that describes the fallback is worse than none:
+        // it invites a conclusion about the path that is actually running.
         return "collision counter=VoxelShapeSweepMixin"
                 + " | deflater-level-1=on (a JDK-only win, no Rust)"
-                + " | packet-kernel: " + packetVisibility();
+                + " | packet-source: NetworkManager.setInput (captured at the call site,"
+                + " no module flags); reflection fallback: " + packetVisibility();
     }
 }

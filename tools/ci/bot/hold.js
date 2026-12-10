@@ -208,6 +208,17 @@ function spawnOne(i) {
                 (LADDER[LADDER.length - 1] - peak) + ' of ' + LADDER[LADDER.length - 1]
   else verdict = 'HELD all ' + alive + ' for ' + seconds + 's'
   console.log('VERDICT ' + label + ': ' + verdict)
+  // THE REASON, ON ITS OWN LINES.
+  // ----------------------------
+  // The verdict says how many held; it never said why the rest did not, and a
+  // report that reads "BROKE at 30, held 0 of 30" with no cause is a number
+  // nobody can act on. Every recorded error is printed here as it was recorded,
+  // one per line, so the receipt carries the refusal message the server sent.
+  if (out.errors.length) {
+    for (const e of out.errors) console.log('HOLD_ERR ' + String(e).slice(0, 240))
+  } else {
+    console.log('HOLD_ERR (none recorded -- the bots never reached the server)')
+  }
   for (const b of bots) { try { b.quit() } catch (e) {} }
   process.exit(0)
 })()

@@ -226,6 +226,15 @@ run_one() { # nume, cu_jar
       node hold.js 127.0.0.1 "$PORT" "$PLAYERS" "$SECONDS_HOLD" "$name" "" ) \
       > "$d/hold.txt" 2>&1 || true
     grep -a '^VERDICT' "$d/hold.txt" | sed 's/^/  /' | tee -a "$RAPORT"
+    # WHY THEY BROKE. Three runs printed "BROKE at 30 -- held 0 of 30" and not
+    # one word about the reason: the verdict line says how many, the log knew
+    # why, and the report threw it away. A number without a cause is a number
+    # nobody can act on.
+    grep -a '^HOLD_ERR\|^ERR\|kicked\|ended\|handshake' "$d/hold.txt" 2>/dev/null \
+      | head -4 | cut -c1-200 | sed 's/^/  de ce: /' | tee -a "$RAPORT"
+    # The last lines are the ones with the cause in them when the bot library
+    # throws instead of reporting.
+    tail -4 "$d/hold.txt" 2>/dev/null | cut -c1-200 | sed 's/^/  bot: /' | tee -a "$RAPORT"
     grep -a '^HOLD_JSON' "$d/hold.txt" | sed 's/^HOLD_JSON //' > "$d/hold.jsonl" 2>/dev/null || true
   fi
 
