@@ -427,7 +427,12 @@ PY
   # short-lived objects. The 87 pauses / 2023 ms in the 100-player receipt is that
   # default, not a shortage. tools/ci/jvm_flags.sh holds both sets so an A/B is a
   # measurement and not an opinion.
-  JVM_FLAGS_SET="${JVM_FLAGS_SET:-plain}"
+  # AIKAR IS THE DEFAULT NOW, AND THE A/B IS WHY.
+  # `plain` stays available so every earlier receipt remains comparable, and so
+  # the comparison can be re-run. But shipping the untuned set as the default
+  # meant every number this project produced was measured on a collector that
+  # pauses once or twice a second -- 87 pauses in six minutes at 100 players.
+  JVM_FLAGS_SET="${JVM_FLAGS_SET:-aikar}"
   # shellcheck disable=SC1091
   source tools/ci/jvm_flags.sh
   FLAGS=$(jvm_flags "$JVM_FLAGS_SET" "$JAVA_XMX") || { say "  bad JVM_FLAGS_SET"; continue; }
