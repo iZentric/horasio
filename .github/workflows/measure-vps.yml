@@ -64,32 +64,47 @@ jobs:
 
       - name: what this machine has, before anything runs
         run: |
-          set -uo pipefail
-          echo "== host"; uname -a; nproc; free -g | head -2; df -h "$HOME" | tail -1
-          echo "== java";  java -version 2>&1 | head -3 || echo "MISSING java"
-          echo "== cargo"; cargo --version 2>&1 || echo "MISSING cargo"
-          echo "== node";  node --version 2>&1 || echo "MISSING node"
-          echo "== nc";    command -v nc || command -v netcat || echo "no nc (fine)"
-          echo "== disk we will use: $HOME"; echo "$HOME"
+          # NO -e HERE. This step exists to report, not to fail.
+          set +e
+          {
+            echo "== host"; uname -a; nproc; free -g | head -2; df -h "$HOME" | tail -1
+            echo "== java";   (java -version 2>&1 | head -3) || echo "MISSING java"
+            command -v java || echo "java not on PATH"
+            ls -d /usr/lib/jvm/* /opt/java* /usr/local/java* 2>/dev/null || echo "no jvm dirs"
+            echo "== cargo";  cargo --version 2>&1 || echo "MISSING cargo"
+            command -v cargo || ls "$HOME/.cargo/bin/cargo" 2>/dev/null || echo "no cargo anywhere obvious"
+            echo "== node";   node --version 2>&1 || echo "MISSING node"
+            command -v node || ls /usr/local/bin/node /opt/node*/bin/node 2>/dev/null || echo "no node"
+            echo "== git/curl/tar"; command -v git curl tar unzip xz
+            echo "== disk we will use: $HOME"
+          } 2>&1 | tee /tmp/machine.txt
+          { echo "## machine, before anything runs"; echo '```'; cat /tmp/machine.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: build kernels, run every Rust test, build the jar
         run: |
-          # set -x AND A PUBLISHED LOG, because this step failed on the runner and
-          # the reason was invisible: the next step was SKIPPED, so the only
-          # record of the failure was a blob-hosted log this sandbox cannot read.
-          set -uxo pipefail
+          # THE -e THAT ATE THE EVIDENCE.
+          # ------------------------------
+          # The first versions of this step ran under Actions' default `bash -e`.
+          # The build died with exit 127 (a command that is not installed), and
+          # -e aborted the script at that line -- before the "no jar" branch that
+          # publishes the log, before the summary step, before the commit. Three
+          # runs produced a red X and not one readable word.
+          # So: no -e. Every command reports its own status. The log is written
+          # no matter what, and printed into the summary before we exit.
+          set +e -x
           mkdir -p build/diag
-          {
-            echo "== cargo build"
-            ( cd native && cargo build --release --workspace ) 2>&1 | tail -20
-            echo "== cargo test"
-            ( cd native && cargo test --release --workspace ) 2>&1 | tail -30
-            echo "== mixin annotations"
-            bash tools/ci/fetch_mixin_jar.sh "" build/mixin-annotations.jar 2>&1 | tail -5
-            echo "== build_mod"
-            MIXIN_SERVER_JAR="$PWD/build/mixin-annotations.jar" \
-              bash tools/ci/build_mod.sh 2>&1 | tail -40
-          } | tee build/diag/build.txt
+          : > build/diag/build.txt
+          run() { local label="$1"; shift; echo "== $label" | tee -a build/diag/build.txt; "$@" >>build/diag/build.txt 2>&1; echo "   rc=$?" | tee -a build/diag/build.txt; }
+          echo "PATH=$PATH" >> build/diag/build.txt
+          for t in cargo rustc java javac node npm git curl; do
+            printf '%-6s %s\n' "$t" "$(command -v $t || echo MISSING)" >> build/diag/build.txt
+          done
+          run "cargo build" bash -c 'cd native && cargo build --release --workspace'
+          run "cargo test"  bash -c 'cd native && cargo test --release --workspace'
+          run "mixin annotations" bash tools/ci/fetch_mixin_jar.sh "" build/mixin-annotations.jar
+          run "build_mod" env MIXIN_SERVER_JAR="$PWD/build/mixin-annotations.jar" bash tools/ci/build_mod.sh
+          tail -c 4000 build/diag/build.txt
+          { echo "## vps build"; echo '```'; tail -60 build/diag/build.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           # rc from the last command in the group, which is build_mod.sh; the
           # earlier ones are allowed to speak and are read by a human.
           if ! ls mods/oxihybrid-core/build/libs/*.jar >/dev/null 2>&1; then
@@ -111,9 +126,10 @@ jobs:
       # failing lines go there too -- before anything can skip.
       - name: the build log, in the summary
         if: always()
+        continue-on-error: true
         run: |
           {
-            echo "## vps build: $(date -u +%FT%TZ)"
+            echo "## vps build, safety net: $(date -u +%FT%TZ)"
             echo '### last 60 lines of build/diag/build.txt'
             echo '```'
             tail -60 build/diag/build.txt 2>/dev/null || echo "(no build.txt: the step died before writing it)"
