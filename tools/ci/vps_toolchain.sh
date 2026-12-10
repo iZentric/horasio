@@ -169,6 +169,13 @@ if [ -n "${GITHUB_ENV:-}" ]; then
   {
     echo "JAVA_HOME=$JAVA_HOME"
     echo "PATH=$TOOLS/bin:$JAVA_HOME/bin:$(dirname "$NODE"):$(dirname "$CARGO"):$PATH"
+    # cargo looks for `cc` on PATH (above) AND reads these for the host target.
+    # Build scripts that probe the C compiler -- num-traits via autocfg, and
+    # every -sys crate after it -- ask this variable, not `cc`, and a build
+    # script that cannot link is a crate that fails before any of our code does.
+    echo "CC=$TOOLS/bin/cc"
+    echo "CXX=$TOOLS/bin/cc"
+    echo "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=$TOOLS/bin/cc"
   } >> "$GITHUB_ENV"
   say "PATH scris in \$GITHUB_ENV pentru pasii urmatori"
 fi

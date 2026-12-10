@@ -103,18 +103,11 @@ public abstract class PacketDeflateMixin {
         OXI_INPUT.set(slice);
     }
 
-    @Redirect(
-        method = "*",
-        at = @At(value = "INVOKE", target = "Ljava/util/zip/Deflater;setInput(Ljava/nio/ByteBuffer;)V")
-    )
-    private static void oxi$setInputBuffer(Deflater self, java.nio.ByteBuffer input) {
-        self.setInput(input);
-        // Duplicate so reading it here does not move the Deflater's position.
-        final java.nio.ByteBuffer d = input.duplicate();
-        final byte[] b = new byte[d.remaining()];
-        d.get(b);
-        OXI_INPUT.set(b);
-    }
+    // NOT setInput(ByteBuffer): that overload arrived in Java 11, and this jar is
+    // compiled with --release 8 because 1.16.5 servers run JDK 8. The build said
+    // so in one line -- "incompatible types: ByteBuffer cannot be converted to
+    // byte[]" -- after the previous version of this file shipped it anyway. Two
+    // byte[] overloads are all NetworkManager's flush path can use on JDK 8.
 
     @Redirect(
         method = "*",
@@ -157,7 +150,7 @@ public abstract class PacketDeflateMixin {
         // the kernel is only asked when the JDK has consumed every input byte
         // and has nothing left to say (needsInput() == true). Anything else is
         // the JDK's own bytes, unchanged.
-        if (!self.needsInput() || self.getBytesRead() != inputLen) {
+        if (!self.needsInput() || self.getTotalIn() != inputLen) {
             return produced;
         }
         // Consumed: the next deflate() on this thread belongs to a new packet.
