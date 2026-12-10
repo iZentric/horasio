@@ -51,6 +51,9 @@ on:
         default: ""
       pack_ab:
         description: "A/B pe pack-ul real CUANTIC pe CatServer (yes)"
+      optimize:
+        description: "Optimizare masurata: 4 variante de flags/config, 49 chunk-uri (yes)"
+        default: ""
         default: ""
 
 jobs:
@@ -60,6 +63,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+
+      # MEASURED OPTIMISATION, FIRST.
+      # Four flag/config variants, one variable each, 49 chunks forceloaded as
+      # the load. No mods, no plugins, no players.
+      - name: Optimizare masurata (flags + config)
+        if: inputs.optimize == 'yes'
+        timeout-minutes: 60
+        continue-on-error: true
+        run: |
+          set +e
+          HEAP="${{ inputs.heap || '4G' }}" IDLE=120 bash tools/ci/optimize.sh 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "rc=$?" >> "$GITHUB_STEP_SUMMARY"
+          git add -f bench/live/opt-*.txt bench/live/opt-*.tsv 2>/dev/null
+          bash tools/ci/commit.sh -m "optimize: measured flags+config, no players" || true
+          git push origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null || true
 
       # THE PACK A/B GOES FIRST.
       # -----------------------
