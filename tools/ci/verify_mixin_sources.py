@@ -51,6 +51,21 @@ MODS_TOML = ROOT / "mods/oxihybrid-core/src/main/resources/META-INF/mods.toml"
 # more: a stub with extra members would hide a wrong call, a stub with fewer
 # would reject a correct one.
 STUBS = {
+    # Added when NetworkCompressMixin was written. Without it javac has no type
+    # for the @Mixin target and the build fails with "cannot find symbol:
+    # class NetworkManager" -- which is exactly how the level-1 deflater first
+    # shipped: red build step, no server boot, no measurement, one more hour
+    # spent on an import instead of on performance.
+    #
+    # The stub carries only what the mixin touches: the class name for @Mixin
+    # and nothing else, because the constructor redirect is matched by the
+    # string "java/util/zip/Deflater", not by a method on this type.
+    "net/minecraft/network/NetworkManager.java": """
+package net.minecraft.network;
+
+public class NetworkManager {
+}
+""",
     "net/minecraft/util/math/shapes/VoxelShapes.java": """
 package net.minecraft.util.math.shapes;
 
