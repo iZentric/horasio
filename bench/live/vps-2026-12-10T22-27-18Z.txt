@@ -1,0 +1,79 @@
+cati jucatori tine serverul, pe hardware-ul owner-ului
+data: 2026-12-10T22:27:18Z
+masina: 12 nuclee, 47 GB RAM
+director de lucru: /home/mcrunner/oxi-measure-2026-12-10T22-27-18Z
+jucatori: 20, tinut: 90s, heap: 4G
+
+port: 25580 (ales pentru ca era liber; serverul owner-ului nu e atins)
+java: openjdk version "17.0.21.1" 2026-11-17
+moduri: 0 -- ATENTIE: masuram un server GOL, nu serverul owner-ului.
+  REZULTATUL DE MAI JOS NU ESTE SERVERUL LUI. Modurile lui nu sunt in
+  repo (regula: moduri terțe nu se commit). Ca sa masori serverul real,
+  ruleaza cu --mods-from DIR (directorul lui de moduri).
+  da-mi directorul lui: bash tools/ci/vps_measure.sh --mods-from /cale/mods
+lansator: descarc o singura data https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar
+instalez mineflayer (o singura data, in /opt/actions-runner-horasio/_work/horasio/horasio/tools/ci/bot/node_modules)
+mineflayer: instalat (89 pachete)
+
+=== B-fara-rust (moduri: 0, jar Rust: no) ===
+  boot: 113s
+  VERDICT B-fara-rust: BROKE at 20 -- held 0 of 20
+  de ce: HOLD_JSON {"label":"B-fara-rust","requested":20,"joined":0,"still_connected":0,"peak_held":0,"broke_at":20,"rungs":[{"target":20,"joined_now":0,"alive":0,"lost":20,"join_ms":["socket closed by the ser
+  de ce: HOLD_ERR version=1.16.5 fml=applied
+  de ce: HOLD_ERR version=1.16.5 fml=applied
+  de ce: HOLD_ERR version=1.16.5 fml=applied
+  bot: HOLD_ERR version=1.16.5 fml=applied
+  bot: HOLD_ERR version=1.16.5 fml=applied
+  bot: HOLD_ERR version=1.16.5 fml=applied
+  bot: HOLD_ERR version=1.16.5 fml=applied
+  consum: CPU 6.5 nuclee (54% din 12 nuclee) | RSS 5213 MB | 39 eșantioane în 2.0 min
+    consum: CPU 6.5 nuclee (54% din 12 nuclee) | RSS 5213 MB | 39 eșantioane în 2.0 min
+  %: niciun jucator tinut; nu exista procent
+  tick overruns: 1
+  oprit. logs: /home/mcrunner/oxi-measure-2026-12-10T22-27-18Z/B-fara-rust/stdout.log
+  jar: 13328150 bytes
+  jar entries: 40
+  jar com/mojang count: 0
+  jar net/minecraft count: 0
+          318  2026-12-10 23:20   oxihybrid-core.mixins.json
+          130  2026-12-10 23:20   META-INF/MANIFEST.MF
+
+=== A-cu-rust (moduri: 1, jar Rust: yes) ===
+  boot: 132s
+  VERDICT A-cu-rust: BROKE at 20 -- held 0 of 20
+  de ce: HOLD_JSON {"label":"A-cu-rust","requested":20,"joined":1,"still_connected":0,"peak_held":0,"broke_at":20,"rungs":[{"target":20,"joined_now":1,"alive":0,"lost":20,"join_ms":["socket closed by the serve
+  de ce: HOLD_ERR version=1.16.5 fml=applied
+  de ce: HOLD_ERR version=1.16.5 fml=applied
+  de ce: HOLD_ERR version=1.16.5 fml=applied
+  bot: HOLD_ERR version=1.16.5 fml=applied
+  bot: HOLD_ERR version=1.16.5 fml=applied
+  bot: HOLD_ERR version=1.16.5 fml=applied
+  bot: HOLD_ERR version=1.16.5 fml=applied
+  consum: CPU 7.2 nuclee (60% din 12 nuclee) | RSS 5244 MB | 39 eșantioane în 2.0 min
+    consum: CPU 7.2 nuclee (60% din 12 nuclee) | RSS 5244 MB | 39 eșantioane în 2.0 min
+  %: niciun jucator tinut; nu exista procent
+  rust: OxiHybrid backend: nativ activ (ABI 1)
+  rust: OxiHybrid hook: mixin config: unknown (NoSuchMethodException: org.spongepowered.asm.service.modlauncher.MixinServiceModLauncher.getMixinConfigs()) | collision counter=VoxelShapeSweepMixin | deflater-level-1=on (a JDK-only win, no Rust) | packet-source: Network
+  rust: OxiHybrid kernel: kernel apelat: 4 jucatori de proba, 3 decizii AFK si 1 in gratie; net_stage: 4 octeti incadrati corect si parsati la intoarcere
+  rust: OxiHybrid hook: packet compress: UNPROVEN -- packet compress: reached=0 native=0 java=0 (n/a native) in=0B out=0B (n/a smaller) refusals=0
+  rust: OxiHybrid hook: packet compression level: 0 Deflater(s) at level 1, 0 left at the requested level -- THE MIXIN DID NOT APPLY, packets use the JDK default
+  rust: OxiHybrid hook: collision sweeps: ~0 (sampled 1 in 256), 0 counted, native=true
+  rust: OxiHybrid backend: nativ activ (ABI 1)
+  rust: OxiHybrid hook: mixin config: unknown (NoSuchMethodException: org.spongepowered.asm.service.modlauncher.MixinServiceModLauncher.getMixinConfigs()) | collision counter=VoxelShapeSweepMixin | deflater-level-1=on (a JDK-only win, no Rust) | packet-source: Network
+  rust: [OxiHybrid/native] afk_idle: kernel apelat: decizie AFK pe tot lotul, o singura intrare JNI pe tick
+  rust: [OxiHybrid/native] afk_idle: 1
+  rust: OxiHybrid kernel: kernel apelat: 4 jucatori de proba, 3 decizii AFK si 1 in gratie; net_stage: 4 octeti incadrati corect si parsati la intoarcere
+  rust: OxiHybrid hook: packet compress: UNPROVEN -- packet compress: reached=0 native=0 java=0 (n/a native) in=0B out=0B (n/a smaller) refusals=0
+  rust: OxiHybrid hook: packet compression level: 0 Deflater(s) at level 1, 0 left at the requested level -- THE MIXIN DID NOT APPLY, packets use the JDK default
+  rust: OxiHybrid hook: collision sweeps: ~0 (sampled 1 in 256), 0 counted, native=true
+  tick overruns: 1
+  oprit. logs: /home/mcrunner/oxi-measure-2026-12-10T22-27-18Z/A-cu-rust/stdout.log
+
+================ REZULTAT ================
+Ambele randuri au rulat. Diferenta dintre A-cu-rust si B-fara-rust,
+in cifrele de mai sus, este singurul numar care conteaza.
+
+Directorul de lucru: /home/mcrunner/oxi-measure-2026-12-10T22-27-18Z
+Poti sa-l stergi: rm -rf /home/mcrunner/oxi-measure-2026-12-10T22-27-18Z
+Nimic altceva de pe aceasta masina nu a fost modificat: nici panelul,
+nici wings, nici docker, nici firewall-ul, nici serverul de productie.
