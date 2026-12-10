@@ -31,23 +31,19 @@ say(){ echo "$@" | tee -a "$OUT"; }
 # from then on. If none exists, say so and stop: a variant that never started is
 # not a fast variant.
 JAVA_BIN="${JAVA_BIN:-}"
+[ -z "$JAVA_BIN" ] && JAVA_BIN="$(command -v java 2>/dev/null)"
 if [ -z "$JAVA_BIN" ]; then
-  for c in "$(command -v java 2>/dev/null)" \
-           "$HOME/.oxi-tools/jdk/bin/java" \
-           "$HOME/.oxi-tools"/jdk-*/bin/java \
-           /usr/lib/jvm/*/bin/java \
-           /usr/bin/java /usr/local/bin/java; do
-    [ -n "$c" ] && [ -x "$c" ] && { JAVA_BIN="$c"; break; }
+  for c in "$HOME/.oxi-tools/jdk/bin/java" /usr/lib/jvm/*/bin/java \
+           /usr/bin/java /usr/local/bin/java "$HOME"/.oxi-tools/jdk-*/bin/java; do
+    [ -x "$c" ] && { JAVA_BIN="$c"; break; }
   done
 fi
 if [ -z "$JAVA_BIN" ]; then
-  say "ESEC: nu am gasit java nicaieri. Cautat: PATH, ~/.oxi-tools/jdk, /usr/lib/jvm."
-  say "  pe masina asta: $(ls -d "$HOME"/.oxi-tools 2>/dev/null || echo 'fara ~/.oxi-tools')"
+  say "ESEC: nu am gasit java. PATH=$PATH"
+  say "  candidates: $(ls -d /usr/lib/jvm/* "$HOME"/.oxi-tools/jdk* 2>/dev/null | tr '\n' ' ')"
   exit 3
 fi
 say "   java: $JAVA_BIN  ($("$JAVA_BIN" -version 2>&1 | head -1))"
-say "   PATH: ${PATH}"
-say "   JAVA_HOME: ${JAVA_HOME:-<nesetat>}"
 
 say "== optimizare masurata, CatServer gol (0 moduri, 0 pluginuri, 0 jucatori)"
 say "   $STAMP  heap: $HEAP  idle: ${IDLE}s  forceload: 49 chunk-uri"
@@ -118,10 +114,28 @@ EOF
 eula=true
 EOF
   sed -i "s/^rcon.port=.*/rcon.port=$RCON_PORT/" "$d/server.properties" 2>/dev/null
+  # NO SUBSHELL AROUND $!.
+  # ----------------------
+  # The previous form was
+  #     ( cd "$d" && nohup java ... > boot.log 2>&1 & echo $! > pid.txt )
+  # and $! inside the parens is the PID of a process in the subshell's own job
+  # table -- not the java. Everything downstream then asked about the wrong
+  # number: liveness, the kill, the /proc read. Launch in this shell, with an
+  # absolute log path, so $! is the real thing from the first instruction.
   # shellcheck disable=SC2086
-  ( cd "$d" && exec setsid nohup "$JAVA_BIN" -Xms"${HEAP}" -Xmx"$HEAP" $flags \
-      -Dterminal.jline=false -Dterminal.ansi=false -jar server.jar nogui ) \
+  cd "$d" || return 1
+  nohup "$JAVA_BIN" -Xms"${HEAP}" -Xmx"$HEAP" $flags \
+      -Dterminal.jline=false -Dterminal.ansi=false -jar server.jar nogui \
       > "$d/boot.log" 2>&1 &
+  local pid=$!
+  echo "$pid" > "$d/pid.txt"
+  cd - >/dev/null || return 1
+  sleep 3
+  if ! kill -0 "$pid" 2>/dev/null; then
+    say "  $name: java a murit imediat (pid $pid)"
+    tail -6 "$d/boot.log" | sed 's/^/    /' | tee -a "$OUT"
+    return 1
+  fi
   local t0=$SECONDS
   # $! IS THE SUBSHELL, NOT JAVA. The launcher is
   #   ( cd ... && exec setsid nohup java ... ) &
@@ -129,11 +143,10 @@ EOF
   # milliseconds while java keeps running. The first version checked kill -0 $!
   # and concluded 'NU A BOOTAT' one second in, for every variant. Liveness is
   # asked of the process pattern instead, which is what actually matters.
-  local pat="opt-run/$name/server.jar"
   # wait for "Done (" -- that is the same instant every time
   for _ in $(seq 1 300); do
     if grep -qa "Done (" "$d/boot.log" 2>/dev/null; then break; fi
-    if ! pgrep -f "$pat" >/dev/null 2>&1; then
+    if ! kill -0 "$pid" 2>/dev/null; then
       say "  $name: NU A BOOTAT"; tail -8 "$d/boot.log" | sed 's/^/    /' | tee -a "$OUT"
       return 1
     fi
@@ -142,10 +155,9 @@ EOF
   local boot=$((SECONDS - t0))
   if ! grep -qa "Done (" "$d/boot.log" 2>/dev/null; then
     say "  $name: boot > ${boot}s, abandonat"
-    pkill -9 -f "$pat" 2>/dev/null; return 1
+    kill -9 "$pid" 2>/dev/null; return 1
   fi
-  local pid
-  pid="$(pgrep -f "$pat" | head -1)"
+
   # real load: 49 chunks, a 7x7 square around spawn
   python3 "$ROOT/tools/ci/rcon.py" 127.0.0.1 "$RCON_PORT" optpass \
     "forceload add -48 -48 48 48" "save-off" "save-all flush" >/dev/null 2>&1
@@ -161,12 +173,12 @@ EOF
   # half-written region file and, in the first version, left the process alive.
   python3 "$ROOT/tools/ci/rcon.py" 127.0.0.1 "$RCON_PORT" optpass "stop" >/dev/null 2>&1
   for _ in $(seq 1 40); do
-    pgrep -f "opt-run/$name/server.jar" >/dev/null 2>&1 || break
+    kill -0 "$pid" 2>/dev/null || break
     sleep 1
   done
-  pkill -9 -f "opt-run/$name/server.jar" 2>/dev/null
+  kill -9 "$pid" 2>/dev/null
   sleep 2
-  if pgrep -f "opt-run/$name/server.jar" >/dev/null 2>&1; then
+  if kill -0 "$pid" 2>/dev/null; then
     say "  ATENTIE: $name a supravietuit opririi; urmatoarea varianta ar fi poluata"
   fi
 }
