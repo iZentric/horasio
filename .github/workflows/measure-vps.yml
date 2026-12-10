@@ -43,6 +43,9 @@ on:
       serve:
         description: "lasa serverul PORNIT si iesi (cu-rust | fara-rust | gol=masoara)"
         default: ""
+      port:
+        description: "port fix (gol = alege unul liber din 25580-25680)"
+        default: ""
 
 jobs:
   measure:
@@ -156,6 +159,7 @@ jobs:
           PLAYERS: ${{ inputs.players || '30' }}
           SECONDS_HOLD: ${{ inputs.seconds || '120' }}
           JARS: ${{ inputs.jars || 'arclight-pack,oxihybrid' }}
+          PORT: ${{ inputs.port }}
           JAVA_XMX: ${{ inputs.heap || '4G' }}
         run: |
           # A PIPE EATS THE EXIT CODE, AND A MISSING FILE EATS THE RESULT.

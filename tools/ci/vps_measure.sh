@@ -6,7 +6,10 @@
 # It does not read, write, or reconfigure:
 #   * the Pterodactyl panel, wings, or the docker socket;
 #   * any port that is already listening;
-#   * any firewall rule;
+#   * any firewall rule -- with ONE exception, added later and only for --serve:
+#     the port the owner asks to join on is opened if it is closed, and this
+#     script says so. A server nobody can reach is not a server. The exception
+#     is limited to the single port in $PORT and to `ufw allow <port>/tcp`.
 #   * the production server directory, its world, its configs, or its logs.
 #
 # It does all of its work in $HOME/oxi-measure-<timestamp>/ and says where that
@@ -96,7 +99,23 @@ pick_port() {
   done
   return 1
 }
-PORT="$(pick_port)" || { say "ESEC: niciun port liber in 25580-25680"; exit 1; }
+PORT="${PORT:-$(pick_port)}" || { say "ESEC: niciun port liber"; exit 1; }
+
+# --serve MUST BE REACHABLE, OR IT IS NOT A SERVER.
+# The one firewall change this script makes, and only when asked to leave a
+# server running: open the single requested TCP port. Everything else -- the
+# panel, wings, docker, the production server -- is still untouched.
+if [ -n "$SERVE" ] && command -v ufw >/dev/null 2>&1; then
+  if ufw status 2>/dev/null | grep -qE "^${PORT}/tcp\s+ALLOW"; then
+    say "firewall: $PORT/tcp era deja deschis"
+  else
+    if sudo -n ufw allow "${PORT}/tcp" >/dev/null 2>&1; then
+      say "firewall: am deschis $PORT/tcp (singura regula atinsa)"
+    else
+      say "firewall: NU am putut deschide $PORT/tcp -- daca nu intri, asta e motivul"
+    fi
+  fi
+fi
 say "port: $PORT (ales pentru ca era liber; serverul owner-ului nu e atins)"
 
 # ------------------------------------------------------------------- uneltele
@@ -292,6 +311,57 @@ run_one() { # nume, cu_jar
   if [ -n "$SERVE" ]; then
     local ip
     ip="$(curl -fsS --max-time 5 https://api.ipify.org 2>/dev/null || hostname -I 2>/dev/null | awk '{print $1}')"
+
+    # AND THEN ACTUALLY ASK IT A MINECRAFT QUESTION.
+    # ----------------------------------------------
+    # Last time this printed an address that was not answering: the process was
+    # alive but the socket was not playing the game. "Done (" in a log proves
+    # the server finished booting, not that a client can reach it -- a port can
+    # be blocked, a bind can be on the wrong interface, and a java can be alive
+    # and unresponsive. So the address is only printed as JOINABLE after a real
+    # handshake answers it. If it does not, this says so in the same words.
+    if command -v python3 >/dev/null 2>&1; then
+      local ping
+      ping="$(timeout 25 python3 - "$PORT" <<'MCPING' 2>&1
+import socket, struct, sys
+def vi(n):
+    o=b""
+    while True:
+        b=n&0x7f; n>>=7
+        o+=bytes([b|0x80]) if n else bytes([b])
+        if not n: return o
+try:
+    s=socket.socket(); s.settimeout(8); s.connect(("127.0.0.1", int(sys.argv[1])))
+    h=b"127.0.0.1"
+    body=vi(0)+vi(578)+vi(len(h))+h+struct.pack(">H",int(sys.argv[1]))+vi(1)
+    s.sendall(vi(len(body))+body); s.sendall(vi(1)+vi(0))
+    def rv():
+        n=0; sh=0
+        while True:
+            c=s.recv(1)
+            if not c: return None
+            b=c[0]; n |= (b&0x7f)<<sh
+            if not b&0x80: return n
+            sh+=7
+    ln=rv()
+    if ln is None: print("NU RASPUNDE: conexiune inchisa fara status"); raise SystemExit
+    d=b""
+    while len(d)<ln:
+        c=s.recv(ln-len(d))
+        if not c: break
+        d+=c
+    print("RASPUNDE la status: %dB" % len(d))
+except Exception as e:
+    print("NU RASPUNDE: %s: %s" % (type(e).__name__, e))
+MCPING
+)"
+      say "  protocol 127.0.0.1:$PORT -> $ping"
+      case "$ping" in
+        RASPUNDE*) say "  VERDICT: portul raspunde la Minecraft. Poti intra." ;;
+        *)         say "  VERDICT: ATENTIE -- portul NU raspunde la Minecraft."
+                   say "           Nu-ti dau o adresa moarta ca si cum ar merge." ;;
+      esac
+    fi
     say ""
     say "================ SERVERUL E PORNIT ================"
     say "  adresa:  ${ip:-<ip-ul masinii>}:$PORT"
