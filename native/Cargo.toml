@@ -48,7 +48,13 @@ panic = "unwind"          # catch_unwind requires unwind, not abort
 # unit tests cover the boundaries. A debug build still checks.
 overflow-checks = false
 debug-assertions = false
-strip = "debuginfo"
+# SYMBOLS STAY IN RELEASE FROM NOW ON.
+# strip = "debuginfo" saved a few hundred KB in a .so that is packed inside a
+# jar. What it cost: every profile of a kernel -- cargo flamegraph, perf, the
+# noise_bench numbers broken down by function -- came back as addresses. You
+# cannot optimise what you cannot name, and the first video's whole point is
+# measure -> isolate -> optimise.
+strip = "none"
 
 [profile.bench]
 inherits = "release"

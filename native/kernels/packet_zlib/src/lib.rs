@@ -74,6 +74,30 @@ pub fn bound(len: usize) -> usize {
     len + (len >> 12) + (len >> 14) + (len >> 25) + 13
 }
 
+/// The output size the JVM must provide for [`deflate`] to never refuse.
+///
+/// <b>Why this exists and where the number comes from.</b> `bound()` is zlib's
+/// `compressBound`, which is correct for zlib's OWN `compress()` but not for a
+/// raw `deflate(..., Z_FINISH)` call: at level 1 zlib can choose stored blocks
+/// for incompressible input, and a 256-byte incompressible payload then produces
+/// MORE than `bound(256)` bytes. That is a real failure, caught by
+/// `threshold_sized_packet_roundtrips` the moment the level changed from 6 to 1
+/// -- the level-6 stream fit, the level-1 stream did not, and `deflate` returned
+/// None for a perfectly valid buffer.
+///
+/// <b>The formula.</b> A zlib stream is a 2-byte header, a deflate stream, and a
+/// 4-byte Adler-32. A stored-block deflate stream is 5 bytes of block header per
+/// 65,535 bytes plus the data. So the true worst case is
+/// `len + len/65535*5 + 6`, rounded up. `+ 64` covers the rounding and the
+/// empty-input edge, and costs 64 bytes on a buffer that is already megabytes.
+///
+/// A caller that sizes with this can never see a refusal, which is what makes
+/// the "output too small" branch a bug report instead of a normal path.
+#[must_use]
+pub fn output_bound(len: usize) -> usize {
+    len + (len / 65_535) * 5 + 6 + 64
+}
+
 /// Compresses `input` into `output` as one zlib stream; the bytes written, or
 /// `None` when `output` is too small (never at [`bound`]).
 #[must_use]

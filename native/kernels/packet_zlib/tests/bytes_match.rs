@@ -11,10 +11,12 @@
 //!      a disconnect, and it looks like a network problem);
 //!   3. bytes that are not zlib are refused, so the JDK can raise vanilla's error.
 
-use oxihybrid_packet_zlib::{bound, deflate, inflate, Inflated};
+use oxihybrid_packet_zlib::{bound, deflate, inflate, output_bound, Inflated};
 
 fn roundtrip(payload: &[u8]) {
-    let mut compressed = vec![0u8; bound(payload.len())];
+    // output_bound, not bound: at level 1 an incompressible 256-byte payload
+    // needs more than zlib's compressBound. See the doc comment on output_bound.
+    let mut compressed = vec![0u8; output_bound(payload.len())];
     let n = deflate(payload, &mut compressed).expect("deflate refused a valid buffer");
     let back = match inflate(&compressed[..n], &mut vec![0u8; payload.len() + 64]) {
         Inflated::Done(m) => m,

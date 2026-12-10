@@ -38,3 +38,11 @@ crate-type = ["cdylib", "rlib"]
 # bugs in code whose whole value is being 1:1 with Pumpkin.
 num-traits = "0.2"
 md5 = "0.7"
+
+# A benchmark that needs no criterion and no nightly: a plain bin with explicit
+# repetitions and a median. `cargo bench` would want nightly for #[bench], and a
+# kernel measured only on nightly is a kernel that is never measured.
+[[bin]]
+name = "noise_bench"
+path = "benches/noise.rs"
+bench = false
