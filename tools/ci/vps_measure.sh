@@ -260,7 +260,15 @@ run_one() { # nume, cu_jar
     #
     # A failure report is the tail of the log. That is the only thing that is
     # true regardless of what I expected to find.
-    tail -n 40 "$d/stdout.log" 2>/dev/null | cut -c1-200 | sed 's/^/    /' | tee -a "$RAPORT"
+    # the message line sits ABOVE the stack trace: MixinApplyError, "Mixin apply
+    # failed", "Critical injection failure", the mixin name, the target class.
+    grep -aE 'Mixin apply failed|MixinApplyError|Critical injection|InvalidInjection|Shadow|redirect.*not found|could not find|No obfuscation mapping|not found in target' \
+      "$d/stdout.log" 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | cut -c1-220 \
+      | head -22 | sed 's/^/    /' | tee -a "$RAPORT"
+    echo "    --- exceptions in order ---" | tee -a "$RAPORT"
+    grep -aE '^\S*\[[0-9:]+\] \[main/(ERROR|INFO)\].*(Exception|Error)' "$d/stdout.log" 2>/dev/null \
+      | sed 's/\x1b\[[0-9;]*m//g' | grep -v 'uncaughtException' | cut -c1-220 | head -12 | sed 's/^/    /' | tee -a "$RAPORT"
+    tail -n 12 "$d/stdout.log" 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | cut -c1-200 | sed 's/^/    /' | tee -a "$RAPORT"
     echo "    --- full log: $d/stdout.log ---" | tee -a "$RAPORT"
     kill -- -"$pid" 2>/dev/null; kill -9 -- -"$pid" 2>/dev/null
     return 1
