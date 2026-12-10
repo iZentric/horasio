@@ -33,3 +33,8 @@ name = "oxihybrid_worldgen_noise"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+# Two real dependencies, not vendored implementations. Both are on crates.io,
+# both are small, and writing either by hand would be a new source of parity
+# bugs in code whose whole value is being 1:1 with Pumpkin.
+num-traits = "0.2"
+md5 = "0.7"

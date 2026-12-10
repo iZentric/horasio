@@ -16,11 +16,16 @@ pub mod xoroshiro128;
 static SEED_UNIQUIFIER: AtomicU64 = AtomicU64::new(8682522807148012u64);
 
 pub fn get_seed() -> u64 {
-    let seed = SEED_UNIQUIFIER
-        .try_update(Ordering::Relaxed, Ordering::Relaxed, |val| {
-            Some(val.wrapping_mul(1181783497276652981u64))
-        })
-        .unwrap_or(0);
+    // `AtomicU64::try_update` is still unstable on the toolchain this workspace
+    // pins (1.88), and a kernel that needs nightly cannot ship in a release
+    // build on stable. `fetch_update` is the stable spelling of the same
+    // compare-and-swap loop, and it cannot fail here because the closure always
+    // returns Some.
+    let mut seed = 0u64;
+    let _ = SEED_UNIQUIFIER.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |val| {
+        seed = val.wrapping_mul(1181783497276652981u64);
+        Some(seed)
+    });
 
     let nanos = time::SystemTime::now()
         .duration_since(time::SystemTime::UNIX_EPOCH)

@@ -4,6 +4,11 @@
 //! are MIT, and -- importantly -- what has NOT been proven about it yet.
 
 pub mod math;
+
+/// Where `simplex.rs` looks: its `use super::GRADIENTS` resolves to the crate
+/// root, because the file is included as `pub mod simplex` from here. The table
+/// itself lives in `math` so `dot` and the values stay together.
+pub use math::GRADIENTS;
 pub mod random;
 
 #[path = "perlin.rs"]
