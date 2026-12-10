@@ -1,0 +1,161 @@
+PATH=/home/mcrunner/.oxi-tools/jdk/bin:/home/mcrunner/.oxi-tools/node/bin:/home/mcrunner/.cargo/bin:/home/mcrunner/.oxi-tools/node/bin:/home/mcrunner/.cargo/bin:/home/mcrunner/.oxi-tools/jdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
+cargo  /home/mcrunner/.cargo/bin/cargo
+rustc  /home/mcrunner/.cargo/bin/rustc
+java   /home/mcrunner/.oxi-tools/jdk/bin/java
+javac  /home/mcrunner/.oxi-tools/jdk/bin/javac
+node   /home/mcrunner/.oxi-tools/node/bin/node
+npm    /home/mcrunner/.oxi-tools/node/bin/npm
+git    /usr/bin/git
+curl   /usr/bin/curl
+== cargo build
+warning: kernels/worldgen_noise/Cargo.toml: file `/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/worldgen_noise/benches/noise.rs` found to be present in multiple build targets:
+  * `bin` target `noise_bench`
+  * `bench` target `noise`
+warning: `oxihybrid-worldgen-noise` (manifest) generated 1 warning
+    Updating crates.io index
+     Locking 7 packages to highest compatible versions
+      Adding md5 v0.7.0 (available: v0.8.1)
+   Compiling autocfg v1.5.1
+   Compiling zlib-rs v0.6.9
+   Compiling md5 v0.7.0
+   Compiling oxihybrid-clumps-xp v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/clumps_xp)
+   Compiling oxihybrid-entity-cull v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/entity_cull)
+   Compiling oxihybrid-long-map v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/long_map)
+   Compiling oxihybrid-net-stage v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/net_stage)
+   Compiling oxihybrid-spatial-hash v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/spatial_hash)
+   Compiling oxihybrid-stove-cook v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/stove_cook)
+   Compiling oxihybrid-tick-budget v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/tick_budget)
+   Compiling oxihybrid-tick-loop v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/tick_loop)
+   Compiling oxi-host v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/host)
+warning: unused import: `log_line`
+  --> kernels/net_stage/src/jni.rs:53:14
+   |
+53 |     log_int, log_line, pin_byte_array, JniEnv, JObject, OnceLog,
+   |              ^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `B` is never used
+   --> kernels/clumps_xp/src/lib.rs:214:11
+    |
+214 |     const B: i64 = 4096;
+    |           ^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `orb` is never used
+   --> kernels/clumps_xp/src/lib.rs:216:8
+    |
+216 |     fn orb(x: i64, y: i64, z: i64) -> Orb {
+    |        ^^^
+
+warning: unused variable: `n`
+   --> kernels/entity_cull/src/jni.rs:103:13
+    |
+103 |         let n = entity_count as usize;
+    |             ^ help: if this is intentional, prefix it with an underscore: `_n`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+error: linker `cc` not found
+  |
+  = note: No such file or directory (os error 2)
+
+error: could not compile `oxihybrid-tick-budget` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `oxihybrid-tick-loop` (lib) due to 1 previous error
+warning: `oxihybrid-clumps-xp` (lib) generated 2 warnings
+error: could not compile `oxihybrid-clumps-xp` (lib) due to 1 previous error; 2 warnings emitted
+error: could not compile `oxihybrid-stove-cook` (lib) due to 1 previous error
+warning: `oxihybrid-entity-cull` (lib) generated 1 warning
+error: could not compile `oxihybrid-entity-cull` (lib) due to 1 previous error; 1 warning emitted
+error: could not compile `oxihybrid-spatial-hash` (lib) due to 1 previous error
+warning: `oxihybrid-net-stage` (lib) generated 1 warning
+error: could not compile `oxihybrid-net-stage` (lib) due to 1 previous error; 1 warning emitted
+error: could not compile `oxihybrid-long-map` (lib) due to 1 previous error
+   rc=101
+== cargo test
+warning: kernels/worldgen_noise/Cargo.toml: file `/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/worldgen_noise/benches/noise.rs` found to be present in multiple build targets:
+  * `bin` target `noise_bench`
+  * `bench` target `noise`
+warning: `oxihybrid-worldgen-noise` (manifest) generated 1 warning
+   Compiling num-traits v0.2.19
+   Compiling oxihybrid-spatial-hash v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/spatial_hash)
+   Compiling oxihybrid-afk-idle v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/afk_idle)
+   Compiling oxihybrid-long-map v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/long_map)
+   Compiling oxihybrid-stove-cook v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/stove_cook)
+   Compiling oxihybrid-tick-loop v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/tick_loop)
+   Compiling oxihybrid-net-stage v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/net_stage)
+   Compiling oxihybrid-clumps-xp v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/clumps_xp)
+   Compiling oxihybrid-entity-cull v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/entity_cull)
+   Compiling flate2 v1.1.11
+   Compiling oxihybrid-tick-budget v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/tick_budget)
+error: linker `cc` not found
+  |
+  = note: No such file or directory (os error 2)
+
+warning: constant `B` is never used
+   --> kernels/clumps_xp/src/lib.rs:214:11
+    |
+214 |     const B: i64 = 4096;
+    |           ^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `orb` is never used
+   --> kernels/clumps_xp/src/lib.rs:216:8
+    |
+216 |     fn orb(x: i64, y: i64, z: i64) -> Orb {
+    |        ^^^
+
+error: could not compile `num-traits` (build script) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+warning: unused import: `log_line`
+  --> kernels/net_stage/src/jni.rs:53:14
+   |
+53 |     log_int, log_line, pin_byte_array, JniEnv, JObject, OnceLog,
+   |              ^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `n`
+   --> kernels/entity_cull/src/jni.rs:103:13
+    |
+103 |         let n = entity_count as usize;
+    |             ^ help: if this is intentional, prefix it with an underscore: `_n`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+error: could not compile `oxihybrid-tick-loop` (lib) due to 1 previous error
+warning: `oxihybrid-clumps-xp` (lib) generated 2 warnings
+error: could not compile `oxihybrid-clumps-xp` (lib) due to 1 previous error; 2 warnings emitted
+error: could not compile `oxihybrid-tick-budget` (lib) due to 1 previous error
+error: could not compile `oxihybrid-stove-cook` (lib) due to 1 previous error
+warning: `oxihybrid-entity-cull` (lib) generated 1 warning
+error: could not compile `oxihybrid-entity-cull` (lib) due to 1 previous error; 1 warning emitted
+error: could not compile `oxihybrid-afk-idle` (lib) due to 1 previous error
+error: could not compile `oxihybrid-spatial-hash` (lib) due to 1 previous error
+error: could not compile `oxihybrid-long-map` (lib) due to 1 previous error
+warning: `oxihybrid-net-stage` (lib) generated 1 warning
+error: could not compile `oxihybrid-net-stage` (lib) due to 1 previous error; 1 warning emitted
+error: could not compile `oxihybrid-long-map` (lib test) due to 1 previous error
+   rc=101
+== mixin annotations
+fetching https://maven.minecraftforge.net/org/spongepowered/mixin/0.8.4/mixin-0.8.4.jar
+mixin annotations: Maven, sha1 04ec7d77d9ab32596ca0b78bb123956734767e3a  <-- pin this
+   rc=0
+== build_mod
+compiling the @Mod stub
+the stub is compile-only; the shipped jar does not contain it, because at
+runtime Forge provides the real annotation and a duplicate class in a mod
+jar is how class-loading conflicts start
+sources include the mixin: 3 file(s)
+compiling 19 sources (decision layer)
+minecraft stubs only; the annotations come from the real jar
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/PacketDeflateMixin.java:111: error: incompatible types: ByteBuffer cannot be converted to byte[]
+        self.setInput(input);
+                      ^
+Note: Some messages have been simplified; recompile with -Xdiags:verbose to get full output
+1 error
+FAILED: javac (mixin)
+   rc=1
