@@ -100,6 +100,14 @@ jobs:
           run "cargo build" bash -c 'cd native && cargo build --release --workspace'
           run "cargo test"  bash -c 'cd native && cargo test --release --workspace'
           run "mixin annotations" bash tools/ci/fetch_mixin_jar.sh "" build/mixin-annotations.jar
+          # THE RUNNER IS SELF-HOSTED, SO NOTHING IS CLEAN BY DEFAULT.
+          # `build/` is gitignored, so checkout leaves the previous run's classes,
+          # jar and intermediates sitting there -- and every build after the first
+          # could hand the server a jar that no current source produced. That is a
+          # plausible explanation for six identical "Extra com/mojang/..." lines
+          # across four different build fixes, and it costs nine lines to remove
+          # as an explanation: wipe the products before building them.
+          rm -rf build/mod mods/oxihybrid-core/build
           run "build_mod" env MIXIN_SERVER_JAR="$PWD/build/mixin-annotations.jar" bash tools/ci/build_mod.sh
           tail -c 4000 build/diag/build.txt
           { echo "## vps build"; echo '```'; tail -60 build/diag/build.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
