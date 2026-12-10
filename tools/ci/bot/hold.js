@@ -111,7 +111,26 @@ function spawnOne(i) {
       finish('joined in ' + ((Date.now() - t0) / 1000).toFixed(1) + 's')
     })
     bot.on('error', (e) => {
-      if (!done) finish('error: ' + (e.message || e))
+      // `write EPIPE` IS NOT THE BUG, IT IS THE SOCKET CLOSING.
+      // ----------------------------------------------------
+      // Every failed run reported exactly this and nothing else. The socket is
+      // closed by the server while the bot is still writing its login, which
+      // on a Forge server means one of two things: the tagHost/version
+      // handshake never ran (protocol-forge absent or too late), or Forge
+      // answered and disconnected a "vanilla" peer. Both send a disconnect
+      // packet first, so the reason is captured here if it arrives, and named
+      // as unknown if it does not.
+      const msg = String((e && e.message) || e)
+      if (!done) {
+        const why = /EPIPE|ECONNRESET/.test(msg)
+          ? 'socket closed by the server while logging in (' + msg + ')' +
+            ' -- a Forge server refusing a vanilla handshake looks exactly like this'
+          : 'error: ' + msg
+        finish(why)
+      }
+    })
+    bot.on('end', (reason) => {
+      if (!done && !bot.spawned) errors.push('end before spawn: ' + (reason || 'no reason given'))
     })
     bot.on('kicked', (r) => {
       const why = typeof r === 'string' ? r : JSON.stringify(r)

@@ -157,13 +157,37 @@ cp -f "$LAUNCH" "$BASE/server.jar"
 
 # ------------------------------------------------------------------- boții
 BOTDIR="$ROOT/tools/ci/bot"
+# NPM INSTALL WAS SILENT, AND THAT IS WHY FOUR RUNS HAD ZERO BOTS.
+# --------------------------------------------------------------
+# Every install ran with >/dev/null 2>&1, so a failing npm looked exactly like
+# a working one. The receipt then said "BROKE at 30, held 0" and the real cause
+# -- no package, no protocol-forge, no node_modules at all -- was thrown away
+# before anyone could read it. Both lines go to the report from now on.
 if [ ! -d "$BOTDIR/node_modules/mineflayer" ]; then
   say "instalez mineflayer (o singura data, in $BOTDIR/node_modules)"
-  ( cd "$BOTDIR" && npm init -y >/dev/null 2>&1 \
-    && npm install --no-audit --no-fund mineflayer@4.20.1 >/dev/null 2>&1 \
-    && npm install --no-audit --no-fund \
-       "https://github.com/PrismarineJS/node-minecraft-protocol-forge/tarball/3d86a35acbb50c5a56e8e0ca5db5496230ad4362" >/dev/null 2>&1 ) \
-    || say "ATENTIE: mineflayer nu s-a instalat; randul va avea 0 boti"
+  mkdir -p "$BOTDIR"
+  ( cd "$BOTDIR" && npm install --no-audit --no-fund --loglevel=error \
+      mineflayer@4.20.1 \
+      "https://github.com/PrismarineJS/node-minecraft-protocol-forge/tarball/3d86a35acbb50c5a56e8e0ca5db5496230ad4362" \
+    ) > "$AREA/npm-install.log" 2>&1
+  if [ -d "$BOTDIR/node_modules/mineflayer" ]; then
+    say "mineflayer: instalat ($(ls -1 "$BOTDIR/node_modules" | wc -l) pachete)"
+  else
+    say "ATENTIE: mineflayer NU s-a instalat. Ultimele 5 linii din npm:"
+    tail -5 "$AREA/npm-install.log" | sed 's/^/    /' | tee -a "$RAPORT"
+    say "  randurile de mai jos vor avea 0 boti, si asta se va vedea in verdict."
+  fi
+fi
+
+# PROTOCOL-FORGE IS WHAT MAKES A MODDED SERVER ACCEPT A BOT AT ALL.
+# Without it Forge answers exactly what the GitHub issues describe:
+#   "Disconnecting VANILLA connection attempt: This server has mods that require
+#    Forge to be installed on the client."
+# and the socket closes mid-write -- which node reports as `write EPIPE`, the
+# error every failed run printed. A connection reset on a modded server is not a
+# network fault, it is the handshake never happening.
+if [ ! -d "$BOTDIR/node_modules/minecraft-protocol-forge" ]; then
+  say "ATENTIE: minecraft-protocol-forge lipseste -- un server Forge va refuza boții."
 fi
 
 run_one() { # nume, cu_jar
@@ -246,25 +270,36 @@ run_one() { # nume, cu_jar
     python3 "$ROOT/tools/ci/hold_pct.py" "$d" "$RAPORT" | tee -a "$RAPORT"
   fi
 
-  # VERDICTUL RUST, citit din logul serverului. Aici se vede daca kernelul a
-  # fost CHEMAT, nu doar incarcat: 'native=N' din linia de shutdown.
-  local log="$d/logs/latest.log"; [ -s "$log" ] || log="$d/stdout.log"
-  # EVERY OxiHybrid LINE, not just the three that happened to have a colon after
-  # the word. "OxiHybrid hook: packet compress: native=..." is the one that says
-  # whether the kernel was CALLED, and a pattern built from the other three
-  # silently dropped it.
-  grep -ahE "OxiHybrid" "$log" 2>/dev/null \
-    | sed -e 's/\x1b\[[0-9;]*m//g' -e 's/^.*\]: //' | awk '!seen[$0]++' \
-    | cut -c1-200 | sed 's/^/  rust: /' | tee -a "$RAPORT"
+  # STOP FIRST, THEN READ.
+  # ----------------------
+  # THE BUG THAT HID THE ONE NUMBER THAT MATTERS.
+  # Every shutdown line this mod writes -- "OxiHybrid hook: packet compress:
+  # native=N java=M" -- is written by a JVM shutdown hook. This script grepped
+  # the log BEFORE killing the server, so the count of kernel calls was not in
+  # the file yet, every single time. The receipt could only ever say "nemasurat"
+  # and the reason looked like the kernel never ran. It ran. We asked too early.
+  #
+  # So: stop the server, wait for the JVM to die, and only then read the log.
+  kill -TERM -- -"$pid" 2>/dev/null || kill "$pid" 2>/dev/null
+  for _ in $(seq 1 45); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+  kill -9 -- -"$pid" 2>/dev/null; wait "$pid" 2>/dev/null
+  # A shutdown hook flushes Logger output; give the file a moment on a busy box.
+  sleep 2
+
+  local log="$d/logs/latest.log"
+  [ -s "$log" ] || log="$d/stdout.log"
+  # Both files, because Forge writes its own logger to logs/latest.log while
+  # stdout.log holds the captured process output: the shutdown hook's line has
+  # shown up in one and not the other depending on the launcher.
+  for f in "$d/logs/latest.log" "$d/stdout.log"; do
+    [ -s "$f" ] || continue
+    grep -ahE "OxiHybrid" "$f" 2>/dev/null \
+      | sed -e 's/\x1b\[[0-9;]*m//g' -e 's/^.*\]: //' | awk '!seen[$0]++' \
+      | cut -c1-260 | sed 's/^/  rust: /' | tee -a "$RAPORT"
+  done
 
   say "  tick overruns: $(grep -ac 'Can.t keep up' "$d/stdout.log" 2>/dev/null || echo 0)"
 
-  # oprirea: intai frumos, apoi grupul intreg. Un java uitat pe VPS-ul
-  # owner-ului e exact genul de efect secundar pe care acest script nu are voie
-  # sa-l lase in urma.
-  kill -TERM -- -"$pid" 2>/dev/null || kill "$pid" 2>/dev/null
-  for _ in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
-  kill -9 -- -"$pid" 2>/dev/null; wait "$pid" 2>/dev/null
   say "  oprit. logs: $d/stdout.log"
   return 0
 }
