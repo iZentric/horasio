@@ -18,27 +18,15 @@ messages:
   outdated-client: Outdated client! Please use {0}
   outdated-server: Outdated server! I'm still on {0}
   restart: Server is restarting
-commands:
-  tab-complete: 0
-  send-namespaced: true
-  log: true
-  spam-exclusions:
-  - /skill
-  silent-commandblock-console: false
-  replace-commands:
-  - setblock
-  - summon
-  - testforblock
-  - tellraw
 settings:
   save-user-cache-on-stop-only: false
+  moved-wrongly-threshold: 0.0625
+  moved-too-quickly-multiplier: 10.0
+  log-villager-deaths: true
   bungeecord: false
   sample-count: 12
   player-shuffle: 0
   user-cache-size: 1000
-  moved-wrongly-threshold: 0.0625
-  moved-too-quickly-multiplier: 10.0
-  log-villager-deaths: true
   timeout-time: 60
   restart-on-crash: true
   restart-script: ./start.sh
@@ -60,6 +48,18 @@ advancements:
   - minecraft:story/disabled
 players:
   disable-saving: false
+commands:
+  tab-complete: 0
+  send-namespaced: true
+  log: true
+  spam-exclusions:
+  - /skill
+  silent-commandblock-console: false
+  replace-commands:
+  - setblock
+  - summon
+  - testforblock
+  - tellraw
 world-settings:
   default:
     verbose: false
@@ -83,8 +83,8 @@ world-settings:
     seed-portal: 34222645
     max-tnt-per-tick: 100
     mob-spawn-range: 6
-    wither-spawn-sound-radius: 0
     view-distance: default
+    wither-spawn-sound-radius: 0
     item-despawn-rate: 6000
     enable-zombie-pigmen-portal-spawns: true
     arrow-despawn-rate: 1200

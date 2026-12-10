@@ -2,7 +2,7 @@ profil sub sarcina: catserver
   jucători: 60, durată: 90s, heap: 4G
   moduri: 10
   Starlight: DA (motor de lumină rescris)
-  JFR: /home/runner/work/horasio/horasio/bench/profile/profile-catserver-20261210T010228Z.jfr
+  JFR: /home/runner/work/horasio/horasio/bench/profile/profile-catserver-20261210T010633Z.jfr
   setări: profile (10 ms), plus ObjectAllocationSample
   nuclee: server 0-1, boți 2-3
   se așteaptă 'Done ('
@@ -10,49 +10,49 @@ profil sub sarcina: catserver
   boți: 60
   VERDICT prof: HELD all 60 for 90s
   oprire (recording-ul se scrie la ieșire)
-  înregistrare: 7011328 bytes
+  înregistrare: 7556073 bytes
 
 == top metode după timp propriu ==
  self %  port   method
 ------------------------------------------------------------------------------
-  3.19%  PORT   java/util/HashMap.getNode
-  2.32%  PORT   it/unimi/dsi/fastutil/longs/Long2ObjectLinkedOpenHashMap.get
-  2.03%  PORT   it/unimi/dsi/fastutil/objects/ObjectBidirectionalIterator.back
-  2.03%  PORT   net/minecraft/block/AbstractBlock$AbstractBlockState.func_204519
-  1.99%    -    net/minecraft/world/gen/area/LazyArea.func_202678_a
-  1.85%    -    net/minecraft/util/math/shapes/VoxelShapeSpliterator.func_234878
-  1.56%    -    net/minecraft/world/gen/ImprovedNoiseGenerator.func_215458_a
-  1.34%    -    net/minecraft/world/gen/ImprovedNoiseGenerator.func_215456_a
-  1.27%    -    org/objectweb/asm/ClassReader.readCode
-  1.23%    -    net/minecraft/world/server/ServerChunkProvider.lambda$tickChunks
-  1.20%    -    net/minecraft/block/AbstractBlock$AbstractBlockState.func_204520
-  0.94%    -    java/util/function/Predicate.lambda$and$0
-  0.73%    -    net/minecraft/world/IWorldWriter.func_180501_a
+  4.57%  PORT   it/unimi/dsi/fastutil/longs/Long2ObjectLinkedOpenHashMap.get
+  3.15%  PORT   java/lang/Math.min
+  2.02%  PORT   net/minecraft/block/AbstractBlock$AbstractBlockState.func_204520
+  1.73%    -    net/minecraft/world/server/TicketManager.func_219356_a
+  1.53%    -    java/util/HashMap.getNode
+  1.46%    -    com/google/common/collect/HashBiMap.seekByKey
+  1.31%    -    it/unimi/dsi/fastutil/longs/Long2IntLinkedOpenHashMap.get
+  1.09%    -    net/minecraft/world/gen/layer/traits/IAreaTransformer1.func_2027
+  1.09%    -    net/minecraft/world/gen/NoiseChunkGenerator.func_230352_b_
+  1.06%    -    org/objectweb/asm/ClassReader.readCode
+  1.06%    -    java/lang/ThreadLocal$ThreadLocalMap.set
+  1.02%    -    net/minecraft/world/chunk/ChunkSection.func_177484_a
+  0.84%    -    com/google/common/collect/Iterators$3.hasNext
+  0.80%    -    net/minecraft/world/gen/surfacebuilders/DefaultSurfaceBuilder.fu
+  0.73%    -    com/google/common/collect/HashBiMap.seekByValue
   0.73%    -    net/minecraft/world/World.func_217353_a
-  0.69%    -    it/unimi/dsi/fastutil/longs/Long2IntLinkedOpenHashMap.get
-  0.69%    -    net.minecraft.world.server.ServerChunkProvider$$Lambda$5145/4397
-  0.69%    -    it/unimi/dsi/fastutil/ints/Int2ObjectLinkedOpenHashMap$ValueIter
-  0.69%    -    com/google/common/collect/Iterators$3.hasNext
-  0.65%    -    com/google/common/collect/RegularImmutableSet.contains
-  0.65%    -    net/minecraft/entity/player/ServerPlayerEntity.func_175149_v
-  0.62%    -    net/minecraft/network/datasync/EntityDataManager.func_187225_a
-  0.58%    -    com/google/common/collect/HashBiMap.seekByValue
-  0.54%    -    java/util/HashMap.putVal
-  0.54%    -    java/util/regex/Pattern.expr
-  0.54%    -    io/netty/buffer/PoolThreadCache.log2
-  0.54%    -    net/minecraft/world/server/ServerChunkProvider.func_225315_a
-  0.51%    -    net/minecraft/world/IWorldReader.func_225526_b_
-  0.51%    -    net/minecraft/world/spawner/WorldEntitySpawner.func_222262_a
-  0.51%    -    net/minecraft/world/server/ChunkManager$EntityTracker.func_22984
-  0.51%    -    java/util/concurrent/locks/AbstractQueuedSynchronizer.apparently
-  0.47%    -    net/minecraft/network/PacketBuffer.writeByte
-  0.44%    -    java/util/HashMap$HashIterator.nextNode
-  0.44%    -    net/minecraft/world/gen/surfacebuilders/DefaultSurfaceBuilder.fu
-  0.44%    -    net/minecraft/world/IWorldReader.func_217348_a
-  0.44%    -    java/lang/String.replaceAll
-  0.44%    -    java/util/stream/StreamOpFlag.fromCharacteristics
-  0.40%    -    it/unimi/dsi/fastutil/longs/Long2IntLinkedOpenHashMap.removeFirs
-  0.40%    -    net/minecraft/util/BitArray.func_188142_a
+  0.73%    -    net/minecraft/world/server/ServerChunkProvider.lambda$tickChunks
+  0.73%    -    net/minecraft/block/AbstractBlock$AbstractBlockState.func_229980
+  0.71%    -    net/minecraft/block/AbstractBlock$AbstractBlockState.func_204519
+  0.71%    -    net/minecraft/world/IWorldWriter.func_180501_a
+  0.71%    -    net/minecraft/world/IWorldReader.func_217348_a
+  0.71%    -    net/minecraft/util/math/shapes/VoxelShapeSpliterator.func_234878
+  0.62%    -    java/util/function/Predicate.lambda$and$0
+  0.60%    -    net/minecraft/world/gen/area/LazyArea.func_202678_a
+  0.60%    -    net.minecraft.world.server.ServerChunkProvider$$Lambda$5225/7341
+  0.58%    -    com/sun/crypto/provider/GHASH.getLong
+  0.58%    -    java/lang/String.equals
+  0.58%    -    org/objectweb/asm/ClassReader.readUtf
+  0.58%    -    net/minecraft/world/gen/carver/CaveWorldCarver.func_227206_a_
+  0.55%    -    java/util/Arrays.copyOf
+  0.55%    -    net/minecraft/world/IWorldReader.func_225526_b_
+  0.55%    -    java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryReleas
+  0.53%    -    net/minecraft/util/BitArray.func_188142_a
+  0.53%    -    com/google/common/collect/RegularImmutableSet.contains
+  0.47%    -    net/minecraft/world/gen/WorldGenRegion.func_217353_a
+  0.44%    -    java/util/HashMap.putVal
+  0.44%    -    java/lang/StringBuilder.append
+  0.44%    -    java/util/concurrent/locks/AbstractQueuedSynchronizer.acquireSha
 
 == alocări ==
 no jdk.ObjectAllocationSample events in this recording.
