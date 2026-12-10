@@ -1,11 +1,11 @@
-# packet hook, 2026-12-10T01:05:37Z
+# packet hook, 2026-12-10T01:07:21Z
 
 The question: does a byte go THROUGH the Rust kernel, or does the
 library only load? `backend: nativ activ` answered the second
 question for every kernel in this repo and never the first.
 
 ```
-FAIL native did not compress a 64 KiB packet
-
+OK 65536 -> 11388 bytes native
+packet compress: native=1 java=0 (100.0% native) in=65536B out=11388B (82.6% smaller) refusals=0
 
 ```
