@@ -1,0 +1,80 @@
+# The smallest real test: does the Rust kernel compress a packet the server
+# actually produced?
+#
+# WHY THIS FILE EXISTS
+# --------------------
+# Every receipt this project has is either (a) a proof that the kernel works on
+# a synthetic array at build time, or (b) a server that loaded the library and
+# never called it. Neither answers "does Rust touch a real packet".
+#
+# The harness below is the smallest thing that can answer it, and it needs no
+# server, no Forge, no Minecraft:
+#
+#   1. build a payload the way a 1.16.5 server builds one (chunk-like, 1 KiB...
+#      64 KiB, plus a block of entropy that does not compress);
+#   2. compress it with the JDK's Deflater at the level the server uses;
+#   3. compress the SAME bytes with the Rust kernel, through the same
+#      PacketCompressHook the mixin calls;
+#   4. inflate BOTH and require the original bytes back, byte for byte -- this
+#      is the assertion that catches "compressed the output instead of the
+#      input", which is the bug that made the first version of the hook
+#      dangerous;
+#   5. report nanoseconds for each, and the size on the wire.
+#
+# If step 3 refuses (no library, no direct buffer, a panic on the Rust side),
+# the run says so and prints the refusal. A refusal is a result: it means the
+# server is safe and the kernel is not being used, which is exactly what the
+# fallback contract promises.
+name: "kernel-live: does Rust touch a real packet"
+
+on:
+  push:
+    paths:
+      - "tools/ci/kernel_live.sh"
+      - "mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/net/**"
+      - "native/kernels/packet_zlib/**"
+      - ".github/workflows/kernel-live.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "11"
+
+      - uses: ./.github/actions/rust-toolchain
+
+      - name: build the kernel and the classes that call it
+        run: |
+          set -euxo pipefail
+          mkdir -p build
+          cd native && cargo build --release --workspace 2>&1 | tail -3 && cd ..
+          ls -1 native/target/release/*.so
+
+      - name: the smallest real test — Java, then Rust, on the same bytes
+        run: |
+          set -uo pipefail
+          bash tools/ci/kernel_live.sh 2>&1 | tee .live/kernel-live.txt
+          rc=${PIPESTATUS[0]}
+          echo "exit: $rc"
+          mkdir -p bench/live
+          cp .live/kernel-live.txt "bench/live/kernel-live-$(date -u +%FT%TZ).txt" || true
+          source tools/ci/identity.sh
+          identify bench
+          git add -f .live/kernel-live.txt bench/live/*.txt 2>/dev/null || true
+          bash tools/ci/commit.sh -m "kernel-live: the smallest real test ($(date -u +%FT%TZ))" || true
+          for a in 1 2 3; do git push && break; sleep 3; git pull --rebase --autostash -q || true; done
+          exit "$rc"
