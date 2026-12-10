@@ -12,13 +12,13 @@
 
 config-version: 12
 settings:
+  moved-too-quickly-multiplier: 10.0
+  log-villager-deaths: true
   bungeecord: false
   sample-count: 12
   player-shuffle: 0
   user-cache-size: 1000
   moved-wrongly-threshold: 0.0625
-  moved-too-quickly-multiplier: 10.0
-  log-villager-deaths: true
   timeout-time: 60
   restart-on-crash: true
   restart-script: ./start.sh
@@ -32,7 +32,16 @@ settings:
       max: 2048.0
     attackDamage:
       max: 2048.0
+advancements:
+  disable-saving: false
+  disabled:
+  - minecraft:story/disabled
+players:
+  disable-saving: false
 commands:
+  tab-complete: 0
+  send-namespaced: true
+  log: true
   spam-exclusions:
   - /skill
   silent-commandblock-console: false
@@ -41,15 +50,6 @@ commands:
   - summon
   - testforblock
   - tellraw
-  tab-complete: 0
-  send-namespaced: true
-  log: true
-advancements:
-  disable-saving: false
-  disabled:
-  - minecraft:story/disabled
-players:
-  disable-saving: false
 messages:
   restart: Server is restarting
   whitelist: You are not whitelisted on this server!
@@ -85,7 +85,6 @@ world-settings:
     mob-spawn-range: 6
     wither-spawn-sound-radius: 0
     view-distance: default
-    end-portal-sound-radius: 0
     item-despawn-rate: 6000
     enable-zombie-pigmen-portal-spawns: true
     arrow-despawn-rate: 1200
@@ -93,6 +92,7 @@ world-settings:
     hanging-tick-frequency: 100
     zombie-aggressive-towards-villager: true
     nerf-spawner-mobs: false
+    end-portal-sound-radius: 0
     entity-activation-range:
       animals: 32
       monsters: 32
