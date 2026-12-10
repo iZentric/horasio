@@ -51,10 +51,19 @@ SECONDS_HOLD="${SECONDS_HOLD:-120}"
 JAVA_XMX="${JAVA_XMX:-4G}"
 JARS="${JARS:-arclight-pack,oxihybrid}"
 MODS_FROM=""
+SERVE=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --mods-from) shift; MODS_FROM="${1:-}" ;;
+    # --serve MODE: boot one configuration and LEAVE IT RUNNING.
+    # ------------------------------------------------
+    # Everything else in this file measures and then stops. The owner asked for
+    # the opposite once: a server he can join with the optimization loaded. This
+    # mode builds one directory, boots it, waits for "Done (", prints the address,
+    # and exits WITHOUT killing the java -- so the process outlives the script.
+    # The journal line says where it is and what stops it.
+    --serve) shift; SERVE="${1:-cu-rust}" ;;
     *) echo "argument necunoscut: $1"; exit 2 ;;
   esac
   shift
@@ -275,6 +284,29 @@ run_one() { # nume, cu_jar
   fi
   say "  boot: ${booted}s"
 
+  # ---- --serve: STOP HERE, AND DO NOT KILL ANYTHING ----------------------
+  # The boot just succeeded. This is the only mode in the file that leaves the
+  # java running: it prints the address, the pid, the log path, and the command
+  # that stops it, then returns 0. Everything else in the file measures and
+  # cleans up; that is still true for every other flag.
+  if [ -n "$SERVE" ]; then
+    local ip
+    ip="$(curl -fsS --max-time 5 https://api.ipify.org 2>/dev/null || hostname -I 2>/dev/null | awk '{print $1}')"
+    say ""
+    say "================ SERVERUL E PORNIT ================"
+    say "  adresa:  ${ip:-<ip-ul masinii>}:$PORT"
+    say "  versiune: 1.16.5 Forge + Arclight (moduri + pluginuri merg)"
+    say "  pid:     $pid"
+    say "  direct:  $d"
+    say "  log:     $d/stdout.log"
+    say "  opreste: kill -- -$pid     (sau: kill $pid)"
+    say "  ramane pornit dupa ce acest script se termina."
+    say "==================================================="
+    printf '%s %s %s %s\n' "$pid" "$PORT" "${ip:-?}" "$d" > "$AREA/SERVE_INFO.txt"
+    say "  scris in $AREA/SERVE_INFO.txt"
+    return 0
+  fi
+
   # /proc, ca sa avem CPU si RSS din kernel, nu din impresii
   bash "$ROOT/tools/ci/sample_proc.sh" "$pid" "$d/resource.tsv" >/dev/null 2>&1 &
   local samp=$!
@@ -341,6 +373,17 @@ run_one() { # nume, cu_jar
 # ORDINEA CONTEAZA: fara jar primul. Daca al doilea nu apuca sa ruleze, primul
 # rand e tot o masuratoare folosibila; invers, nu.
 ran_b=0; ran_a=0
+# --serve BOOTS ONE ROW AND STOPS. There is no A/B in this mode: the point is a
+# server to join, not a difference to measure.
+if [ -n "$SERVE" ]; then
+  case "$SERVE" in
+    cu-rust|rust|oxihybrid) run_one "server-cu-rust" "yes" ;;
+    fara-rust|vanilla|baseline) run_one "server-fara-rust" "no" ;;
+    *) say "mod necunoscut pentru --serve: $SERVE (cu-rust | fara-rust)"; exit 2 ;;
+  esac
+  exit $?
+fi
+
 case ",$JARS," in *,arclight-pack,*) run_one "B-fara-rust" "no"  && ran_b=1 ;; esac
 case ",$JARS," in *,oxihybrid,*)     run_one "A-cu-rust"   "yes" && ran_a=1 ;; esac
 
