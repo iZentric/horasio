@@ -7,16 +7,51 @@ bridge compiled
 
 == 3. compile the mod's provider side against the bridge
 note: compiled against the @Mod stub is not available here; retrying with a generated stub
-mod compiled
-
-
-== 4. run it: bridge -> provider -> JNI -> kernel
-bridge active: true
-offer -> 0, -1 (-1 means 'Java decides this player')
-[OxiHybrid/native] afk_idle: kernel apelat: decizie AFK pe tot lotul, o singura intrare JNI pe tick
-[OxiHybrid/native] afk_idle: 0
-player 0 code: 1 (SET_AFK=1)
-PASS: the decision came from Rust
-
-harness exit=0
-exit=0
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/OxiHybridCore.java:64: error: cannot find symbol
+        LOG.info("OxiHybrid hook: " + ro.oxihybrid.core.net.PacketCompressHook.availability());
+                                                                              ^
+  symbol:   method availability()
+  location: class PacketCompressHook
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/net/PacketCompressProof.java:130: error: method deflateInto in class PacketCompressHook cannot be applied to given types;
+        check(PacketCompressHook.deflateInto(null, buf, 0, 2048) == 0,
+                                ^
+  required: byte[],int,int
+  found:    <null>,byte[],int,int
+  reason: actual and formal argument lists differ in length
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/net/PacketCompressProof.java:132: error: method deflateInto in class PacketCompressHook cannot be applied to given types;
+        check(PacketCompressHook.deflateInto(new Deflater(1), buf, 0, 16) == 0,
+                                ^
+  required: byte[],int,int
+  found:    Deflater,byte[],int,int
+  reason: actual and formal argument lists differ in length
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/net/PacketCompressProof.java:134: error: method deflateInto in class PacketCompressHook cannot be applied to given types;
+        check(PacketCompressHook.deflateInto(new Deflater(1), buf, 0, buf.length + 1) == 0,
+                                ^
+  required: byte[],int,int
+  found:    Deflater,byte[],int,int
+  reason: actual and formal argument lists differ in length
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/net/PacketCompressProof.java:136: error: method deflateInto in class PacketCompressHook cannot be applied to given types;
+        check(PacketCompressHook.deflateInto(new Deflater(1), buf, -1, 2048) == 0,
+                                ^
+  required: byte[],int,int
+  found:    Deflater,byte[],int,int
+  reason: actual and formal argument lists differ in length
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/net/PacketCompressProof.java:138: error: method deflateInto in class PacketCompressHook cannot be applied to given types;
+        check(PacketCompressHook.deflateInto(new Deflater(1), null, 0, 2048) == 0,
+                                ^
+  required: byte[],int,int
+  found:    Deflater,<null>,int,int
+  reason: actual and formal argument lists differ in length
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/net/PacketCompressProof.java:146: error: cannot find symbol
+        check(PacketCompressHook.availability() != null,
+                                ^
+  symbol:   method availability()
+  location: class PacketCompressHook
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/net/PacketCompressProof.java:147: error: cannot find symbol
+                "availability() answers at boot: " + PacketCompressHook.availability());
+                                                                       ^
+  symbol:   method availability()
+  location: class PacketCompressHook
+8 errors
+FAILED: the mod does not compile
+exit=1
