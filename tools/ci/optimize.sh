@@ -23,6 +23,30 @@ RCON_PORT="${RCON_PORT:-25575}"
 mkdir -p "$ROOT/bench/live"
 say(){ echo "$@" | tee -a "$OUT"; }
 
+# FIND JAVA, AND SAY WHERE IT IS.
+# ------------------------------
+# 'nohup: failed to run command java' four times in a row. The machine runs
+# Minecraft servers, so a JVM exists -- it is just not on the PATH this step
+# inherits. Ask every place it could be, print the answer, and use the full path
+# from then on. If none exists, say so and stop: a variant that never started is
+# not a fast variant.
+JAVA_BIN="${JAVA_BIN:-}"
+if [ -z "$JAVA_BIN" ]; then
+  for c in "$(command -v java 2>/dev/null)" \
+           "$HOME/.oxi-tools/jdk/bin/java" \
+           "$HOME/.oxi-tools"/jdk-*/bin/java \
+           /usr/lib/jvm/*/bin/java \
+           /usr/bin/java /usr/local/bin/java; do
+    [ -n "$c" ] && [ -x "$c" ] && { JAVA_BIN="$c"; break; }
+  done
+fi
+if [ -z "$JAVA_BIN" ]; then
+  say "ESEC: nu am gasit java nicaieri. Cautat: PATH, ~/.oxi-tools/jdk, /usr/lib/jvm."
+  say "  pe masina asta: $(ls -d "$HOME"/.oxi-tools 2>/dev/null || echo 'fara ~/.oxi-tools')"
+  exit 3
+fi
+say "   java: $JAVA_BIN  ($("$JAVA_BIN" -version 2>&1 | head -1))"
+
 say "== optimizare masurata, CatServer gol (0 moduri, 0 pluginuri, 0 jucatori)"
 say "   $STAMP  heap: $HEAP  idle: ${IDLE}s  forceload: 49 chunk-uri"
 
@@ -93,7 +117,7 @@ eula=true
 EOF
   sed -i "s/^rcon.port=.*/rcon.port=$RCON_PORT/" "$d/server.properties" 2>/dev/null
   # shellcheck disable=SC2086
-  ( cd "$d" && exec setsid nohup java -Xms"${HEAP}" -Xmx"$HEAP" $flags \
+  ( cd "$d" && exec setsid nohup "$JAVA_BIN" -Xms"${HEAP}" -Xmx"$HEAP" $flags \
       -Dterminal.jline=false -Dterminal.ansi=false -jar server.jar nogui ) \
       > "$d/boot.log" 2>&1 &
   local t0=$SECONDS

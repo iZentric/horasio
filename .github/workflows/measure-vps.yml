@@ -118,33 +118,6 @@ jobs:
           { echo "## toolchain"; echo '```'; cat /tmp/toolchain.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit "$rc"
 
-      # DUPĂ TOOLCHAIN, NU ÎNAINTE.
-      # ------------------------------
-      # Java nu e pe PATH până nu rulează vps_toolchain.sh (se instalează în
-      # $HOME și se scrie în $GITHUB_ENV). Prima versiune a stat primul pas, a
-      # găsit 'nohup: failed to run command java' de patru ori în opt secunde,
-      # și a raportat succes. Acum stă imediat după toolchain.
-      # ----------------------------------------
-      # `gh workflow run -f` a livrat inputs=NONE la toate cele trei dispatch-uri,
-      # deci orice condiție legată de un input a fost falsă și pasul a fost sărit
-      # -- raportat ca succes. Optimizarea e prima și e necondiționată: douăzeci
-      # de minute de măsurat, întotdeauna, pentru că altfel nu se întâmplă.
-      - name: Optimizare masurata (flags + config)
-        timeout-minutes: 90
-        run: |
-          set +e
-          HEAP=4G IDLE=120 bash tools/ci/optimize.sh 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
-          rc=${PIPESTATUS[0]}
-          echo "rc=$rc" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$rc" -ne 0 ]; then
-            echo "::error::optimize.sh a iesit cu $rc -- vezi sumarul, nu e o rulare reusita"
-            exit "$rc"
-          fi
-          git add -f bench/live/opt-*.txt bench/live/opt-*.tsv 2>/dev/null
-          bash tools/ci/commit.sh -m "optimize: measured flags+config, no players" || true
-          git push origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null || true
-
-
       - name: build kernels, run every Rust test, build the jar
         run: |
           # THE -e THAT ATE THE EVIDENCE.
@@ -214,6 +187,37 @@ jobs:
             cargo --version 2>&1 || echo "no cargo"
             rustc --version 2>&1 || echo "no rustc"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # CHIAR ÎNAINTE DE MĂSURĂTOAREA CARE MERGE.
+      # -----------------------------------------
+      # Pasul 'measure' bootează servere cu java la fiecare rulare, deci în
+      # acel mediu java există. Optimizarea stă acum imediat înaintea lui și
+      # moștenește exact același env, în loc să ghicească.
+      # ------------------------------
+      # Java nu e pe PATH până nu rulează vps_toolchain.sh (se instalează în
+      # $HOME și se scrie în $GITHUB_ENV). Prima versiune a stat primul pas, a
+      # găsit 'nohup: failed to run command java' de patru ori în opt secunde,
+      # și a raportat succes. Acum stă imediat după toolchain.
+      # ----------------------------------------
+      # `gh workflow run -f` a livrat inputs=NONE la toate cele trei dispatch-uri,
+      # deci orice condiție legată de un input a fost falsă și pasul a fost sărit
+      # -- raportat ca succes. Optimizarea e prima și e necondiționată: douăzeci
+      # de minute de măsurat, întotdeauna, pentru că altfel nu se întâmplă.
+      - name: Optimizare masurata (flags + config)
+        timeout-minutes: 90
+        run: |
+          set +e
+          HEAP=4G IDLE=120 bash tools/ci/optimize.sh 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          rc=${PIPESTATUS[0]}
+          echo "rc=$rc" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::optimize.sh a iesit cu $rc -- vezi sumarul, nu e o rulare reusita"
+            exit "$rc"
+          fi
+          git add -f bench/live/opt-*.txt bench/live/opt-*.tsv 2>/dev/null
+          bash tools/ci/commit.sh -m "optimize: measured flags+config, no players" || true
+          git push origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null || true
+
 
       - name: measure — same mods, with and without the jar, on this machine
         env:
