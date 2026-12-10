@@ -216,7 +216,14 @@ jobs:
           # expires and that this sandbox cannot read. The receipt is written
           # before the exit status is checked, so a failed run still explains
           # itself in a file on the branch.
+          # SAY WHAT WAS PRODUCED. Eight runs lost to a missing file that was
+          # never checked for: the glob silently matched nothing and the commit
+          # went ahead with other people's changes.
+          echo "--- fisiere opt scrise:" >> "$GITHUB_STEP_SUMMARY"
+          ls -la bench/live/opt-* 2>/dev/null | tee -a "$GITHUB_STEP_SUMMARY" || echo "  NICIUNUL" | tee -a "$GITHUB_STEP_SUMMARY"
           git add -f bench/live/opt-*.txt bench/live/opt-*.tsv 2>/dev/null
+          echo "--- staged:" >> "$GITHUB_STEP_SUMMARY"
+          git diff --cached --name-only | tee -a "$GITHUB_STEP_SUMMARY"
           bash tools/ci/commit.sh -m "optimize: measured flags+config, no players (rc=$rc)" || true
           git push origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null || true
           if [ "$rc" -ne 0 ]; then
