@@ -132,7 +132,10 @@ elif [ -d "$ROOT/bench/lineup/modpack/mods" ]; then
   cp -f "$ROOT/bench/lineup/modpack/mods"/*.jar "$BASE/mods/" 2>/dev/null || true
   say "moduri: $(ls -1 "$BASE/mods" | wc -l) din pachetul repo-ului"
 else
-  say "moduri: 0 -- ATENTIE: masuram un server gol, nu serverul owner-ului."
+  say "moduri: 0 -- ATENTIE: masuram un server GOL, nu serverul owner-ului."
+  say "  REZULTATUL DE MAI JOS NU ESTE SERVERUL LUI. Modurile lui nu sunt in"
+  say "  repo (regula: moduri terțe nu se commit). Ca sa masori serverul real,"
+  say "  ruleaza cu --mods-from DIR (directorul lui de moduri)."
   say "  da-mi directorul lui: bash tools/ci/vps_measure.sh --mods-from /cale/mods"
 fi
 
@@ -182,7 +185,14 @@ run_one() { # nume, cu_jar
   local start=$(date +%s)
   # setsid: procesul are propriul grup, deci kill pe grup il opreste intreg si
   # nu ramane un java pe masina owner-ului tinand portul.
+  # G1NewSizePercent IS STILL EXPERIMENTAL ON JDK 17.
+  # ------------------------------------------------
+  # Both rows refused to start with "VM option 'G1NewSizePercent' is experimental
+  # and must be enabled via -XX:+UnlockExperimentalVMOptions". The unlock has to
+  # come BEFORE the flag it unlocks, so it goes first. Same JVM flags on both
+  # rows, or the A/B measures the flags instead of the kernel.
   ( cd "$d" && exec setsid java -Xms"${JAVA_XMX%G}G" -Xmx"$JAVA_XMX" \
+      -XX:+UnlockExperimentalVMOptions \
       -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 \
       -XX:+AlwaysPreTouch -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 \
       -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 \
