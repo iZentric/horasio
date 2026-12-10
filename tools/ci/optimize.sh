@@ -144,7 +144,9 @@ EOF
   sleep 3
   if ! kill -0 "$pid" 2>/dev/null; then
     say "  $name: java a murit imediat (pid $pid)"
-    tail -6 "$d/boot.log" | sed 's/^/    /' | tee -a "$OUT"
+    grep -aoE "Unrecognized VM option '[^']*'|Error: Could not create|Error: A fatal exception" "$d/boot.log" 2>/dev/null \
+      | head -2 | sed 's/^/    cauza: /' | tee -a "$OUT"
+    tail -3 "$d/boot.log" | sed 's/^/    /' | tee -a "$OUT"
     return 1
   fi
   local t0=$SECONDS
@@ -156,15 +158,19 @@ EOF
   # asked of the process pattern instead, which is what actually matters.
   # wait for "Done (" -- that is the same instant every time
   for _ in $(seq 1 300); do
-    if grep -qa "Done (" "$d/boot.log" 2>/dev/null; then break; fi
+    if grep -qaE 'Done \(|For help, type "help"' "$d/boot.log" 2>/dev/null; then break; fi
     if ! kill -0 "$pid" 2>/dev/null; then
-      say "  $name: NU A BOOTAT"; tail -8 "$d/boot.log" | sed 's/^/    /' | tee -a "$OUT"
+      say "  $name: NU A BOOTAT"
+      # one line of cause beats eight of stack trace
+      grep -aoE "Unrecognized VM option '[^']*'|Error: Could not create|Failed to start|Exception in thread|java\.lang\.[A-Za-z]+Exception[^\n]{0,80}" "$d/boot.log" 2>/dev/null \
+        | head -2 | sed 's/^/    cauza: /' | tee -a "$OUT"
+      tail -3 "$d/boot.log" | sed 's/^/    /' | tee -a "$OUT"
       return 1
     fi
     sleep 1
   done
   local boot=$((SECONDS - t0))
-  if ! grep -qa "Done (" "$d/boot.log" 2>/dev/null; then
+  if ! grep -qaE 'Done \(|For help, type "help"' "$d/boot.log" 2>/dev/null; then
     say "  $name: boot > ${boot}s, abandonat"
     kill -9 "$pid" 2>/dev/null; return 1
   fi
@@ -202,7 +208,7 @@ run_variant aikar "$AIKAR"
 
 say ""
 say "--- B: Aikar + ZGC ---"
-run_variant zgc "-XX:+UseZGC -XX:+ZGenerational -XX:+AlwaysPreTouch -XX:+DisableExplicitGC"
+run_variant zgc "-XX:+UseZGC -XX:+AlwaysPreTouch -XX:+DisableExplicitGC"
 
 say ""
 say "--- C: Aikar, view 6 / sim 4 (mai putin de incarcat) ---"
