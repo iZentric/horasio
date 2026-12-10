@@ -182,10 +182,20 @@ jobs:
             # same world, same machine, minutes apart -- so the difference
             # between the two p50 numbers is the jar and nothing else. It is the
             # A/B this project has never been able to produce.
+            # IF THE JAR DID NOT BUILD, THE BASELINE STILL MATTERS.
+            # Last run died at 'build the Rust kernels' and took the whole
+            # measurement with it, including the half that needs no jar at all.
+            # The baseline is the number this project has never had; it must not
+            # be hostage to a Rust build step.
+            STAMP2="$(date -u +%Y-%m-%dT%H-%M-%SZ)"
             WITH_JAR=no  PORT=25581 DUR=120 bash tools/ci/tick_load.sh > /tmp/load-nojar.txt 2>&1
-            cp -f bench/live/load-*.txt bench/live/load-nojar-$(date -u +%Y-%m-%dT%H-%M-%SZ).txt 2>/dev/null
-            WITH_JAR=yes PORT=25582 DUR=120 bash tools/ci/tick_load.sh > /tmp/load-jar.txt 2>&1
-            cp -f bench/live/load-*.txt bench/live/load-jar-$(date -u +%Y-%m-%dT%H-%M-%SZ).txt 2>/dev/null
+            cp -f bench/live/load-*.txt "bench/live/load-nojar-$STAMP2.txt" 2>/dev/null
+            if ls mods/oxihybrid-core/build/libs/*.jar >/dev/null 2>&1; then
+              WITH_JAR=yes PORT=25582 DUR=120 bash tools/ci/tick_load.sh > /tmp/load-jar.txt 2>&1
+              cp -f bench/live/load-*.txt "bench/live/load-jar-$STAMP2.txt" 2>/dev/null
+            else
+              echo "jar-ul lipseste: rulez doar baza (fara jar)" | tee /tmp/load-jar.txt
+            fi
             echo "=== fara jar ==="; grep -aE "idle MSPT|MSPT sub load" /tmp/load-nojar.txt
             echo "=== cu jar ===";   grep -aE "idle MSPT|MSPT sub load" /tmp/load-jar.txt
             RC=0
