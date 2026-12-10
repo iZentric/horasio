@@ -2,7 +2,7 @@ profil sub sarcina: catserver
   jucători: 60, durată: 90s, heap: 4G
   moduri: 10
   Starlight: DA (motor de lumină rescris)
-  JFR: /home/runner/work/horasio/horasio/bench/profile/profile-catserver-20261210T005844Z.jfr
+  JFR: /home/runner/work/horasio/horasio/bench/profile/profile-catserver-20261210T010228Z.jfr
   setări: profile (10 ms), plus ObjectAllocationSample
   nuclee: server 0-1, boți 2-3
   se așteaptă 'Done ('
@@ -10,49 +10,49 @@ profil sub sarcina: catserver
   boți: 60
   VERDICT prof: HELD all 60 for 90s
   oprire (recording-ul se scrie la ieșire)
-  înregistrare: 6847171 bytes
+  înregistrare: 7011328 bytes
 
 == top metode după timp propriu ==
  self %  port   method
 ------------------------------------------------------------------------------
-  3.71%  PORT   net/minecraft/world/server/ServerTickList.func_205365_a
-  3.15%  PORT   net/minecraft/world/gen/NoiseChunkGenerator.func_230352_b_
-  2.84%  PORT   java/util/HashMap.getNode
-  2.15%  PORT   net/minecraft/world/gen/ImprovedNoiseGenerator.func_215458_a
-  2.00%    -    net/minecraft/world/gen/area/LazyArea.func_202678_a
-  1.65%    -    com/google/common/collect/HashBiMap.seekByKey
-  1.65%    -    net/minecraft/block/AbstractBlock$AbstractBlockState.func_204520
-  1.37%    -    org/objectweb/asm/ClassReader.readCode
-  1.34%    -    net/minecraft/world/gen/WorldGenRegion.func_217353_a
-  1.19%    -    net/minecraft/util/palette/PalettedContainer.func_222639_b
-  1.09%    -    net/minecraft/entity/player/ServerPlayerEntity.func_175149_v
-  0.87%    -    net/minecraft/world/gen/surfacebuilders/DefaultSurfaceBuilder.fu
-  0.84%    -    net/minecraft/world/gen/ImprovedNoiseGenerator.func_215456_a
-  0.81%    -    com/sun/crypto/provider/GHASH.getLong
-  0.81%    -    net/minecraft/block/AbstractBlock$AbstractBlockState.func_215704
-  0.72%    -    it/unimi/dsi/fastutil/ints/Int2ObjectLinkedOpenHashMap$ValueIter
-  0.69%    -    net/minecraft/world/server/ServerChunkProvider.lambda$tickChunks
-  0.69%    -    net/minecraft/util/registry/SimpleRegistry.func_148757_b
-  0.69%    -    net/minecraft/world/server/ServerChunkProvider.func_217233_c
-  0.66%    -    net.minecraft.world.server.ServerChunkProvider$$Lambda$5292/6472
-  0.62%    -    net/minecraft/world/biome/FuzzedBiomeMagnifier.func_225532_a_
-  0.62%    -    net/minecraft/world/gen/NoiseChunkGenerator.func_222552_a
-  0.62%    -    com/google/common/collect/Iterators$3.hasNext
-  0.59%    -    net/minecraft/world/chunk/ChunkPrimer.func_177436_a
-  0.59%    -    net/minecraft/world/server/ChunkManager$EntityTracker.func_22984
-  0.59%    -    net/minecraft/world/World.func_217353_a
-  0.56%    -    java/util/Arrays.copyOf
-  0.56%    -    java/util/regex/Pattern$Start.match
-  0.56%    -    com/google/common/base/Objects.equal
-  0.56%    -    net/minecraft/block/AbstractBlock$AbstractBlockState.func_204519
-  0.56%    -    net/minecraft/world/server/TicketManager.func_219356_a
-  0.53%    -    org/objectweb/asm/ClassReader.readUtf
-  0.53%    -    com/google/common/collect/RegularImmutableSet.contains
-  0.50%    -    java/util/stream/AbstractPipeline.evaluate
-  0.47%    -    net/minecraft/world/gen/Heightmap.func_202270_a
-  0.47%    -    net/minecraft/world/chunk/ChunkSection.func_177484_a
-  0.47%    -    net/minecraft/util/math/shapes/VoxelShapeSpliterator.func_234878
-  0.44%    -    net/md_5/specialsource/repo/JarRepo.findClass0
+  3.19%  PORT   java/util/HashMap.getNode
+  2.32%  PORT   it/unimi/dsi/fastutil/longs/Long2ObjectLinkedOpenHashMap.get
+  2.03%  PORT   it/unimi/dsi/fastutil/objects/ObjectBidirectionalIterator.back
+  2.03%  PORT   net/minecraft/block/AbstractBlock$AbstractBlockState.func_204519
+  1.99%    -    net/minecraft/world/gen/area/LazyArea.func_202678_a
+  1.85%    -    net/minecraft/util/math/shapes/VoxelShapeSpliterator.func_234878
+  1.56%    -    net/minecraft/world/gen/ImprovedNoiseGenerator.func_215458_a
+  1.34%    -    net/minecraft/world/gen/ImprovedNoiseGenerator.func_215456_a
+  1.27%    -    org/objectweb/asm/ClassReader.readCode
+  1.23%    -    net/minecraft/world/server/ServerChunkProvider.lambda$tickChunks
+  1.20%    -    net/minecraft/block/AbstractBlock$AbstractBlockState.func_204520
+  0.94%    -    java/util/function/Predicate.lambda$and$0
+  0.73%    -    net/minecraft/world/IWorldWriter.func_180501_a
+  0.73%    -    net/minecraft/world/World.func_217353_a
+  0.69%    -    it/unimi/dsi/fastutil/longs/Long2IntLinkedOpenHashMap.get
+  0.69%    -    net.minecraft.world.server.ServerChunkProvider$$Lambda$5145/4397
+  0.69%    -    it/unimi/dsi/fastutil/ints/Int2ObjectLinkedOpenHashMap$ValueIter
+  0.69%    -    com/google/common/collect/Iterators$3.hasNext
+  0.65%    -    com/google/common/collect/RegularImmutableSet.contains
+  0.65%    -    net/minecraft/entity/player/ServerPlayerEntity.func_175149_v
+  0.62%    -    net/minecraft/network/datasync/EntityDataManager.func_187225_a
+  0.58%    -    com/google/common/collect/HashBiMap.seekByValue
+  0.54%    -    java/util/HashMap.putVal
+  0.54%    -    java/util/regex/Pattern.expr
+  0.54%    -    io/netty/buffer/PoolThreadCache.log2
+  0.54%    -    net/minecraft/world/server/ServerChunkProvider.func_225315_a
+  0.51%    -    net/minecraft/world/IWorldReader.func_225526_b_
+  0.51%    -    net/minecraft/world/spawner/WorldEntitySpawner.func_222262_a
+  0.51%    -    net/minecraft/world/server/ChunkManager$EntityTracker.func_22984
+  0.51%    -    java/util/concurrent/locks/AbstractQueuedSynchronizer.apparently
+  0.47%    -    net/minecraft/network/PacketBuffer.writeByte
+  0.44%    -    java/util/HashMap$HashIterator.nextNode
+  0.44%    -    net/minecraft/world/gen/surfacebuilders/DefaultSurfaceBuilder.fu
+  0.44%    -    net/minecraft/world/IWorldReader.func_217348_a
+  0.44%    -    java/lang/String.replaceAll
+  0.44%    -    java/util/stream/StreamOpFlag.fromCharacteristics
+  0.40%    -    it/unimi/dsi/fastutil/longs/Long2IntLinkedOpenHashMap.removeFirs
+  0.40%    -    net/minecraft/util/BitArray.func_188142_a
 
 == alocări ==
 no jdk.ObjectAllocationSample events in this recording.
