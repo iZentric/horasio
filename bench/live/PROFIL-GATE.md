@@ -20,7 +20,11 @@ Starea la 2026-12-10. Scris aici ca să nu depindă de memoria nimănui.
 
 ## Regula, când cifrele apar
 
-O metodă cu self time mare e **candidată la analiză**, nu la portare. Din
+O metodă cu self time mare e **candidată la testare**, nu la portare și nu la
+păstrare. Clasificarea „lot de bytes" vs „apel mic" se face din numele și codul
+metodei, deci **decide ce se testează, nu ce rămâne**. Ce rămâne se decide doar
+prin măsurătoarea cu și fără X, pe serverul real. O metodă bănuită „bună pentru
+Rust" care nu trece poarta se scoate la fel de repede ca una bănuită „rea". Din
 `bench/results/kernel-java-vs-rust.txt`, măsurat:
 
 ```
