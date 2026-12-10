@@ -74,13 +74,34 @@ jobs:
 
       - name: build kernels, run every Rust test, build the jar
         run: |
-          set -uo pipefail
-          cd native && cargo build --release --workspace 2>&1 | tail -3
-          cargo test --release --workspace 2>&1 | tail -20
-          cd ..
-          bash tools/ci/fetch_mixin_jar.sh "" build/mixin-annotations.jar \
-            || { echo "::error::cannot fetch the Mixin annotations"; exit 1; }
-          MIXIN_SERVER_JAR="$PWD/build/mixin-annotations.jar" bash tools/ci/build_mod.sh 2>&1 | tail -25
+          # set -x AND A PUBLISHED LOG, because this step failed on the runner and
+          # the reason was invisible: the next step was SKIPPED, so the only
+          # record of the failure was a blob-hosted log this sandbox cannot read.
+          set -uxo pipefail
+          mkdir -p build/diag
+          {
+            echo "== cargo build"
+            ( cd native && cargo build --release --workspace ) 2>&1 | tail -20
+            echo "== cargo test"
+            ( cd native && cargo test --release --workspace ) 2>&1 | tail -30
+            echo "== mixin annotations"
+            bash tools/ci/fetch_mixin_jar.sh "" build/mixin-annotations.jar 2>&1 | tail -5
+            echo "== build_mod"
+            MIXIN_SERVER_JAR="$PWD/build/mixin-annotations.jar" \
+              bash tools/ci/build_mod.sh 2>&1 | tail -40
+          } | tee build/diag/build.txt
+          # rc from the last command in the group, which is build_mod.sh; the
+          # earlier ones are allowed to speak and are read by a human.
+          if ! ls mods/oxihybrid-core/build/libs/*.jar >/dev/null 2>&1; then
+            echo "::error::no jar was built; the reason is the last 40 lines above"
+            mkdir -p bench/live
+            cp build/diag/build.txt "bench/live/vps-build-fail-$(date -u +%FT%TZ).txt"
+            git add -f bench/live/*.txt
+            bash tools/ci/commit.sh -m "measure-vps: the build failed on the runner (the log)" || true
+            for a in 1 2 3; do git push && break; sleep 4; git pull --rebase --autostash -q || true; done
+            exit 1
+          fi
+          ls -l mods/oxihybrid-core/build/libs/*.jar
 
       - name: measure — same mods, with and without the jar, on this machine
         env:
