@@ -80,6 +80,18 @@ jobs:
           } 2>&1 | tee /tmp/machine.txt
           { echo "## machine, before anything runs"; echo '```'; cat /tmp/machine.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
+      # The machine that runs Minecraft servers has a JRE, not a JDK, and no
+      # cargo and no node. That is the whole reason the first three runs were
+      # red. Put the tools in $HOME, no sudo, no system packages, nothing that
+      # touches Pterodactyl or the friend's shell.
+      - name: the toolchain, in $HOME, without sudo
+        run: |
+          set -uo pipefail
+          bash tools/ci/vps_toolchain.sh 2>&1 | tee /tmp/toolchain.txt
+          rc=${PIPESTATUS[0]}
+          { echo "## toolchain"; echo '```'; cat /tmp/toolchain.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+
       - name: build kernels, run every Rust test, build the jar
         run: |
           # THE -e THAT ATE THE EVIDENCE.
