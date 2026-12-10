@@ -461,6 +461,22 @@ jobs:
           fi
           bash tools/ci/mf_hold.sh "${{ inputs.players || '30' }}" "${{ inputs.seconds || '120' }}" "${{ inputs.jars || 'arclight-pack,oxihybrid' }}"
 
+      # THE A/B THAT MAKES THE FLAG SET A MEASUREMENT INSTEAD OF A BELIEF.
+      # Same jars, same bots, same machine, same heap. Only the collector flags
+      # differ. Two runs back to back on one runner is the only way to compare
+      # them: a flag set measured on a different machine at a different hour is
+      # not a comparison, and this repo has already produced one receipt that
+      # contradicted another for exactly that reason.
+      - name: the same servers with tuned GC flags, for the A/B
+        if: inputs.gc_ab == 'true'
+        run: |
+          set -uo pipefail
+          JVM_FLAGS_SET=aikar bash tools/ci/mf_hold.sh \
+            "${{ inputs.players || '30' }}" \
+            "${{ inputs.seconds || '120' }}" \
+            "${{ inputs.jars || 'arclight-pack,oxihybrid' }}" 2>&1 | tee -a .live/gc-ab.txt
+          echo "::notice::A/B written: .live/gc-ab.txt (plain) and the receipt above (aikar)"
+
       - name: commit the receipt
         if: always()
         run: |

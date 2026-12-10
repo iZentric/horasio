@@ -421,7 +421,18 @@ PY
     say "           diferențele dintre rulări pot fi mai mari decât efectul măsurat"
   fi
 
-  ( cd "$dir" && exec $pin_server java -Xms"$JAVA_XMS" -Xmx"$JAVA_XMX" -XX:+UseG1GC $JAVA_EXTRA \
+  # THE FLAGS COME FROM ONE FILE, AND THE RECEIPT SAYS WHICH SET RAN.
+  # Every earlier receipt here was produced with -XX:+UseG1GC and no tuning --
+  # G1 defaults to a ~5% young generation, and a Minecraft tick is almost entirely
+  # short-lived objects. The 87 pauses / 2023 ms in the 100-player receipt is that
+  # default, not a shortage. tools/ci/jvm_flags.sh holds both sets so an A/B is a
+  # measurement and not an opinion.
+  JVM_FLAGS_SET="${JVM_FLAGS_SET:-plain}"
+  # shellcheck disable=SC1091
+  source tools/ci/jvm_flags.sh
+  FLAGS=$(jvm_flags "$JVM_FLAGS_SET" "$JAVA_XMX") || { say "  bad JVM_FLAGS_SET"; continue; }
+  say "  jvm: $JVM_FLAGS_SET ($(echo "$FLAGS" | wc -l) flags)"
+  ( cd "$dir" && exec $pin_server java $FLAGS $JAVA_EXTRA \
       -Xlog:gc*:file="$PWD/gc.log":time,uptime,level,tags \
       -jar server.jar nogui > stdout.log 2>&1 ) &
   pid=$!
