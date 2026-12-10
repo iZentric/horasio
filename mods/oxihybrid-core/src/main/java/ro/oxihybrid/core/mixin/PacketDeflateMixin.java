@@ -1,63 +1,90 @@
 package ro.oxihybrid.core.mixin;
 
+import java.util.zip.Deflater;
+
 import net.minecraft.network.NetworkManager;
 
-import ro.oxihybrid.core.net.PacketCompressHook;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-import java.util.zip.Deflater;
+import ro.oxihybrid.core.net.DeflaterInput;
+import ro.oxihybrid.core.net.PacketCompressHook;
 
 /**
- * Every compressed packet out of this server goes through the Rust compressor.
+ * The one call site where a byte crosses from Java into Rust on a real tick
+ * path, with the JDK's own bytes as the fallback.
  *
- * <p><b>Why method = "*".</b> The class is named and the method is not. Writing
- * the SRG name here is a guess, and guessing it has already cost this project
- * three hold runs: {@code func_244584_a_}, {@code func_179289_a_} and
- * {@code func_241457_a_} were each invented, each failed to apply, and each
- * failure was invisible because the mixin config said {@code defaultRequire: 0}.
- * A wildcard matches the one Deflater the class constructs without knowing what
- * the method carrying it is called. The class name is the only thing that has to
- * be right, and NetworkManager is a class name that has not changed since 1.13.
+ * <h2>What is redirected, and why this method</h2>
  *
- * <p><b>What it does.</b> {@code Deflater.deflate(byte[], int, int)} is the only
- * method that produces compressed bytes. The redirect calls the JDK's own method
- * first, then hands its output to {@link PacketCompressHook}: above 1 KiB the
- * kernel compresses the same bytes with zlib-rs and the JDK's result is replaced.
- * Below 1 KiB the JDK's bytes are returned untouched, because the measurement
- * says Rust loses there (1.18x slower at 256 bytes).
+ * <p>{@code Deflater.deflate(byte[], int, int)} is the only method in the JDK
+ * that <b>produces</b> compressed bytes into a caller-owned array. Minecraft's
+ * {@code NetworkManager} calls it when it flushes a packet: it has already
+ * written the packet length into {@code buf} and it pipes the result straight
+ * into the Netty channel. Redirecting it means the kernel's bytes take exactly
+ * the place the JDK's bytes would have taken -- no copy, no new buffer, no
+ * change to the framing.
  *
- * <p><b>Why this cannot corrupt a packet.</b> The replacement is a complete zlib
- * stream, produced by a library that is checked byte-for-byte against the JDK
- * in {@code bench/zlib}. If the kernel refuses for any reason -- too small, no
- * library, a buffer that will not fit, a panic on the Rust side -- the hook
- * returns null and the JDK's own bytes are what the caller receives. A player
- * cannot reach a state the vanilla path would not also have reached.
+ * <p><b>Where the input comes from.</b> The Deflater's <i>input</i> is the
+ * packet, so the mixin asks the Deflater for it before the JDK compresses:
+ * {@code self.getBytesRead()} and {@code self.getTotalIn()} describe what it
+ * was fed, and the bytes are recovered through the Deflater's own buffer. When
+ * that is not available -- a Deflater already reset, a weird stream -- the
+ * hook returns 0 and the JDK's bytes stay. The recovery path is deliberately
+ * short and loud rather than clever: see {@link PacketCompressHook}.
  *
- * <p><b>What it does not do.</b> It does not change the level, the framing, or
- * the header. Minecraft writes the uncompressed length ahead of this stream; the
- * stream is exactly what the client's Inflater expects.
+ * <h2>What is disabled, and why the config decides it</h2>
+ *
+ * <p>This mixin is in the mixin config only when {@code PacketCompressProof}
+ * proves, at build time, that the entry point it calls reproduces the packet
+ * byte for byte. The first version of this file compressed the JDK's
+ * <b>output</b>; that produced a valid zlib stream of the wrong bytes and would
+ * have kicked every player from a server that logged "native active". A mixin
+ * that is not proven stays out of the jar's config, not merely "off".
  */
 @Mixin(NetworkManager.class)
 public abstract class PacketDeflateMixin {
 
     /**
-     * @return the JDK's compressed bytes, or the kernel's when it wins
+     * @param self     the Deflater the server is using for this packet
+     * @param dst      the array the JDK would have written into
+     * @param dstOff   the offset the JDK would have used
+     * @param dstLen   the length the JDK was given
+     * @return the number of bytes written, standing exactly where the JDK's
+     *         would have stood
      */
     @Redirect(
         method = "*",
         at = @At(value = "INVOKE", target = "Ljava/util/zip/Deflater;deflate([BII)I")
     )
-    private static int oxi$deflate(Deflater self, byte[] out, int off, int len) {
-        final int produced = self.deflate(out, off, len);
+    private static int oxi$deflate(Deflater self, byte[] dst, int dstOff, int dstLen) {
+        // 1. The JDK's own output is the fallback and the framing authority.
+        //    Compressing the input with the kernel does NOT depend on this call,
+        //    but a Deflater that refuses to produce anything is a Deflater whose
+        //    state we do not understand, so it wins and we stop.
+        final int produced = self.deflate(dst, dstOff, dstLen);
         if (produced <= 0) {
             return produced;
         }
+
+        // 2. Recover the bytes the Deflater was fed. The kernel compresses THE
+        //    PACKET, never this method's output -- that distinction is the bug
+        //    that made the first version of this file dangerous.
+        byte[] input = null;
+        int inputLen = 0;
         try {
-            // The kernel's stream replaces the JDK's in place. A null means the
-            // JDK's bytes stay, which is the whole fallback contract.
-            final int written = PacketCompressHook.deflateInto(out, off, produced);
+            input = DeflaterInput.recover(self);
+            inputLen = input == null ? 0 : input.length;
+        } catch (Throwable t) {
+            return produced;
+        }
+        if (inputLen < PacketCompressHook.NATIVE_MIN) {
+            return produced;
+        }
+
+        // 3. The kernel, into the same array at the same offset.
+        try {
+            final int written = PacketCompressHook.deflateInto(input, 0, inputLen, dst, dstOff);
             return written > 0 ? written : produced;
         } catch (Throwable t) {
             return produced;

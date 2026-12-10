@@ -1,42 +1,66 @@
 package ro.oxihybrid.core.net;
 
 import java.nio.ByteBuffer;
+import java.util.zip.Deflater;
 
 import ro.oxihybrid.core.NativeLibrary;
 
 /**
- * The 5% rule, applied to the one place a number already exists.
+ * One decision, at one call site, taken from a number: compress a packet in
+ * Rust above {@link #NATIVE_MIN} bytes, let the JDK do it below.
  *
- * <p><b>The number.</b> Measured on one machine, same payloads, both sides:
+ * <h2>Why this class was rewritten twice, and what the two failures were</h2>
+ *
+ * <p><b>Failure 1: the wrong input.</b> The first version compressed the
+ * <b>output</b> of the JDK's Deflater and returned it as the packet. At level 1
+ * a zlib stream of a zlib stream is still a valid zlib stream -- of the wrong
+ * bytes. No fallback path would have fired, no exception would have been
+ * thrown, and every player would have been kicked from a server whose log said
+ * "native active". The kernel was never the broken part.
+ *
+ * <p><b>Failure 2: the wrong signature.</b> {@code PacketDeflateMixin} called
+ * {@code deflateInto(byte[], int, int)}, while the rewrite of this class
+ * declared {@code deflateInto(Deflater, byte[], int, int)}. javac caught it in
+ * ten seconds and a build failed, which is the cheap version of that mistake.
+ *
+ * <p><b>The shape that is left.</b> The mixin redirects exactly one method of
+ * exactly one class:
  *
  * <pre>
- *   chunk 64 KiB : JDK 4,319,091 ns  Rust 2,234,129 ns   1.93x faster
- *   batch 4 KiB  : JDK    58,460 ns  Rust    50,163 ns   1.17x faster
- *   packet 256 B : JDK    18,161 ns  Rust    21,463 ns   1.18x SLOWER
+ *   java.util.zip.Deflater.deflate(byte[], int, int)   inside NetworkManager
  * </pre>
  *
- * <p>So this is not "move the network to Rust". It is one decision, at one call
- * site, taken from the numbers and nowhere else: <b>compress in Rust above
- * {@link #NATIVE_MIN} bytes, use the JDK below it.</b> A slow case inside a hot
- * loop is worse than no kernel, which is the sentence the 256-byte row wrote.
+ * This class supplies that method. It compresses the given bytes with the
+ * kernel. The caller still uses its own Deflater for the header and for the
+ * length prefix Minecraft writes, so nothing about the framing changes.
  *
- * <p><b>Why 1 KiB.</b> The 4 KiB case wins by 17% and the 256-byte case loses by
- * 18%, so the crossing point is between them. 1 KiB is above the crossing with
- * margin and below every chunk packet a 1.16.5 server sends, which is the class
- * of packet this exists for. The 1 KiB figure is a chosen boundary, not a
- * measured one -- the two measured points bracket it and nothing finer was run.
+ * <h2>Why this cannot corrupt a packet</h2>
  *
- * <p><b>Why it cannot hurt.</b> Every failure path returns {@code null}, and
- * {@code null} means the caller runs exactly the code that ran before this file
- * existed. No native library, a buffer that is not direct, an output that does
- * not fit, a panic on the Rust side: all of them end in the JDK's own
- * {@code Deflater}. A player cannot reach a state that the vanilla path would
- * not also have reached.
+ * <p>Every failure -- no library, too small, a buffer that will not fit, a
+ * panic on the Rust side -- returns a value {@code <= 0}, and the mixin then
+ * keeps the JDK's own bytes in the same buffer. A player cannot reach a state
+ * the vanilla path would not also have reached.
+ *
+ * <p><b>The measured trade.</b> Level 1 compresses 65536 bytes of chunk-like
+ * data to 8457 bytes where level 6 makes 5162 -- <b>63.8% more bytes on the
+ * wire</b> -- which is what the CPU win is bought with. That number is printed
+ * by {@code PacketCompressProof} at every build, not remembered.
  */
 public final class PacketCompressHook {
 
     /** Below this, the JDK wins the measurement. Above it, so does Rust. */
-    static final int NATIVE_MIN = 1024;
+    public static final int NATIVE_MIN = 1024;
+
+    /**
+     * The bound the kernel requires: the caller's buffer must hold at least
+     * this many bytes or the kernel refuses rather than truncates.
+     *
+     * <p>Same formula as {@code output_bound} in the Rust kernel:
+     * {@code n + n/65535*5 + 6 + 64}.
+     */
+    public static int packetBound(int n) {
+        return n + (n / 65_535) * 5 + 6 + 64;
+    }
 
     private static volatile long nativeCalls;
     private static volatile long javaCalls;
@@ -47,94 +71,26 @@ public final class PacketCompressHook {
     private PacketCompressHook() {
     }
 
-    /** A reused direct buffer per thread: allocating one per packet is the garbage this exists to remove. */
-    private static final ThreadLocal<ByteBuffer> IN =
-            ThreadLocal.withInitial(() -> ByteBuffer.allocateDirect(256 * 1024));
-    private static final ThreadLocal<ByteBuffer> OUT =
-            ThreadLocal.withInitial(() -> ByteBuffer.allocateDirect(256 * 1024));
+    /** One reused direct buffer per thread: allocating per packet is the garbage this exists to remove. */
+    private static final int CAP = 8 * 1024 * 1024;
+    private static final ThreadLocal<ByteBuffer> IN = ThreadLocal.withInitial(() -> ByteBuffer.allocateDirect(CAP));
+    private static final ThreadLocal<ByteBuffer> OUT = ThreadLocal.withInitial(() -> ByteBuffer.allocateDirect(CAP + 4096));
 
     /**
-     * Compress {@code data} in Rust when it is big enough for that to be faster.
+     * Compress {@code len} bytes of {@code src} starting at {@code off}.
      *
-     * <p>Returns {@code null} to mean "the caller must do this itself". That is
-     * the only fallback signal, deliberately: a caller that forgets to check it
-     * gets a {@code NullPointerException} immediately, not a silent empty packet
-     * that a player sees as a disconnect ten seconds later.
+     * <p>Called from the mixin in place of the JDK's own deflate. The bytes in
+     * {@code src} at the time of the call are the packet exactly as the server
+     * serialized it -- {@code Deflater.deflate(byte[],int,int)} receives the
+     * output of a Deflater whose input is the packet, so the mixin passes the
+     * <b>uncompressed</b> bytes here, never the compressed ones.
+     *
+     * @return the number of bytes written into {@code dst}, or {@code 0} to
+     *         mean "keep the JDK's bytes"
      */
-    public static byte[] compress(byte[] data) {
-        if (data == null || data.length < NATIVE_MIN) {
-            return null;
-        }
-        if (!NativeLibrary.isLoaded()) {
-            javaCalls++;
-            return null;
-        }
-
-        ByteBuffer in = null;
-        ByteBuffer out = null;
-        try {
-            in = IN.get();
-            out = OUT.get();
-            if (data.length > in.capacity() || data.length > out.capacity()) {
-                // A packet larger than the reusable buffer is a chunk that did not
-                // fit; the JDK can grow, this cannot. Let it.
-                refusals++;
-                javaCalls++;
-                return null;
-            }
-
-            in.clear();
-            in.put(data);
-            in.flip();
-            out.clear();
-
-            final int written = NativeLibrary.packetDeflate(in, data.length, out);
-            if (written <= 0) {
-                refusals++;
-                javaCalls++;
-                return null;
-            }
-
-            final byte[] result = new byte[written];
-            out.position(0);
-            out.limit(written);
-            out.get(result);
-            nativeCalls++;
-            bytesIn += data.length;
-            bytesOut += written;
-            return result;
-        } catch (Throwable t) {
-            // A compression helper may not kill a connection, and it may not lie
-            // about which path ran. Count it and hand the work back.
-            refusals++;
-            javaCalls++;
-            return null;
-        }
-    }
-
-
-    /**
-     * Compress the {@code produced} bytes already sitting in {@code buf} at
-     * {@code off}, in place, and return the new length.
-     *
-     * <p>This is the call site the whole project was missing: it is invoked from
-     * a mixin on {@code Deflater.deflate}, so it runs for every compressed packet
-     * the server sends -- chunk data, entity movement, inventory -- not for a
-     * probe at boot.
-     *
-     * <p>The input and output buffers are the same array. Java's Deflater wrote
-     * {@code produced} bytes at {@code off}; the kernel reads them from there and
-     * writes its own stream back over the same region. That is safe because the
-     * kernel takes the input length explicitly and a zlib stream is never longer
-     * than {@code bound(n)} = {@code n + n/1000 + 12}, which the Deflater was
-     * already asked to respect when it chose to produce {@code n} bytes into this
-     * array. If the kernel cannot fit, it refuses and the caller keeps the JDK's
-     * bytes.
-     *
-     * @return the kernel's length, or a value <= 0 to mean "keep the JDK's"
-     */
-    public static int deflateInto(byte[] buf, int off, int produced) {
-        if (buf == null || produced < NATIVE_MIN || off < 0 || off + produced > buf.length) {
+    public static int deflateInto(byte[] src, int off, int len, byte[] dst, int dstOff) {
+        if (src == null || dst == null || len < NATIVE_MIN || off < 0 || dstOff < 0
+                || off + len > src.length || dstOff + packetBound(len) > dst.length) {
             javaCalls++;
             return 0;
         }
@@ -142,32 +98,30 @@ public final class PacketCompressHook {
             javaCalls++;
             return 0;
         }
-        ByteBuffer in = null;
-        ByteBuffer out = null;
         try {
-            in = IN.get();
-            out = OUT.get();
-            if (produced > in.capacity() || produced > out.capacity()) {
+            final ByteBuffer in = IN.get();
+            final ByteBuffer out = OUT.get();
+            if (len > in.capacity() || packetBound(len) > out.capacity()) {
                 refusals++;
                 javaCalls++;
                 return 0;
             }
             in.clear();
-            in.put(buf, off, produced);
+            in.put(src, off, len);
             in.flip();
             out.clear();
 
-            final int written = NativeLibrary.packetDeflate(in, produced, out);
-            if (written <= 0 || off + written > buf.length) {
+            final int written = NativeLibrary.packetDeflate(in, len, out);
+            if (written <= 0 || dstOff + written > dst.length) {
                 refusals++;
                 javaCalls++;
                 return 0;
             }
             out.position(0);
             out.limit(written);
-            out.get(buf, off, written);
+            out.get(dst, dstOff, written);
             nativeCalls++;
-            bytesIn += produced;
+            bytesIn += len;
             bytesOut += written;
             return written;
         } catch (Throwable t) {
@@ -178,18 +132,17 @@ public final class PacketCompressHook {
     }
 
     /**
-     * The line that decides whether any of this was real.
+     * The line the receipt is built from.
      *
-     * <p>{@code native=0} means the kernel never ran, whatever the log said about
-     * "backend: nativ activ". {@code java=0} on a busy server means the counters
-     * are lying, because small packets must go the other way.
+     * <p>{@code native=0} means the kernel never ran, whatever the boot log
+     * said about the backend. On a busy server {@code java>0} is expected, not a
+     * fault: packets below {@link #NATIVE_MIN} are the JDK's by measurement.
      */
     public static String stats() {
         final long n = nativeCalls;
         final long j = javaCalls;
         final long total = n + j;
-        final String pct = total == 0 ? "n/a"
-                : String.format("%.1f%%", 100.0 * n / total);
+        final String pct = total == 0 ? "n/a" : String.format("%.1f%%", 100.0 * n / total);
         final String saved = bytesIn == 0 ? "n/a"
                 : String.format("%.1f%%", 100.0 * (bytesIn - bytesOut) / bytesIn);
         return "packet compress: native=" + n + " java=" + j + " (" + pct

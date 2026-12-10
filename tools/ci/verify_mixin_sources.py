@@ -44,6 +44,12 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 MIXIN_DIR = ROOT / "mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin"
 HOOK_DIR = ROOT / "mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/hook"
+# The mixin calls into core/net (PacketCompressHook, DeflaterInput) and into
+# core (NativeLibrary). build_mod.sh compiles those in its FIRST javac pass and
+# puts them on the second one's classpath, which is why this checker has to do
+# the same: a compile check that omits a file the real build includes is a
+# check of a different program.
+NET_DIR = ROOT / "mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/net"
 CONFIG = ROOT / "mods/oxihybrid-core/src/main/resources/oxihybrid-core.mixins.json"
 MODS_TOML = ROOT / "mods/oxihybrid-core/src/main/resources/META-INF/mods.toml"
 
@@ -167,7 +173,9 @@ def ok(cond: bool, what: str) -> None:
 
 
 def main() -> int:
-    sources = sorted(MIXIN_DIR.glob("*.java")) + sorted(HOOK_DIR.glob("*.java"))
+    sources = (sorted(MIXIN_DIR.glob("*.java"))
+               + sorted(HOOK_DIR.glob("*.java"))
+               + sorted(NET_DIR.glob("*.java")))
     ok(bool(sources), f"{len(sources)} source file(s) to compile")
 
     work = pathlib.Path(tempfile.mkdtemp(prefix="mixincheck-"))

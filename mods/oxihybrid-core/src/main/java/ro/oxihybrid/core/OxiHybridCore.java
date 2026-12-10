@@ -67,9 +67,7 @@ public final class OxiHybridCore {
         // put Rust on a real server was exactly that: the backend line was in
         // the log, the hook summary was not, and "the kernel loaded" had to be
         // told apart from "the kernel compressed a packet" by hand.
-        LOG.info("OxiHybrid hook: packet compress wired="
-                + ro.oxihybrid.core.net.PacketCompressHook.proven()
-                + " (bytes cross the boundary only on a proven path); " + describeWiring());
+        LOG.info("OxiHybrid hook: " + describeWiring());
 
         // "Loaded" and "usable" are not the same claim, and confusing them cost
         // two rounds of measurements. One real kernel call, once, on four
@@ -150,11 +148,35 @@ public final class OxiHybridCore {
      * The constants below are compiled into the same jar as the code they
      * describe, so a build that drops one cannot leave this line unchanged.
      */
+    /**
+     * Whether the mixin can see a packet's bytes on this JVM.
+     *
+     * <p>Reflection is used because the JDK keeps a Deflater's input in a
+     * private field and offers no accessor. A JDK that forbids the read is not
+     * a failure: the hook then refuses every packet and the JDK compresses, so
+     * the server behaves exactly as it did before this mod was installed. The
+     * line exists so that the difference is in the log rather than inferred.
+     */
+    private static String packetVisibility() {
+        try {
+            return ro.oxihybrid.core.net.DeflaterInput.describe();
+        } catch (Throwable t) {
+            return "unavailable (" + t.getClass().getSimpleName() + ")";
+        }
+    }
+
     private static String describeWiring() {
         // NOT a class literal: the mixin compiles in a second javac pass, against
         // Minecraft stubs, so naming the class here would fail the first pass.
-        return "collision counter=VoxelShapeSweepMixin deflater-level-1=on"
-                + " packet-kernel=DISABLED (a mixin that compressed the JDK's output"
-                + " instead of the payload; see PacketCompressProof)";
+        // The one line a receipt can be read from: whether a packet CAN cross
+        // into Rust, decided by reflection on this JDK at boot, not by a
+        // config flag that might describe a different machine.
+        //
+        // "readable" means the kernel will see packets; "NOT readable" means
+        // every packet stays in the JDK and the server is exactly vanilla with
+        // a journal. Both are correct outcomes; only one is a measurement.
+        return "collision counter=VoxelShapeSweepMixin"
+                + " | deflater-level-1=on (a JDK-only win, no Rust)"
+                + " | packet-kernel: " + packetVisibility();
     }
 }

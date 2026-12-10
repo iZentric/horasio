@@ -167,17 +167,35 @@ public final class PacketCompressProof {
                 "with the hook disabled, level 6 is exactly what the caller asked for");
         CompressLevelHook.setEnabled(true);
 
-        // 4. THE FALLBACK CONTRACT. Every refusal must return "keep the JDK's
-        //    bytes", never a length without a write.
-        final byte[] buf = payload(4096, 7L);
-        check(PacketCompressHook.deflateInto(buf, 0, 16) == 0,
+        // 4. THE FALLBACK CONTRACT, ON THE REAL SIGNATURE.
+        //    deflateInto(src, off, len, dst, dstOff) is what the mixin calls and
+        //    what the kernel's bound() will accept. Every refusal must return 0
+        //    so the caller keeps the JDK's bytes; a version that returned a
+        //    length without a write would corrupt every packet on the server.
+        final byte[] buf = payload(8192, 7L);
+        final byte[] dst = new byte[8192];
+
+        check(PacketCompressHook.deflateInto(buf, 0, 16, dst, 0) == 0,
                 "below NATIVE_MIN -> 0, the JDK's bytes stay");
-        check(PacketCompressHook.deflateInto(buf, 0, buf.length + 1) == 0,
-                "range past the array -> 0");
-        check(PacketCompressHook.deflateInto(buf, -1, 2048) == 0,
+        check(PacketCompressHook.deflateInto(buf, 0, 4096, new byte[64], 0) == 0,
+                "output smaller than bound(4096) -> 0, refused rather than truncated");
+        check(PacketCompressHook.deflateInto(buf, 4000, 8192, dst, 0) == 0,
+                "offset+length past the input array -> 0");
+        check(PacketCompressHook.deflateInto(buf, -1, 2048, dst, 0) == 0,
                 "negative offset -> 0");
-        check(PacketCompressHook.deflateInto(null, 0, 2048) == 0,
-                "null buffer -> 0");
+        check(PacketCompressHook.deflateInto(null, 0, 2048, dst, 0) == 0,
+                "null input -> 0");
+        check(PacketCompressHook.deflateInto(buf, 0, 2048, null, 0) == 0,
+                "null output -> 0");
+
+        // 5. THE BOUND THE KERNEL REQUIRES IS THE BOUND THIS CLASS ANNOUNCES.
+        //    The Rust side refuses a buffer smaller than
+        //    n + n/65535*5 + 6 + 64. If the Java constant drifted, every call
+        //    above 64 KiB would be refused at runtime and the receipt would
+        //    read native=0 on a server that looks fine.
+        final int b = PacketCompressHook.packetBound(1_000_000);
+        final int want = 1_000_000 + (1_000_000 / 65_535) * 5 + 6 + 64;
+        check(b == want, "packetBound(1000000) = " + b + " matches the kernel's output_bound");
 
         // 5. THE COUNTERS. The receipt is built from this line.
         final String stats = PacketCompressHook.stats();
