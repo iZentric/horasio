@@ -96,10 +96,10 @@ run_variant(){
   # each variant gets its own port: a port still held by the previous server
   # would make rcon connect to the WRONG server and read the wrong number
   case "$name" in
-    aikar) RCON_PORT=25575 ;;
-    zgc) RCON_PORT=25576 ;;
-    aikar-view6) RCON_PORT=25577 ;;
-    no-pretouch) RCON_PORT=25578 ;;
+    aikar) RCON_PORT=25575; GAME_PORT=25591 ;;
+    zgc) RCON_PORT=25576; GAME_PORT=25592 ;;
+    aikar-view6) RCON_PORT=25577; GAME_PORT=25593 ;;
+    no-pretouch) RCON_PORT=25578; GAME_PORT=25594 ;;
   esac
   local d="$ROOT/bench/live/opt-run/$name"
   rm -rf "$d"; mkdir -p "$d/mods" "$d/plugins"
@@ -109,6 +109,7 @@ run_variant(){
 online-mode=false
 level-seed=$WORLD_SEED
 level-type=default
+server-port=${GAME_PORT:-25599}
 enable-rcon=true
 rcon.port=$RCON_PORT
 rcon.password=optpass
@@ -125,6 +126,11 @@ EOF
 eula=true
 EOF
   sed -i "s/^rcon.port=.*/rcon.port=$RCON_PORT/" "$d/server.properties" 2>/dev/null
+  # THE OWNER'S SERVER HOLDS 25565 -- it is running on this box right now.
+  # Four variants tried to bind the same default port, all four were refused,
+  # and all four reported 'did not boot'. The measurement never needed that
+  # port: nothing connects to it.
+  sed -i "s/^server-port=.*/server-port=$GAME_PORT/" "$d/server.properties" 2>/dev/null
   # NO SUBSHELL AROUND $!.
   # ----------------------
   # The previous form was
