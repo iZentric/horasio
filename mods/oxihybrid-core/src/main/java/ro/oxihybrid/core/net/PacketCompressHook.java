@@ -112,6 +112,71 @@ public final class PacketCompressHook {
         }
     }
 
+
+    /**
+     * Compress the {@code produced} bytes already sitting in {@code buf} at
+     * {@code off}, in place, and return the new length.
+     *
+     * <p>This is the call site the whole project was missing: it is invoked from
+     * a mixin on {@code Deflater.deflate}, so it runs for every compressed packet
+     * the server sends -- chunk data, entity movement, inventory -- not for a
+     * probe at boot.
+     *
+     * <p>The input and output buffers are the same array. Java's Deflater wrote
+     * {@code produced} bytes at {@code off}; the kernel reads them from there and
+     * writes its own stream back over the same region. That is safe because the
+     * kernel takes the input length explicitly and a zlib stream is never longer
+     * than {@code bound(n)} = {@code n + n/1000 + 12}, which the Deflater was
+     * already asked to respect when it chose to produce {@code n} bytes into this
+     * array. If the kernel cannot fit, it refuses and the caller keeps the JDK's
+     * bytes.
+     *
+     * @return the kernel's length, or a value <= 0 to mean "keep the JDK's"
+     */
+    public static int deflateInto(byte[] buf, int off, int produced) {
+        if (buf == null || produced < NATIVE_MIN || off < 0 || off + produced > buf.length) {
+            javaCalls++;
+            return 0;
+        }
+        if (!NativeLibrary.isLoaded()) {
+            javaCalls++;
+            return 0;
+        }
+        ByteBuffer in = null;
+        ByteBuffer out = null;
+        try {
+            in = IN.get();
+            out = OUT.get();
+            if (produced > in.capacity() || produced > out.capacity()) {
+                refusals++;
+                javaCalls++;
+                return 0;
+            }
+            in.clear();
+            in.put(buf, off, produced);
+            in.flip();
+            out.clear();
+
+            final int written = NativeLibrary.packetDeflate(in, produced, out);
+            if (written <= 0 || off + written > buf.length) {
+                refusals++;
+                javaCalls++;
+                return 0;
+            }
+            out.position(0);
+            out.limit(written);
+            out.get(buf, off, written);
+            nativeCalls++;
+            bytesIn += produced;
+            bytesOut += written;
+            return written;
+        } catch (Throwable t) {
+            refusals++;
+            javaCalls++;
+            return 0;
+        }
+    }
+
     /**
      * The line that decides whether any of this was real.
      *
