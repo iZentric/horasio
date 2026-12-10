@@ -1,0 +1,30 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-10T02:01:50Z
+boți: ramp 30,60,100, ținuți 60s fiecare
+
+=== oxihybrid ===============================================
+  moduri pe server: 10 (din bench/lineup/modpack/mods)
+  mod: oxihybrid-core.jar (din lineup-modjar/oxihybrid-core.jar)
+  jar: 9954594 bytes
+  heap: 1024M..1024M 
+  nuclee: server 0-1, boți 2-3 (separate)
+  jvm: aikar (20 flags)
+  BOOT: Done în 70s
+  boți: 20 în 4 procese
+  consum: CPU 1.3 nuclee (32% din 4 nuclee) | RSS 1477 MB | 73 eșantioane în 3.6 min
+  shard VERDICT oxihybrid-s1: HELD all 25 for 60s
+  shard VERDICT oxihybrid-s3: HELD all 25 for 60s
+  shard VERDICT oxihybrid-s2: HELD all 25 for 60s
+  shard VERDICT oxihybrid-s0: HELD all 25 for 60s
+  ceruți 100, intrați 100, încă conectați 100  (4 procese)
+  rust: [m[0m[02:02:35] [modloading-worker-1/INFO] [OxiHybrid/Core/]: OxiHybrid backend: nativ activ (ABI 1)
+  rust: [0m[02:02:35] [modloading-worker-1/INFO] [OxiHybrid/Core/]: OxiHybrid kernel: kernel apelat: 4 jucatori de proba, 3 decizii AFK si 1 in gratie; net_stage: 4 oc
+  rust: [10Dec2026 02:02:35.561] [modloading-worker-1/INFO] [OxiHybrid/Core/]: OxiHybrid backend: nativ activ (ABI 1)
+  GC: pauses     88 total      2017.704 ms 
+
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.
