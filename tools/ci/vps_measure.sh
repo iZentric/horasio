@@ -247,9 +247,21 @@ run_one() { # nume, cu_jar
     sleep 2
   done
   if [ "$booted" = "0" ]; then
-    say "  NU A BOOTAT. Cauza:"
-    grep -am5 -E "Caused by|Exception|Error:|NoSuchMethod" "$d/stdout.log" 2>/dev/null \
-      | cut -c1-160 | sed 's/^/    /' | tee -a "$RAPORT"
+    say "  NU A BOOTAT. Ultimele linii din stdout.log:"
+    # THE GREP WAS LYING, AND IT COST SIX RUNS.
+    # -------------------------------------------------
+    # This reported the first five lines matching "Exception", and the log
+    # contains lines that merely NAME exception classes -- "Extra
+    # com/mojang/authlib/exceptions/AuthenticationException.class" matches
+    # because the class is called AuthenticationException. So the receipt has
+    # been showing me a class listing, not a stack trace, and I spent four
+    # commits and six runs fixing a jar that the same receipt now proves was
+    # clean (com/mojang count: 0) while the error "did not change".
+    #
+    # A failure report is the tail of the log. That is the only thing that is
+    # true regardless of what I expected to find.
+    tail -n 40 "$d/stdout.log" 2>/dev/null | cut -c1-200 | sed 's/^/    /' | tee -a "$RAPORT"
+    echo "    --- full log: $d/stdout.log ---" | tee -a "$RAPORT"
     kill -- -"$pid" 2>/dev/null; kill -9 -- -"$pid" 2>/dev/null
     return 1
   fi
