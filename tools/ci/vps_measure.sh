@@ -141,6 +141,7 @@ level-name=measure-world
 online-mode=false
 max-players=400
 server-port=$PORT
+server-ip=0.0.0.0
 spawn-protection=0
 view-distance=8
 simulation-distance=6
@@ -365,10 +366,63 @@ except Exception as e:
 MCPING
 )"
       say "  protocol 127.0.0.1:$PORT -> $ping"
+
+      # LOOPBACK IS NOT THE QUESTION THE OWNER ASKS.
+      # --------------------------------------------
+      # 127.0.0.1 answering proves the JVM is alive. It does not prove the
+      # address in the receipt works, and the 11:37 run is the proof: localhost
+      # answered 702 bytes while every connection from outside was reset. The
+      # bind address was the difference, and only an outside probe sees it.
+      #
+      # So the same handshake is aimed at the public IP, through the same route
+      # the owner's client will take.
+      local outside=""
+      if [ -n "${ip:-}" ] && [ "${ip:-}" != "?" ]; then
+        outside="$(timeout 25 python3 - "$ip" "$PORT" <<'MCPING' 2>&1
+import socket, struct, sys
+def vi(n):
+    o=b""
+    while True:
+        b=n&0x7f; n>>=7
+        o+=bytes([b|0x80]) if n else bytes([b])
+        if not n: return o
+host, port = sys.argv[1], int(sys.argv[2])
+try:
+    s=socket.socket(); s.settimeout(10); s.connect((host, port))
+    h=host.encode()
+    body=vi(0)+vi(578)+vi(len(h))+h+struct.pack(">H",port)+vi(1)
+    s.sendall(vi(len(body))+body); s.sendall(vi(1)+vi(0))
+    def rv():
+        n=0; sh=0
+        while True:
+            c=s.recv(1)
+            if not c: return None
+            b=c[0]; n |= (b&0x7f)<<sh
+            if not b&0x80: return n
+            sh+=7
+    ln=rv()
+    if ln is None: print("NU RASPUNDE: inchis fara status"); raise SystemExit
+    d=b""
+    while len(d)<ln:
+        c=s.recv(ln-len(d))
+        if not c: break
+        d+=c
+    print("RASPUNDE la status: %dB" % len(d))
+except Exception as e:
+    print("NU RASPUNDE: %s: %s" % (type(e).__name__, e))
+MCPING
+)"
+        say "  protocol $ip:$PORT (din exterior) -> $outside"
+        case "$outside" in
+          RASPUNDE*) say "  VERDICT: ADRESA MERGE. Intra pe $ip:$PORT" ;;
+          *) say "  VERDICT: adresa NU e valabila din exterior -- $outside"
+             say "           (localhost raspunde, deci serverul e viu; bind-ul sau"
+             say "            firewall-ul e intre. Nu-ti dau o adresa moarta.)" ;;
+        esac
+      fi
       case "$ping" in
-        RASPUNDE*) say "  VERDICT: portul raspunde la Minecraft. Poti intra." ;;
-        *)         say "  VERDICT: ATENTIE -- portul NU raspunde la Minecraft."
-                   say "           Nu-ti dau o adresa moarta ca si cum ar merge." ;;
+        RASPUNDE*) : ;;
+        *)         say "  ATENTIE: nici localhost nu raspunde: $ping" ;;
       esac
     fi
     say ""
