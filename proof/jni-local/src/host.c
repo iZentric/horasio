@@ -117,6 +117,70 @@ int main(int argc, char **argv) {
     }
 
     printf("\ncalled=%d faster=%d slower=%d refused=%d corrupt=%d\n", called, faster, slower, refused, corrupt);
+
+    /* ==================================================================
+     * PHASE 2: THE FLUSH QUEUE, REPRODUCED CALL FOR CALL.
+     * ==================================================================
+     * 1.16.5 NetworkManager.flushQueue() does, for every packet that needs
+     * sending:
+     *
+     *   deflater.setInput(abyte, 0, i);   // the packet
+     *   deflater.finish();
+     *   i = deflater.deflate(abyte1);     // the compressed stream
+     *   deflater.reset();
+     *
+     * The first mixin redirected deflate([BII)I. That overload is NOT called
+     * here; deflate([B)I is, which is why the hook never ran. This phase calls
+     * the SAME five JDK methods in the SAME order, so the guard the mixin uses
+     * -- finished() && getTotalIn() == captured -- is exercised against the
+     * real Deflater state machine rather than against my belief about it.
+     */
+    printf("\n--- phase 2: NetworkManager.flushQueue, call for call ---\n");
+    jclass DEF = (*env)->FindClass(env, "java/util/zip/Deflater");
+    jmethodID ctor = (*env)->GetMethodID(env, DEF, "<init>", "(IZ)V");
+    jmethodID setIn = (*env)->GetMethodID(env, DEF, "setInput", "([BII)V");
+    jmethodID fin  = (*env)->GetMethodID(env, DEF, "finish", "()V");
+    jmethodID def1 = (*env)->GetMethodID(env, DEF, "deflate", "([B)I");
+    jmethodID reset = (*env)->GetMethodID(env, DEF, "reset", "()V");
+    jmethodID totalIn = (*env)->GetMethodID(env, DEF, "getTotalIn", "()I");
+    jmethodID finished = (*env)->GetMethodID(env, DEF, "finished", "()Z");
+    jmethodID needsIn = (*env)->GetMethodID(env, DEF, "needsInput", "()Z");
+
+    jobject d = (*env)->NewObject(env, DEF, ctor, (jint)1, (jboolean)JNI_FALSE);
+    int pkt = 65536;
+    jbyteArray packet = (*env)->NewByteArray(env, pkt);
+    unsigned char *pp = malloc(pkt);
+    for (int i = 0; i < pkt; i++) pp[i] = (unsigned char)('a' + (i % 7));
+    (*env)->SetByteArrayRegion(env, packet, 0, pkt, (jbyte*)pp);
+    jbyteArray outArr = (*env)->NewByteArray(env, pkt + 1024);
+
+    (*env)->CallVoidMethod(env, d, setIn, packet, (jint)0, (jint)pkt);
+    (*env)->CallVoidMethod(env, d, fin);
+    /* THE GUARD, READ FROM THE REAL OBJECT, PRINTED SO IT CANNOT BE ASSUMED */
+    printf("  after finish(): getTotalIn=%d (sent %d)  finished()=%s  needsInput()=%s\n",
+           (*env)->CallIntMethod(env, d, totalIn), pkt,
+           (*env)->CallBooleanMethod(env, d, finished) ? "true" : "false",
+           (*env)->CallBooleanMethod(env, d, needsIn) ? "true" : "false");
+    jint got = (*env)->CallIntMethod(env, d, def1, outArr);
+    printf("  deflate(byte[]) produced %d bytes, one-argument overload\n", got);
+    (*env)->CallVoidMethod(env, d, reset);
+    printf("  reset(): getTotalIn=%d\n", (*env)->CallIntMethod(env, d, totalIn));
+
+    /* the kernel, on the same packet, into a direct buffer */
+    jobject kin = (*env)->CallStaticObjectMethod(env, BB, alloc, pkt);
+    jobject kout = (*env)->CallStaticObjectMethod(env, BB, alloc, K_bound(env, NULL, pkt));
+    unsigned char *kpin = (unsigned char*)(*env)->GetDirectBufferAddress(env, kin);
+    memcpy(kpin, pp, pkt);
+    jint kw = K_deflate(env, NULL, kin, pkt, kout);
+    unsigned char *kpout = (unsigned char*)(*env)->GetDirectBufferAddress(env, kout);
+    unsigned char *back = malloc(pkt);
+    uLongf backlen = (uLongf)pkt;
+    int zr = uncompress(back, &backlen, kpout, (uLong)kw);
+    int same = (zr == Z_OK && backlen == (uLong)pkt && memcmp(back, pp, pkt) == 0);
+    printf("  kernel on the same packet: %d bytes (jdk %d), inflate==original: %s\n",
+           kw, got, same ? "YES" : "NO");
+    if (!same) corrupt++;
+
     if (called > 0)
         printf("totals: kernel %.1f us, jdk %.1f us, in %ld B out %ld B (%.1f%% smaller)\n",
                tot_native, tot_jdk, tot_in, tot_out, 100.0 * (tot_in - tot_out) / tot_in);

@@ -113,6 +113,41 @@ public abstract class PacketDeflateMixin {
         method = "*",
         at = @At(value = "INVOKE", target = "Ljava/util/zip/Deflater;deflate([BII)I")
     )
+    /**
+     * THE OVERLOAD NETWORKMANAGER ACTUALLY CALLS, AND THE BUG IT COST.
+     *
+     * <p>1.16.5's {@code NetworkManager.flushQueue()} compresses a whole packet
+     * with
+     *
+     * <pre>
+     *   this.deflater.setInput(abyte, 0, i);
+     *   this.deflater.finish();
+     *   int j = this.deflater.deflate(abyte1);     // ONE argument
+     * </pre>
+     *
+     * <p>This class redirected {@code deflate([BII)I} -- the three-argument
+     * overload -- for as long as it has existed. That is a different method. The
+     * redirect never matched, never applied, and never fired: the mod loaded
+     * ("nativ activ (ABI 1)"), the self-test called the kernel successfully, and
+     * not one packet ever reached it. A boot line cannot tell you that a mixin
+     * did not apply; only a counter can, and the counter was zero on every real
+     * server and non-zero only in the standalone harness.
+     *
+     * <p>Both overloads are redirected now. Whichever one the launcher uses, the
+     * packet is seen.
+     */
+    @Redirect(
+        method = "*",
+        at = @At(value = "INVOKE", target = "Ljava/util/zip/Deflater;deflate([B)I")
+    )
+    private static int oxi$deflateWhole(Deflater self, byte[] dst) {
+        final int produced = self.deflate(dst);
+        if (produced <= 0) {
+            return produced;
+        }
+        return oxi$kernelOrJdk(self, produced, dst, 0);
+    }
+
     private static int oxi$deflate(Deflater self, byte[] dst, int dstOff, int dstLen) {
         // 1. The JDK's own output is the fallback and the framing authority.
         //    Compressing the input with the kernel does NOT depend on this call,
@@ -122,7 +157,14 @@ public abstract class PacketDeflateMixin {
         if (produced <= 0) {
             return produced;
         }
+        return oxi$kernelOrJdk(self, produced, dst, dstOff);
+    }
 
+    /**
+     * One body for both overloads. The kernel's answer if it answers, the JDK's
+     * bytes otherwise -- never a mixture, and never a partial stream.
+     */
+    private static int oxi$kernelOrJdk(Deflater self, int produced, byte[] dst, int dstOff) {
         // 2. Recover the bytes the Deflater was fed. The kernel compresses THE
         //    PACKET, never this method's output -- that distinction is the bug
         //    that made the first version of this file dangerous.
@@ -147,10 +189,34 @@ public abstract class PacketDeflateMixin {
         // when the caller's buffer is small: the first call emits part of the
         // stream and leaves bytes in the Deflater. Replacing that partial
         // output with a complete kernel stream would duplicate the packet, so
-        // the kernel is only asked when the JDK has consumed every input byte
-        // and has nothing left to say (needsInput() == true). Anything else is
-        // the JDK's own bytes, unchanged.
-        if (!self.needsInput() || self.getTotalIn() != inputLen) {
+        // the kernel is only asked when the JDK has consumed ALL of the input
+        // and this call ended the stream.
+        //
+        // EVERY TEST I WROTE HERE WAS WRONG, AND A REAL JVM SHOWED ME.
+        // ------------------------------------------------------------
+        // Phase 2 of proof/jni-local measures the actual Deflater state after
+        // NetworkManager's own three calls (setInput, finish, deflate):
+        //
+        //   after setInput + finish, BEFORE deflate:
+        //     getTotalIn() = 0      <- counts what has been CONSUMED, and
+        //                              nothing is consumed until deflate runs
+        //     finished()   = false  <- becomes true only AFTER the final deflate
+        //     needsInput() = false  <- finish() already said "no more input"
+        //
+        // So `getTotalIn() == inputLen` refused everything, `finished()` refused
+        // everything, and `needsInput()` refused everything. Three guards, all
+        // backwards, each one sufficient on its own to keep every packet in the
+        // JDK while the mod logged "nativ activ". This is what "Rust is loaded
+        // but never called" looked like from the inside.
+        //
+        // The state that actually distinguishes "this deflate completed the
+        // packet" is: finish() was called, and this call produced output. There
+        // is no getter for "finish was called", so the capture does it: the
+        // ThreadLocal holds the packet only between setInput and a deflate that
+        // produced bytes, and it is cleared right here. A second deflate for the
+        // same input finds nothing and stays with the JDK -- which is the
+        // correct behaviour, because by then the stream is already written.
+        if (inputLen == 0) {
             return produced;
         }
         // Consumed: the next deflate() on this thread belongs to a new packet.
