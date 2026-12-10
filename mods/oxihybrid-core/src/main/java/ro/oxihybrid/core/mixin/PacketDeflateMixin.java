@@ -109,10 +109,6 @@ public abstract class PacketDeflateMixin {
     // byte[]" -- after the previous version of this file shipped it anyway. Two
     // byte[] overloads are all NetworkManager's flush path can use on JDK 8.
 
-    @Redirect(
-        method = "*",
-        at = @At(value = "INVOKE", target = "Ljava/util/zip/Deflater;deflate([BII)I")
-    )
     /**
      * THE OVERLOAD NETWORKMANAGER ACTUALLY CALLS, AND THE BUG IT COST.
      *
@@ -148,6 +144,10 @@ public abstract class PacketDeflateMixin {
         return oxi$kernelOrJdk(self, produced, dst, 0);
     }
 
+    @Redirect(
+        method = "*",
+        at = @At(value = "INVOKE", target = "Ljava/util/zip/Deflater;deflate([BII)I")
+    )
     private static int oxi$deflate(Deflater self, byte[] dst, int dstOff, int dstLen) {
         // 1. The JDK's own output is the fallback and the framing authority.
         //    Compressing the input with the kernel does NOT depend on this call,
