@@ -249,7 +249,11 @@ run_one() { # nume, cu_jar
   # VERDICTUL RUST, citit din logul serverului. Aici se vede daca kernelul a
   # fost CHEMAT, nu doar incarcat: 'native=N' din linia de shutdown.
   local log="$d/logs/latest.log"; [ -s "$log" ] || log="$d/stdout.log"
-  grep -ahE "OxiHybrid (backend|kernel|hook):" "$log" 2>/dev/null \
+  # EVERY OxiHybrid LINE, not just the three that happened to have a colon after
+  # the word. "OxiHybrid hook: packet compress: native=..." is the one that says
+  # whether the kernel was CALLED, and a pattern built from the other three
+  # silently dropped it.
+  grep -ahE "OxiHybrid" "$log" 2>/dev/null \
     | sed -e 's/\x1b\[[0-9;]*m//g' -e 's/^.*\]: //' | awk '!seen[$0]++' \
     | cut -c1-200 | sed 's/^/  rust: /' | tee -a "$RAPORT"
 
