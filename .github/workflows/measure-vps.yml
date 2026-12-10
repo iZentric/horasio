@@ -40,6 +40,9 @@ on:
       heap:
         description: "heap"
         default: "4G"
+      serve:
+        description: "lasa serverul PORNIT si iesi (cu-rust | fara-rust | gol=masoara)"
+        default: ""
 
 jobs:
   measure:
@@ -166,7 +169,11 @@ jobs:
           set +e
           STAMP="$(date -u +%Y-%m-%dT%H-%M-%SZ)"
           LOG="vps-measure-$STAMP.log"
-          bash tools/ci/vps_measure.sh > "$LOG" 2>&1
+          if [ -n "${{ inputs.serve }}" ]; then
+            bash tools/ci/vps_measure.sh --serve "${{ inputs.serve }}" > "$LOG" 2>&1
+          else
+            bash tools/ci/vps_measure.sh > "$LOG" 2>&1
+          fi
           RC=$?
           echo "=== vps_measure rc=$RC ==="
           tail -100 "$LOG"
