@@ -177,10 +177,26 @@ PYS
           -cp "$CP:$MIXIN_ANNOTATIONS:$WORK/classes:$MIXIN_SERVER_JAR" \
           -d "$WORK/stubclasses" \
           $(find build/mixin-stubs -name '*.java') || { echo "FAILED: javac (stubs)"; exit 1; }
+    # THE MIXIN COMPILES INTO ITS OWN DIRECTORY, NOT INTO THE MOD'S CLASSES.
+    # --------------------------------------------------------------------
+    # `-d "$WORK/classes"` is javac's output directory, and javac writes a
+    # .class there for EVERY source it compiles -- including every stub on the
+    # sourcepath it had to resolve while compiling the mixin. So the mod's
+    # classes directory filled up with net/minecraft/... and com/mojang/...
+    # copies, and the jar built from that directory shipped them. Arclight
+    # refused the jar, correctly, with five "Extra com/mojang/..." lines.
+    #
+    # Compiling the mixin to $WORK/mixinclasses keeps the two apart: the stubs
+    # are a compile-time fiction, the mod's classes are what ships. The jar is
+    # built from $WORK/classes + $WORK/mixinclasses, and from nothing else.
+    rm -rf "$WORK/mixinclasses"; mkdir -p "$WORK/mixinclasses"
     $JAVAC_BIN --release 8 -encoding UTF-8 -nowarn -proc:none \
           -cp "$CP:$MIXIN_ANNOTATIONS:$WORK/classes:$WORK/stubclasses:$MIXIN_SERVER_JAR" \
-          -d "$WORK/classes" \
+          -d "$WORK/mixinclasses" \
           @"$MIXIN_SOURCES" || { echo "FAILED: javac (mixin)"; exit 1; }
+    # the mixin's own output is the only thing that gets merged back
+    ( cd "$WORK/mixinclasses" && find . -name '*.class' -exec cp --parents {} "$WORK/classes/" \; 2>/dev/null ) \
+      || cp -rf "$WORK/mixinclasses"/. "$WORK/classes"/
     # AND THE CHECK THAT WOULD HAVE CAUGHT IT: the jar may not contain a single
     # class from the net/minecraft, net/minecraftforge or com/mojang trees. Those
     # belong to the server, never to a mod.
@@ -339,6 +355,15 @@ if [ -f "$MIXIN_CFG" ]; then
 fi
 JAR="$OUT/oxihybrid-core-0.1.0.jar"
 rm -f "$JAR"
+
+# AND THE SAME RULE, APPLIED ONE LAST TIME, TO THE DIRECTORY THE JAR IS MADE FROM.
+# The compile above now writes mixin output to its own directory, but every
+# earlier version of this script wrote into $WORK/classes, and a stale build/ dir
+# survived an incremental run. Deleting the three server-owned trees here makes
+# the jar correct whether or not anything upstream was correct.
+for tree in net/minecraft net/minecraftforge com/mojang; do
+  rm -rf "$WORK/classes/$tree"
+done
 
 # THE MANIFEST IS HOW FORGE FINDS A MIXIN, AND THIS BUILD SHIPPED AN EMPTY ONE.
 # ---------------------------------------------------------------------------
