@@ -1,0 +1,34 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-10T06:10:28Z
+boți: ramp 30,60,100, ținuți 90s fiecare
+
+=== oxihybrid ===============================================
+  moduri pe server: 10 (din bench/lineup/modpack/mods)
+  mod: oxihybrid-core.jar (din lineup-modjar/oxihybrid-core.jar)
+  jar: 9954594 bytes
+  heap: 1024M..1024M 
+  nuclee: server 0-1, boți 2-3 (separate)
+  jvm: aikar (20 flags)
+  BOOT: Done în 72s
+  boți: 20 în 4 procese
+  == tick health (from the server's own log and the login times):
+    Can't keep up: 1 occurrence(s) -- the tick overran its 50 ms budget
+      [m[33m[06:11:49] [Server thread/WARN] [minecraft/MinecraftServer]: Can't keep up! Is the server overloaded? Running 2099ms or 41 ticks behind
+    login: nemăsurat (niciun join_ms în hold.jsonl)
+  consum: CPU 1.1 nuclee (27% din 4 nuclee) | RSS 1479 MB | 101 eșantioane în 5.0 min
+  shard VERDICT oxihybrid-s0: HELD all 25 for 90s
+  shard VERDICT oxihybrid-s2: HELD all 25 for 90s
+  shard VERDICT oxihybrid-s3: HELD all 25 for 90s
+  shard VERDICT oxihybrid-s1: HELD all 25 for 90s
+  ceruți 100, intrați 100, încă conectați 100  (4 procese)
+  rust: [m[0m[06:11:12] [modloading-worker-0/INFO] [OxiHybrid/Core/]: OxiHybrid backend: nativ activ (ABI 1)
+  rust: [0m[06:11:12] [modloading-worker-0/INFO] [OxiHybrid/Core/]: OxiHybrid kernel: kernel apelat: 4 jucatori de proba, 3 decizii AFK si 1 in gratie; net_stage: 4 oc
+  rust: [10Dec2026 06:11:12.269] [modloading-worker-0/INFO] [OxiHybrid/Core/]: OxiHybrid backend: nativ activ (ABI 1)
+  GC: pauses     101 total      2120.067 ms 
+
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.
