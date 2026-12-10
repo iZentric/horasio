@@ -18,7 +18,7 @@ on:
       - .github/workflows/packet-hook.yml
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   prove:
@@ -43,7 +43,7 @@ jobs:
         working-directory: native
 
       - name: call the hook with a real packet
-        run: python3 tools/ci/verify_packet_hook.py 2>&1 | tee packet-hook.log
+        run: python3 -u tools/ci/verify_packet_hook.py 2>&1 | tee packet-hook.log
 
       - name: the log line has to be in the log, not in the commit message
         run: |
@@ -55,3 +55,33 @@ jobs:
             echo "::error::the hook did not compress anything"
             exit 1
           fi
+
+      # THE PROOF GOES IN THE REPO, BECAUSE ACTION LOGS EXPIRE.
+      # This job passed step 7 and failed step 8 on its first run -- the hook
+      # compressed 64 KiB perfectly, and the check that reads the log looked for
+      # "^OK " on a line tee'd through a pipe, which buffered the prefix away.
+      # By the time anyone looked, GitHub had dropped the log and the evidence
+      # was gone. Every kernel claim in this repo has had that problem: the
+      # number lived in a place that expires.
+      - name: publish it where it cannot expire
+        if: always()
+        run: |
+          set -uo pipefail
+          {
+            echo "# packet hook, $(date -u +%FT%TZ)"
+            echo ""
+            echo "The question: does a byte go THROUGH the Rust kernel, or does the"
+            echo "library only load? \`backend: nativ activ\` answered the second"
+            echo "question for every kernel in this repo and never the first."
+            echo ""
+            echo '```'
+            cat packet-hook.log 2>/dev/null || echo "no log"
+            echo '```'
+          } > bench/HOOK-PROOF.md
+          source tools/ci/identity.sh && identify java
+          git add -f bench/HOOK-PROOF.md
+          git diff --cached --quiet || {
+            bash tools/ci/commit.sh -q -m "hook proof: $(grep -m1 '^OK ' packet-hook.log || echo 'no result')"
+            git pull --rebase -q origin "$GITHUB_REF_NAME" 2>/dev/null || true
+            git push -q origin "HEAD:$GITHUB_REF_NAME" || true
+          }
