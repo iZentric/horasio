@@ -199,6 +199,20 @@ run_one() { # nume, cu_jar
   cp -f "$BASE/eula.txt" "$d/eula.txt"
   cp -f "$BASE/server.properties" "$d/server.properties"
   if [ "$with_jar" = "yes" ]; then
+    # WHAT IS ACTUALLY IN THE JAR, PRINTED BEFORE THE SERVER SEES IT.
+    # ------------------------------------------------------------
+    # Six runs failed with Arclight's "Extra com/mojang/..." and four different
+    # build fixes did not change it. The next run must answer the question
+    # instead of guessing: list the archive here, in the receipt, so the entries
+    # are visible whether or not the server boots.
+    if [ -f "$ROOT/mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar" ]; then
+      say "  jar: $(ls -l "$ROOT/mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar" | awk '{print $5}') bytes"
+      say "  jar entries: $(unzip -l "$ROOT/mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar" 2>/dev/null | tail -1 | awk '{print $2}')"
+      say "  jar com/mojang count: $(unzip -l "$ROOT/mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar" 2>/dev/null | grep -c 'com/mojang')"
+      say "  jar net/minecraft count: $(unzip -l "$ROOT/mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar" 2>/dev/null | grep -c 'net/minecraft')"
+      unzip -l "$ROOT/mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar" 2>/dev/null \
+        | grep -E 'com/mojang|net/minecraft|mixins.json|MANIFEST' | head -8 | sed 's/^/    /' | tee -a "$RAPORT"
+    fi
     local j="$ROOT/mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar"
     [ -f "$j" ] || { say "  ESEC: jar-ul nostru nu a fost construit"; return 1; }
     cp -f "$j" "$d/mods/oxihybrid-core.jar"
