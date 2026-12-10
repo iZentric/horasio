@@ -210,13 +210,19 @@ jobs:
           HEAP=4G IDLE=120 bash tools/ci/optimize.sh 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
           rc=${PIPESTATUS[0]}
           echo "rc=$rc" >> "$GITHUB_STEP_SUMMARY"
+          # COMMIT FIRST, FAIL SECOND.
+          # On a non-zero exit the script used to leave the report uncommitted --
+          # so the only evidence of WHY it failed was in a job log that GitHub
+          # expires and that this sandbox cannot read. The receipt is written
+          # before the exit status is checked, so a failed run still explains
+          # itself in a file on the branch.
+          git add -f bench/live/opt-*.txt bench/live/opt-*.tsv 2>/dev/null
+          bash tools/ci/commit.sh -m "optimize: measured flags+config, no players (rc=$rc)" || true
+          git push origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null || true
           if [ "$rc" -ne 0 ]; then
-            echo "::error::optimize.sh a iesit cu $rc -- vezi sumarul, nu e o rulare reusita"
+            echo "::error::optimize.sh a iesit cu $rc -- raportul e comis pe branch"
             exit "$rc"
           fi
-          git add -f bench/live/opt-*.txt bench/live/opt-*.tsv 2>/dev/null
-          bash tools/ci/commit.sh -m "optimize: measured flags+config, no players" || true
-          git push origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null || true
 
 
       - name: measure — same mods, with and without the jar, on this machine

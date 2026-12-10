@@ -46,6 +46,8 @@ if [ -z "$JAVA_BIN" ]; then
   exit 3
 fi
 say "   java: $JAVA_BIN  ($("$JAVA_BIN" -version 2>&1 | head -1))"
+say "   PATH: ${PATH}"
+say "   JAVA_HOME: ${JAVA_HOME:-<nesetat>}"
 
 say "== optimizare masurata, CatServer gol (0 moduri, 0 pluginuri, 0 jucatori)"
 say "   $STAMP  heap: $HEAP  idle: ${IDLE}s  forceload: 49 chunk-uri"
