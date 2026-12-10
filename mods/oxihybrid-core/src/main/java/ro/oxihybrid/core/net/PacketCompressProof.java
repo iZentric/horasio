@@ -4,28 +4,45 @@ import java.util.Random;
 import java.util.zip.Deflater;
 import java.util.zip.Inflater;
 
+import ro.oxihybrid.core.hook.CompressLevelHook;
+
 /**
- * The proof that {@link PacketCompressHook} only ever writes bytes that inflate
- * back to the packet, and refuses everything it cannot prove.
+ * Runs inside {@code tools/ci/build_mod.sh}: what this jar will do to a packet,
+ * asserted on the machine that just compiled it.
  *
- * <p><b>Why this is not a JUnit test.</b> The mod compiles with a bare JDK and
- * no repository, and JUnit is not on the runner's classpath either -- a test
- * that cannot run is a comment. This class has a {@code main}, so it is executed
- * by {@code tools/ci/build_mod.sh} at the end of every build, on the same
- * machine that just compiled the code. A failing round trip fails the build.
+ * <p><b>Why this is not JUnit.</b> The mod builds with a bare JDK and no
+ * repository, and JUnit is not on the runner's classpath either. A test that
+ * cannot run is a comment. This class has a {@code main}; a failure fails the
+ * build.
  *
- * <p><b>What the first version of the hook got wrong.</b> It compressed the
- * Deflater's <b>output</b> and returned the result as the packet. At level 1
- * that is still a valid zlib stream -- of the wrong bytes. A round trip at the
- * <em>kernel</em> level would have passed, which is why the chain asserted here
- * starts one step earlier: the payload goes through a real Deflater, the bytes
- * that Deflater was holding are recovered, <em>those</em> are compressed, and the
- * result is inflated. Anything that skips the recovery step is testing the
- * kernel, and the kernel was never the broken part.
+ * <p><b>What it checks, and why each one.</b>
+ *
+ * <ol>
+ *   <li><b>The level-1 redirect produces a readable stream.</b> {@link
+ *       CompressLevelHook#deflater} replaces the level the server asked for
+ *       with level 1 -- several times cheaper in CPU, a few percent larger on
+ *       the wire. That trade is worthless if the resulting bytes do not inflate,
+ *       and this is the only place that can prove they do before a player
+ *       connects.</li>
+ *   <li><b>The fallback contract.</b> Every path in {@link PacketCompressHook}
+ *       that cannot prove what it is doing returns "keep the JDK's bytes". A
+ *       version that returned a length without writing would corrupt every
+ *       packet, and this asserts each refusal.</li>
+ *   <li><b>The counters exist.</b> A {@code stats()} that throws is a shutdown
+ *       hook that throws, and the receipts are built from that line.</li>
+ * </ol>
+ *
+ * <p><b>What it deliberately does NOT claim.</b> It does not claim Rust
+ * compressed a packet. The mixin that would hand packets to the kernel is out
+ * of the config (see {@code PacketDeflateMixin}: it compressed the JDK's output
+ * instead of the payload, and a zlib stream of a zlib stream is still valid zlib,
+ * so nothing would have raised an error and every player would have been kicked).
+ * A test that asserted the kernel wins would be a test of a path that is not
+ * wired.
  */
 public final class PacketCompressProof {
 
-    /** Enough bytes to cross NATIVE_MIN several times over, with chunk-like runs. */
+    /** Chunk-like bytes: runs of a value, then a jump. Zeros would hide framing bugs. */
     private static byte[] payload(int n, long seed) {
         final Random r = new Random(seed);
         final byte[] out = new byte[n];
@@ -40,9 +57,7 @@ public final class PacketCompressProof {
         return out;
     }
 
-    /** Deflate with the JDK at {@code level}, the way the server does it. */
-    private static byte[] jdkDeflate(byte[] payload, int level) {
-        final Deflater d = new Deflater(level, false);
+    private static byte[] deflate(Deflater d, byte[] payload) {
         try {
             d.setInput(payload);
             final byte[] buf = new byte[payload.length * 2 + 64];
@@ -58,8 +73,8 @@ public final class PacketCompressProof {
                 }
             }
             if (!d.finished()) {
-                throw new IllegalStateException("the JDK could not finish a stream of "
-                        + payload.length + " bytes into " + buf.length);
+                throw new IllegalStateException("the stream did not finish in "
+                        + buf.length + " bytes");
             }
             final byte[] out = new byte[n];
             System.arraycopy(buf, 0, out, 0, n);
@@ -75,8 +90,6 @@ public final class PacketCompressProof {
             inf.setInput(stream);
             final byte[] out = new byte[expected];
             int off = 0;
-            // One pass can stop at the end of the current output medium; loop
-            // until the stream says finished, not until a count looks right.
             while (!inf.finished() && off < out.length) {
                 final int got = inf.inflate(out, off, out.length - off);
                 if (got == 0) {
@@ -103,16 +116,32 @@ public final class PacketCompressProof {
     }
 
     public static void main(String[] args) {
-        System.out.println("== PacketCompressProof: the chain a packet actually travels");
+        System.out.println("== PacketCompressProof: what this jar does to a packet");
 
-        // 1. The JDK's stream is a stream of the payload. If this fails, nothing
-        //    downstream means anything.
-        final byte[] p = payload(4096, 42L);
-        final byte[] jdk = jdkDeflate(p, 1);
-        check(jdk.length > 0 && jdk.length < p.length,
-                "the JDK compresses 4096 chunk-like bytes to " + jdk.length);
+        // 1. THE REDIRECT. The server asks for level 6 and must receive a
+        //    Deflater that works -- at level 1, because that is the trade.
+        final byte[] p = payload(65536, 42L);
 
-        final byte[] back = inflate(jdk, p.length);
+        final byte[] atAsked = deflate(new Deflater(6, false), p);
+        CompressLevelHook.setEnabled(true);
+        final Deflater redirected = CompressLevelHook.deflater(6, false);
+        check(redirected != null, "the redirect returns a Deflater, not the requested one");
+        final byte[] atOne = deflate(redirected, p);
+
+        check(atOne.length > 0, "level 1 compresses 65536 bytes to " + atOne.length);
+        check(atOne.length >= atAsked.length,
+                "level 1 is larger than level 6 on the wire: " + atOne.length
+                        + " vs " + atAsked.length + " bytes ("
+                        + String.format("%.1f%%", 100.0 * (atOne.length - atAsked.length) / atAsked.length)
+                        + ") -- the bandwidth this buys CPU with");
+        check(atOne.length < p.length,
+                "and still compresses: " + p.length + " -> " + atOne.length + " bytes");
+
+        // 2. THE STREAM IS READABLE. This is the assertion that matters: a
+        //    faster compressor that produces bytes the vanilla client cannot
+        //    inflate is a server that kicks everyone, and the level-1 change
+        //    would look completely normal in the log.
+        final byte[] back = inflate(atOne, p.length);
         boolean same = true;
         for (int i = 0; i < p.length; i++) {
             if (back[i] != p[i]) {
@@ -121,32 +150,37 @@ public final class PacketCompressProof {
                 break;
             }
         }
-        check(same, "inflate(deflate(payload)) == payload, byte for byte");
+        check(same, "inflate(level 1 stream) == the original packet, byte for byte");
 
-        // 2. The hook refuses every shape it cannot prove, and refusal is what
-        //    keeps the JDK's bytes in place. A hook that returned a length
-        //    without writing would corrupt every packet; this is the guard.
+        // 3. THE SWITCH IS REAL. With the hook disabled the caller must get
+        //    exactly what it asked for; a redirect that ignores its own switch
+        //    is a redirect nobody can turn off.
+        CompressLevelHook.setEnabled(false);
+        final Deflater passed = CompressLevelHook.deflater(6, false);
+        final byte[] atSix = deflate(passed, p);
+        check(java.util.Arrays.equals(atSix, atAsked),
+                "with the hook disabled, level 6 is exactly what the caller asked for");
+        CompressLevelHook.setEnabled(true);
+
+        // 4. THE FALLBACK CONTRACT. Every refusal must return "keep the JDK's
+        //    bytes", never a length without a write.
         final byte[] buf = payload(4096, 7L);
-        check(PacketCompressHook.deflateInto(null, buf, 0, 2048) == 0,
-                "null Deflater -> 0 (the caller keeps the JDK's bytes)");
-        check(PacketCompressHook.deflateInto(new Deflater(1), buf, 0, 16) == 0,
+        check(PacketCompressHook.deflateInto(buf, 0, 16) == 0,
                 "below NATIVE_MIN -> 0, the JDK's bytes stay");
-        check(PacketCompressHook.deflateInto(new Deflater(1), buf, 0, buf.length + 1) == 0,
+        check(PacketCompressHook.deflateInto(buf, 0, buf.length + 1) == 0,
                 "range past the array -> 0");
-        check(PacketCompressHook.deflateInto(new Deflater(1), buf, -1, 2048) == 0,
+        check(PacketCompressHook.deflateInto(buf, -1, 2048) == 0,
                 "negative offset -> 0");
-        check(PacketCompressHook.deflateInto(new Deflater(1), null, 0, 2048) == 0,
+        check(PacketCompressHook.deflateInto(null, 0, 2048) == 0,
                 "null buffer -> 0");
 
-        // 3. The counters exist and are printable. A stats() that throws is a
-        //    shutdown hook that throws, and the receipt is built from that line.
+        // 5. THE COUNTERS. The receipt is built from this line.
         final String stats = PacketCompressHook.stats();
         check(stats != null && stats.contains("native=") && stats.contains("refusals="),
                 "stats() names what it counts: " + stats);
-        check(PacketCompressHook.availability() != null,
-                "availability() answers at boot: " + PacketCompressHook.availability());
 
-        System.out.println("== PASS: the hook cannot replace the JDK's bytes with anything else");
+        System.out.println("== PASS: level 1 produces a readable stream, and every"
+                + " unproven path keeps the JDK's bytes");
     }
 
     private PacketCompressProof() {

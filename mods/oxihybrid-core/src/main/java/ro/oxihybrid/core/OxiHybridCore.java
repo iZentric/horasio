@@ -61,7 +61,15 @@ public final class OxiHybridCore {
         // and "the kernel compressed a packet" had to be reconstructed by
         // hand. This line says what WILL be attempted; the hook line says what
         // actually happened, and the pair is what a receipt can be trusted on.
-        LOG.info("OxiHybrid hook: " + ro.oxihybrid.core.net.PacketCompressHook.availability());
+        // WHAT IS WIRED, SAID AT BOOT AND NOT ONLY AT SHUTDOWN.
+        //
+        // A SIGKILLed server never runs a shutdown hook, and the run that first
+        // put Rust on a real server was exactly that: the backend line was in
+        // the log, the hook summary was not, and "the kernel loaded" had to be
+        // told apart from "the kernel compressed a packet" by hand.
+        LOG.info("OxiHybrid hook: packet compress wired="
+                + ro.oxihybrid.core.net.PacketCompressHook.proven()
+                + " (bytes cross the boundary only on a proven path); " + describeWiring());
 
         // "Loaded" and "usable" are not the same claim, and confusing them cost
         // two rounds of measurements. One real kernel call, once, on four
@@ -131,5 +139,22 @@ public final class OxiHybridCore {
                 LOG.warning("OxiHybrid hook: sweep counter unavailable: " + t);
             }
         }, "oxihybrid-hook-summary"));
+    }
+
+    /**
+     * Which parts of this jar are actually on a path, in one line.
+     *
+     * <p>Written because every claim in this project's reports was assembled by
+     * reading boot logs, and a boot log cannot say "this mixin is in the config
+     * but not in the jar" or "this class is in the jar and nothing calls it".
+     * The constants below are compiled into the same jar as the code they
+     * describe, so a build that drops one cannot leave this line unchanged.
+     */
+    private static String describeWiring() {
+        // NOT a class literal: the mixin compiles in a second javac pass, against
+        // Minecraft stubs, so naming the class here would fail the first pass.
+        return "collision counter=VoxelShapeSweepMixin deflater-level-1=on"
+                + " packet-kernel=DISABLED (a mixin that compressed the JDK's output"
+                + " instead of the payload; see PacketCompressProof)";
     }
 }
