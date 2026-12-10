@@ -1,0 +1,53 @@
+cati jucatori tine serverul, pe hardware-ul owner-ului
+data: 2026-12-10T10:03:36Z
+masina: 12 nuclee, 47 GB RAM
+director de lucru: /home/mcrunner/oxi-measure-2026-12-10T10-03-36Z
+jucatori: 20, tinut: 90s, heap: 4G
+
+port: 25580 (ales pentru ca era liber; serverul owner-ului nu e atins)
+java: openjdk version "17.0.21.1" 2026-11-17
+moduri: 0 -- ATENTIE: masuram un server GOL, nu serverul owner-ului.
+  REZULTATUL DE MAI JOS NU ESTE SERVERUL LUI. Modurile lui nu sunt in
+  repo (regula: moduri terțe nu se commit). Ca sa masori serverul real,
+  ruleaza cu --mods-from DIR (directorul lui de moduri).
+  da-mi directorul lui: bash tools/ci/vps_measure.sh --mods-from /cale/mods
+lansator: descarc o singura data https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar
+instalez mineflayer (o singura data, in /opt/actions-runner-horasio/_work/horasio/horasio/tools/ci/bot/node_modules)
+mineflayer: instalat (89 pachete)
+
+=== B-fara-rust (moduri: 0, jar Rust: no) ===
+  boot: 136s
+  VERDICT B-fara-rust: BROKE at 20 -- held 1 of 20
+  de ce: HOLD_JSON {"label":"B-fara-rust","requested":20,"joined":3,"still_connected":1,"peak_held":1,"broke_at":20,"rungs":[{"target":20,"joined_now":3,"alive":1,"lost":19,"join_ms":["socket closed by the ser
+  de ce: HOLD_ERR end before spawn: socketClosed
+  de ce: HOLD_ERR kicked: {"extra":[{"text":"Timed out"}],"text":""}
+  de ce: HOLD_ERR kicked: {"extra":[{"text":"Timed out"}],"text":""}
+  bot: VERDICT B-fara-rust: BROKE at 20 -- held 1 of 20
+  bot: HOLD_ERR end before spawn: socketClosed
+  bot: HOLD_ERR kicked: {"extra":[{"text":"Timed out"}],"text":""}
+  bot: HOLD_ERR kicked: {"extra":[{"text":"Timed out"}],"text":""}
+    consum: CPU 7.4 nuclee (62% din 12 nuclee) | RSS 5154 MB | 40 eșantioane în 2.1 min
+  == procentul, nu numarul de boti:
+    tinut: 1 jucatori din 20 ceruti; s-a rupt la 20
+    CPU/jucator: 7.4000 nuclee (61.7% din 12 nuclee, la 1 jucatori)
+    pe un server de 4 nuclee, la acest cost: 1 jucatori
+    RSS/jucator: 5154.0 MB (5.03 GB pentru 1 jucatori)
+    erori la boti: 2 feluri (vezi mai sus)
+  tick overruns: 2
+  oprit. logs: /home/mcrunner/oxi-measure-2026-12-10T10-03-36Z/B-fara-rust/stdout.log
+
+=== A-cu-rust (moduri: 1, jar Rust: yes) ===
+  NU A BOOTAT. Cauza:
+      Extra com/mojang/datafixers/types/Type$FieldNotFoundException.class
+      Extra com/mojang/authlib/exceptions/AuthenticationException.class
+      Extra com/mojang/authlib/exceptions/AuthenticationUnavailableException.class
+      Extra com/mojang/authlib/exceptions/InsufficientPrivilegesException.class
+      Extra com/mojang/authlib/exceptions/InvalidCredentialsException.class
+
+================ REZULTAT ================
+Doar randul fara jar a rulat. Nu exista comparatie, doar o baza de plecare.
+
+Directorul de lucru: /home/mcrunner/oxi-measure-2026-12-10T10-03-36Z
+Poti sa-l stergi: rm -rf /home/mcrunner/oxi-measure-2026-12-10T10-03-36Z
+Nimic altceva de pe aceasta masina nu a fost modificat: nici panelul,
+nici wings, nici docker, nici firewall-ul, nici serverul de productie.
