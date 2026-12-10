@@ -23,16 +23,17 @@ se scrie — și exact asta a ieșit la iveală mai jos, la coloana `shipped`.
 
 | Clasă | % din tick | Ce e | Rust ajută? |
 |---|---|---|---|
-| **colecții** (`Long2ObjectLinkedOpenHashMap.get` 5.93, `HashMap.getNode` 1.47, `HashBiMap` 1.32, `Int2ObjectLinked` 0.84, `Long2IntLinked` 0.42, restul sub 0.5) | **14.03%** | hărți fastutil, Guava, stream-uri | **măsurat și respins.** Vezi `bench/long_map/VERDICT.md` |
-| **citire de bloc** (`AbstractBlockState` 3.47+0.57, `IWorldReader` 0.57, `World` 0.84) | **5.45%** | obiectul de stare per bloc | **nu prin kernel.** Cere altă stocare a lumii |
-| **worldgen** (`NoiseChunkGenerator` 4.13, `LazyArea` 1.08, `Heightmap` 0.60, `WorldGenRegion` 0.60, `DefaultSurfaceBuilder` 0.42) | **6.83%** | zgomot Perlin/simplex | **da, dar e cel mai mare port din proiect** |
-| **chunk** (`tickChunks` 1.71, `ChunkSection` 1.05, `ChunkPrimer` 0.72, `ArrayPalette` 0.51, `ServerTickList` 0.60) | **4.59%** | palete, secțiuni, lista de tick | **parțial** |
-| **matematică** (`Math.min` 2.67) | **2.67%** | deja o instrucțiune | **nu.** Regula fast-anything |
-| **fizică** (`VoxelShapeSpliterator` 1.38) | **1.38%** | baleiaj AABB | **da** — kernel scris, necheamat |
-| **entități** (`WorldEntitySpawner` 1.17, `ServerPlayerEntity` 0.81) | **1.98%** | spawn, activation range | **da, dar `entityculling` e client-only** |
-| **JIT/ASM** (`ClassReader` 1.80) | **1.80%** | Forge recitește clase | **nu.** FerriteCore + ModernFix sunt deja instalate |
-| **rețea** (`GHASH.getLong` 0.78, `EntityDataManager` 0.51, `PoolChunk.initBuf` 0.48) | **1.77%** | AES-GCM, datasync, Netty | **`net_stage` scris, nechemat** |
-| restul (sub 0.42 fiecare) | ~1% | | |
+| **colecții** (`HashMap.getNode 2.36`, `Long2IntLinkedOpenHashMap.get 1.07`, `HashBiMap.seekByValue 0.75`) | **7.40%** | hărți fastutil/Guava — **măsurat și respins** |
+| **restul** (`ImprovedNoiseGenerator.func_215458_a 2.25`, `IWorldWriter.func_180501_a 0.75`, `String.equals 0.59`) | **6.86%** | metode fără clasă proprie; fiecare sub 2.3% |
+| **worldgen** (`NoiseChunkGenerator.func_230352_b_ 2.73`, `LazyArea.func_202678_a 1.55`, `Heightmap.func_202270_a 0.75`) | **6.26%** | zgomot Perlin/simplex — **da, dar e cel mai mare port** |
+| **citire de bloc** (`AbstractBlock$AbstractBlockState.func_204520 4.07`, `IWorldReader.func_217348_a 0.59`, `AbstractBlock$AbstractBlockState.func_204519 0.54`) | **5.20%** | obiect de stare per bloc — **nu prin kernel** |
+| **JIT/ASM** (`ClassReader.readCode 3.16`, `IAreaTransformer1.func_2027 0.54`, `ClassReader.readUtf 0.48`) | **4.18%** | Forge recitește clase — **nu**, ModernFix/FerriteCore deja acolo |
+| **matematică** (`Math.min 1.98`) | **1.98%** | `Math.min` e deja o instrucțiune — **nu** |
+| **chunk** (`ServerChunkProvider.func_217233_c 0.75`, `ServerChunkProvider.lambda$tickChunks 0.75`, `ChunkPrimer.func_177436_a 0.48`) | **1.98%** | palete, secțiuni, lista de tick — **parțial** |
+| **rețea** (`GHASH.getLong 1.02`, `EntityDataManager.func_187225_a 0.54`) | **1.56%** | AES-GCM + datasync — **`net_stage` scris, nechemat** |
+| **fizică** (`VoxelShapeSpliterator.func_234878 1.02`) | **1.02%** | baleiaj AABB — **kernel scris, nechemat** |
+| **lumină** (`IForgeBlockState.getLightVa 0.96`) | **0.96%** | Starlight deja instalat |
+| **entități** (`IEntityReader.func_217366_a 0.64`) | **0.64%** | spawn — **`entityculling` e client-only** |
 
 Două lucruri sar în ochi, și amândouă contrazic ce credeam la început:
 
