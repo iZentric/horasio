@@ -256,8 +256,25 @@ if [ -n "$NATIVES" ]; then
   # disagree. (They did: the manifest globbed native/target/release/, which a
   # cargo workspace leaves empty, while the packer had just copied nine .so
   # files from target/<triple>/release/.)
+  # `nm` IS NOT ON A RUNNING SERVER, AND ITS ABSENCE LOOKED LIKE A BAD LIBRARY.
+  # ------------------------------------------------------------------------
+  # A run printed "packed 11 native libraries" and then "FAILED: no .so exports
+  # nativeAbiVersion" in the same breath. The libraries were fine; binutils is
+  # not installed on a machine that only runs Minecraft. Three readers, cheapest
+  # last, and the last one needs no tools at all: a symbol name lives verbatim
+  # in the ELF's dynamic string table, so a binary-safe grep finds it.
+  exports_abi() {
+    local f="$1"
+    if command -v nm >/dev/null 2>&1; then
+      nm -D --defined-only "$f" 2>/dev/null | grep -q 'Java_ro_oxihybrid_core_NativeProbe_nativeAbiVersion' && return 0
+    fi
+    if command -v readelf >/dev/null 2>&1; then
+      readelf --dyn-syms -W "$f" 2>/dev/null | grep -q 'Java_ro_oxihybrid_core_NativeProbe_nativeAbiVersion' && return 0
+    fi
+    grep -aq 'Java_ro_oxihybrid_core_NativeProbe_nativeAbiVersion' "$f"
+  }
   for so in "$WORK/classes/natives"/*.so; do
-    if nm -D --defined-only "$so" 2>/dev/null | grep -q 'Java_ro_oxihybrid_core_NativeProbe_nativeAbiVersion'; then
+    if exports_abi "$so"; then
       WITNESS=$(basename "$so"); break
     fi
   done
