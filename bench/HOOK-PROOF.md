@@ -1,4 +1,4 @@
-# packet hook, 2026-12-10T06:26:20Z
+# packet hook, 2026-12-10T06:27:42Z
 
 The question: does a byte go THROUGH the Rust kernel, or does the
 library only load? `backend: nativ activ` answered the second
