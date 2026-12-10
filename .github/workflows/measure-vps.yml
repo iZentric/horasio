@@ -232,7 +232,7 @@ jobs:
           # DETERMINISTIC PATHS, NOT GLOBS, AND NO SUPPRESSED ERRORS.
           # `git add ... 2>/dev/null` swallowed the reason twice. If add fails,
           # the reason has to be in the summary, not in a log that expires.
-          for f in bench/live/OPTIMIZE-LAST.txt bench/live/opt-*.txt bench/live/opt-*.tsv; do
+          for f in bench/live/OPTIMIZE-LAST.txt bench/live/opt-*.txt bench/live/opt-*.tsv bench/live/last-*.log; do
             [ -e "$f" ] || continue
             if git add -f "$f" 2>>"$GITHUB_STEP_SUMMARY"; then
               echo "add ok: $f" >> "$GITHUB_STEP_SUMMARY"

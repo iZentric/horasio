@@ -160,11 +160,12 @@ EOF
   for _ in $(seq 1 300); do
     if grep -qaE 'Done \(|For help, type "help"' "$d/boot.log" 2>/dev/null; then break; fi
     if ! kill -0 "$pid" 2>/dev/null; then
-      say "  $name: NU A BOOTAT"
+      say "  $name: NU A BOOTAT ($(wc -l < "$d/boot.log" 2>/dev/null || echo 0) linii in boot.log)"
+  cp "$d/boot.log" "$ROOT/bench/live/last-$name.log" 2>/dev/null
       # one line of cause beats eight of stack trace
       grep -aoE "Unrecognized VM option '[^']*'|Error: Could not create|Failed to start|Exception in thread|java\.lang\.[A-Za-z]+Exception[^\n]{0,80}" "$d/boot.log" 2>/dev/null \
         | head -2 | sed 's/^/    cauza: /' | tee -a "$OUT"
-      tail -3 "$d/boot.log" | sed 's/^/    /' | tee -a "$OUT"
+      tail -6 "$d/boot.log" | sed 's/^/    /' | tee -a "$OUT"
       return 1
     fi
     sleep 1
