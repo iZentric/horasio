@@ -60,6 +60,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+
+      # THE PACK A/B GOES FIRST.
+      # -----------------------
+      # It used to sit near the end, after the toolchain build and the measure
+      # step. Both of those can fail for reasons that have nothing to do with the
+      # owner's pack, and a failed step ends the job -- so this one never ran and
+      # the log showed a 'success' for it that meant 'skipped'. Running it early
+      # costs nothing when the input is empty (a single if, no work) and means the
+      # number exists even when something later is broken.
+      - name: A/B pe pack-ul real (CatServer + CUANTIC)
+        if: inputs.pack_ab == 'yes'
+        continue-on-error: true
+        run: |
+          set +e
+          bash tools/ci/pack_ab.sh 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "rc=$?" >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p bench/live
+          git add -f bench/live/pack-ab-*.txt 2>/dev/null
+          source tools/ci/identity.sh 2>/dev/null || true
+          bash tools/ci/commit.sh -m "pack-ab: A/B on the real pack" || true
+          git push origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null || true
+
       - name: what this machine has, before anything runs
         run: |
           # NO -e HERE. This step exists to report, not to fail.
@@ -221,14 +243,6 @@ jobs:
           bash tools/ci/commit.sh -m "measure-vps: report $STAMP (rc=$RC)" || true
           for a in 1 2 3 4 5; do git push origin "HEAD:$GITHUB_REF_NAME" && break; sleep 4; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" || true; done
           exit "$RC"
-
-      - name: A/B pe pack-ul real (CatServer + CUANTIC)
-        if: inputs.pack_ab == 'yes'
-        continue-on-error: true
-        run: |
-          set +e
-          bash tools/ci/pack_ab.sh 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
-          echo "rc=$?" >> "$GITHUB_STEP_SUMMARY"
 
       - name: commit the receipt, always
         if: always()
