@@ -938,6 +938,8 @@ impl Noise for NormalNoise {
 #[cfg(test)]
 mod band_parity_test {
     use super::*;
+    use crate::random::legacy_rand::LegacyRand;
+    use crate::random::RandomImpl;
 
     /// The parallel path must equal the serial path, bit for bit.
     ///
@@ -946,12 +948,16 @@ mod band_parity_test {
     /// way, so the two must agree exactly -- not approximately. Comparing with
     /// `==` on f32 is deliberate: an epsilon would hide the one bug that matters,
     /// an accumulator that reads a neighbour's band.
+    ///
+    /// It builds a `PerlinNoise`, not a `NormalNoise`: the band helper is inherent
+    /// to the single octave, which is where the loop lives. The octave stack above
+    /// it just forwards, and forwarding is what the trait test already covers.
     #[test]
     fn bands_are_bit_identical_to_the_serial_loop() {
         let volume = DensityVolume::new(8, 64, 8, 0, 0, 0, 4, 8, 4);
         let cells = volume.size_x * volume.size_y * volume.size_z;
-        let mut rng = crate::random::legacy_rand::LegacyRand::from_seed(777);
-        let noise = NormalNoise::new(&mut rng, -7, &[1.0], false);
+        let mut rng = LegacyRand::from_seed(777);
+        let noise = PerlinNoise::new(&mut rng);
 
         let mut serial = vec![0.0f32; cells];
         noise.add_to_volume_band(&mut serial, &volume, 0.25, 0.125, 1.0, 0, volume.size_z);

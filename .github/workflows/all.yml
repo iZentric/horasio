@@ -1,0 +1,100 @@
+# One run, everything at once: the tests, the noise benchmark, and the server hold.
+#
+# WHY ONE WORKFLOW
+# ----------------
+# Each of these used to be a separate dispatch, and each dispatch is 3-15 minutes
+# of waiting for a result that the other two cannot see. Nothing here depends on
+# another step's output: cargo test and the noise bench are both "build the
+# workspace and ask it a question", and the hold rebuilds the jar regardless.
+# So they run as three jobs in parallel, and one dispatch answers all three
+# questions.
+name: all (tests + bench + hold, in parallel)
+
+on:
+  workflow_dispatch:
+    inputs:
+      jars:
+        description: "servers to hold"
+        default: "oxihybrid"
+      players:
+        description: "players"
+        default: "20"
+
+permissions:
+  contents: write
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/rust-toolchain
+      - name: cargo test, every suite, no early exit
+        run: |
+          set -uo pipefail
+          mkdir -p .live
+          cargo test --manifest-path native/Cargo.toml --workspace --no-fail-fast \
+            > .live/all-tests.txt 2>&1
+          rc=$?
+          echo "exit=$rc"
+          grep -aE "^test result|FAILED|^error" .live/all-tests.txt | tail -25
+          echo "TOTAL_OK=$(grep -ac 'test result: ok' .live/all-tests.txt)" >> "$GITHUB_ENV"
+          exit $rc
+
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/rust-toolchain
+      - name: the noise benchmark, before and after the split
+        run: |
+          set -uo pipefail
+          mkdir -p .live
+          cargo build --release --manifest-path native/Cargo.toml \
+            -p oxihybrid-worldgen-noise --bin noise_bench 2>&1 | tail -5
+          BIN=native/target/release/noise_bench
+          ls -l "$BIN" || { echo "no bench binary"; exit 1; }
+          # Three runs, so a single noisy one cannot be quoted as the result.
+          for i in 1 2 3; do
+            echo "--- run $i"
+            "$BIN" 2>&1 | tee -a .live/noise-bench.txt
+          done
+          echo "cores: $(nproc)"
+
+  hold:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: ./.github/actions/rust-toolchain
+      - name: the jar, then the server
+        run: |
+          set -uo pipefail
+          mkdir -p build build/diag mods/oxihybrid-core/build/libs lineup-modjar
+          bash tools/ci/fetch_mixin_jar.sh "" build/mixin-annotations.jar 2>&1 | tail -2
+          bash tools/ci/build_mod.sh 2>&1 | tail -20 || echo "build_mod failed"
+          ls -l lineup-modjar/*.jar mods/oxihybrid-core/build/libs/*.jar 2>&1 | tail -3
+          bash tools/ci/fetch_server_mods.py 2>&1 | tail -3 || true
+          bash tools/ci/mf_hold.sh "${{ inputs.players || '20' }}" 90 "${{ inputs.jars || 'oxihybrid' }}" \
+            2>&1 | tee .live/all-hold.txt | tail -40
+
+      - name: publish
+        if: always()
+        run: |
+          set -uo pipefail
+          source tools/ci/identity.sh
+          identify bench
+          mkdir -p bench/hold
+          [ -f srv/mf/RAPORT.txt ] && cp srv/mf/RAPORT.txt "bench/hold/all-$(date -u +%Y-%m-%dT%H-%M-%SZ).txt"
+          git add -f .live/all-tests.txt .live/noise-bench.txt .live/all-hold.txt bench/hold 2>/dev/null || true
+          bash tools/ci/commit.sh -m "all: tests + bench + hold ($(date -u +%H:%MZ))" || echo "nothing"
+          for a in 1 2 3; do git push && break; sleep 3; git pull --rebase --autostash || true; done
