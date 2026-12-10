@@ -73,6 +73,52 @@ say "java:  $("$JAVA" -version 2>&1 | head -1)  ($JAVA)"
 # The mod is compiled with --release 8 and the server must boot on this JVM.
 # If it is not a JDK 17, say so loudly but keep going: the build will tell.
 
+# ------------------------------------------------------------ a C linker
+# `cargo build --release` on a machine with a JDK and no build tools says:
+#   error: linker `cc` not found
+# and stops at the first crate. rustc needs a system linker to produce a cdylib;
+# it does not bundle one, and it cannot link without one. Checked before rustup,
+# because installing Rust on a machine that cannot link anything is a downloaded
+# toolchain that fails one step later.
+CCBIN=$(find_tool cc /usr/bin/cc /usr/bin/gcc /usr/bin/clang "$TOOLS"/zig/zig)
+if [ -z "$CCBIN" ] || [ ! -x "$CCBIN" ]; then
+  say "cc: absent. Descarc zig 0.13 si il folosesc ca linker (fara sudo, fara pachete)."
+  ZV="0.13.0"
+  curl -fsSL --retry 3 --max-time 600 -o "$TOOLS/zig.tar.xz" \
+    "https://ziglang.org/download/$ZV/zig-linux-x86_64-$ZV.tar.xz" \
+    || { say "ESEC: zig nu s-a descarcat"; exit 1; }
+  mkdir -p "$TOOLS/zig" && tar -xJf "$TOOLS/zig.tar.xz" -C "$TOOLS/zig" --strip-components=1 \
+    || { say "ESEC: arhiva zig nu s-a dezarhivat"; exit 1; }
+  rm -f "$TOOLS/zig.tar.xz"
+  CCBIN="$TOOLS/zig/zig"
+  [ -x "$CCBIN" ] || { say "ESEC: zig tot nu exista"; exit 1; }
+  # A wrapper named `cc`, because that is the name rustc looks for by default
+  # and it does not read CC for every target. -target keeps zig on glibc 2.17,
+  # the oldest the server's own distribution is likely to satisfy, so the .so
+  # loads on the machine that built it and on older ones.
+  mkdir -p "$TOOLS/bin"
+  cat > "$TOOLS/bin/cc" <<WRAP
+#!/bin/sh
+exec "$CCBIN" cc -target x86_64-linux-gnu.2.17 -fno-sanitize=all "\$@"
+WRAP
+  chmod +x "$TOOLS/bin/cc"
+  export PATH="$TOOLS/bin:$PATH"
+  say "cc: $("$TOOLS/bin/cc" --version 2>&1 | head -1) (zig, wrapper in $TOOLS/bin)"
+else
+  say "cc: exista deja la $CCBIN"
+fi
+# Prove it links a trivial file, with the same command cargo will run. A
+# toolchain that is present but cannot link is worse than an absent one: it
+# fails five minutes into a build instead of here.
+printf 'int main(void){return 0;}' > "$TOOLS/t.c"
+if "$TOOLS/bin/cc" "$TOOLS/t.c" -o "$TOOLS/t.bin" >"$TOOLS/t.log" 2>&1; then
+  say "cc links a test binary: yes"
+else
+  say "cc links a test binary: NO -- $(head -3 "$TOOLS/t.log")"
+  say "REFUZ: un linker care nu leaga nimic ar pierde cinci minute din build."
+  exit 1
+fi
+
 CARGO=$(find_tool cargo "$HOME/.cargo/bin/cargo" "$TOOLS"/cargo/bin/cargo)
 if [ -z "$CARGO" ] || [ ! -x "$CARGO" ]; then
   say "cargo: absent. Instalez rustup in \$HOME/.cargo, profil minimal, fara sudo."
@@ -122,7 +168,7 @@ say "free after: $(df -Pm "$HOME" | awk 'NR==2{print $4}') MB"
 if [ -n "${GITHUB_ENV:-}" ]; then
   {
     echo "JAVA_HOME=$JAVA_HOME"
-    echo "PATH=$JAVA_HOME/bin:$(dirname "$NODE"):$(dirname "$CARGO"):$PATH"
+    echo "PATH=$TOOLS/bin:$JAVA_HOME/bin:$(dirname "$NODE"):$(dirname "$CARGO"):$PATH"
   } >> "$GITHUB_ENV"
   say "PATH scris in \$GITHUB_ENV pentru pasii urmatori"
 fi
