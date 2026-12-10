@@ -1,0 +1,33 @@
+# OPTIMIZAREA, FĂRĂ INPUTURI.
+# ===========================
+# measure-vps.yml are nouă inputuri și `gh workflow run -f` nu le-a livrat: toate
+# rulările au ajuns cu inputs goale, deci `if: inputs.optimize == 'yes'` a fost
+# mereu fals și pasul a fost sărit în 104 secunde, raportat ca succes.
+#
+# Aici nu există inputuri. Se apasă Run workflow și rulează. Nimic de trimis,
+# nimic de pierdut pe drum.
+name: optimize
+on:
+  workflow_dispatch:
+
+jobs:
+  optimize:
+    runs-on: self-hosted
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ce e pe masina
+        run: |
+          nproc; free -g | head -2; java -version 2>&1 | head -2
+
+      - name: cele patru variante
+        run: |
+          set +e
+          HEAP=4G IDLE=120 bash tools/ci/optimize.sh 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          rc=${PIPESTATUS[0]}
+          echo "rc=$rc" >> "$GITHUB_STEP_SUMMARY"
+          git add -f bench/live/opt-*.txt bench/live/opt-*.tsv 2>/dev/null
+          bash tools/ci/commit.sh -m "optimize: measured flags+config, no players" || true
+          git push origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null || true
+          exit "$rc"
