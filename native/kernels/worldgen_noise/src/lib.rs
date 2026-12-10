@@ -31,6 +31,7 @@ mod tests {
     /// 1.16.5 is a separate test that has its own receipts.
     #[test]
     fn the_ported_noise_runs() {
+        use crate::perlin::Noise;
         use crate::random::legacy_rand::LegacyRand;
         use crate::random::RandomImpl;
         // Names taken from the ported source, not from memory: the struct is
