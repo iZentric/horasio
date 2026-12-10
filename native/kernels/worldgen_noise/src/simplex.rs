@@ -390,7 +390,8 @@ impl OctaveSimplexNoiseSampler {
 #[cfg(test)]
 mod octave_simplex_noise_sampler_test {
     use crate::{
-        noise::simplex::OctaveSimplexNoiseSampler,
+        perlin::Noise,
+        simplex::OctaveSimplexNoiseSampler,
         random::{RandomImpl, xoroshiro128::Xoroshiro},
     };
 
@@ -526,7 +527,7 @@ mod octave_simplex_noise_sampler_test {
 #[cfg(test)]
 mod simplex_noise_sampler_test {
     use crate::{
-        noise::simplex::SimplexNoiseSampler,
+        simplex::SimplexNoiseSampler,
         random::{RandomImpl, xoroshiro128::Xoroshiro},
     };
 
