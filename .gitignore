@@ -101,3 +101,11 @@ package-lock.json
 # Pune adresa ta in server.local.txt, care e ignorat.
 server.local.txt
 .live/*.conns
+
+# Jar-uri de client nu se commit: 87 MB in istorie e motivul real pentru
+# care sesiunea aia a murit. Se descarca de unde se descarca, nu din git.
+site/dl/*.tar.gz
+
+# Log-urile brute de boot: 219 MB pentru 122 de fisiere, si niciunul nu e
+# cifra. reason.txt ramine (acolo e numarul), log-ul se poate regenera.
+bench/lineup/*/*-boot.log
