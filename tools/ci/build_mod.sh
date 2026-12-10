@@ -339,8 +339,51 @@ if [ -f "$MIXIN_CFG" ]; then
 fi
 JAR="$OUT/oxihybrid-core-0.1.0.jar"
 rm -f "$JAR"
-jar --create --file "$JAR" --manifest /dev/null -C "$WORK/classes" . 2>/dev/null \
-  || (cd "$WORK/classes" && jar cf "$OLDPWD/$JAR" .)
+
+# THE MANIFEST IS HOW FORGE FINDS A MIXIN, AND THIS BUILD SHIPPED AN EMPTY ONE.
+# ---------------------------------------------------------------------------
+# `--manifest /dev/null` writes a manifest with no attributes at all. The mixin
+# config sat inside the jar, mods.toml named it, mixins.json listed three
+# mixins -- and Mixin never read any of it, because on Forge 1.16.5 the
+# ModLauncher mixin service discovers configs from the jar manifest's
+# `MixinConfigs` attribute. No attribute, no config, no injection, no error:
+# `required: false` made the silence legal and `required: true` could not help
+# because the config was never offered to Mixin in the first place.
+#
+# That is why every server printed `nativ activ (ABI 1)` -- the mod loads, the
+# probe loads the .so -- while `reached=0` said, truthfully, that no packet ever
+# came near the hook.
+#
+# The manifest is written out instead of generated, so it can be read.
+MF="$WORK/MANIFEST.MF"
+{
+  echo "Manifest-Version: 1.0"
+  echo "Implementation-Title: OxiHybrid Core"
+  echo "Implementation-Version: 0.1.0"
+  if [ -f "$MIXIN_CFG" ]; then
+    # The exact filename, because Mixin resolves it against the jar root.
+    echo "MixinConfigs: oxihybrid-core.mixins.json"
+  fi
+} > "$MF"
+
+# jar --create wants CRLF-safe attributes and a blank line at the end; the file
+# above is valid input and `jar` normalises it.
+jar --create --file "$JAR" --manifest "$MF" -C "$WORK/classes" . 2>/dev/null \
+  || (cd "$WORK/classes" && jar cfm "$OLDPWD/$JAR" "$MF" .)
+
+# AND PROVE IT, IN THE JAR, NOT IN THE INTENTION.
+unzip -p "$JAR" META-INF/MANIFEST.MF > "$WORK/manifest-check.txt" 2>/dev/null || true
+if [ -f "$MIXIN_CFG" ]; then
+  if grep -qi '^MixinConfigs:' "$WORK/manifest-check.txt"; then
+    echo "ok   manifest names the mixin config: $(grep -i '^MixinConfigs:' "$WORK/manifest-check.txt" | tr -d '\r')"
+  else
+    echo "FAILED: the jar manifest has no MixinConfigs attribute -- Forge will never"
+    echo "        load oxihybrid-core.mixins.json, and every mixin in this jar is dead"
+    echo "        code that reports nothing. Manifest was:"
+    sed 's/^/        /' "$WORK/manifest-check.txt"
+    exit 1
+  fi
+fi
 echo "== built $JAR ($(stat -c%s "$JAR") bytes)"
 unzip -l "$JAR"
 
