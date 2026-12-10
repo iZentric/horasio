@@ -1,0 +1,56 @@
+cati jucatori tine serverul, pe hardware-ul owner-ului
+data: 2026-12-10T10:41:14Z
+masina: 12 nuclee, 47 GB RAM
+director de lucru: /home/mcrunner/oxi-measure-2026-12-10T10-41-14Z
+jucatori: 10, tinut: 60s, heap: 4G
+
+port: 25580 (ales pentru ca era liber; serverul owner-ului nu e atins)
+java: openjdk version "17.0.21.1" 2026-11-17
+moduri: 0 -- ATENTIE: masuram un server GOL, nu serverul owner-ului.
+  REZULTATUL DE MAI JOS NU ESTE SERVERUL LUI. Modurile lui nu sunt in
+  repo (regula: moduri terțe nu se commit). Ca sa masori serverul real,
+  ruleaza cu --mods-from DIR (directorul lui de moduri).
+  da-mi directorul lui: bash tools/ci/vps_measure.sh --mods-from /cale/mods
+lansator: descarc o singura data https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar
+instalez mineflayer (o singura data, in /opt/actions-runner-horasio/_work/horasio/horasio/tools/ci/bot/node_modules)
+mineflayer: instalat (89 pachete)
+
+=== B-fara-rust (moduri: 0, jar Rust: no) ===
+  boot: 123s
+  VERDICT B-fara-rust: HELD all 10 for 60s
+  de ce: HOLD_ERR end before spawn: socketClosed
+  bot: RUNG B-fara-rust target=10 alive=10 lost=0
+  bot: HOLD_JSON {"label":"B-fara-rust","requested":10,"joined":9,"still_connected":10,"peak_held":10,"broke_at":null,"rungs":[{"target":10,"joined_now":9,"alive":10,"lost":0,"join_ms":["joined in 18.6s","jo
+  bot: VERDICT B-fara-rust: HELD all 10 for 60s
+  bot: HOLD_ERR end before spawn: socketClosed
+    consum: CPU 10.2 nuclee (85% din 12 nuclee) | RSS 5101 MB | 26 eșantioane în 1.3 min
+  == procentul, nu numarul de boti:
+    tinut: 10 jucatori din 10 ceruti
+    CPU/jucator: 1.0200 nuclee (85.0% din 12 nuclee, la 10 jucatori)
+    pe un server de 4 nuclee, la acest cost: 4 jucatori
+    RSS/jucator: 510.1 MB (4.98 GB pentru 10 jucatori)
+    erori la boti: 1 feluri (vezi mai sus)
+  tick overruns: 1
+  oprit. logs: /home/mcrunner/oxi-measure-2026-12-10T10-41-14Z/B-fara-rust/stdout.log
+  jar: 13327584 bytes
+  jar entries: 40
+  jar com/mojang count: 0
+  jar net/minecraft count: 0
+          317  2026-12-10 11:41   oxihybrid-core.mixins.json
+          130  2026-12-10 11:41   META-INF/MANIFEST.MF
+
+=== A-cu-rust (moduri: 1, jar Rust: yes) ===
+  NU A BOOTAT. Cauza:
+      Extra com/mojang/datafixers/types/Type$FieldNotFoundException.class
+      Extra com/mojang/authlib/exceptions/AuthenticationException.class
+      Extra com/mojang/authlib/exceptions/AuthenticationUnavailableException.class
+      Extra com/mojang/authlib/exceptions/InsufficientPrivilegesException.class
+      Extra com/mojang/authlib/exceptions/InvalidCredentialsException.class
+
+================ REZULTAT ================
+Doar randul fara jar a rulat. Nu exista comparatie, doar o baza de plecare.
+
+Directorul de lucru: /home/mcrunner/oxi-measure-2026-12-10T10-41-14Z
+Poti sa-l stergi: rm -rf /home/mcrunner/oxi-measure-2026-12-10T10-41-14Z
+Nimic altceva de pe aceasta masina nu a fost modificat: nici panelul,
+nici wings, nici docker, nici firewall-ul, nici serverul de productie.
