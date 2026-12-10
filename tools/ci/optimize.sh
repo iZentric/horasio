@@ -47,6 +47,10 @@ if [ -z "$JAVA_BIN" ]; then
 fi
 if [ -z "$JAVA_BIN" ]; then
   say "ESEC: nu am gasit java. PATH=$PATH"
+  say "  JAVA_HOME=${JAVA_HOME:-<nesetat>}"
+  say "  ~/.oxi-tools: $(ls "$HOME/.oxi-tools" 2>/dev/null | tr '\n' ' ')"
+  say "  /usr/lib/jvm: $(ls /usr/lib/jvm 2>/dev/null | tr '\n' ' ')"
+  say "  GITHUB_ENV=$( [ -n "${GITHUB_ENV:-}" ] && echo set || echo nesetat )"
   say "  candidates: $(ls -d /usr/lib/jvm/* "$HOME"/.oxi-tools/jdk* 2>/dev/null | tr '\n' ' ')"
   exit 3
 fi

@@ -207,6 +207,14 @@ jobs:
         timeout-minutes: 90
         run: |
           set +e
+          # FIND THE JDK THE TOOLCHAIN INSTALLED, EXPLICITLY.
+          # $GITHUB_ENV is applied by the runner before each step, but the
+          # evidence says java was not on PATH here. Rather than trust the
+          # ordering, ask: the toolchain installs into ~/.oxi-tools/jdk.
+          for j in "$HOME/.oxi-tools/jdk/bin" /usr/lib/jvm/*/bin; do
+            [ -x "$j/java" ] && { export JAVA_HOME="$(dirname "$j")"; export PATH="$j:$PATH"; break; }
+          done
+          echo "java aici: $(command -v java || echo LIPSA)" >> "$GITHUB_STEP_SUMMARY"
           HEAP=4G IDLE=120 bash tools/ci/optimize.sh 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
           rc=${PIPESTATUS[0]}
           echo "rc=$rc" >> "$GITHUB_STEP_SUMMARY"

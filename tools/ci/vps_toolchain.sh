@@ -69,6 +69,16 @@ export JAVA_HOME="$(dirname "$(dirname "$JAVAC")")"
 export PATH="$JAVA_HOME/bin:$PATH"
 
 JAVA=$(command -v java || echo "$JAVA_HOME/bin/java")
+# A TOOLCHAIN WITHOUT A JDK IS NOT A TOOLCHAIN.
+# ---------------------------------------------
+# The step reported success for nine runs while no java existed on the machine.
+# Everything downstream then "measured" a server that never started. If the JVM
+# is missing, this step fails -- loudly, here, where the cause is obvious.
+if [ ! -x "$JAVA" ]; then
+  say "ESEC: java lipseste dupa instalare (JAVA_HOME=$JAVA_HOME)"
+  ls -la "$JAVA_HOME/bin" 2>&1 | head -5
+  exit 4
+fi
 say "java:  $("$JAVA" -version 2>&1 | head -1)  ($JAVA)"
 # The mod is compiled with --release 8 and the server must boot on this JVM.
 # If it is not a JDK 17, say so loudly but keep going: the build will tell.
