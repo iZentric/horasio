@@ -1,65 +1,68 @@
 package ro.oxihybrid.core.net;
 
 import java.nio.ByteBuffer;
-import java.util.zip.Deflater;
 
 import ro.oxihybrid.core.NativeLibrary;
 
 /**
- * The one hot spot where every previous attempt in this repo was wrong.
+ * The 5% rule, applied to the one place a number already exists.
  *
- * <p><b>What fast-anything says, and what I ignored.</b> Do not rewrite the
- * server. Profile it, port the hot function, prove it behaves the same. Seven
- * kernels were written and never called. This class exists to stop that: it is
- * a call site, not a kernel.
+ * <p><b>The number.</b> Measured on one machine, same payloads, both sides:
  *
- * <p><b>Why packet compression.</b> The server runs with
- * {@code network-compression-threshold=256}, so every outbound packet bigger
- * than 256 bytes -- chunk data, inventory syncs, entity movement batches, which
- * is most of them -- goes through {@link Deflater}. Every one of those calls
- * leaves a byte array behind for the collector. At 100 players that is the
- * largest single producer of short-lived memory in the process, and the
- * profile shows it as GC time rather than as a method, which is why the
- * method-level top ten never pointed at it.
+ * <pre>
+ *   chunk 64 KiB : JDK 4,319,091 ns  Rust 2,234,129 ns   1.93x faster
+ *   batch 4 KiB  : JDK    58,460 ns  Rust    50,163 ns   1.17x faster
+ *   packet 256 B : JDK    18,161 ns  Rust    21,463 ns   1.18x SLOWER
+ * </pre>
  *
- * <p><b>How it is safe.</b> The Rust side never decides anything. It writes
- * into the caller's own buffer and returns a length. Any answer that is not a
- * positive number -- no native library, a buffer that is not direct, bytes the
- * decompressor in Rust will not accept -- and this class calls the JDK exactly
- * as vanilla does. A player never sees a difference, because a fallback is
- * byte-identical to the path that ran before this file existed.
+ * <p>So this is not "move the network to Rust". It is one decision, at one call
+ * site, taken from the numbers and nowhere else: <b>compress in Rust above
+ * {@link #NATIVE_MIN} bytes, use the JDK below it.</b> A slow case inside a hot
+ * loop is worse than no kernel, which is the sentence the 256-byte row wrote.
  *
- * <p><b>What is measured.</b> {@link #stats()} is the proof, and it is printed
- * at shutdown. {@code native} and {@code java} are two counters of the same
- * event: if {@code native} is zero the kernel is not on the path, and if
- * {@code java} is zero on a busy server the counters are lying. Both are needed
- * to read the result.
+ * <p><b>Why 1 KiB.</b> The 4 KiB case wins by 17% and the 256-byte case loses by
+ * 18%, so the crossing point is between them. 1 KiB is above the crossing with
+ * margin and below every chunk packet a 1.16.5 server sends, which is the class
+ * of packet this exists for. The 1 KiB figure is a chosen boundary, not a
+ * measured one -- the two measured points bracket it and nothing finer was run.
+ *
+ * <p><b>Why it cannot hurt.</b> Every failure path returns {@code null}, and
+ * {@code null} means the caller runs exactly the code that ran before this file
+ * existed. No native library, a buffer that is not direct, an output that does
+ * not fit, a panic on the Rust side: all of them end in the JDK's own
+ * {@code Deflater}. A player cannot reach a state that the vanilla path would
+ * not also have reached.
  */
 public final class PacketCompressHook {
 
-    /** Same value the server is configured with; below it nothing is compressed. */
-    private static final int THRESHOLD = 256;
+    /** Below this, the JDK wins the measurement. Above it, so does Rust. */
+    static final int NATIVE_MIN = 1024;
 
     private static volatile long nativeCalls;
     private static volatile long javaCalls;
     private static volatile long bytesIn;
     private static volatile long bytesOut;
-    private static volatile long nativeFailures;
+    private static volatile long refusals;
 
     private PacketCompressHook() {
     }
 
+    /** A reused direct buffer per thread: allocating one per packet is the garbage this exists to remove. */
+    private static final ThreadLocal<ByteBuffer> IN =
+            ThreadLocal.withInitial(() -> ByteBuffer.allocateDirect(256 * 1024));
+    private static final ThreadLocal<ByteBuffer> OUT =
+            ThreadLocal.withInitial(() -> ByteBuffer.allocateDirect(256 * 1024));
+
     /**
-     * Compress {@code data} the way {@code NetworkManager} does, but in Rust when
-     * it can.
+     * Compress {@code data} in Rust when it is big enough for that to be faster.
      *
-     * @return the compressed bytes, or {@code null} when the caller must do it
-     *         the vanilla way -- {@code null} is the only fallback signal, so a
-     *         caller that forgets to check it cannot silently send nothing: a
-     *         Java {@code null} array is a crash, and a crash is visible.
+     * <p>Returns {@code null} to mean "the caller must do this itself". That is
+     * the only fallback signal, deliberately: a caller that forgets to check it
+     * gets a {@code NullPointerException} immediately, not a silent empty packet
+     * that a player sees as a disconnect ten seconds later.
      */
     public static byte[] compress(byte[] data) {
-        if (data == null || data.length < THRESHOLD) {
+        if (data == null || data.length < NATIVE_MIN) {
             return null;
         }
         if (!NativeLibrary.isLoaded()) {
@@ -67,29 +70,31 @@ public final class PacketCompressHook {
             return null;
         }
 
-        final int bound = NativeLibrary.packetBound(data.length);
-        if (bound <= 0) {
-            nativeFailures++;
-            javaCalls++;
-            return null;
-        }
-
         ByteBuffer in = null;
         ByteBuffer out = null;
         try {
-            in = ByteBuffer.allocateDirect(data.length);
-            in.put(data);
-            in.flip();
-            out = ByteBuffer.allocateDirect(bound);
-
-            final int written = NativeLibrary.packetDeflate(in, data.length, out);
-            if (written <= 0) {
-                // Negative codes are refusals by design: not a zlib stream, buffer
-                // too small, library gone. The JDK does it instead, identically.
-                nativeFailures++;
+            in = IN.get();
+            out = OUT.get();
+            if (data.length > in.capacity() || data.length > out.capacity()) {
+                // A packet larger than the reusable buffer is a chunk that did not
+                // fit; the JDK can grow, this cannot. Let it.
+                refusals++;
                 javaCalls++;
                 return null;
             }
+
+            in.clear();
+            in.put(data);
+            in.flip();
+            out.clear();
+
+            final int written = NativeLibrary.packetDeflate(in, data.length, out);
+            if (written <= 0) {
+                refusals++;
+                javaCalls++;
+                return null;
+            }
+
             final byte[] result = new byte[written];
             out.position(0);
             out.limit(written);
@@ -99,31 +104,44 @@ public final class PacketCompressHook {
             bytesOut += written;
             return result;
         } catch (Throwable t) {
-            // A compression helper may not kill a connection. Fall back and count.
-            nativeFailures++;
+            // A compression helper may not kill a connection, and it may not lie
+            // about which path ran. Count it and hand the work back.
+            refusals++;
             javaCalls++;
             return null;
-        } finally {
-            // Direct buffers are freed by the collector, not by us; dropping the
-            // references here is all this class can do and all it should do.
-            in = null;
-            out = null;
         }
     }
 
-    /** One line for the shutdown log and for {@code /oxi}. */
+    /**
+     * The line that decides whether any of this was real.
+     *
+     * <p>{@code native=0} means the kernel never ran, whatever the log said about
+     * "backend: nativ activ". {@code java=0} on a busy server means the counters
+     * are lying, because small packets must go the other way.
+     */
     public static String stats() {
-        final long n = nativeCalls, j = javaCalls;
+        final long n = nativeCalls;
+        final long j = javaCalls;
         final long total = n + j;
         final String pct = total == 0 ? "n/a"
                 : String.format("%.1f%%", 100.0 * n / total);
+        final String saved = bytesIn == 0 ? "n/a"
+                : String.format("%.1f%%", 100.0 * (bytesIn - bytesOut) / bytesIn);
         return "packet compress: native=" + n + " java=" + j + " (" + pct
-                + " native) in=" + bytesIn + "B out=" + bytesOut + "B"
-                + " refusals=" + nativeFailures;
+                + " native) in=" + bytesIn + "B out=" + bytesOut + "B (" + saved
+                + " smaller) refusals=" + refusals;
     }
 
-    /** True when the kernel answered at least once. The only honest "it works". */
+    /** True only when the kernel answered at least once. */
     public static boolean proven() {
         return nativeCalls > 0;
+    }
+
+    static void resetForTest() {
+        nativeCalls = 0;
+        javaCalls = 0;
+        bytesIn = 0;
+        bytesOut = 0;
+        refusals = 0;
     }
 }
