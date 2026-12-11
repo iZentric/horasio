@@ -139,10 +139,26 @@ jobs:
           # mappings, not javac against mavenCentral. Excluding it is honest
           # and it is narrow -- one file, and its job is registering a mod.
           # Everything with actual logic is compiled and tested below.
+          # The mixin package is excluded for the SAME reason as the entry
+          # point, and it was the reason this job went red on 9 December and
+          # stayed red for ten runs: every file in core/mixin/ imports
+          # net.minecraft.* and org.spongepowered.* -- the Forge userdev
+          # classpath. javac against Maven Central cannot resolve those, so the
+          # job failed on files nobody had touched. Excluding the package is
+          # honest (it says what it cannot compile) and narrow (those files get
+          # compiled by Gradle's plugin build, which has the mappings).
+          #
+          # What this job DOES compile and test: everything with logic that does
+          # not touch Minecraft -- the backend selector, the hooks, the packet
+          # buffers, the native long map and its parity tests. That is the code
+          # that can be tested without a server, and it is the code most likely
+          # to be wrong.
           find hybrid/src/main/java mods/oxihybrid-core/src/main/java \
-               -name '*.java' ! -name 'OxiHybridCore.java' > build/srcs.txt
+               -name '*.java' \
+               ! -name 'OxiHybridCore.java' \
+               ! -path '*/core/mixin/*' > build/srcs.txt
           echo "compiling $(wc -l < build/srcs.txt) files"
-          echo "NOT compiled (needs Forge): $(grep -c OxiHybridCore build/srcs.txt || true)"
+          echo "NOT compiled (needs Forge userdev classpath): entry point + $(grep -c '/core/mixin/' build/srcs.txt || true) mixins (excluded by path)"
           # -Xlint:all without -Werror on purpose: a deprecation warning in a
           # 1.16.5-era port is expected, and turning warnings into errors here
           # would make the job red for reasons nobody can fix. Warnings are
