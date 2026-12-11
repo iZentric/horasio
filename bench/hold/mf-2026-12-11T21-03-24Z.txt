@@ -1,0 +1,58 @@
+hold: no receipt -- the run failed before a server booted
+diagnostics: .live/hold-diag.txt (committed by the step above)
+
+the compiler's words, last 40 lines of build_mod.log:
+       3077  2026-12-11 21:03   META-INF/mods.toml
+        425  2026-12-11 21:03   pack.mcmeta
+        318  2026-12-11 21:03   oxihybrid-core.mixins.json
+        975  2026-12-11 21:03   oxihybrid-native.properties
+    3263672  2026-12-11 21:03   natives/liboxihybrid_tick_budget.so
+    3650720  2026-12-11 21:03   natives/liboxihybrid_entity_cull.so
+    3809136  2026-12-11 21:03   natives/liboxihybrid_packet_zlib.so
+    3290920  2026-12-11 21:03   natives/liboxihybrid_worldgen_noise.so
+    3645416  2026-12-11 21:03   natives/liboxihybrid_clumps_xp.so
+    3650648  2026-12-11 21:03   natives/liboxihybrid_afk_idle.so
+    3650728  2026-12-11 21:03   natives/liboxihybrid_stove_cook.so
+    3660576  2026-12-11 21:03   natives/liboxihybrid_spatial_hash.so
+    3660240  2026-12-11 21:03   natives/liboxihybrid_long_map.so
+    3263952  2026-12-11 21:03   natives/liboxihybrid_tick_loop.so
+    3656592  2026-12-11 21:03   natives/liboxihybrid_net_stage.so
+        130  2026-12-11 21:03   META-INF/MANIFEST.MF
+  ---------                     -------
+   39273609                     42 files
+  == checks
+  ok   META-INF/mods.toml
+  ok   pack.mcmeta
+  ok   oxihybrid-native.properties
+  ok   ro/oxihybrid/core/OxiHybridCore.class
+  ok   oxihybrid-core.mixins.json
+  MISS ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.class
+  MISS ro/oxihybrid/core/mixin/NetworkCompressMixin.class
+  MISS ro/oxihybrid/core/mixin/PacketDeflateMixin.class
+  ok   ro/oxihybrid/core/hook/EntityBoxHook.class
+  ok   natives/liboxihybrid_afk_idle.so
+  ok   natives/liboxihybrid_clumps_xp.so
+  ok   natives/liboxihybrid_entity_cull.so
+  ok   natives/liboxihybrid_long_map.so
+  ok   natives/liboxihybrid_net_stage.so
+  ok   natives/liboxihybrid_packet_zlib.so
+  ok   natives/liboxihybrid_spatial_hash.so
+  ok   natives/liboxihybrid_stove_cook.so
+  ok   natives/liboxihybrid_tick_budget.so
+  ok   natives/liboxihybrid_tick_loop.so
+  ok   natives/liboxihybrid_worldgen_noise.so
+  FAILED: jar is missing files listed above
+
+the cargo verdict, last 12 lines:
+  [0m   [0m[0m[1m[38;5;12m|[0m
+  [0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_imports)]` on by default[0m
+  
+  [1m[33mwarning[0m[1m:[0m `oxihybrid-entity-cull` (lib) generated 1 warning
+  [1m[32m   Compiling[0m oxi-host v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/host)
+  [1m[32m   Compiling[0m oxihybrid-stove-cook v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/stove_cook)
+  [1m[33mwarning[0m[1m:[0m `oxihybrid-net-stage` (lib) generated 1 warning (run `cargo fix --lib -p oxihybrid-net-stage` to apply 1 suggestion)
+  [1m[32m   Compiling[0m oxihybrid-tick-loop v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/tick_loop)
+  [1m[32m   Compiling[0m oxihybrid-tick-budget v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/tick_budget)
+  [1m[32m   Compiling[0m oxihybrid-afk-idle v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/afk_idle)
+  [1m[33mwarning[0m[1m:[0m `oxihybrid-worldgen-noise` (bin "noise_bench") generated 1 warning (run `cargo fix --bin "noise_bench"` to apply 1 suggestion)
+  [1m[32m    Finished[0m `release` profile [optimized] target(s) in 3.63s
