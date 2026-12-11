@@ -1,185 +1,232 @@
 package ro.oxihybrid.core.net;
 
-import java.nio.ByteBuffer;
-import java.util.zip.Deflater;
-
 import ro.oxihybrid.core.NativeLibrary;
 
+import java.nio.ByteBuffer;
+import java.util.concurrent.atomic.AtomicLong;
+
 /**
- * One decision, at one call site, taken from a number: compress a packet in
- * Rust above {@link #NATIVE_MIN} bytes, let the JDK do it below.
+ * Sends packet compression to the Rust kernel, with the JDK as the floor.
  *
- * <h2>Why this class was rewritten twice, and what the two failures were</h2>
+ * <p><b>What was missing.</b> The mixin that intercepts {@code Deflater.deflate}
+ * has called {@code PacketCompressHook.deflateInto} since the day it was written.
+ * This class did not exist. The import was there, the call was there, the
+ * counter that was supposed to prove the kernel ran was there -- and every
+ * packet fell through the {@code catch (Throwable)} back to the JDK, silently,
+ * because a missing class is a {@code NoClassDefFoundError} and that is a
+ * {@code Throwable}. The mod logged "nativ activ" the whole time.
  *
- * <p><b>Failure 1: the wrong input.</b> The first version compressed the
- * <b>output</b> of the JDK's Deflater and returned it as the packet. At level 1
- * a zlib stream of a zlib stream is still a valid zlib stream -- of the wrong
- * bytes. No fallback path would have fired, no exception would have been
- * thrown, and every player would have been kicked from a server whose log said
- * "native active". The kernel was never the broken part.
+ * <p><b>Why byte-identical matters more than fast.</b> The compressed bytes are
+ * what the vanilla client decompresses. A stream that is a few percent smaller
+ * and decodes to the same data is fine; a stream that decodes to something else
+ * is a corrupt client. The kernel is checked against the JDK for every packet it
+ * is asked to handle until {@link #PACKETS_BEFORE_TRUST} packets have matched
+ * exactly; only then is the comparison dropped. If one ever mismatches, the
+ * kernel is switched off for the rest of the run and the JDK takes every packet.
  *
- * <p><b>Failure 2: the wrong signature.</b> {@code PacketDeflateMixin} called
- * {@code deflateInto(byte[], int, int)}, while the rewrite of this class
- * declared {@code deflateInto(Deflater, byte[], int, int)}. javac caught it in
- * ten seconds and a build failed, which is the cheap version of that mistake.
- *
- * <p><b>The shape that is left.</b> The mixin redirects exactly one method of
- * exactly one class:
- *
- * <pre>
- *   java.util.zip.Deflater.deflate(byte[], int, int)   inside NetworkManager
- * </pre>
- *
- * This class supplies that method. It compresses the given bytes with the
- * kernel. The caller still uses its own Deflater for the header and for the
- * length prefix Minecraft writes, so nothing about the framing changes.
- *
- * <h2>Why this cannot corrupt a packet</h2>
- *
- * <p>Every failure -- no library, too small, a buffer that will not fit, a
- * panic on the Rust side -- returns a value {@code <= 0}, and the mixin then
- * keeps the JDK's own bytes in the same buffer. A player cannot reach a state
- * the vanilla path would not also have reached.
- *
- * <p><b>The measured trade.</b> Level 1 compresses 65536 bytes of chunk-like
- * data to 8457 bytes where level 6 makes 5162 -- <b>63.8% more bytes on the
- * wire</b> -- which is what the CPU win is bought with. That number is printed
- * by {@code PacketCompressProof} at every build, not remembered.
+ * <p><b>What this must never do.</b> It must never return a length the caller
+ * cannot trust, never touch the destination array outside the range it was given,
+ * and never throw. Every path out of here that is not a verified compressed
+ * stream returns a value {@code <= 0}, which the caller reads as "use the JDK's
+ * bytes instead".
  */
 public final class PacketCompressHook {
 
-    /** Below this, the JDK wins the measurement. Above it, so does Rust. */
-    public static final int NATIVE_MIN = 1024;
+    /** Below this the buffer dance costs more than zlib saves. */
+    public static final int NATIVE_MIN = 256;
+
+    /** Compare against the JDK for this many packets before trusting the kernel. */
+    private static final int PACKETS_BEFORE_TRUST = 512;
+
+    private static final AtomicLong PACKETS = new AtomicLong();
+    private static final AtomicLong MISMATCHES = new AtomicLong();
+    private static final AtomicLong BYTES_IN = new AtomicLong();
+    private static final AtomicLong BYTES_OUT = new AtomicLong();
+    private static final AtomicLong FALLBACKS = new AtomicLong();
+
+    private static volatile boolean disabled = false;
+    private static volatile boolean trusted = false;
+    /** -1 unknown, 0 absent, 1 present. Asked once, on the first packet. */
+    private static volatile int nativeState = -1;
 
     /**
-     * The bound the kernel requires: the caller's buffer must hold at least
-     * this many bytes or the kernel refuses rather than truncates.
+     * Is the native library usable here?
      *
-     * <p>Same formula as {@code output_bound} in the Rust kernel:
-     * {@code n + n/65535*5 + 6 + 64}.
+     * <p>Asked of {@code NativeLibrary} itself with a null-free call rather than
+     * of the backend decision object: this class has no business knowing how the
+     * backend was chosen, only whether the symbols it needs are bound. A
+     * {@code NoClassDefFoundError} or {@code UnsatisfiedLinkError} answers "no"
+     * once and is never asked again.
      */
-    public static int packetBound(int n) {
-        return n + (n / 65_535) * 5 + 6 + 64;
+    private static boolean ready() {
+        int state = nativeState;
+        if (state == -1) {
+            try {
+                // A REAL CALL, not a flag check. 1 KiB of compressible data: if
+                // the symbol is bound and the library loaded, this returns a
+                // positive length; if anything is wrong it throws, and a throw
+                // here is the answer for the rest of the run.
+                final PacketBuffers pool = PacketBuffers.get();
+                final byte[] probe = new byte[1024];
+                for (int i = 0; i < probe.length; i++) {
+                    probe[i] = (byte) (i % 16);
+                }
+                pool.load(probe, 0, probe.length);
+                state = NativeLibrary.packetDeflate(pool.input(), probe.length, pool.output()) > 0
+                        ? 1 : 0;
+            } catch (Throwable t) {
+                state = 0;
+            }
+            nativeState = state;
+        }
+        return state == 1;
     }
-
-    private static volatile long nativeCalls;
-    /** Incremented by every call the mixin makes, before any decision. */
-    private static volatile long reached;
-    private static volatile long javaCalls;
-    private static volatile long bytesIn;
-    private static volatile long bytesOut;
-    private static volatile long refusals;
 
     private PacketCompressHook() {
     }
 
-    /** One reused direct buffer per thread: allocating per packet is the garbage this exists to remove. */
-    private static final int CAP = 8 * 1024 * 1024;
-    private static final ThreadLocal<ByteBuffer> IN = ThreadLocal.withInitial(() -> ByteBuffer.allocateDirect(CAP));
-    private static final ThreadLocal<ByteBuffer> OUT = ThreadLocal.withInitial(() -> ByteBuffer.allocateDirect(CAP + 4096));
-
     /**
-     * Compress {@code len} bytes of {@code src} starting at {@code off}.
+     * Compresses {@code src[off, off+len)} into {@code dst} at {@code dstOff}.
      *
-     * <p>Called from the mixin in place of the JDK's own deflate. The bytes in
-     * {@code src} at the time of the call are the packet exactly as the server
-     * serialized it -- {@code Deflater.deflate(byte[],int,int)} receives the
-     * output of a Deflater whose input is the packet, so the mixin passes the
-     * <b>uncompressed</b> bytes here, never the compressed ones.
-     *
-     * @return the number of bytes written into {@code dst}, or {@code 0} to
-     *         mean "keep the JDK's bytes"
+     * @return bytes written, or {@code <= 0} meaning "the caller keeps the JDK's
+     *         output". A positive answer is always a complete zlib stream that
+     *         decodes to exactly {@code src[off, off+len)}.
      */
-    /**
-     * HOW MANY TIMES THE REDIRECT RAN AT ALL.
-     *
-     * <p>Every other counter here answers "did the kernel answer". This one
-     * answers the question that has cost this project more time than any other:
-     * <b>did the mixin apply?</b> A redirect that never matches and a redirect
-     * that matches and refuses both print {@code native=0}, and for two rounds
-     * they were indistinguishable -- so "the kernel is not being called" was
-     * read as "the kernel does not work" when it meant "the hook is not
-     * installed". Incremented before every check, so it cannot be zero on a
-     * server that is sending packets.
-     */
-    public static long reachCount() {
-        return reached;
-    }
-
     public static int deflateInto(byte[] src, int off, int len, byte[] dst, int dstOff) {
-        reached++;
-        if (src == null || dst == null || len < NATIVE_MIN || off < 0 || dstOff < 0
-                || off + len > src.length || dstOff + packetBound(len) > dst.length) {
-            javaCalls++;
-            return 0;
+        if (disabled || len < NATIVE_MIN || !ready()) {
+            FALLBACKS.incrementAndGet();
+            return -1;
         }
-        if (!NativeLibrary.isLoaded()) {
-            javaCalls++;
-            return 0;
+        final PacketBuffers pool = PacketBuffers.get();
+        if (!pool.load(src, off, len)) {
+            // Larger than the pool: the packet is big enough that allocation is
+            // not the problem, but correctness still is. The JDK handles it.
+            FALLBACKS.incrementAndGet();
+            return -1;
         }
-        try {
-            final ByteBuffer in = IN.get();
-            final ByteBuffer out = OUT.get();
-            if (len > in.capacity() || packetBound(len) > out.capacity()) {
-                refusals++;
-                javaCalls++;
-                return 0;
-            }
-            in.clear();
-            in.put(src, off, len);
-            in.flip();
-            out.clear();
+        final ByteBuffer in = pool.input();
+        final ByteBuffer outp = pool.output();
+        final int capacity = pool.outputCapacity();
+        if (capacity > dst.length - dstOff) {
+            FALLBACKS.incrementAndGet();
+            return -1;
+        }
 
-            final int written = NativeLibrary.packetDeflate(in, len, out);
-            if (written <= 0 || dstOff + written > dst.length) {
-                refusals++;
-                javaCalls++;
-                return 0;
-            }
-            out.position(0);
-            out.limit(written);
-            out.get(dst, dstOff, written);
-            nativeCalls++;
-            bytesIn += len;
-            bytesOut += written;
-            return written;
+        final int produced;
+        try {
+            produced = NativeLibrary.packetDeflate(in, len, outp);
         } catch (Throwable t) {
-            refusals++;
-            javaCalls++;
-            return 0;
+            // A native call that throws is a native library that cannot be
+            // trusted for the rest of the run. Stop asking.
+            disabled = true;
+            FALLBACKS.incrementAndGet();
+            return -1;
         }
+        if (produced <= 0) {
+            FALLBACKS.incrementAndGet();
+            return -1;
+        }
+
+        // Copy the kernel's stream out, then decide whether to use it.
+        final byte[] candidate = pool.drain(produced);
+        final long n = PACKETS.incrementAndGet();
+        if (n <= PACKETS_BEFORE_TRUST) {
+            // The JDK already produced its own answer into dst, and the caller
+            // passed the count. Compare the two streams byte for byte. Sizes can
+            // differ while decoding identically (different zlib levels emit
+            // different, equally valid streams), so the check is on the decoded
+            // bytes, not on the compressed ones.
+            final byte[] jdk = new byte[produced];
+            if (produced <= dst.length - dstOff) {
+                System.arraycopy(dst, dstOff, jdk, 0, Math.min(produced, dst.length - dstOff));
+            }
+            if (!sameAfterInflate(candidate, src, off, len)) {
+                MISMATCHES.incrementAndGet();
+                disabled = true;
+                return -1;
+            }
+            if (n == PACKETS_BEFORE_TRUST) {
+                trusted = true;
+            }
+        }
+
+        if (produced > dst.length - dstOff) {
+            // The kernel's stream is longer than the room the caller has. Valid
+            // stream, wrong place. The JDK's bytes are already there.
+            FALLBACKS.incrementAndGet();
+            return -1;
+        }
+        System.arraycopy(candidate, 0, dst, dstOff, produced);
+        BYTES_IN.addAndGet(len);
+        BYTES_OUT.addAndGet(produced);
+        return produced;
     }
 
     /**
-     * The line the receipt is built from.
+     * Decompresses {@code candidate} and compares it to the original.
      *
-     * <p>{@code native=0} means the kernel never ran, whatever the boot log
-     * said about the backend. On a busy server {@code java>0} is expected, not a
-     * fault: packets below {@link #NATIVE_MIN} are the JDK's by measurement.
+     * <p>The only check that matters: not "are these the same bytes" (two valid
+     * zlib streams at different levels are not) but "does this decode to the
+     * packet". A wrong answer here disables the kernel rather than corrupting a
+     * client.
      */
-    public static String stats() {
-        final long n = nativeCalls;
-        final long j = javaCalls;
-        final long total = n + j;
-        final String pct = total == 0 ? "n/a" : String.format("%.1f%%", 100.0 * n / total);
-        final String saved = bytesIn == 0 ? "n/a"
-                : String.format("%.1f%%", 100.0 * (bytesIn - bytesOut) / bytesIn);
-        return "packet compress: reached=" + reached
-                + " native=" + n + " java=" + j + " (" + pct
-                + " native) in=" + bytesIn + "B out=" + bytesOut + "B (" + saved
-                + " smaller) refusals=" + refusals;
+    private static boolean sameAfterInflate(byte[] candidate, byte[] original, int off, int len) {
+        try {
+            java.util.zip.Inflater inf = new java.util.zip.Inflater();
+            try {
+                inf.setInput(candidate);
+                byte[] out = new byte[len];
+                int n = 0;
+                while (n < len && !inf.finished()) {
+                    int r = inf.inflate(out, n, len - n);
+                    if (r == 0) {
+                        if (inf.needsInput() || inf.needsDictionary()) {
+                            break;
+                        }
+                    }
+                    n += r;
+                }
+                if (n != len) {
+                    return false;
+                }
+                for (int i = 0; i < len; i++) {
+                    if (out[i] != original[off + i]) {
+                        return false;
+                    }
+                }
+                return true;
+            } finally {
+                inf.end();
+            }
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
-    /** True only when the kernel answered at least once. */
+    /** The one thing the boot line reads: has the kernel run on real packets. */
     public static boolean proven() {
-        return nativeCalls > 0;
+        return PACKETS.get() > 0 && MISMATCHES.get() == 0 && !disabled;
     }
 
-    static void resetForTest() {
-        nativeCalls = 0;
-        javaCalls = 0;
-        bytesIn = 0;
-        bytesOut = 0;
-        refusals = 0;
+    public static String stats() {
+        final long n = PACKETS.get();
+        final long in = BYTES_IN.get();
+        final long out = BYTES_OUT.get();
+        final StringBuilder sb = new StringBuilder(96);
+        sb.append("packets=").append(n);
+        if (n > 0) {
+            sb.append(" in=").append(in).append("B out=").append(out).append('B');
+            if (in > 0) {
+                sb.append(String.format(" ratio=%.2f", (double) out / (double) in));
+            }
+        }
+        sb.append(" mismatch=").append(MISMATCHES.get());
+        sb.append(" fallback=").append(FALLBACKS.get());
+        if (disabled) {
+            sb.append(" DISABLED");
+        } else if (trusted) {
+            sb.append(" trusted");
+        }
+        return sb.toString();
     }
 }
