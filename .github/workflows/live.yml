@@ -13,19 +13,22 @@ name: "live (the server, up, on the owner's box, at the address in ACCESS.md)"
 # scrie de ce a repornit, si numara. Un server care a repornit de noua ori intr-o
 # noapte e o informatie; unul care a repornit in tacere e un mister.
 
+# DE CE push PE UN FISIER, NU workflow_dispatch
+# -------------------------------------------
+# GitHub refuza sa trimita workflow_dispatch unui workflow care nu exista pe
+# branch-ul default. Doua dispatch-uri au luat 404 din cauza asta, si 404-ul
+# nu spune 'invoca altfel', spune 'nu exista'. firewall.yml din repo a ocolit
+# problema in decembrie cu un trigger pe push intr-un fisier-releu; acelasi
+# mecanism merge pe orice branch.
+#
+# Ca sa pornesti: scrie live/START.json (orice continut) si fa push.
+# Ca sa opresti curat: scrie live/STOP.
 on:
-  workflow_dispatch:
-    inputs:
-      reason:
-        description: "de ce il pornim"
-        required: false
-        default: "owner joins"
-      wipe:
-        description: "lume noua (sterge lumea veche)"
-        required: false
-        default: "no"
-        type: choice
-        options: [no, yes]
+  push:
+    paths:
+      - "live/START.json"
+      - "live/START"
+      - "live/RESTART"
 
 concurrency:
   group: live-server
@@ -162,7 +165,8 @@ jobs:
         run: |
           set -uo pipefail
           D="$HOME/live-server"
-          WIPE="${{ inputs.wipe }}"
+          WIPE="no"
+          [ -f live/WIPE ] && WIPE="yes"
           if [ "$WIPE" = "yes" ]; then
             echo "sterg lumea veche, la cerere"
             rm -rf "$D/world" "$D/world_nether" "$D/world_the_end"
