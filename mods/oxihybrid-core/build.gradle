@@ -104,7 +104,8 @@ jar {
         attributes(
             'Implementation-Title': 'OxiHybrid Core',
             'Implementation-Version': project.version,
-            'Specification-Vendor': 'OxiHybrid'
+            'Specification-Vendor': 'OxiHybrid',
+            'MixinConfigs': 'oxihybrid-core.mixins.json'
         )
     }
 }
