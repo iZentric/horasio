@@ -1,0 +1,10 @@
+== kernel-live: does Rust touch a real packet
+   java: openjdk version "11.0.33.1" 2026-11-17
+== compiling the decision layer (18 sources, no Minecraf)
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/net/PacketCompressProof.java:196: error: cannot find symbol
+        final int b = PacketCompressHook.packetBound(1_000_000);
+                                        ^
+  symbol:   method packetBound(int)
+  location: class PacketCompressHook
+1 error
+FAILED: javac
