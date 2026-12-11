@@ -342,6 +342,48 @@ jobs:
           } > bench/live/WHY-NOT-DONE.md
           cat bench/live/WHY-NOT-DONE.md
 
+      - name: de ce 'Loaded 0 plugin(s)' cu 14 jaruri in plugins/
+        if: always()
+        shell: bash
+        run: |
+          set -uo pipefail
+          D="$HOME/live-server"
+          mkdir -p bench/live
+          {
+            echo "# De ce zero pluginuri, cu 14 jaruri pe disc"
+            echo
+            echo "Generat: $(date -u +%FT%TZ)"
+            echo
+            echo '## ce e in plugins/'
+            echo '```'
+            ls -l "$D/plugins" 2>/dev/null | tail -n +2 | awk '{print $9, $5}' || echo "gol"
+            echo '```'
+            echo
+            echo '## configurile pe care CatServer le citeste'
+            echo '```'
+            find "$D/config" -maxdepth 2 -type f 2>/dev/null | head -20 || echo "nu exista config/"
+            echo '--- catserver.yml?'
+            find "$D" -maxdepth 3 -iname "*catserver*.yml" -o -maxdepth 3 -iname "*mohist*.yml" 2>/dev/null | head -5
+            echo '```'
+            echo
+            echo '## ce zice jarul despre incarcarea pluginurilor'
+            echo '```'
+            unzip -p "$D/catserver.jar" 2>/dev/null | strings 2>/dev/null | \
+              grep -iE "plugin.*(dir|folder|path|load)|enableplugin|bukkit.*plugin" | head -12
+            echo '```'
+            echo
+            echo '## ce zice logul, in jurul lui Loading plugins'
+            echo '```'
+            grep -B6 -A6 "Loading plugins" "$D/live.log" 2>/dev/null | head -30 || echo "nu apare"
+            echo '```'
+            echo
+            echo '## warningurile complete despre pluginuri'
+            echo '```'
+            grep -iE "plugin" "$D/live.log" 2>/dev/null | grep -viE "^\s*$" | head -25 || echo "nimic"
+            echo '```'
+          } > bench/live/WHY-NO-PLUGINS.md
+          cat bench/live/WHY-NO-PLUGINS.md
+
       - name: scrie starea in repo
         if: always()
         shell: bash
@@ -391,7 +433,7 @@ jobs:
           set -uo pipefail
           source tools/ci/identity.sh 2>/dev/null || true
           identify bench 2>/dev/null || true
-          git add -f bench/live/LIVE.md bench/live/WHY-NOT-DONE.md 2>/dev/null || true
+          git add -f bench/live/LIVE.md bench/live/WHY-NOT-DONE.md bench/live/WHY-NO-PLUGINS.md 2>/dev/null || true
           bash tools/ci/commit.sh -m "live: serverul e sus, la adresa din LIVE.md ($(date -u +%FT%TZ))" || true
           for a in 1 2 3 4 5; do
             git push origin "HEAD:$GITHUB_REF_NAME" && break
