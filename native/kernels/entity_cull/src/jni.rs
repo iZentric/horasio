@@ -74,7 +74,13 @@ pub unsafe extern "C" fn Java_ro_oxihybrid_entity_NativeCull_cullEntities(
     if boxes_len < 0 || planes_len < 0 || out_len < 0 || entity_count < 0 {
         return ERR_ARGS;
     }
-    let expect_boxes = (entity_count as usize).saturating_mul(FLOATS_PER_BOX);
+    // One conversion, then plain usize arithmetic. The previous version cast
+    // `entity_count as usize` in four places after the negativeness check, which
+    // is both a repeated conversion and -- in the last comparison -- a cast of a
+    // value that was already `usize`, which clippy refuses and is right to: it
+    // reads as if a different type were involved.
+    let count = entity_count as usize;
+    let expect_boxes = count.saturating_mul(FLOATS_PER_BOX);
     if boxes_len as usize != expect_boxes {
         return ERR_BAD_BOXES;
     }
@@ -82,7 +88,7 @@ pub unsafe extern "C" fn Java_ro_oxihybrid_entity_NativeCull_cullEntities(
     if planes_len as usize != expect_planes {
         return ERR_BAD_PLANES;
     }
-    if (out_len as usize) < entity_count as usize {
+    if (out_len as usize) < count {
         return ERR_SHORT_OUT;
     }
 
@@ -100,12 +106,12 @@ pub unsafe extern "C" fn Java_ro_oxihybrid_entity_NativeCull_cullEntities(
     };
 
     let rc = catch_unwind(AssertUnwindSafe(|| {
-        let n = entity_count as usize;
-        // Slices are bounded by the pinned lengths, which the checks above have
+        // `count` from the checks above: the same value, converted once.
+        // Slices are bounded by the pinned lengths, which the checks have
         // already matched to the declared layout.
         let b = &box_arr.as_slice()[..expect_boxes];
         let p = &plane_arr.as_slice()[..expect_planes];
-        let o = &mut out_arr.as_slice_mut()[..entity_count as usize];
+        let o = &mut out_arr.as_slice_mut()[..count];
         match cull_boxes(b, p, o) {
             Ok(n_decided) => {
                 if FIRST_CULL.log("entity_cull", "first batch decided on the native path") {
@@ -126,6 +132,15 @@ pub unsafe extern "C" fn Java_ro_oxihybrid_entity_NativeCull_cullEntities(
 
 /// Decided batches since process start. Diagnostics: if the Java side counted a
 /// thousand batches and this says nine hundred, a hundred ran on the Java path.
+///
+/// # Safety
+///
+/// Called by the JVM through `JNI_OnLoad` discovery with a valid `env` and the
+/// class it was registered against. The function reads neither: it returns a
+/// constant, so it cannot dereference a bad handle, and it is `unsafe` only
+/// because every `extern "C"` JNI entry point is -- the ABI, not this body, is
+/// what makes the call a contract. Marking it safe would be a lie about the
+/// calling convention, not a simplification.
 #[no_mangle]
 pub unsafe extern "C" fn Java_ro_oxihybrid_entity_NativeCull_abiVersion(
     _env: JniEnv,

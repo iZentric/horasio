@@ -98,13 +98,25 @@ pub fn cook_step_in_place(
         return ERR_LEN;
     }
 
-    for i in 0..n {
-        let mut t = times[i];
+    // Four slices advance in lockstep, so the index is unavoidable and the
+    // shape that keeps it is zip. `enumerate` over the first slice and
+    // subscripts for the rest would satisfy clippy and defeat its point; zip
+    // makes the four-slices-are-the-same-length contract true by construction,
+    // and the length check above is what makes the zip complete rather than
+    // truncated.
+    for (((t_slot, r_slot), occup), total) in times
+        .iter_mut()
+        .zip(ready.iter_mut())
+        .zip(occupied.iter())
+        .zip(totals.iter())
+        .take(n)
+    {
+        let mut t = *t_slot;
         if t < 0 {
             return ERR_NEGATIVE;
         }
-        ready[i] = 0;
-        if occupied[i] != OCCUPIED {
+        *r_slot = 0;
+        if *occup != OCCUPIED {
             continue;
         }
         // Java `++cookingTimes[i]` on an `int` wraps at i32::MAX. We refuse
@@ -114,11 +126,11 @@ pub fn cook_step_in_place(
             Some(v) => v,
             None => return ERR_OVERFLOW,
         };
-        times[i] = t;
+        *t_slot = t;
         // Java compares against the stored total as-is, including a total of
         // zero or less, which makes the item finish on its first tick.
-        if t >= totals[i] {
-            ready[i] = READY;
+        if t >= *total {
+            *r_slot = READY;
         }
     }
 
@@ -135,8 +147,9 @@ pub fn cool_step_in_place(times: &mut [i32], totals: &[i32], n: usize) -> i32 {
         return ERR_LEN;
     }
 
-    for i in 0..n {
-        let t = times[i];
+    // Two slices, one index: zip again, for the same reason.
+    for (t_slot, total) in times.iter_mut().zip(totals.iter()).take(n) {
+        let t = *t_slot;
         if t < 0 {
             return ERR_NEGATIVE;
         }
@@ -146,7 +159,7 @@ pub fn cool_step_in_place(times: &mut [i32], totals: &[i32], n: usize) -> i32 {
         let dec = t - 2; // t >= 1, so this cannot underflow below i32::MIN
         // MathHelper.clamp(int, int, int), in Java's exact evaluation order.
         let min = 0;
-        let max = totals[i];
+        let max = *total;
         let clamped = if dec < min {
             min
         } else if dec > max {
@@ -154,7 +167,7 @@ pub fn cool_step_in_place(times: &mut [i32], totals: &[i32], n: usize) -> i32 {
         } else {
             dec
         };
-        times[i] = clamped;
+        *t_slot = clamped;
     }
 
     OK

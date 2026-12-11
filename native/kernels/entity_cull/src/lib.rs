@@ -173,9 +173,14 @@ pub fn cull_boxes(
         return Err(CullError::ShortOutput);
     }
     let p = read_planes(planes)?;
-    for i in 0..n {
+    // Indexed by enumerate, not by a range loop with `out[i] = ...`: clippy's
+    // needless_range_loop is right that a counter variable plus subscript is
+    // two chances to be wrong where one iterator is none, and here the index is
+    // still needed -- `Aabb::from_flat` reads box `i` out of the flat array --
+    // so `enumerate` is the shape that keeps the index without the subscript.
+    for (i, slot) in out.iter_mut().enumerate().take(n) {
         // A box that cannot be read is kept, not culled.
-        let decision = match Aabb::from_flat(boxes, i) {
+        *slot = match Aabb::from_flat(boxes, i) {
             Some(b) => {
                 // NaN-safe: any comparison against NaN is false, so a box with
                 // a NaN corner fails `<= 0.0` on every plane and is kept.
@@ -183,7 +188,6 @@ pub fn cull_boxes(
             }
             None => 1,
         };
-        out[i] = decision;
     }
     Ok(n)
 }
