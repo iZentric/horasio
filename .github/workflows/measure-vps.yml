@@ -275,7 +275,7 @@ jobs:
             echo "cargo: $(command -v cargo || echo LIPSA)"
           } >> "$GITHUB_STEP_SUMMARY"
           cd native
-          cargo test --release -p afk_idle --test no_alloc 2>&1 | tail -25 | tee -a "$GITHUB_STEP_SUMMARY"
+          cargo test --release -p oxihybrid-afk-idle --test no_alloc 2>&1 | tail -25 | tee -a "$GITHUB_STEP_SUMMARY"
           echo "rc=${PIPESTATUS[0]}" | tee -a "$GITHUB_STEP_SUMMARY"
           cd ..
           {
@@ -285,7 +285,7 @@ jobs:
           ( cd native && cargo test --release --workspace 2>&1 | tail -40 | tee -a "$GITHUB_STEP_SUMMARY" )
           mkdir -p bench/live
           ( cd native && cargo test --release --workspace 2>&1 | grep -aE "^test result|running [0-9]+ tests|FAILED|panicked" ) > bench/live/RUST-TESTS.txt 2>&1
-          ( cd native && cargo test --release -p afk_idle --test no_alloc 2>&1 | grep -aE "^test |^test result|allocation|zero" ) >> bench/live/RUST-TESTS.txt 2>&1
+          ( cd native && cargo test --release -p oxihybrid-afk-idle --test no_alloc 2>&1 | grep -aE "^test |^test result|allocation|zero" ) >> bench/live/RUST-TESTS.txt 2>&1
           git add -f bench/live/RUST-TESTS.txt
           bash tools/ci/commit.sh -m "rust: the zero-allocation assertion, run for the first time" || true
           git push origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null || true
