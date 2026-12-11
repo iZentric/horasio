@@ -1,0 +1,18 @@
+hold: no receipt -- the run failed before a server booted
+diagnostics: .live/hold-diag.txt (committed by the step above)
+
+the compiler's words, last 40 lines of build_mod.log:
+
+the cargo verdict, last 12 lines:
+  [0m[1m[38;5;12m41[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    fn add_to_volume([0m
+  [0m   [0m[0m[1m[38;5;12m|[0m[0m        [0m[0m[1m[38;5;10m^^^^^^^^^^^^^[0m
+  [0m[1m[38;5;14mhelp[0m[0m: remove the extra arguments[0m
+  [0m   [0m[0m[1m[38;5;12m|[0m
+  [0m[1m[38;5;12m45[0m[0m [0m[0m[38;5;9m- [0m[0m        noise.add_to_volume(black_box(&mut buffer), black_box(&volume), [0m[0m[38;5;9m0.25, 0.125, 1.0[0m[0m);[0m
+  [0m[1m[38;5;12m45[0m[0m [0m[0m[38;5;10m+ [0m[0m        noise.add_to_volume(black_box(&mut buffer), black_box(&volume), [0m[0m[38;5;10m/* perlin::BandScale */[0m[0m);[0m
+  [0m   [0m[0m[1m[38;5;12m|[0m
+  
+  [0m[1mFor more information about this error, try `rustc --explain E0061`.[0m
+  [1m[33mwarning[0m[1m:[0m `oxihybrid-worldgen-noise` (bin "noise_bench") generated 1 warning
+  [1m[31merror[0m[1m:[0m could not compile `oxihybrid-worldgen-noise` (bin "noise_bench") due to 2 previous errors; 1 warning emitted
+  [1m[33mwarning[0m[1m:[0m build failed, waiting for other jobs to finish...
