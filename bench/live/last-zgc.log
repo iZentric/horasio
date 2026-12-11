@@ -2,14 +2,17 @@ Loading libraries, please wait...
 Current Java version (17.0.21.1) is not supported, please replace to Java8-16
 Missing libraries file, downloading.. (Add -Dcatserver.skipCheckLibraries=true to the jvm flag to skip it)
 Downloading minecraft_server.1.16.5.jar Size: 36.203728 MB
-> 519.2969 KB  (519.2969 KB/S)
-> 4.2421875 MB  (3.7350616 MB/S)
-> 8.7265625 MB  (4.484375 MB/S)
-> 13.2421875 MB  (4.515625 MB/S)
-> 17.835938 MB  (4.59375 MB/S)
-> 21.648438 MB  (3.8125 MB/S)
-> 26.554688 MB  (4.90625 MB/S)
-> 30.742188 MB  (4.1875 MB/S)
+> 375.29688 KB  (375.29688 KB/S)
+> 2.9765625 MB  (2.6100616 MB/S)
+> 6.0546875 MB  (3.078125 MB/S)
+> 9.2109375 MB  (3.15625 MB/S)
+> 12.0703125 MB  (2.859375 MB/S)
+> 14.9609375 MB  (2.890625 MB/S)
+> 18.664062 MB  (3.703125 MB/S)
+> 22.007812 MB  (3.34375 MB/S)
+> 25.632812 MB  (3.625 MB/S)
+> 29.570312 MB  (3.9375 MB/S)
+> 34.476562 MB  (4.90625 MB/S)
 Downloading core-3.6.3.jar Size: 194.4248 KB
 Downloading toml-3.6.3.jar Size: 30.554688 KB
 Downloading lzma-java-1.3.jar Size: 49.844727 KB
@@ -70,7 +73,8 @@ Downloading asm-9.1.jar Size: 118.93555 KB
 Downloading slf4j-api-1.7.30.jar Size: 40.5 KB
 Downloading mixin-0.8.4.jar Size: 970.2549 KB
 Downloading sqlite-jdbc-3.34.0.jar Size: 6.9583216 MB
-> 3.9921875 MB  (3.9921875 MB/S)
+> 3.0234375 MB  (3.0234375 MB/S)
+> 5.5859375 MB  (2.5625 MB/S)
 Downloading snakeyaml-1.27.jar Size: 302.83594 KB
 Downloading trove-1.0.2.jar Size: 352.69043 KB
 Downloading mcp_config-1.16.5-20210115.111550-mappings.packed Size: 385.45508 KB
@@ -80,41 +84,99 @@ The libraries file download completed, if an error occurs only need re-run the s
 [FoxLaunch] Splitting server jar..
 [FoxLaunch] Remapping server jar..
 [FoxLaunch] Applying patches..
-[22:49:37] [main/INFO]: ModLauncher running: args [--gameDir, ., --launchTarget, fmlserver, --fml.forgeVersion, 36.2.39, --fml.mcpVersion, 20210115.111550, --fml.mcVersion, 1.16.5, --fml.forgeGroup, net.minecraftforge, nogui]
-[22:49:37] [main/INFO]: ModLauncher 8.1.3+8.1.3+main-8.1.x.c94d18ec starting: java version 17.0.21.1 by Eclipse Adoptium
-[22:49:37] [main/INFO]: Added Lets Encrypt root certificates as additional trust
-[22:49:37] [main/INFO]: SpongePowered MIXIN Subsystem Version=0.8.4 Source=file:/opt/actions-runner-horasio/_work/horasio/horasio/bench/live/opt-run/zgc/libraries/org/spongepowered/mixin/0.8.4/mixin-0.8.4.jar Service=ModLauncher Env=SERVER
-[22:49:37] [main/WARN]: Configuration file /opt/actions-runner-horasio/_work/horasio/horasio/bench/live/opt-run/zgc/config/fml.toml is not correct. Correcting
-[22:49:37] [main/WARN]: Incorrect key [defaultConfigPath] was corrected from null to defaultconfigs
-[22:49:39] [main/INFO]: Launching target 'fmlserver' with arguments [--gameDir, ., nogui]
-[22:49:40] [main/INFO]: [org.slf4j.helpers.Util:report:128]: SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
-[22:49:40] [main/INFO]: [org.slf4j.helpers.Util:report:128]: SLF4J: Defaulting to no-operation (NOP) logger implementation
-[22:49:40] [main/INFO]: [org.slf4j.helpers.Util:report:128]: SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
-[22:49:50] [modloading-worker-0/INFO]: Forge mod loading, version 36.2.39, for MC 1.16.5 with MCP 20210115.111550
-[22:49:50] [modloading-worker-0/INFO]: MinecraftForge v36.2.39 Initialized
-[22:49:51] [main/WARN]: Configuration file /opt/actions-runner-horasio/_work/horasio/horasio/bench/live/opt-run/zgc/config/forge-common.toml is not correct. Correcting
-[22:49:51] [main/WARN]: Incorrect key general was corrected from null to its default, SimpleCommentedConfig:{}. 
-[22:49:51] [main/WARN]: Incorrect key general.defaultWorldType was corrected from null to its default, default. 
-[22:49:57] [main/INFO]: Environment: authHost='https://authserver.mojang.com', accountsHost='https://api.mojang.com', sessionHost='https://sessionserver.mojang.com', servicesHost='https://api.minecraftservices.com', name='PROD'
-[22:49:58] [main/INFO]: Found new data pack file/bukkit, loading it automatically
-[22:49:59] [main/INFO]: Reloading ResourceManager: Default, forge-1.16.5-36.2.39-universal.jar, bukkit
-[22:50:12] [Worker-Main-11/INFO]: Loaded 927 advancements
-[22:50:14] [Server thread/INFO]: Starting minecraft server version 1.16.5
-[22:50:14] [Server thread/INFO]: Loading properties
-[22:50:14] [Server thread/INFO]: Default game type: SURVIVAL
-[22:50:14] [Server thread/INFO]: Generating keypair
-[22:50:15] [Server thread/INFO]: Starting Minecraft server on *:25565
-[22:50:16] [Server thread/INFO]: Using epoll channel type
-[22:50:16] [Server thread/WARN]: **** FAILED TO BIND TO PORT!
-[22:50:16] [Server thread/WARN]: The exception was: io.netty.channel.unix.Errors$NativeIoException: bind(..) failed: Address already in use
-[22:50:16] [Server thread/WARN]: Perhaps a server is already running on that port?
-[22:50:16] [Server thread/INFO]: Stopping server
-[22:50:16] [Server thread/INFO]: Saving worlds
-[22:50:16] [Server thread/ERROR]: Exception stopping the server
-java.lang.NullPointerException: Cannot invoke "net.minecraft.world.server.ServerWorld.func_175723_af()" because "serverworld1" is null
-	at net.minecraft.server.MinecraftServer.func_213211_a(MinecraftServer.java:607) ~[?:?]
-	at net.minecraft.server.MinecraftServer.func_71260_j(MinecraftServer.java:667) ~[?:?]
-	at net.minecraft.server.dedicated.DedicatedServer.func_71260_j(DedicatedServer.java:595) ~[?:?]
-	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServer.java:818) ~[?:?]
-	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServer.java:265) ~[?:?]
-	at java.lang.Thread.run(Thread.java:840) [?:?]
+[00:08:22] [main/INFO]: ModLauncher running: args [--gameDir, ., --launchTarget, fmlserver, --fml.forgeVersion, 36.2.39, --fml.mcpVersion, 20210115.111550, --fml.mcVersion, 1.16.5, --fml.forgeGroup, net.minecraftforge, nogui]
+[00:08:22] [main/INFO]: ModLauncher 8.1.3+8.1.3+main-8.1.x.c94d18ec starting: java version 17.0.21.1 by Eclipse Adoptium
+[00:08:22] [main/INFO]: Added Lets Encrypt root certificates as additional trust
+[00:08:22] [main/INFO]: SpongePowered MIXIN Subsystem Version=0.8.4 Source=file:/opt/actions-runner-horasio/_work/horasio/horasio/bench/live/opt-run/zgc/libraries/org/spongepowered/mixin/0.8.4/mixin-0.8.4.jar Service=ModLauncher Env=SERVER
+[00:08:22] [main/WARN]: Configuration file /opt/actions-runner-horasio/_work/horasio/horasio/bench/live/opt-run/zgc/config/fml.toml is not correct. Correcting
+[00:08:22] [main/WARN]: Incorrect key [defaultConfigPath] was corrected from null to defaultconfigs
+[00:08:25] [main/INFO]: Launching target 'fmlserver' with arguments [--gameDir, ., nogui]
+[00:08:26] [main/INFO]: [org.slf4j.helpers.Util:report:128]: SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+[00:08:26] [main/INFO]: [org.slf4j.helpers.Util:report:128]: SLF4J: Defaulting to no-operation (NOP) logger implementation
+[00:08:26] [main/INFO]: [org.slf4j.helpers.Util:report:128]: SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+[00:08:39] [modloading-worker-0/INFO]: Forge mod loading, version 36.2.39, for MC 1.16.5 with MCP 20210115.111550
+[00:08:39] [modloading-worker-0/INFO]: MinecraftForge v36.2.39 Initialized
+[00:08:40] [main/WARN]: Configuration file /opt/actions-runner-horasio/_work/horasio/horasio/bench/live/opt-run/zgc/config/forge-common.toml is not correct. Correcting
+[00:08:40] [main/WARN]: Incorrect key general was corrected from null to its default, SimpleCommentedConfig:{}. 
+[00:08:40] [main/WARN]: Incorrect key general.defaultWorldType was corrected from null to its default, default. 
+[00:08:46] [main/INFO]: Environment: authHost='https://authserver.mojang.com', accountsHost='https://api.mojang.com', sessionHost='https://sessionserver.mojang.com', servicesHost='https://api.minecraftservices.com', name='PROD'
+[00:08:46] [main/INFO]: Found new data pack file/bukkit, loading it automatically
+[00:08:48] [main/INFO]: Reloading ResourceManager: Default, forge-1.16.5-36.2.39-universal.jar, bukkit
+[00:08:51] [Worker-Main-11/INFO]: Loaded 927 advancements
+[00:08:54] [Server thread/INFO]: Starting minecraft server version 1.16.5
+[00:08:54] [Server thread/INFO]: Loading properties
+[00:08:54] [Server thread/INFO]: Default game type: SURVIVAL
+[00:08:54] [Server thread/INFO]: Generating keypair
+[00:08:55] [Server thread/INFO]: Starting Minecraft server on *:25592
+[00:08:55] [Server thread/INFO]: Using epoll channel type
+[00:08:55] [Server thread/WARN]: **** SERVER IS RUNNING IN OFFLINE/INSECURE MODE!
+[00:08:55] [Server thread/WARN]: The server will make no attempt to authenticate usernames. Beware.
+[00:08:55] [Server thread/WARN]: While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose.
+[00:08:55] [Server thread/WARN]: To change this, set "online-mode" to "true" in the server.properties file.
+[00:08:56] [Server thread/INFO]: This server is running CatServer version 1.16.5-1d8d6313 (MC: 1.16.5) (Implementing API version 1.16.5-R0.1-SNAPSHOT, Forge version 36.2.39)
+[00:08:57] [Server thread/INFO]: Debug logging is enabled
+[00:08:57] [Server thread/INFO]: Server Ping Player Sample Count: 12
+[00:08:57] [Server thread/INFO]: Using 4 threads for Netty based IO
+[00:08:59] [Server thread/WARN]: Configuration file ./world/serverconfig/forge-server.toml is not correct. Correcting
+[00:08:59] [Server thread/WARN]: Incorrect key server was corrected from null to its default, SimpleCommentedConfig:{}. 
+[00:08:59] [Server thread/WARN]: Incorrect key server.removeErroringEntities was corrected from null to its default, false. 
+[00:08:59] [Server thread/WARN]: Incorrect key server.removeErroringTileEntities was corrected from null to its default, false. 
+[00:08:59] [Server thread/WARN]: Incorrect key server.fullBoundingBoxLadders was corrected from null to its default, false. 
+[00:08:59] [Server thread/WARN]: Incorrect key server.zombieBaseSummonChance was corrected from null to its default, 0.1. 
+[00:08:59] [Server thread/WARN]: Incorrect key server.zombieBabyChance was corrected from null to its default, 0.05. 
+[00:08:59] [Server thread/WARN]: Incorrect key server.logCascadingWorldGeneration was corrected from null to its default, true. 
+[00:08:59] [Server thread/WARN]: Incorrect key server.fixVanillaCascading was corrected from null to its default, false. 
+[00:08:59] [Server thread/WARN]: Incorrect key server.dimensionUnloadQueueDelay was corrected from null to its default, 0. 
+[00:08:59] [Server thread/WARN]: Incorrect key server.treatEmptyTagsAsAir was corrected from null to its default, false. 
+[00:08:59] [Server thread/WARN]: Incorrect key server.fixAdvancementLoading was corrected from null to its default, true. 
+[00:09:00] [Server thread/INFO]: Preparing level "world"
+[00:09:14] [Server thread/INFO]: Preparing start region for dimension minecraft:overworld
+[00:09:15] [Worker-Main-13/INFO]: Preparing spawn area: 0%
+[00:09:16] [Worker-Main-9/INFO]: Preparing spawn area: 1%
+[00:09:17] [Worker-Main-8/INFO]: Preparing spawn area: 2%
+[00:09:17] [Worker-Main-8/INFO]: Preparing spawn area: 3%
+[00:09:18] [Worker-Main-14/INFO]: Preparing spawn area: 6%
+[00:09:18] [Worker-Main-11/INFO]: Preparing spawn area: 9%
+[00:09:19] [Worker-Main-13/INFO]: Preparing spawn area: 10%
+[00:09:19] [Worker-Main-9/INFO]: Preparing spawn area: 11%
+[00:09:20] [Worker-Main-8/INFO]: Preparing spawn area: 14%
+[00:09:20] [Worker-Main-13/INFO]: Preparing spawn area: 17%
+[00:09:21] [Worker-Main-10/INFO]: Preparing spawn area: 19%
+[00:09:22] [Worker-Main-13/INFO]: Preparing spawn area: 20%
+[00:09:22] [Worker-Main-10/INFO]: Preparing spawn area: 23%
+[00:09:23] [Worker-Main-11/INFO]: Preparing spawn area: 26%
+[00:09:24] [Worker-Main-9/INFO]: Preparing spawn area: 30%
+[00:09:24] [Worker-Main-8/INFO]: Preparing spawn area: 32%
+[00:09:25] [Worker-Main-13/INFO]: Preparing spawn area: 34%
+[00:09:25] [Worker-Main-9/INFO]: Preparing spawn area: 36%
+[00:09:27] [Worker-Main-8/INFO]: Preparing spawn area: 43%
+[00:09:27] [Worker-Main-13/INFO]: Preparing spawn area: 44%
+[00:09:29] [Worker-Main-10/INFO]: Preparing spawn area: 47%
+[00:09:30] [Worker-Main-12/INFO]: Preparing spawn area: 53%
+[00:09:31] [Worker-Main-12/INFO]: Preparing spawn area: 57%
+[00:09:33] [Worker-Main-14/INFO]: Preparing spawn area: 60%
+[00:09:34] [Worker-Main-10/INFO]: Preparing spawn area: 63%
+[00:09:35] [Worker-Main-11/INFO]: Preparing spawn area: 70%
+[00:09:35] [Worker-Main-10/INFO]: Preparing spawn area: 72%
+[00:09:35] [Worker-Main-12/INFO]: Preparing spawn area: 73%
+[00:09:36] [Worker-Main-13/INFO]: Preparing spawn area: 76%
+[00:09:37] [Worker-Main-10/INFO]: Preparing spawn area: 78%
+[00:09:38] [Worker-Main-10/INFO]: Preparing spawn area: 84%
+[00:09:39] [Worker-Main-8/INFO]: Preparing spawn area: 85%
+[00:09:39] [Worker-Main-14/INFO]: Preparing spawn area: 87%
+[00:09:40] [Worker-Main-11/INFO]: Preparing spawn area: 90%
+[00:09:41] [Worker-Main-8/INFO]: Preparing spawn area: 93%
+[00:09:42] [Worker-Main-12/INFO]: Preparing spawn area: 96%
+[00:09:42] [Worker-Main-13/INFO]: Preparing spawn area: 98%
+[00:09:42] [Server thread/INFO]: Time elapsed: 28237 ms
+[00:09:42] [Server thread/INFO]: Done (43.638s)! For help, type "help"
+[00:09:43] [Server thread/INFO]: Starting remote control listener
+[00:09:43] [Server thread/INFO]: Thread RCON Listener started
+[00:09:43] [Server thread/INFO]: RCON running on 0.0.0.0:25576
+[00:09:44] [RCON Listener #1/INFO]: Thread RCON Client /127.0.0.1 started
+[00:09:56] [Server thread/INFO]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[00:09:56] [Server thread/INFO]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[00:09:56] [Server thread/INFO]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[00:09:56] [RCON Client /127.0.0.1 #2/INFO]: Thread RCON Client /127.0.0.1 shutting down
+[00:11:56] [RCON Listener #1/INFO]: Thread RCON Client /127.0.0.1 started
+[00:11:56] [RCON Client /127.0.0.1 #3/INFO]: Thread RCON Client /127.0.0.1 shutting down
