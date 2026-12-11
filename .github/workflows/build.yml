@@ -183,6 +183,17 @@ jobs:
       # were all swallowed by this step's annotation budget, so the honest fix
       # is to stop needing a summary: a failure now names its own class in the
       # first line of its own output, and there are six of them.
+      # Ziua, cifrele, aceeasi scara. Un jurnal de soak in care nu ai
+      # incredere e mai rau decat niciunul: te uiti la el, vezi o panta, si
+      # iei o decizie. Pasul asta verifica schema, numarul de coloane, ordinea
+      # cronologica si faptul ca fiecare rulare stie ce commit a produs-o.
+      #
+      # Nu cere ca jurnalul sa existe: un proiect care nu a rulat inca 24h nu
+      # are ce inregistra, iar asta nu e o eroare.
+      - name: jurnalul de soak (sectiunea de 24h)
+        shell: bash
+        run: python3 tools/ci/verify_soak_ledger.py
+
       - name: run the tests, one class at a time
         shell: bash
         # This step produced NO output on four consecutive runs while the two

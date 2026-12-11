@@ -176,6 +176,11 @@ for l in lines:
 PY
 say ""
 say "  esantioane: bench/live/SOAK-LAST.tsv"
+# Si acum ziua: fara linia asta, rularea de 24h moare odata cu jobul si nu ai
+# cu ce compara maine. Jurnalul nu rescrie nimic -- adauga.
+say ""
+say "-- jurnalul (ziua de azi langa ziua de ieri) --"
+bash "$ROOT/tools/ci/soak_ledger.sh" 2>&1 | tee -a "$OUT" || true
 say "  gc log:     bench/live/SOAK-GC.log"
 cp "$D/gc.log" "$ROOT/bench/live/SOAK-GC.log" 2>/dev/null
 
