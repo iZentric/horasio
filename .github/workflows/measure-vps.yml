@@ -252,6 +252,23 @@ jobs:
           fi
 
 
+      # CÂT SE DUCE ÎN GC, ÎNAINTE DE ORICE OPTIMIZARE.
+      # ---------------------------------------------
+      # Owner-ul a cerut explicit să nu se mai ducă atât de mult în GC. Prima
+      # cifră e diagnosticul, nu rețeta: -Xlog:gc scrie fiecare pauză, suma
+      # împărțită la durată dă fracțiunea. Fără ea, orice tuning e ghicit.
+      - name: cat timp se duce in GC
+        continue-on-error: true
+        run: |
+          set +e
+          for j in "$HOME/.oxi-tools/jdk/bin" /usr/lib/jvm/*/bin; do
+            [ -x "$j/java" ] && { export PATH="$j:$PATH"; break; }
+          done
+          HEAP=4G SECS=180 bash tools/ci/gc_measure.sh 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          git add -f bench/live/GC-LAST.txt bench/live/GC-LAST.log 2>/dev/null
+          bash tools/ci/commit.sh -m "gc: cat timp se duce in colectare, masurat" || true
+          git push origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null || true
+
       - name: measure — same mods, with and without the jar, on this machine
         env:
           PLAYERS: ${{ inputs.players || '30' }}
