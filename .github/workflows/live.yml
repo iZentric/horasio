@@ -78,6 +78,24 @@ jobs:
           echo "$n moduri de server"
           cp -f bench/lineup/modpack/mods/*.jar "$HOME/live-server/mods/" 2>/dev/null || true
 
+          # PLUGINURILE, CARE LIPSEAU.
+          # -------------------------
+          # Serverul rula cu 10 moduri si 0 pluginuri. Un hibrid fara
+          # pluginuri nu e hibrid: exact puntea dintre ele e subiectul.
+          # Owner-ul are 14 in bench/lineup/srv-live/plugins/, toate
+          # server-side (Chunky, EssentialsX, LuckPerms, WorldGuard,
+          # WorldEdit, Vault, claimchunk, SkinsRestorer, ProtocolLib,
+          # Cuantic-Brand).
+          mkdir -p "$HOME/live-server/plugins"
+          np=0
+          for pj in bench/lineup/srv-live/plugins/*.jar; do
+            [ -f "$pj" ] || continue
+            cp -f "$pj" "$HOME/live-server/plugins/" && np=$((np+1))
+          done
+          echo "$np pluginuri pe server"
+          echo "   (ProtocolLib nu suporta hibrizi -- daca serverul nu ajunge"
+          echo "    la Done, primul suspect e el; vezi ProtocolLib #1558/#1072)"
+
       - name: jar-ul nostru, construit aici, nu luat de la nimeni
         continue-on-error: true
         shell: bash
