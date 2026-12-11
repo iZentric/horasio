@@ -336,7 +336,11 @@ impl Noise for PerlinNoise {
         volume: &DensityVolume,
         scale: BandScale,
     ) {
-        let BandScale { xz: xz_scale, y: y_scale, amplitude } = scale;
+        // No unpacking here on purpose: this layer forwards `scale` whole to the
+        // band helper, which is the only place that reads its fields. Unpacking
+        // it here was three unused variables waiting for someone to assume they
+        // mattered.
+        //
         // THE HYBRID STEP, AND THE ONE THING PUMPKIN DOES THAT WE DID NOT.
         //
         // Pumpkin does 250 players on 2 vCPUs not because it is Rust but because
