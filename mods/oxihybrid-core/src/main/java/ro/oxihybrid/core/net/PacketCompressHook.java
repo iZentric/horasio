@@ -203,6 +203,30 @@ public final class PacketCompressHook {
         }
     }
 
+    /**
+     * Upper bound on a deflate of {@code inputLen} bytes, from the kernel.
+     *
+     * <p>Delegates to the native bound so the number the buffer pool sizes itself
+     * by and the number the kernel refuses to exceed cannot drift apart. Falls
+     * back to zlib's own worst case when the library is absent, because a caller
+     * asking this question needs an answer, not an exception.
+     */
+    public static int packetBound(int inputLen) {
+        if (inputLen < 0 || disabled) {
+            return -1;
+        }
+        try {
+            final int b = NativeLibrary.packetBound(inputLen);
+            if (b > 0) {
+                return b;
+            }
+        } catch (Throwable t) {
+            // no native library: fall through to the arithmetic below
+        }
+        // zlib's documented worst case: input + input/16 + 64 + 3
+        return inputLen + (inputLen >> 4) + 64 + 3;
+    }
+
     /** The one thing the boot line reads: has the kernel run on real packets. */
     public static boolean proven() {
         return PACKETS.get() > 0 && MISMATCHES.get() == 0 && !disabled;
