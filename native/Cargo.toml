@@ -12,6 +12,7 @@ members = [
     "kernels/tick_loop",
     "kernels/long_map",
     "kernels/packet_zlib",
+    "kernels/packet_admit",
     # worldgen_noise is BACK IN, and the five reasons it was out are answered:
     #   super::GRADIENTS      -> math::GRADIENTS, re-exported at the crate root
     #   floor_to_i32, lerp3   -> written in math.rs to Minecraft's real signatures
