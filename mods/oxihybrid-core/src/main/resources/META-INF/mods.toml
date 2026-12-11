@@ -2,15 +2,20 @@ modLoader="javafml"
 loaderVersion="[36,)"
 license="Apache-2.0"
 
-# The mixin config, at top level because that is where Forge reads it. Appending
-# it at the end of the file put it inside [[dependencies.oxihybridcore]], where
-# nothing reads it: the jar would load, the mixin would never apply, and the mod
-# would look exactly like one that works.
-mixins="oxihybrid-core.mixins.json"
-
 [[mods]]
 modId="oxihybridcore"
 version="0.1.0"
+# THE MIXIN CONFIG, WHERE FORGE READS IT.
+# --------------------------------------
+# This key used to sit above [[mods]], with a comment claiming that top level was
+# where Forge looks. It is not: the mixin config list is a property of a mod, so
+# it belongs inside that mod's own table. From outside, the jar loaded, the mod
+# printed "nativ activ", VoxelShapeSweepMixin applied and counted collisions --
+# and two of the three mixins never existed as far as the launcher was concerned.
+#
+# That is why 'packet compress: UNPROVEN -- native=0 refusals=0' survived a week
+# of receipts. Nothing was miscompiled; the config was in a table nobody reads.
+mixins="oxihybrid-core.mixins.json"
 # SERVER-SIDE ONLY, AND THIS LINE IS WHY THE CLIENT NEEDS NOTHING.
 # -----------------------------------------------------------------
 # Forge's default display test asks every connecting client to have the same

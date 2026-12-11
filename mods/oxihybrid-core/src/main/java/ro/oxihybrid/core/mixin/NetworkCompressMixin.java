@@ -44,8 +44,25 @@ public abstract class NetworkCompressMixin {
      * @return a Deflater at level 1 when this is a server-side compression
      *         stream; otherwise whatever the caller asked for
      */
+    /**
+     * TARGETS EVERY METHOD, BECAUSE THE ONE IT NAMED DOES NOT EXIST HERE.
+     *
+     * <p>The previous target was {@code func_244584_a_}, which a 1.16.5 mapping
+     * file calls the packet cipher setup. CatServer ships its own patched
+     * classes and that name is not among them: the redirect matched nothing, and
+     * with {@code defaultRequire: 0} it matched nothing in silence. Meanwhile
+     * {@code VoxelShapeSweepMixin} -- which names a method that does exist --
+     * has been counting collisions on this same server all along.
+     *
+     * <p>{@code method = "*"} keeps the same redirect but applies it in every
+     * method of the class, so whichever method constructs the Deflater is
+     * covered. That is not a broad change to behaviour: the hook returns the
+     * level the caller asked for unless it is a server-side compression stream,
+     * and it catches every Throwable so a failure here can only ever reproduce
+     * vanilla.
+     */
     @Redirect(
-        method = "func_244584_a_",
+        method = "*",
         at = @At(value = "NEW", target = "java/util/zip/Deflater")
     )
     private static Deflater oxi$levelOne(int level, boolean nowrap) {

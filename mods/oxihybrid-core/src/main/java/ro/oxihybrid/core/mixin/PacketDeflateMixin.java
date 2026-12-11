@@ -81,7 +81,8 @@ public abstract class PacketDeflateMixin {
      */
     @Redirect(
         method = "*",
-        at = @At(value = "INVOKE", target = "Ljava/util/zip/Deflater;setInput([B)V")
+        at = @At(value = "INVOKE", target = "Ljava/util/zip/Deflater;setInput([B)V"),
+        require = 0
     )
     private static void oxi$setInput(Deflater self, byte[] input) {
         // The real call first. If it throws, the packet was never accepted and
@@ -92,7 +93,8 @@ public abstract class PacketDeflateMixin {
 
     @Redirect(
         method = "*",
-        at = @At(value = "INVOKE", target = "Ljava/util/zip/Deflater;setInput([BII)V")
+        at = @At(value = "INVOKE", target = "Ljava/util/zip/Deflater;setInput([BII)V"),
+        require = 0
     )
     private static void oxi$setInputSlice(Deflater self, byte[] input, int off, int len) {
         self.setInput(input, off, len);
@@ -134,7 +136,8 @@ public abstract class PacketDeflateMixin {
      */
     @Redirect(
         method = "*",
-        at = @At(value = "INVOKE", target = "Ljava/util/zip/Deflater;deflate([B)I")
+        at = @At(value = "INVOKE", target = "Ljava/util/zip/Deflater;deflate([B)I"),
+        require = 0
     )
     private static int oxi$deflateWhole(Deflater self, byte[] dst) {
         final int produced = self.deflate(dst);
@@ -146,7 +149,8 @@ public abstract class PacketDeflateMixin {
 
     @Redirect(
         method = "*",
-        at = @At(value = "INVOKE", target = "Ljava/util/zip/Deflater;deflate([BII)I")
+        at = @At(value = "INVOKE", target = "Ljava/util/zip/Deflater;deflate([BII)I"),
+        require = 0
     )
     private static int oxi$deflate(Deflater self, byte[] dst, int dstOff, int dstLen) {
         // 1. The JDK's own output is the fallback and the framing authority.
