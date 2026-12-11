@@ -112,6 +112,20 @@ pub fn pick_absorbing(orb: &[Orb], px: i64, py: i64, pz: i64, value: i32) -> i32
 /// Returns the number of entries written, or -1 when the caller should run the
 /// Java path. A partial answer is never returned: either every orb in the batch
 /// is decided or none is.
+///
+/// # Safety
+///
+/// Every pointer must be valid for the length its `n`/`m`/`out_len` implies,
+/// and none may alias `out`:
+///
+/// - `xs`, `ys`, `zs`, `alive`, `is_self` read `n` entries each
+/// - `px`, `py`, `pz` read `m` entries each
+/// - `out` receives `m` `i32`s, so `out_len >= m`
+///
+/// All of them are checked for null on entry, so a null pointer returns -1
+/// rather than faulting; what cannot be checked is whether a non-null pointer
+/// is long enough. The JVM satisfies that by construction: the arrays come
+/// from `Get*ArrayElements` on arrays whose lengths it passed as `n` and `m`.
 #[no_mangle]
 pub unsafe extern "C" fn oxi_clumps_pick(
     xs: *const i64,
@@ -162,7 +176,6 @@ pub unsafe extern "C" fn oxi_clumps_pick(
     m
 }
 
-#[cfg(test)]
 /// The JVM's name for {@link oxi_clumps_pick}.
 ///
 /// # Why a second symbol instead of one
@@ -207,6 +220,7 @@ pub unsafe extern "C" fn Java_ro_oxihybrid_core_NativePerf_oxi_clumps_pick(
     unsafe { oxi_clumps_pick(xs, ys, zs, alive, is_self, n, px, py, pz, m, out, out_len) }
 }
 
+#[cfg(test)]
 mod tests {
     use super::*;
 
