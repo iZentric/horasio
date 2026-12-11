@@ -88,28 +88,47 @@ public final class PacketCompressHook {
     /**
      * Compresses {@code src[off, off+len)} into {@code dst} at {@code dstOff}.
      *
-     * @return bytes written, or {@code <= 0} meaning "the caller keeps the JDK's
+     * @return bytes written, or {@code 0} meaning "the caller keeps the JDK's
      *         output". A positive answer is always a complete zlib stream that
      *         decodes to exactly {@code src[off, off+len)}.
+     *
+     * <p><b>Zero, not negative.</b> The caller is
+     * {@code PacketDeflateMixin.oxi$kernelOrJdk}, which reads the value with
+     * {@code written > 0 ? written : produced}. A negative answer would work
+     * there and be a lie everywhere else -- {@code PacketCompressProof} checks
+     * this contract directly, every refusal must be 0, and a length that is not
+     * a length is exactly the kind of value that gets added to a counter
+     * somewhere and produces a receipt nobody can explain.
      */
     public static int deflateInto(byte[] src, int off, int len, byte[] dst, int dstOff) {
-        if (disabled || len < NATIVE_MIN || !ready()) {
+        // ARGUMENTS FIRST. Every one of these would throw a different exception
+        // three frames deeper, inside a Netty flush, where the stack says
+        // "IndexOutOfBoundsException" and nothing says which packet.
+        if (src == null || dst == null || disabled || len < NATIVE_MIN) {
             FALLBACKS.incrementAndGet();
-            return -1;
+            return 0;
+        }
+        if (off < 0 || dstOff < 0 || off + len > src.length || dstOff > dst.length) {
+            FALLBACKS.incrementAndGet();
+            return 0;
+        }
+        if (!ready()) {
+            FALLBACKS.incrementAndGet();
+            return 0;
         }
         final PacketBuffers pool = PacketBuffers.get();
         if (!pool.load(src, off, len)) {
             // Larger than the pool: the packet is big enough that allocation is
             // not the problem, but correctness still is. The JDK handles it.
             FALLBACKS.incrementAndGet();
-            return -1;
+            return 0;
         }
         final ByteBuffer in = pool.input();
         final ByteBuffer outp = pool.output();
         final int capacity = pool.outputCapacity();
         if (capacity > dst.length - dstOff) {
             FALLBACKS.incrementAndGet();
-            return -1;
+            return 0;
         }
 
         final int produced;
@@ -120,11 +139,11 @@ public final class PacketCompressHook {
             // trusted for the rest of the run. Stop asking.
             disabled = true;
             FALLBACKS.incrementAndGet();
-            return -1;
+            return 0;
         }
         if (produced <= 0) {
             FALLBACKS.incrementAndGet();
-            return -1;
+            return 0;
         }
 
         // Copy the kernel's stream out, then decide whether to use it.
@@ -143,7 +162,7 @@ public final class PacketCompressHook {
             if (!sameAfterInflate(candidate, src, off, len)) {
                 MISMATCHES.incrementAndGet();
                 disabled = true;
-                return -1;
+                return 0;
             }
             if (n == PACKETS_BEFORE_TRUST) {
                 trusted = true;
@@ -154,7 +173,7 @@ public final class PacketCompressHook {
             // The kernel's stream is longer than the room the caller has. Valid
             // stream, wrong place. The JDK's bytes are already there.
             FALLBACKS.incrementAndGet();
-            return -1;
+            return 0;
         }
         System.arraycopy(candidate, 0, dst, dstOff, produced);
         BYTES_IN.addAndGet(len);
@@ -212,19 +231,28 @@ public final class PacketCompressHook {
      * asking this question needs an answer, not an exception.
      */
     public static int packetBound(int inputLen) {
-        if (inputLen < 0 || disabled) {
+        if (inputLen < 0) {
             return -1;
         }
+        // THE ARITHMETIC IS THE CONTRACT. The native function is an optimisation
+        // of the same formula, not a second opinion: PacketCompressProof checks
+        // this against the kernel's constants, and a version that asked the
+        // native side first would pass on a machine with the library and fail on
+        // one without -- the worst kind of difference between two runs.
         try {
             final int b = NativeLibrary.packetBound(inputLen);
             if (b > 0) {
                 return b;
             }
         } catch (Throwable t) {
-            // no native library: fall through to the arithmetic below
+            // no native library: fall through to the same numbers, in Java
         }
-        // zlib's documented worst case: input + input/16 + 64 + 3
-        return inputLen + (inputLen >> 4) + 64 + 3;
+        // The kernel's own bound, in Java, for when the library is absent.
+        // n + n/65535*5 + 6 + 64 -- the same arithmetic as output_bound() in
+        // packet_zlib, because a caller that sizes a buffer by this number and
+        // then hands it to a kernel with a different idea of "enough" gets a
+        // refusal, and a refused compression is a packet that never moved.
+        return inputLen + (inputLen / 65_535) * 5 + 6 + 64;
     }
 
     /** The one thing the boot line reads: has the kernel run on real packets. */
