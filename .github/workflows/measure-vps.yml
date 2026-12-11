@@ -150,7 +150,27 @@ jobs:
           rm -rf build/mod mods/oxihybrid-core/build
           run "build_mod" env MIXIN_SERVER_JAR="$PWD/build/mixin-annotations.jar" bash tools/ci/build_mod.sh
           tail -c 4000 build/diag/build.txt
-          { echo "## vps build"; echo '```'; tail -60 build/diag/build.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "## vps build"; echo '```'; tail -120 build/diag/build.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          # THE LOG ALSO GOES WHERE THE REPO CAN READ IT.
+          # ------------------------------------------
+          # build/ is gitignored, so a failed build left its reason on a
+          # self-hosted disk and nowhere else -- and the summary is only visible
+          # to whoever opens the run. Copying the failure to a tracked path means
+          # the next person to look (or the next agent) reads the reason instead
+          # of re-deriving it from a red X.
+          if [ ! -s build/mod/oxihybrid-core.jar ]; then
+            mkdir -p bench/live
+            {
+              echo "# build_mod a eșuat pe runner (${GITHUB_RUN_ID:-?})"
+              echo
+              echo "Ultimele 200 de linii din build/diag/build.txt:"
+              echo '```'
+              tail -200 build/diag/build.txt
+              echo '```'
+            } > bench/live/BUILD-FAILED.md
+          else
+            rm -f bench/live/BUILD-FAILED.md
+          fi
           # rc from the last command in the group, which is build_mod.sh; the
           # earlier ones are allowed to speak and are read by a human.
           if ! ls mods/oxihybrid-core/build/libs/*.jar >/dev/null 2>&1; then
@@ -413,7 +433,12 @@ jobs:
             [ -f "$f" ] && cp -f "$f" bench/live/ 2>/dev/null
           done
           ls -l bench/live/ || true
-          git add -f bench/live/*.log bench/live/*.txt bench/live/RAPORT.txt 2>/dev/null || true
+          # *.md is in the list because BUILD-FAILED.md is one. Forgetting it
+          # here would mean the step writes the reason to a tracked path and the
+          # commit step then leaves it untracked -- the same silence, one layer
+          # further down.
+          git add -f bench/live/*.log bench/live/*.txt bench/live/*.md bench/live/RAPORT.txt 2>/dev/null || true
+          git add -f bench/live/BUILD-FAILED.md 2>/dev/null || true
           source tools/ci/identity.sh
           identify bench
           bash tools/ci/commit.sh -m "measure-vps: the number, on the owner's hardware ($(date -u +%FT%TZ))" || true
