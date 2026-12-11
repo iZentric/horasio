@@ -1,32 +1,55 @@
-# build_mod a eșuat pe runner (48889934173)
+# build_mod a eșuat pe runner (48890507966)
 
 Ultimele 200 de linii din build/diag/build.txt:
 ```
-test random::legacy_rand::test::next_inbetween_i32 ... ok
-test random::legacy_rand::test::next_i64 ... ok
-test random::xoroshiro128::tests::mix_stafford_13_test ... ok
-test random::legacy_rand::test::next_i32 ... ok
-test random::tests::region_seed ... ok
-test random::xoroshiro128::tests::next_between_i32 ... ok
-test random::xoroshiro128::tests::next_f32 ... ok
-test random::xoroshiro128::tests::next_f64 ... ok
-test random::xoroshiro128::tests::next_bounded_i32 ... ok
-test random::xoroshiro128::tests::split ... ok
-test random::xoroshiro128::tests::next_i32 ... ok
-test simplex::octave_simplex_noise_sampler_test::sample ... ok
-test random::xoroshiro128::tests::next_bool ... ok
-test random::worldgen_random::tests::dry_grass_modifier_draws_match_vanilla ... ok
-test random::xoroshiro128::tests::next_inbetween_exclusive ... ok
-test random::xoroshiro128::tests::next_triangular ... ok
-test simplex::simplex_noise_sampler_test::sample_3d ... ok
-test random::xoroshiro128::tests::next_gaussian ... ok
-test tests::the_ported_noise_runs ... ok
-test random::xoroshiro128::tests::next_i64 ... ok
-test simplex::simplex_noise_sampler_test::sample_2d ... ok
-test simplex::simplex_noise_sampler_test::create ... ok
-test simplex::octave_simplex_noise_sampler_test::new ... ok
-test random::xoroshiro128::tests::intersection ... ok
+test tests::sprint_mode_resets_instead_of_accumulating ... ok
+test tests::the_jni_entry_reports_no_skip_as_minus_one ... ok
+test tests::the_jni_entry_refuses_a_short_buffer ... ok
+test tests::the_warning_is_rate_limited ... ok
+test tests::twenty_ticks_of_clean_running_advance_exactly_one_second ... ok
+test tests::work_that_overruns_does_not_compound ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/build/oxihybrid-worldgen-noise/0bfa23d5f0a38bd6/out/oxihybrid_worldgen_noise-0bfa23d5f0a38bd6)
+
+running 36 tests
+test random::legacy_rand::test::next_bounded_i32 ... ok
+test math::tests::floor_to_i32_matches_javas_cast ... ok
+test random::legacy_rand::test::next_bool ... ok
 test perlin::band_parity_test::bands_are_bit_identical_to_the_serial_loop ... ok
+test random::legacy_rand::test::next_f32 ... ok
+test random::legacy_rand::test::next_f64 ... ok
+test random::legacy_rand::test::next_gaussian ... ok
+test random::legacy_rand::test::next_i32 ... ok
+test random::legacy_rand::test::next_inbetween_exclusive_i32 ... ok
+test random::legacy_rand::test::next_i64 ... ok
+test random::tests::block_position_hash ... ok
+test random::worldgen_random::tests::dry_grass_modifier_draws_match_vanilla ... ok
+test random::xoroshiro128::tests::mix_stafford_13_test ... ok
+test random::xoroshiro128::tests::next_between_i32 ... ok
+test random::xoroshiro128::tests::next_bool ... ok
+test random::legacy_rand::test::next_triangular ... ok
+test random::legacy_rand::test::split ... ok
+test random::worldgen_random::tests::decoration_seed_matches_vanilla ... ok
+test random::tests::region_seed ... ok
+test random::legacy_rand::test::next_inbetween_i32 ... ok
+test random::xoroshiro128::tests::next_f32 ... ok
+test random::xoroshiro128::tests::intersection ... ok
+test random::xoroshiro128::tests::next_bounded_i32 ... ok
+test random::xoroshiro128::tests::next_f64 ... ok
+test random::xoroshiro128::tests::next_triangular ... ok
+test simplex::octave_simplex_noise_sampler_test::new ... ok
+test random::xoroshiro128::tests::next_gaussian ... ok
+test random::xoroshiro128::tests::next_inbetween_exclusive ... ok
+test random::xoroshiro128::tests::split ... ok
+test simplex::simplex_noise_sampler_test::sample_2d ... ok
+test random::xoroshiro128::tests::next_i64 ... ok
+test simplex::octave_simplex_noise_sampler_test::sample ... ok
+test random::xoroshiro128::tests::next_i32 ... ok
+test simplex::simplex_noise_sampler_test::sample_3d ... ok
+test simplex::simplex_noise_sampler_test::create ... ok
+test tests::the_ported_noise_runs ... ok
 
 test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
@@ -129,34 +152,19 @@ jar is how class-loading conflicts start
 sources include the mixin: 5 file(s)
 compiling 23 sources (decision layer)
 minecraft stubs only; the annotations come from the real jar
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.java:3: error: package it.unimi.dsi.fastutil.objects does not exist
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
-                                    ^
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.java:6: error: package net.minecraft.entity.player does not exist
-import net.minecraft.entity.player.ServerPlayerEntity;
-                                  ^
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.java:7: error: package net.minecraft.world.server does not exist
-import net.minecraft.world.server.ChunkManager;
-                                 ^
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.java:76: error: cannot find symbol
-    private Set<ServerPlayerEntity> playersTracking;
-                ^
-  symbol:   class ServerPlayerEntity
-  location: class PlayerTrackingSetMixin
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.java:87: error: cannot find symbol
-    private void oxihybrid$useOpenHashSet(final ChunkManager parent, final Entity entity,
-                                                ^
-  symbol:   class ChunkManager
-  location: class PlayerTrackingSetMixin
 mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:3: error: package com.google.common.collect does not exist
 import com.google.common.collect.Iterators;
                                 ^
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:7: error: package net.minecraft.world.server does not exist
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:7: error: cannot find symbol
 import net.minecraft.world.server.ChunkHolder;
                                  ^
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:8: error: package net.minecraft.world.server does not exist
+  symbol:   class ChunkHolder
+  location: package net.minecraft.world.server
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:8: error: cannot find symbol
 import net.minecraft.world.server.ServerChunkProvider;
                                  ^
+  symbol:   class ServerChunkProvider
+  location: package net.minecraft.world.server
 mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:84: error: cannot find symbol
     private final ArrayList<ChunkHolder> oxihybrid$cachedChunkList = new ArrayList<>(512);
                             ^
@@ -177,18 +185,10 @@ mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.ja
                         ^
   symbol:   class ChunkHolder
   location: class ChunkListReuseMixin
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.java:60: error: package ChunkManager does not exist
-@Mixin(ChunkManager.EntityTracker.class)
-                   ^
 mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:75: error: cannot find symbol
 @Mixin(ServerChunkProvider.class)
        ^
   symbol: class ServerChunkProvider
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.java:96: error: cannot find symbol
-        this.playersTracking = new ObjectOpenHashSet<>(this.playersTracking);
-                                   ^
-  symbol:   class ObjectOpenHashSet
-  location: class PlayerTrackingSetMixin
 mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:102: error: cannot find symbol
         final ArrayList<ChunkHolder> list = this.oxihybrid$cachedChunkList;
                         ^
@@ -199,7 +199,7 @@ mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.ja
         ^
   symbol:   variable Iterators
   location: class ChunkListReuseMixin
-17 errors
+10 errors
 FAILED: javac (mixin)
    rc=1
 ```
