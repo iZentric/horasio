@@ -1,0 +1,48 @@
+== A/B pe pack-ul CUANTIC 1.7.7, CatServer, 2026-12-11T11:26:32Z
+   jar: CatServer-1.16.5-1d8d6313-server.jar  moduri: 0  pluginuri: 0
+   heap: 4G   durata per rand: 180s   jucatori: 0 (masurat idle, si scrie asa)
+
+pack-ul nu e pe disc (bench/lineup/srv-live) -- aduc CatServer de pe GitHub
+  drwxr-xr-x 2 mcrunner mcrunner    4096 Dec 11 12:26 .
+  drwxr-xr-x 3 mcrunner mcrunner    4096 Dec 11 12:26 ..
+  -rw-r--r-- 1 mcrunner mcrunner 9954594 Dec 11 12:26 arclight-1.0.25.jar
+  -rw-r--r-- 1 mcrunner mcrunner 8009491 Dec 11 12:26 catserver-1d8d6313.jar
+  -rw-r--r-- 1 mcrunner mcrunner 8030981 Dec 11 12:26 forge-36.2.34.jar
+  CatServer: catserver-1d8d6313.jar -> CatServer-1.16.5-1d8d6313-server.jar
+moduri: aduc cele cu URL din manifest
+    aduse 15, lipsa 14 (cele 'local', fara sursa publica)
+=== B-fara-jar (moduri: 15, jar: no) ===
+  NU A BOOTAT. Ultimele 25 linii:
+    [11:29:17] [main/INFO]: [java.lang.Throwable:lockedPrintStackTrace:696]: 	at net.minecraft.server.Main.main(Main.java:103)
+    [11:29:17] [main/INFO]: [java.lang.Throwable:lockedPrintStackTrace:696]: 	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+    [11:29:17] [main/INFO]: [java.lang.Throwable:lockedPrintStackTrace:696]: 	... 14 more
+    [11:29:17] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: Caused by: org.spongepowered.asm.mixin.throwables.MixinApplyError: Mixin [modernfix-common.mixins.json:perf.dedicated_reload_executor.MinecraftServerMixin] from phase [DEFAULT] in config [modernfix-common.mixins.json] FAILED during APPLY
+    [11:29:17] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: 	at org.spongepowered.asm.mixin.transformer.MixinProcessor.handleMixinError(MixinProcessor.java:636)
+    [11:29:17] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: 	at org.spongepowered.asm.mixin.transformer.MixinProcessor.handleMixinApplyError(MixinProcessor.java:588)
+    [11:29:17] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: 	at org.spongepowered.asm.mixin.transformer.MixinProcessor.applyMixins(MixinProcessor.java:379)
+    [11:29:17] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: 	... 26 more
+    [11:29:17] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: Caused by: org.spongepowered.asm.mixin.transformer.throwables.InvalidMixinException: Unexpecteded ClassMetadataNotFoundException whilst transforming the mixin class: [MAIN Applicator Phase -> modernfix-common.mixins.json:perf.dedicated_reload_executor.MinecraftServerMixin -> Apply Methods -> (Ljava/util/concurrent/Executor;)Ljava/util/concurrent/Executor;:modify$zda000$getReloadExecutor -> Transform Descriptor -> desc=Ljava/util/concurrent/Executor;]
+    [11:29:17] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: 	at org.spongepowered.asm.mixin.transformer.MixinTargetContext.transformMethod(MixinTargetContext.java:491)
+    [11:29:17] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: 	at org.spongepowered.asm.mixin.transformer.MixinApplicatorStandard.applyNormalMethod(MixinApplicatorStandard.java:532)
+    [11:29:17] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: 	at org.spongepowered.asm.mixin.transformer.MixinApplicatorStandard.applyMethods(MixinApplicatorStandard.java:518)
+    [11:29:17] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: 	at org.spongepowered.asm.mixin.transformer.MixinApplicatorStandard.applyMixin(MixinApplicatorStandard.java:386)
+    [11:29:17] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: 	at org.spongepowered.asm.mixin.transformer.MixinApplicatorStandard.apply(MixinApplicatorStandard.java:325)
+    [11:29:17] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: 	at org.spongepowered.asm.mixin.transformer.TargetClassContext.apply(TargetClassContext.java:383)
+    [11:29:17] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: 	at org.spongepowered.asm.mixin.transformer.TargetClassContext.applyMixins(TargetClassContext.java:365)
+    [11:29:17] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: 	at org.spongepowered.asm.mixin.transformer.MixinProcessor.applyMixins(MixinProcessor.java:363)
+    [11:29:17] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: 	... 26 more
+    [11:29:17] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: Caused by: org.spongepowered.asm.mixin.throwables.ClassMetadataNotFoundException: java.util.concurrent.Executor
+    [11:29:17] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: 	at org.spongepowered.asm.mixin.transformer.MixinTargetContext.transformSingleDescriptor(MixinTargetContext.java:983)
+    [11:29:17] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: 	at org.spongepowered.asm.mixin.transformer.MixinTargetContext.transformSingleDescriptor(MixinTargetContext.java:943)
+    [11:29:17] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: 	at org.spongepowered.asm.mixin.transformer.MixinTargetContext.transformMethodDescriptor(MixinTargetContext.java:998)
+    [11:29:17] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: 	at org.spongepowered.asm.mixin.transformer.MixinTargetContext.transformDescriptor(MixinTargetContext.java:899)
+    [11:29:17] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: 	at org.spongepowered.asm.mixin.transformer.MixinTargetContext.transformMethod(MixinTargetContext.java:448)
+    [11:29:17] [main/INFO]: [java.lang.Throwable:printEnclosedStackTrace:737]: 	... 33 more
+  ESEC: jar-ul nostru nu exista: /opt/actions-runner-horasio/_work/horasio/horasio/mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar
+
+================ REZULTAT ================
+Idle pe pack-ul real CUANTIC 1.7.7, 0 jucatori.
+Un numar de idle NU dovedeste ca optimizarea ajuta sub load -- dovedeste
+doar ca nu strica. Pentru load e nevoie de jucatori, si asta se scrie aici
+ca sa nu fie confundat mai tarziu.
+raport: /opt/actions-runner-horasio/_work/horasio/horasio/bench/live/pack-ab-2026-12-11T11-26-32Z.txt
