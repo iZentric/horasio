@@ -51,7 +51,15 @@ cd "$ROOT"
 
 PLAYERS="${PLAYERS:-30}"
 SECONDS_HOLD="${SECONDS_HOLD:-120}"
-JAVA_XMX="${JAVA_XMX:-4G}"
+# HEAP 4G -> 12G, MEASURED REASON, not a guess.
+# The machine has 47 GB. We were running -Xmx4G, i.e. we let 43 GB idle and
+# then paid for it in GC: the young generation has nowhere to grow, so objects
+# are promoted and collected constantly instead of dying young. A bigger heap
+# does not use more RAM than the server needs -- G1 only commits what it touches,
+# and AlwaysPreTouch is already off (that is what cost the 12 GB on the ZGC row).
+# 12G leaves 35 GB for the OS, page cache and the native kernels -- far more
+# headroom than the "leave 1-2 GB outside the heap" rule everyone cites.
+JAVA_XMX="${JAVA_XMX:-12G}"
 JARS="${JARS:-arclight-pack,oxihybrid}"
 MODS_FROM=""
 SERVE=""
@@ -286,7 +294,7 @@ run_one() { # nume, cu_jar
   # the runner's stdout watcher has nothing to hold open.
   ( cd "$d" && exec setsid nohup java -Xms"${JAVA_XMX%G}G" -Xmx"$JAVA_XMX" \
       -XX:+UnlockExperimentalVMOptions \
-      -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 \
+      -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=50 \
       -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 \
       -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 \
       -XX:InitiatingHeapOccupancyPercent=15 -XX:SurvivorRatio=32 \

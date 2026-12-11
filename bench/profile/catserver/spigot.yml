@@ -54,10 +54,16 @@ commands:
   - summon
   - testforblock
   - tellraw
+# DISABLE-SAVING + '*' -- leak confirmat (PaperMC #3050), cu heap dump:
+# "the hashmap in Advancements only put in online player but never pop the
+#  player who goes offline. Also, it put same player more than one time.
+#  Finally it causes huge memory use and jvm need spend more time to gc."
+# Pe 1.16 fix-ul din config se aplica DOAR dupa /minecraft:reload
+# (Spigot SPIGOT-5885, confirmat de md_5, autorul Spigot).
 advancements:
-  disable-saving: false
+  disable-saving: true
   disabled:
-  - minecraft:story/disabled
+  - '*'
 players:
   disable-saving: false
 world-settings:
