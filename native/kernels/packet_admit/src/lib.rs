@@ -245,9 +245,33 @@ mod tests {
 
     #[test]
     fn custom_limits_are_honoured_when_sane() {
-        let l = Limits::clamped(1024 * 1024, 512 * 1024, 50);
+        // Both ceilings must clear the frame for it to be admitted -- the
+        // compressed limit applies to `wire_len`, the inbound limit to
+        // `declared_len`. This test first asserted OK with compressed_max at
+        // 512 KiB and a 900_000-byte wire frame, so it failed and the kernel
+        // was right: the frame really is over that ceiling.
+        let l = Limits::clamped(1024 * 1024, 1024 * 1024, 50);
         assert_eq!(admit(900_000, 1_000_000, &l), code::OK);
+        // Same frame, declaration now over the inbound ceiling.
         assert_eq!(admit(900_000, 1_100_000, &l), code::ERR_TOO_LARGE);
+    }
+
+    #[test]
+    fn the_two_ceilings_are_independent() {
+        // A frame small on the wire and huge once decompressed is caught by
+        // the ratio and the inbound ceiling, not by the compressed one.
+        let l = Limits::default();
+        assert_eq!(admit(1_000, 400_000, &l), code::ERR_RATIO);
+        assert_eq!(admit(1_000, 600 * 1024, &l), code::ERR_TOO_LARGE);
+        // A frame large on the wire but honest once decompressed is caught by
+        // the compressed ceiling. The declared length must stay under the
+        // inbound ceiling here, otherwise the inbound check answers first --
+        // that ordering is the point of the second assertion below.
+        assert_eq!(admit(600 * 1024, 512 * 1024, &l), code::ERR_COMPRESSED_TOO_LARGE);
+        assert_eq!(admit(600 * 1024, 600 * 1024, &l), code::ERR_TOO_LARGE);
+        // The code tells you which ceiling was hit, so the log line says what
+        // happened rather than just "refused". Two violations report the
+        // inbound one, because that is the order the checks run in.
     }
 }
 
