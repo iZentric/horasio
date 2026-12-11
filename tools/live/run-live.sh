@@ -12,6 +12,10 @@ cd "$(dirname "$0")"
 
 FLAGS="${OXI_FLAGS:--Xms4G -Xmx4G -XX:+UseG1GC -XX:MaxGCPauseMillis=50 -Dlog4j2.formatMsgNoLookups=true -Dfile.encoding=UTF-8}"
 JAR="${OXI_JAR:-catserver.jar}"
+# Calea catre java vine din live.yml: Java 8 pentru 1.16.5, nu Java 21.
+# Masina are 21 si serverul moare la primul mixin cu 21 (ASM citeste pana
+# la versiunea 61 de clasa; 21 scrie 65).
+JAVA="${OXI_JAVA:-$(cat java-path 2>/dev/null || echo java)}"
 MAX_STARTS="${OXI_MAX_STARTS:-20}"
 
 echo "[watchdog $(date -u +%FT%TZ)] flags: $FLAGS"
@@ -22,7 +26,7 @@ while :; do
   n=$((n + 1))
   echo "[watchdog $(date -u +%FT%TZ)] start #$n"
   # shellcheck disable=SC2086 # FLAGS se imparte intentionat in argumente
-  java $FLAGS -jar "$JAR" nogui >> live.log 2>&1
+  "$JAVA" $FLAGS -jar "$JAR" nogui >> live.log 2>&1
   rc=$?
   echo "[watchdog $(date -u +%FT%TZ)] exited rc=$rc after start #$n"
 

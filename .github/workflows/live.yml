@@ -171,6 +171,37 @@ jobs:
             echo "sterg lumea veche, la cerere"
             rm -rf "$D/world" "$D/world_nether" "$D/world_the_end"
           fi
+          # JAVA 8, PENTRU CA CERVERUL IL CERE SI MASINA ARE 21.
+          # ------------------------------------------------
+          # live.log, primul rand dupa 'Loading libraries':
+          #   Current Java version (21.0.13.1) is not supported,
+          #   please replace to Java8-16
+          # si apoi, la ModernFix:
+          #   Class file major version 65 is not supported by active ASM
+          #   (version 9.0 supports class version 61)
+          # CatServer 1.16.5 e din 2023 si ASM-ul lui citeste pana la
+          # Java 17. Java 21 scrie versiunea 65. Serverul pornea si murea
+          # la primul mod. Deci: Java 8, adus langa 21, nu in locul lui.
+          JH="$HOME/live-server/jdk8"
+          if [ ! -x "$JH/bin/java" ]; then
+            echo "aduc Java 8 (Temurin), fara sudo"
+            mkdir -p "$JH"
+            for url in \
+              "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u422-b05/OpenJDK8U-jdk_x64_linux_hotspot_8u422b05.tar.gz" \
+              "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u412-b08/OpenJDK8U-jdk_x64_linux_hotspot_8u412b08.tar.gz" ; do
+              echo "  incerc $url"
+              if curl -fsSL --retry 2 --max-time 600 "$url" -o /tmp/jdk8.tgz 2>/dev/null; then
+                tar xzf /tmp/jdk8.tgz -C "$JH" --strip-components=1 && rm -f /tmp/jdk8.tgz && break
+              fi
+            done
+          fi
+          if [ -x "$JH/bin/java" ]; then
+            echo "Java 8: $("$JH/bin/java" -version 2>&1 | head -1)"
+            echo "$JH/bin/java" > "$D/java-path"
+          else
+            echo "::warning::Java 8 nu s-a putut aduce; serverul va incerca Java 21 si va pica la mixin"
+            echo "java" > "$D/java-path"
+          fi
           cp -f tools/live/run-live.sh "$D/run-live.sh"
           chmod +x "$D/run-live.sh"
           cp -f tools/live/flags.sh "$D/flags.sh" 2>/dev/null || true
