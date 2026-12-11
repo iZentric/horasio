@@ -4,105 +4,172 @@
 [1m[32m    Updating[0m crates.io index
 [1m[32m     Locking[0m 7 packages to latest compatible versions
 [1m[36m      Adding[0m md5 v0.7.0 [1m[33m(available: v0.8.1)[0m
-[1m[32m   Compiling[0m autocfg v1.5.1
-[1m[32m   Compiling[0m md5 v0.7.0
-[1m[32m   Compiling[0m zlib-rs v0.6.9
-[1m[32m   Compiling[0m oxihybrid-net-stage v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/net_stage)
-[0m[1m[33mwarning[0m[0m[1m: unused import: `log_line`[0m
-[0m  [0m[0m[1m[38;5;12m--> [0m[0mkernels/net_stage/src/jni.rs:53:14[0m
-[0m   [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;12m53[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    log_int, log_line, pin_byte_array, JniEnv, JObject, OnceLog,[0m
-[0m   [0m[0m[1m[38;5;12m|[0m[0m              [0m[0m[1m[33m^^^^^^^^[0m
-[0m   [0m[0m[1m[38;5;12m|[0m
-[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_imports)]` on by default[0m
-
-[1m[32m   Compiling[0m oxihybrid-long-map v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/long_map)
-[1m[32m   Compiling[0m num-traits v0.2.19
-[1m[33mwarning[0m[1m:[0m `oxihybrid-net-stage` (lib) generated 1 warning (run `cargo fix --lib -p oxihybrid-net-stage` to apply 1 suggestion)
-[1m[32m   Compiling[0m oxihybrid-afk-idle v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/afk_idle)
-[1m[32m   Compiling[0m oxi-host v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/host)
-[1m[32m   Compiling[0m oxihybrid-tick-budget v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/tick_budget)
 [1m[32m   Compiling[0m oxihybrid-clumps-xp v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/clumps_xp)
-[0m[1m[33mwarning[0m[0m[1m: constant `B` is never used[0m
-[0m   [0m[0m[1m[38;5;12m--> [0m[0mkernels/clumps_xp/src/lib.rs:214:11[0m
+[1m[32m   Compiling[0m oxihybrid-packet-admit v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/packet_admit)
+[1m[32m   Compiling[0m oxihybrid-worldgen-noise v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/worldgen_noise)
+[1m[32m   Compiling[0m oxihybrid-packet-zlib v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/packet_zlib)
+[0m[1m[33mwarning[0m[0m[1m: unused variable: `xz_scale`[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/perlin.rs:339:29[0m
 [0m    [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;12m214[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    const B: i64 = 4096;[0m
-[0m    [0m[0m[1m[38;5;12m|[0m[0m           [0m[0m[1m[33m^[0m
-[0m    [0m[0m[1m[38;5;12m|[0m
-[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(dead_code)]` on by default[0m
-
-[0m[1m[33mwarning[0m[0m[1m: function `orb` is never used[0m
-[0m   [0m[0m[1m[38;5;12m--> [0m[0mkernels/clumps_xp/src/lib.rs:216:8[0m
-[0m    [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;12m216[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    fn orb(x: i64, y: i64, z: i64) -> Orb {[0m
-[0m    [0m[0m[1m[38;5;12m|[0m[0m        [0m[0m[1m[33m^^^[0m
-
-[1m[32m   Compiling[0m oxihybrid-spatial-hash v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/spatial_hash)
-[1m[33mwarning[0m[1m:[0m `oxihybrid-clumps-xp` (lib) generated 2 warnings
-[1m[32m   Compiling[0m oxihybrid-entity-cull v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/entity_cull)
-[0m[1m[33mwarning[0m[0m[1m: unused variable: `n`[0m
-[0m   [0m[0m[1m[38;5;12m--> [0m[0mkernels/entity_cull/src/jni.rs:103:13[0m
-[0m    [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;12m103[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m        let n = entity_count as usize;[0m
-[0m    [0m[0m[1m[38;5;12m|[0m[0m             [0m[0m[1m[33m^[0m[0m [0m[0m[1m[33mhelp: if this is intentional, prefix it with an underscore: `_n`[0m
+[0m[1m[38;5;12m339[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m        let BandScale { xz: xz_scale, y: y_scale, amplitude } = scale;[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                             [0m[0m[1m[33m^^^^^^^^[0m[0m [0m[0m[1m[33mhelp: if this is intentional, prefix it with an underscore: `_xz_scale`[0m
 [0m    [0m[0m[1m[38;5;12m|[0m
 [0m    [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_variables)]` on by default[0m
 
-[1m[32m   Compiling[0m oxihybrid-tick-loop v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/tick_loop)
-[1m[32m   Compiling[0m oxihybrid-worldgen-noise v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/worldgen_noise)
-[0m[1m[38;5;9merror[E0407][0m[0m[1m: method `add_to_volume_band` is not a member of trait `Noise`[0m
-[0m   [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/perlin.rs:395:5[0m
+[0m[1m[33mwarning[0m[0m[1m: unused variable: `y_scale`[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/perlin.rs:339:42[0m
 [0m    [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;12m395[0m[0m [0m[0m[1m[38;5;12m|[0m[0m   [0m[0m    fn add_to_volume_band([0m
-[0m    [0m[0m[1m[38;5;12m|[0m[0m       [0m[0m[1m[38;5;9m^[0m[0m  [0m[0m[1m[38;5;12m------------------[0m[0m [0m[0m[1m[38;5;12mhelp: there is an associated function with a similar name: `add_to_volume`[0m
-[0m    [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;9m _____|[0m
-[0m    [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;9m|[0m
-[0m[1m[38;5;12m396[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;9m|[0m[0m [0m[0m        &self,[0m
-[0m[1m[38;5;12m397[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;9m|[0m[0m [0m[0m        buffer: &mut [f32],[0m
-[0m[1m[38;5;12m398[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;9m|[0m[0m [0m[0m        volume: &DensityVolume,[0m
-[0m[1m[38;5;12m...[0m[0m   [0m[0m[1m[38;5;9m|[0m
-[0m[1m[38;5;12m541[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;9m|[0m[0m [0m[0m    }[0m
-[0m    [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;9m|_____^[0m[0m [0m[0m[1m[38;5;9mnot a member of trait `Noise`[0m
+[0m[1m[38;5;12m339[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m        let BandScale { xz: xz_scale, y: y_scale, amplitude } = scale;[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                                          [0m[0m[1m[33m^^^^^^^[0m[0m [0m[0m[1m[33mhelp: if this is intentional, prefix it with an underscore: `_y_scale`[0m
 
-[1m[33mwarning[0m[1m:[0m `oxihybrid-entity-cull` (lib) generated 1 warning
-[1m[32m   Compiling[0m oxihybrid-stove-cook v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/stove_cook)
-[0m[1m[38;5;9merror[E0599][0m[0m[1m: no method named `add_to_volume_band` found for reference `&PerlinNoise` in the current scope[0m
-[0m   [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/perlin.rs:372:34[0m
+[0m[1m[33mwarning[0m[0m[1m: unused variable: `amplitude`[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/perlin.rs:339:51[0m
 [0m    [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;12m372[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;12m...[0m[0m                   self.add_to_volume_band([0m
-[0m    [0m[0m[1m[38;5;12m|[0m[0m                       [0m[0m[1m[38;5;12m-----[0m[0m[1m[38;5;9m^^^^^^^^^^^^^^^^^^[0m
-[0m    [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;14mhelp[0m[0m: there is a method `add_to_volume` with a similar name, but with different arguments[0m
+[0m[1m[38;5;12m339[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m        let BandScale { xz: xz_scale, y: y_scale, amplitude } = scale;[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                                                   [0m[0m[1m[33m^^^^^^^^^[0m[0m [0m[0m[1m[33mhelp: try ignoring the field: `amplitude: _`[0m
+
+[0m[1m[33mwarning[0m[0m[1m: type `BandScale` is more private than the item `Noise::add_to_volume`[0m
 [0m   [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/perlin.rs:41:5[0m
 [0m    [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;12m41[0m[0m  [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;14m/[0m[0m [0m[0m    fn add_to_volume([0m
-[0m[1m[38;5;12m42[0m[0m  [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;14m|[0m[0m [0m[0m        &self,[0m
-[0m[1m[38;5;12m43[0m[0m  [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;14m|[0m[0m [0m[0m        buffer: &mut [f32],[0m
-[0m[1m[38;5;12m44[0m[0m  [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;14m|[0m[0m [0m[0m        volume: &DensityVolume,[0m
-[0m[1m[38;5;12m...[0m[0m   [0m[0m[1m[38;5;14m|[0m
-[0m[1m[38;5;12m47[0m[0m  [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;14m|[0m[0m [0m[0m        amplitude: f32,[0m
-[0m[1m[38;5;12m48[0m[0m  [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;14m|[0m[0m [0m[0m    );[0m
-[0m    [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;14m|______^[0m
+[0m[1m[38;5;12m41[0m[0m  [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m/[0m[0m [0m[0m    fn add_to_volume([0m
+[0m[1m[38;5;12m42[0m[0m  [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|[0m[0m [0m[0m        &self,[0m
+[0m[1m[38;5;12m43[0m[0m  [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|[0m[0m [0m[0m        buffer: &mut [f32],[0m
+[0m[1m[38;5;12m44[0m[0m  [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|[0m[0m [0m[0m        volume: &DensityVolume,[0m
+[0m[1m[38;5;12m45[0m[0m  [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|[0m[0m [0m[0m        scale: BandScale,[0m
+[0m[1m[38;5;12m46[0m[0m  [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|[0m[0m [0m[0m    );[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|______^[0m[0m [0m[0m[1m[33mmethod `Noise::add_to_volume` is reachable at visibility `pub`[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;10mnote[0m[0m: but type `BandScale` is only usable at visibility `pub(self)`[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/perlin.rs:397:1[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m397[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0mstruct BandScale {[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;10m^^^^^^^^^^^^^^^^[0m
+[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(private_interfaces)]` on by default[0m
 
-[0m[1m[38;5;9merror[E0599][0m[0m[1m: no method named `add_to_volume_band` found for reference `&PerlinNoise` in the current scope[0m
-[0m   [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/perlin.rs:383:14[0m
+[0m[1m[33mwarning[0m[0m[1m: type `BandScale` is more private than the item `<PerlinNoise as Noise>::add_to_volume`[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/perlin.rs:333:5[0m
 [0m    [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;12m383[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m        self.add_to_volume_band([0m
-[0m    [0m[0m[1m[38;5;12m|[0m[0m         [0m[0m[1m[38;5;12m-----[0m[0m[1m[38;5;9m^^^^^^^^^^^^^^^^^^[0m
+[0m[1m[38;5;12m333[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m/[0m[0m [0m[0m    fn add_to_volume([0m
+[0m[1m[38;5;12m334[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|[0m[0m [0m[0m        &self,[0m
+[0m[1m[38;5;12m335[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|[0m[0m [0m[0m        buffer: &mut [f32],[0m
+[0m[1m[38;5;12m336[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|[0m[0m [0m[0m        volume: &DensityVolume,[0m
+[0m[1m[38;5;12m337[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|[0m[0m [0m[0m        scale: BandScale,[0m
+[0m[1m[38;5;12m338[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|[0m[0m [0m[0m    ) {[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|_____^[0m[0m [0m[0m[1m[33mmethod `<PerlinNoise as Noise>::add_to_volume` is reachable at visibility `pub`[0m
 [0m    [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;14mhelp[0m[0m: there is a method `add_to_volume` with a similar name, but with different arguments[0m
-[0m   [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/perlin.rs:41:5[0m
+[0m[1m[38;5;10mnote[0m[0m: but type `BandScale` is only usable at visibility `pub(self)`[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/perlin.rs:397:1[0m
 [0m    [0m[0m[1m[38;5;12m|[0m
-[0m[1m[38;5;12m41[0m[0m  [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;14m/[0m[0m [0m[0m    fn add_to_volume([0m
-[0m[1m[38;5;12m42[0m[0m  [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;14m|[0m[0m [0m[0m        &self,[0m
-[0m[1m[38;5;12m43[0m[0m  [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;14m|[0m[0m [0m[0m        buffer: &mut [f32],[0m
-[0m[1m[38;5;12m44[0m[0m  [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;14m|[0m[0m [0m[0m        volume: &DensityVolume,[0m
-[0m[1m[38;5;12m...[0m[0m   [0m[0m[1m[38;5;14m|[0m
-[0m[1m[38;5;12m47[0m[0m  [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;14m|[0m[0m [0m[0m        amplitude: f32,[0m
-[0m[1m[38;5;12m48[0m[0m  [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;14m|[0m[0m [0m[0m    );[0m
-[0m    [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;14m|______^[0m
+[0m[1m[38;5;12m397[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0mstruct BandScale {[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;10m^^^^^^^^^^^^^^^^[0m
 
-[0m[1mSome errors have detailed explanations: E0407, E0599.[0m
-[0m[1mFor more information about an error, try `rustc --explain E0407`.[0m
-[1m[31merror[0m[1m:[0m could not compile `oxihybrid-worldgen-noise` (lib) due to 3 previous errors
+[0m[1m[33mwarning[0m[0m[1m: type `BandScale` is more private than the item `<SmearedPerlinNoise as Noise>::add_to_volume`[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/perlin.rs:609:5[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m609[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m/[0m[0m [0m[0m    fn add_to_volume([0m
+[0m[1m[38;5;12m610[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|[0m[0m [0m[0m        &self,[0m
+[0m[1m[38;5;12m611[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|[0m[0m [0m[0m        buffer: &mut [f32],[0m
+[0m[1m[38;5;12m612[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|[0m[0m [0m[0m        volume: &DensityVolume,[0m
+[0m[1m[38;5;12m613[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|[0m[0m [0m[0m        scale: BandScale,[0m
+[0m[1m[38;5;12m614[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|[0m[0m [0m[0m    ) {[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|_____^[0m[0m [0m[0m[1m[33mmethod `<SmearedPerlinNoise as Noise>::add_to_volume` is reachable at visibility `pub`[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;10mnote[0m[0m: but type `BandScale` is only usable at visibility `pub(self)`[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/perlin.rs:397:1[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m397[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0mstruct BandScale {[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;10m^^^^^^^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: type `BandScale` is more private than the item `<NoiseStack<N> as Noise>::add_to_volume`[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/perlin.rs:689:5[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m689[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m/[0m[0m [0m[0m    fn add_to_volume([0m
+[0m[1m[38;5;12m690[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|[0m[0m [0m[0m        &self,[0m
+[0m[1m[38;5;12m691[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|[0m[0m [0m[0m        buffer: &mut [f32],[0m
+[0m[1m[38;5;12m692[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|[0m[0m [0m[0m        volume: &DensityVolume,[0m
+[0m[1m[38;5;12m693[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|[0m[0m [0m[0m        scale: BandScale,[0m
+[0m[1m[38;5;12m694[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|[0m[0m [0m[0m    ) {[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|_____^[0m[0m [0m[0m[1m[33mmethod `<NoiseStack<N> as Noise>::add_to_volume` is reachable at visibility `pub`[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;10mnote[0m[0m: but type `BandScale` is only usable at visibility `pub(self)`[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/perlin.rs:397:1[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m397[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0mstruct BandScale {[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;10m^^^^^^^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: type `BandScale` is more private than the item `<NormalNoise as Noise>::add_to_volume`[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/perlin.rs:932:5[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m932[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m/[0m[0m [0m[0m    fn add_to_volume([0m
+[0m[1m[38;5;12m933[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|[0m[0m [0m[0m        &self,[0m
+[0m[1m[38;5;12m934[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|[0m[0m [0m[0m        buffer: &mut [f32],[0m
+[0m[1m[38;5;12m935[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|[0m[0m [0m[0m        volume: &DensityVolume,[0m
+[0m[1m[38;5;12m936[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|[0m[0m [0m[0m        scale: BandScale,[0m
+[0m[1m[38;5;12m937[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|[0m[0m [0m[0m    ) {[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|_____^[0m[0m [0m[0m[1m[33mmethod `<NormalNoise as Noise>::add_to_volume` is reachable at visibility `pub`[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;10mnote[0m[0m: but type `BandScale` is only usable at visibility `pub(self)`[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/src/perlin.rs:397:1[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m397[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0mstruct BandScale {[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[38;5;10m^^^^^^^^^^^^^^^^[0m
+
+[1m[32m   Compiling[0m oxihybrid-afk-idle v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/afk_idle)
+[1m[32m   Compiling[0m oxihybrid-entity-cull v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/entity_cull)
+[1m[32m   Compiling[0m oxihybrid-long-map v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/long_map)
+[1m[32m   Compiling[0m oxihybrid-tick-budget v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/tick_budget)
+[1m[32m   Compiling[0m oxihybrid-net-stage v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/net_stage)
+[1m[32m   Compiling[0m oxihybrid-spatial-hash v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/spatial_hash)
+[1m[33mwarning[0m[1m:[0m `oxihybrid-worldgen-noise` (lib) generated 8 warnings
+[0m[1m[33mwarning[0m[0m[1m: unused import: `oxihybrid_worldgen_noise::random::RandomImpl`[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/benches/noise.rs:13:5[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m13[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse oxihybrid_worldgen_noise::random::RandomImpl;[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_imports)]` on by default[0m
+
+[0m[1m[38;5;9merror[E0061][0m[0m[1m: this method takes 3 arguments but 5 arguments were supplied[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/benches/noise.rs:38:11[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m38[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    noise.add_to_volume(&mut buffer, &volume, 0.25, 0.125, 1.0);[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m           [0m[0m[1m[38;5;9m^^^^^^^^^^^^^[0m[0m                       [0m[0m[1m[38;5;12m----[0m[0m  [0m[0m[1m[38;5;12m-----[0m[0m  [0m[0m[1m[38;5;12m---[0m[0m [0m[0m[1m[38;5;12munexpected argument #5 of type `{float}`[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m                                               [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[38;5;12m|[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m                                               [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[38;5;12munexpected argument #4 of type `{float}`[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m                                               [0m[0m[1m[38;5;12mexpected `BandScale`, found floating-point number[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;10mnote[0m[0m: method defined here[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0m/home/runner/work/horasio/horasio/native/kernels/worldgen_noise/src/perlin.rs:41:8[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m41[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    fn add_to_volume([0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m        [0m[0m[1m[38;5;10m^^^^^^^^^^^^^[0m
+[0m[1m[38;5;14mhelp[0m[0m: remove the extra arguments[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m38[0m[0m [0m[0m[38;5;9m- [0m[0m    noise.add_to_volume(&mut buffer, &volume, [0m[0m[38;5;9m0.25, 0.125, 1.0[0m[0m);[0m
+[0m[1m[38;5;12m38[0m[0m [0m[0m[38;5;10m+ [0m[0m    noise.add_to_volume(&mut buffer, &volume, [0m[0m[38;5;10m/* perlin::BandScale */[0m[0m);[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+
+[0m[1m[38;5;9merror[E0061][0m[0m[1m: this method takes 3 arguments but 5 arguments were supplied[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/benches/noise.rs:45:15[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m45[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m        noise.add_to_volume(black_box(&mut buffer), black_box(&volume), 0.25, 0.125, 1.0);[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m               [0m[0m[1m[38;5;9m^^^^^^^^^^^^^[0m[0m                                             [0m[0m[1m[38;5;12m----[0m[0m  [0m[0m[1m[38;5;12m-----[0m[0m  [0m[0m[1m[38;5;12m---[0m[0m [0m[0m[1m[38;5;12munexpected argument #5 of type `{float}`[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m                                                                         [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[38;5;12m|[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m                                                                         [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[38;5;12munexpected argument #4 of type `{float}`[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m                                                                         [0m[0m[1m[38;5;12mexpected `BandScale`, found floating-point number[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;10mnote[0m[0m: method defined here[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0m/home/runner/work/horasio/horasio/native/kernels/worldgen_noise/src/perlin.rs:41:8[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m41[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    fn add_to_volume([0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m        [0m[0m[1m[38;5;10m^^^^^^^^^^^^^[0m
+[0m[1m[38;5;14mhelp[0m[0m: remove the extra arguments[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m45[0m[0m [0m[0m[38;5;9m- [0m[0m        noise.add_to_volume(black_box(&mut buffer), black_box(&volume), [0m[0m[38;5;9m0.25, 0.125, 1.0[0m[0m);[0m
+[0m[1m[38;5;12m45[0m[0m [0m[0m[38;5;10m+ [0m[0m        noise.add_to_volume(black_box(&mut buffer), black_box(&volume), [0m[0m[38;5;10m/* perlin::BandScale */[0m[0m);[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+
+[0m[1mFor more information about this error, try `rustc --explain E0061`.[0m
+[1m[33mwarning[0m[1m:[0m `oxihybrid-worldgen-noise` (bin "noise_bench") generated 1 warning
+[1m[31merror[0m[1m:[0m could not compile `oxihybrid-worldgen-noise` (bin "noise_bench") due to 2 previous errors; 1 warning emitted
 [1m[33mwarning[0m[1m:[0m build failed, waiting for other jobs to finish...
