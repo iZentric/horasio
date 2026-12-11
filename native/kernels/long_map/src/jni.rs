@@ -105,7 +105,6 @@ fn split_handle(handle: i64) -> Option<(usize, u32)> {
 // becomes the thing a reader can get wrong, with no compiler help across
 // the boundary. `expect` rather than `allow` so that if a future refactor
 // drops below seven, this line fails the build and gets deleted.
-#[expect(clippy::too_many_arguments)]
 #[no_mangle]
 pub unsafe extern "C" fn Java_ro_oxihybrid_longmap_NativeLongMap_getManyNoop(
     env: JniEnv,
@@ -336,7 +335,6 @@ pub unsafe extern "C" fn Java_ro_oxihybrid_longmap_NativeLongMap_get(
 // becomes the thing a reader can get wrong, with no compiler help across
 // the boundary. `expect` rather than `allow` so that if a future refactor
 // drops below seven, this line fails the build and gets deleted.
-#[expect(clippy::too_many_arguments)]
 #[no_mangle]
 pub unsafe extern "C" fn Java_ro_oxihybrid_longmap_NativeLongMap_getMany(
     env: JniEnv,
