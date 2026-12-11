@@ -226,7 +226,7 @@ pub unsafe fn array_len(env: JniEnv, array: JObject) -> Option<usize> {
 pub unsafe fn direct_buffer_address(env: JniEnv, buffer: JObject) -> *mut std::ffi::c_void {
     let table = *(env as *const *const usize);
     let f = *table.add(idx::GET_DIRECT_BUFFER_ADDRESS);
-    if f as usize == 0 {
+    if f == 0 {
         return std::ptr::null_mut();
     }
     let call: unsafe extern "C" fn(JniEnv, JObject) -> *mut std::ffi::c_void =
@@ -242,7 +242,7 @@ pub unsafe fn direct_buffer_address(env: JniEnv, buffer: JObject) -> *mut std::f
 pub unsafe fn direct_buffer_capacity(env: JniEnv, buffer: JObject) -> i64 {
     let table = *(env as *const *const usize);
     let f = *table.add(idx::GET_DIRECT_BUFFER_CAPACITY);
-    if f as usize == 0 {
+    if f == 0 {
         return -1;
     }
     let call: unsafe extern "C" fn(JniEnv, JObject) -> i64 = std::mem::transmute(f);
