@@ -218,39 +218,65 @@ jobs:
           python3 tools/live/probe.py "$ip" 25574 || true
           echo "$ok" > "$D/answering"
 
-      - name: diagnostic -- de ce nu a ajuns la Done
+      - name: diagnostic -- de ce nu a ajuns la Done (scris in repo, nu in log)
         if: always()
         shell: bash
         run: |
           set -uo pipefail
           D="$HOME/live-server"
-          echo "== procese java"
-          ps -eo pid,etimes,rss,cmd 2>/dev/null | grep -i "[c]atserver" | head -5 || echo "   niciunul"
-          echo
-          echo "== pid-ul din fisier"
-          cat "$D/pid" 2>/dev/null || echo "   lipseste"
-          echo
-          echo "== live.log: exista? cat de mare?"
-          ls -l "$D/live.log" 2>/dev/null || echo "   live.log NU EXISTA -- java nu a pornit deloc"
-          echo
-          echo "== primele 30 de linii din live.log"
-          head -30 "$D/live.log" 2>/dev/null
-          echo
-          echo "== java, direct, fara watchdog"
-          java -version 2>&1 | head -3
-          echo "   status java: $?"
-          echo
-          echo "== jar-ul"
-          ls -l "$D"/*.jar 2>/dev/null
-          unzip -tq "$D/catserver.jar" >/dev/null 2>&1 && echo "   zip: valid" || echo "   zip: INVALID"
-          echo
-          echo "== run-live.sh: primul contact"
-          ls -l "$D/run-live.sh" 2>/dev/null
-          bash -n "$D/run-live.sh" 2>&1 && echo "   sintaxa: OK"
-          echo
-          echo "== incerc java -jar direct, 15 secunde"
-          cd "$D"
-          timeout 15 java -Xms1G -Xmx1G -jar catserver.jar nogui 2>&1 | head -25 || echo "   (a expirat sau a esuat)"
+          mkdir -p bench/live
+          {
+            echo "# De ce nu a ajuns la Done"
+            echo
+            echo "Generat: $(date -u +%FT%TZ)"
+            echo
+            echo '## procese java'
+            echo '```'
+            ps -eo pid,etimes,rss,cmd 2>/dev/null | grep -i "[c]atserver" | head -5 || echo "niciunul"
+            echo '```'
+            echo
+            echo '## pid din fisier'
+            echo '```'
+            cat "$D/pid" 2>/dev/null || echo "lipseste"
+            echo '```'
+            echo
+            echo '## live.log'
+            echo '```'
+            if [ -f "$D/live.log" ]; then
+              echo "marime: $(stat -c%s "$D/live.log") bytes"
+              echo "--- primele 40:"
+              head -40 "$D/live.log"
+              echo "--- ultimele 20:"
+              tail -20 "$D/live.log"
+            else
+              echo "live.log NU EXISTA -- java nu a pornit deloc"
+            fi
+            echo '```'
+            echo
+            echo '## java'
+            echo '```'
+            command -v java || echo "java NU e in PATH pentru shell-ul asta"
+            java -version 2>&1 | head -3 || true
+            echo "rc=$?"
+            echo '```'
+            echo
+            echo '## jar-ul'
+            echo '```'
+            ls -l "$D"/*.jar 2>/dev/null || echo "niciun jar"
+            if unzip -tq "$D/catserver.jar" >/dev/null 2>&1; then
+              echo "zip: valid"
+            else
+              echo "zip: INVALID sau lipseste"
+            fi
+            echo '```'
+            echo
+            echo '## java -jar direct, 20 secunde'
+            echo '```'
+            cd "$D" || exit 0
+            timeout 20 java -Xms1G -Xmx1G -jar catserver.jar nogui 2>&1 | head -30 || echo "(a expirat sau a esuat rc=$?)"
+            echo '```'
+          } > bench/live/WHY-NOT-DONE.md
+          cat bench/live/WHY-NOT-DONE.md
 
       - name: scrie starea in repo
         if: always()
@@ -301,7 +327,7 @@ jobs:
           set -uo pipefail
           source tools/ci/identity.sh 2>/dev/null || true
           identify bench 2>/dev/null || true
-          git add -f bench/live/LIVE.md 2>/dev/null || true
+          git add -f bench/live/LIVE.md bench/live/WHY-NOT-DONE.md 2>/dev/null || true
           bash tools/ci/commit.sh -m "live: serverul e sus, la adresa din LIVE.md ($(date -u +%FT%TZ))" || true
           for a in 1 2 3 4 5; do
             git push origin "HEAD:$GITHUB_REF_NAME" && break
