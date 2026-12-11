@@ -1,0 +1,142 @@
+name: "open (where the server is, where you come in from)"
+
+# Trei lucruri pe care le-am tot cerut pe nevazute si pe care masina le stie:
+# adresa publica (api.ipify.org), ce asculta deja (ss), ce zice firewall-ul.
+# vps_measure.sh:348 lua deja adresa asa de luni de zile -- a o cere din nou
+# ar fi insemnat sa pierd iar ce stiam.
+#
+# Primul job NU deschide nimic. Al doilea o face, si numai dupa ce primul a
+# spus ca se poate. Un port deschis pe o masina despre care nu stii ce
+# asculta e felul in care se expune un RCON.
+
+on:
+  workflow_dispatch:
+    inputs:
+      port:
+        description: "portul pe care intri din Minecraft"
+        required: false
+        default: "25574"
+      action:
+        description: "survey = doar citeste; open = deschide dupa ce a citit"
+        required: false
+        default: "survey"
+        type: choice
+        options: [survey, open]
+
+concurrency:
+  group: open-server
+  cancel-in-progress: false
+
+jobs:
+  survey:
+    name: "ce e pe masina, inainte sa deschid ceva"
+    runs-on: self-hosted
+    timeout-minutes: 20
+    outputs:
+      public_ip: ${{ steps.where.outputs.public_ip }}
+      port_free: ${{ steps.where.outputs.port_free }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: adresa publica si starea portului
+        id: where
+        shell: bash
+        run: |
+          set -uo pipefail
+          PORT="${{ inputs.port }}"
+          ip=""
+          for src in "https://api.ipify.org" "https://ifconfig.me/ip" "https://icanhazip.com"; do
+            got="$(curl -fsS --max-time 6 "$src" 2>/dev/null | tr -d '[:space:]')" || true
+            if [ -n "$got" ]; then ip="$got"; echo "IP: $got  (de la $src)"; break; fi
+          done
+          if [ -z "$ip" ]; then
+            ip="$(hostname -I 2>/dev/null | awk '{print $1}')"
+            echo "IP: $ip  (local -- HTTPS blocat; asta NU e adresa publica)"
+          fi
+          echo "public_ip=$ip" >> "$GITHUB_OUTPUT"
+
+          echo
+          echo "== ce asculta pe $PORT"
+          free=yes
+          if command -v ss >/dev/null; then
+            if ss -lntH 2>/dev/null | awk '{print $4}' | grep -qE "[:.]${PORT}\$"; then
+              free=no
+              ss -lntp 2>/dev/null | grep -E "[:.]${PORT}[[:space:]]" || true
+            fi
+            echo "-- toate porturile in ascultare:"
+            ss -lntH 2>/dev/null | awk '{print "   " $4}' | sort -u | head -20
+          else
+            echo "   ss lipseste"
+          fi
+          echo "port_free=$free" >> "$GITHUB_OUTPUT"
+
+          echo
+          echo "== firewall"
+          if command -v ufw >/dev/null; then
+            sudo -n ufw status 2>/dev/null || ufw status 2>/dev/null || echo "   ufw: need root"
+          fi
+          if command -v firewall-cmd >/dev/null; then
+            firewall-cmd --list-ports 2>/dev/null || echo "   firewalld: need root"
+          fi
+          if command -v nft >/dev/null; then
+            echo "   nft ruleset:"
+            sudo -n nft list ruleset 2>/dev/null | head -15 || echo "     need root"
+          fi
+          if command -v iptables >/dev/null; then
+            echo "   iptables INPUT:"
+            sudo -n iptables -S INPUT 2>/dev/null | head -10 || echo "     need root"
+          fi
+
+          echo
+          echo "== masina"
+          echo "   user: $(id -un) uid=$(id -u)"
+          echo "   sudo fara parola: $(sudo -n true 2>/dev/null && echo DA || echo NU)"
+          echo "   nuclee: $(nproc)"
+          awk '/MemTotal/{printf "   RAM: %.1f GB\n", $2/1048576}' /proc/meminfo
+          echo "   dic liber /: $(df -h --output=avail / 2>/dev/null | tail -1 | tr -d ' ')"
+          echo
+          echo "== java"
+          for j in java /usr/lib/jvm/*/bin/java; do
+            [ -x "$j" ] && echo "   $("$j" -version 2>&1 | head -1)  <- $j"
+          done | head -6
+
+      - name: scrie ce a gasit, ca sa nu se mai piarda
+        if: always()
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p bench/live
+          {
+          echo "# Unde e serverul — scris de masina, nu de memorie"
+          echo
+          echo "Generat: $(date -u +%FT%TZ)"
+          echo "Runner:  ${RUNNER_NAME:-?}"
+          echo
+          echo '```'
+          echo "IP:         ${{ steps.where.outputs.public_ip }}"
+          echo "Port:       ${{ inputs.port }}"
+          echo "Port liber: ${{ steps.where.outputs.port_free }}"
+          echo '```'
+          echo
+          echo "Intri din Minecraft la:"
+          echo
+          echo "    ${{ steps.where.outputs.public_ip }}:${{ inputs.port }}"
+          echo
+          echo "Daca portul e ocupat de altceva, adresa de mai sus duce in alt loc."
+          echo "De asta pasul asta vine inainte de cel care deschide."
+          } > bench/live/ACCESS.md
+          cat bench/live/ACCESS.md
+
+      - name: urca dovada in repo
+        if: always()
+        shell: bash
+        run: |
+          set -uo pipefail
+          source tools/ci/identity.sh 2>/dev/null || true
+          identify bench 2>/dev/null || true
+          git add -f bench/live/ACCESS.md 2>/dev/null || true
+          bash tools/ci/commit.sh -m "access: adresa si starea portului, citite de pe masina ($(date -u +%FT%TZ))" || true
+          for a in 1 2 3 4 5; do
+            git push origin "HEAD:$GITHUB_REF_NAME" && break
+            sleep 4; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" || true
+          done
