@@ -183,10 +183,28 @@ public final class OxiHybridCore {
             if (service == null) {
                 return "unknown (no Mixin service)";
             }
-            // The service exposes the config list through its own API; a jar
-            // that names our config file shows up here when Mixin has read it.
-            final java.lang.reflect.Method m =
-                    service.getClass().getMethod("getMixinConfigs");
+            // WHERE THIS WENT WRONG ONCE, AND WHAT THE SERVER SAID.
+            // ------------------------------------------------
+            // This asked `service.getClass().getMethod("getMixinConfigs")` and
+            // the server answered, every boot:
+            //
+            //   mixin config: unknown (NoSuchMethodException:
+            //     org.spongepowered.asm.service.modlauncher.MixinServiceModLauncher
+            //     .getMixinConfigs())
+            //
+            // `getMethod` searches public methods of the class and its
+            // superclasses. `MixinServiceModLauncher` extends
+            // `MixinServiceModLauncherCommon`, which is not public, and declares
+            // `getMixinConfigs` by implementing `IMixinService`. A reflective
+            // lookup through a non-public superclass is rejected -- so the
+            // method exists, is public on the interface, and is unreachable from
+            // the concrete class.
+            //
+            // The fix is to ask the INTERFACE. That is the type Mixin's own code
+            // calls through, and it is the type whose contract we are reading.
+            final Class<?> iface =
+                    Class.forName("org.spongepowered.asm.service.IMixinService");
+            final java.lang.reflect.Method m = iface.getMethod("getMixinConfigs");
             final Object v = m.invoke(service);
             final String list = String.valueOf(v);
             return list.contains("oxihybrid-core.mixins.json")
