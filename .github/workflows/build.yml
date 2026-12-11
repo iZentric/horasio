@@ -73,6 +73,27 @@ jobs:
       # se auto-verifica. Verificarea sta aici: fiecare exceptie trebuie sa
       # acopere o functie care chiar are peste 7 argumente. Fara linia asta,
       # un allow ramas dupa un refactor ascunde un lint care ar fi fost real.
+      # Fiecare import dintr-un mixin trebuie sa aiba o sursa la compilare:
+      # stub, jar-ul real de adnotari, sau un tip propriu din primul pass.
+      # Descoperit pe runnerul ownerului, pe bucati: primul build a picat pe
+      # fastutil, al doilea pe guava, fiecare runda un dispatch intreg. Intrebarea
+      # se pune o data, aici, pentru toate.
+      - name: fiecare import de mixin are sursa
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import sys
+          sys.path.insert(0, "tools/ci")
+          import verify_mixin_sources as v
+          problems = v.check_every_import_has_a_stub()
+          for p in problems:
+              print("  FAIL  " + p)
+          if problems:
+              print(f"\n  {len(problems)} importuri fara sursa. build_mod.sh va pica pe ele.")
+              sys.exit(1)
+          print("  OK: fiecare import are stub, jar real, sau e tip propriu")
+          PY
+
       - name: exceptiile de argumente sunt justificate
         shell: bash
         run: python3 tools/ci/verify_arg_counts.py

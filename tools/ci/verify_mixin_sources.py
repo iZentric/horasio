@@ -57,6 +57,53 @@ MODS_TOML = ROOT / "mods/oxihybrid-core/src/main/resources/META-INF/mods.toml"
 # more: a stub with extra members would hide a wrong call, a stub with fewer
 # would reject a correct one.
 STUBS = {
+    # The two types ChunkListReuseMixin names. Found by
+    # check_every_import_has_a_stub() BEFORE a build failed on them, which is
+    # the whole point of adding that check after being surprised twice.
+    "net/minecraft/world/server/ChunkHolder.java": """
+package net.minecraft.world.server;
+
+/** Stub: the mixin only puts these in a list. */
+public class ChunkHolder {
+}
+""",
+    "net/minecraft/world/server/ServerChunkProvider.java": """
+package net.minecraft.world.server;
+
+/** Stub: the mixin targets tickChunks on it. */
+public class ServerChunkProvider {
+}
+""",
+
+    # GUAVA, SAME STORY AS FASTUTIL: it ships with Minecraft, and the same
+    # build failed on it next. Only the two static methods the mixin calls.
+    "com/google/common/collect/Lists.java": """
+package com.google.common.collect;
+import java.util.ArrayList;
+import java.util.List;
+/** Stub: only newArrayList(Iterable), which the mixin redirects. */
+public final class Lists {
+    private Lists() { }
+    public static <E> ArrayList<E> newArrayList(Iterable<? extends E> e) {
+        return new ArrayList<E>();
+    }
+}
+""",
+    "com/google/common/collect/Iterators.java": """
+package com.google.common.collect;
+import java.util.Collection;
+import java.util.Iterator;
+/** Stub: only addAll, which the redirect calls instead of allocating. */
+public final class Iterators {
+    private Iterators() { }
+    public static <T> boolean addAll(Collection<T> addTo, Iterator<? extends T> i) {
+        boolean changed = false;
+        while (i.hasNext()) { changed |= addTo.add(i.next()); }
+        return changed;
+    }
+}
+""",
+
     # The two net.minecraft types PlayerTrackingSetMixin needs, in the same
     # minimal shape as the stubs above: enough to compile, no behaviour.
     #
@@ -239,6 +286,49 @@ def ok(cond: bool, what: str) -> None:
     if not cond:
         fails.append(what)
     print(f"  {'ok  ' if cond else 'FAIL'} {what}")
+
+
+
+def check_every_import_has_a_stub() -> list[str]:
+    """Fiecare import dintr-un mixin are de unde sa vina.
+
+    Descoperit pe runnerul ownerului, pe bucati: primul build a picat pe
+    fastutil, al doilea pe guava, si fiecare runda a costat un dispatch
+    complet. build_mod.sh compileaza mixin-urile impotriva stub-urilor din
+    fisierul asta, deci un import fara stub nu e o eroare de compilare care
+    apare local -- apare doar pe masina care chiar construieste jar-ul.
+
+    Verificarea asta intreaba intrebarea o data, pentru toate importurile,
+    inainte de orice build.
+    """
+    problems: list[str] = []
+    stubbed = set(STUBS.keys())
+    jdk_prefixes = ("java.", "javax.")
+    for path in MIXIN_DIR.glob("*.java"):
+        text = path.read_text(encoding="utf-8")
+        for m in re.finditer(r"^\s*import\s+(?:static\s+)?([\w.]+)\s*;",
+                             text, re.MULTILINE):
+            imp = m.group(1)
+            if imp.startswith(jdk_prefixes):
+                continue
+            # SpongePowered Mixin comes from the REAL jar (fetch_mixin_jar.sh),
+            # not from STUBS -- build_mod.sh skips those keys on purpose. An
+            # annotation is not a stub candidate: a hand-written @interface would
+            # compile and then mean something different to Mixin.
+            if imp.startswith("org.spongepowered.asm."):
+                continue
+            # Our own classes: compiled in the first javac pass, on the classpath
+            # for the mixin pass. They are not Minecraft types and nothing stubs
+            # them.
+            if imp.startswith("ro.oxihybrid."):
+                continue
+            rel = imp.replace(".", "/") + ".java"
+            if rel in stubbed:
+                continue
+            # org.spongepowered.asm.mixin.* are stubbed under their own names too
+            problems.append(f"{path.name}: import fara stub de compilare: {imp} "
+                            f"(lipseste {rel})")
+    return problems
 
 
 def main() -> int:
