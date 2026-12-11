@@ -100,6 +100,15 @@ pub fn pos_from_rand(rand_shifted: i32, x: i32, y: i32, z: i32, mask: i32) -> Po
 /// writes through a caller pointer is a call that can leave the caller's world
 /// half-advanced if it fails midway. Returning it means the caller either takes
 /// the whole new state or keeps the old one.
+///
+/// # Safety
+///
+/// `origins` must point to at least `n` `i32`s and `out` to at least
+/// `3 * n`; `out_len` is the caller's promise about that second length, and a
+/// value below `3 * n` returns -1 instead of writing. Both pointers are
+/// null-checked on entry. Neither may alias the other: the write loop reads
+/// `origins[i]` after having written earlier `out` slots, so overlapping
+/// buffers would feed the function its own output.
 #[no_mangle]
 pub unsafe extern "C" fn oxi_random_tick_batch(
     state: i32,

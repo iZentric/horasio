@@ -485,6 +485,11 @@ pub fn log_int(tag: &str, value: usize) {
     }
 }
 
+/// # Safety
+///
+/// `buf` must point to at least `len` initialised bytes, and `fd` must be a
+/// descriptor the process may write to. Both hold for the only caller in this
+/// file, which writes a stack buffer to fd 2.
 unsafe fn write_fd(fd: i32, buf: *const u8, len: usize) {
     // The signature is the real one from <unistd.h>: `const void *`. Declaring
     // it as `*const u8` is ABI-identical but rustc warns
