@@ -68,6 +68,12 @@
 #define IDX_RELEASE_LONG_ARRAY_ELEMENTS 196
 #define IDX_RELEASE_DOUBLE_ARRAY_ELEMENTS 198
 #define IDX_EXCEPTION_CHECK 228
+/* GetPrimitiveArrayCritical / ReleasePrimitiveArrayCritical: the pair the
+ * kernels actually call. Added after the jni_common rewrite moved pin_* off
+ * the copying accessors -- without these two slots the table answered null
+ * and every check came back ERR_NULL (-5). */
+#define IDX_GET_PRIMITIVE_ARRAY_CRITICAL 222
+#define IDX_RELEASE_PRIMITIVE_ARRAY_CRITICAL 223
 #define TABLE_SLOTS 240
 
 typedef void *jobject;
@@ -102,6 +108,16 @@ static void *pin(jobject o, int32_t want_kind) {
     return a->elements;
 }
 
+/* The generic pin, for GetPrimitiveArrayCritical. It has no type tag to check
+ * against -- which is the point of that call -- so it hands over whatever the
+ * object holds and lets the checks below catch a wrong read. */
+static void *pin_any(jobject o) {
+    if (!o) return NULL;
+    FakeArray *a = as_array(o);
+    a->pins++;
+    return a->elements;
+}
+
 static void unpin(jobject o, int32_t mode) {
     if (!o) return;
     FakeArray *a = as_array(o);
@@ -122,6 +138,26 @@ static void *fake_get_long_elements(void *env, jobject o, uint8_t *is_copy) {
 static void *fake_get_double_elements(void *env, jobject o, uint8_t *is_copy) {
     (void)env; if (is_copy) *is_copy = 0; return pin(o, 4);
 }
+/* GetPrimitiveArrayCritical has the same shape as Get*ArrayElements in this
+ * stand-in: an object goes in, a pointer to its storage comes out. The real one
+ * also takes a jboolean *isCopy, but this probe passes null for it and the
+ * kernels do too, so the third argument is accepted and ignored.
+ *
+ * It is NOT the same function in a real JVM -- the real one may hand back a
+ * pointer straight into the heap and forbid other JNI calls until release --
+ * but for checking that a kernel reads and writes the right offsets in the
+ * right arrays, it is exactly equivalent. */
+static void *fake_get_critical(void *env, jobject o, uint8_t *is_copy)
+{
+    (void)env; if (is_copy) *is_copy = 0;
+    /* The type tag is on the header; the probe pins by whatever the object is. */
+    return pin_any(o);
+}
+static void fake_release_critical(void *env, jobject o, void *p, int32_t m)
+{
+    (void)env; (void)p; unpin(o, m);
+}
+
 static void fake_release_byte(void *env, jobject o, void *p, int32_t m) { (void)env; (void)p; unpin(o, m); }
 static void fake_release_int(void *env, jobject o, void *p, int32_t m) { (void)env; (void)p; unpin(o, m); }
 static void fake_release_long(void *env, jobject o, void *p, int32_t m) { (void)env; (void)p; unpin(o, m); }
@@ -143,6 +179,8 @@ static void build_table(void) {
     slots[IDX_RELEASE_LONG_ARRAY_ELEMENTS] = (void *)fake_release_long;
     slots[IDX_RELEASE_DOUBLE_ARRAY_ELEMENTS] = (void *)fake_release_double;
     slots[IDX_EXCEPTION_CHECK] = (void *)fake_exception_check;
+    slots[IDX_GET_PRIMITIVE_ARRAY_CRITICAL] = (void *)fake_get_critical;
+    slots[IDX_RELEASE_PRIMITIVE_ARRAY_CRITICAL] = (void *)fake_release_critical;
     table[0] = slots;
 }
 
