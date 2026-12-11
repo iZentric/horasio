@@ -50,7 +50,7 @@ use crate::PacketSink;
 mod jni_common;
 
 use self::jni_common::{
-    log_int, log_line, pin_byte_array, JniEnv, JObject, OnceLog,
+    log_int, pin_byte_array, JniEnv, JObject, OnceLog,
 };
 
 /// Printed once per process, so a receipt proves the native path ran rather
@@ -113,6 +113,17 @@ const ERR_BAD_ARGS: i32 = -12;
 /// connection. It is reserved once, here, and never grown: a packet that
 /// outgrows it is a `max_packet` misconfiguration and says so, rather than
 /// silently reallocating in the hot path the type exists to keep clean.
+///
+/// # Safety
+///
+/// Every `extern "C"` JNI entry point is `unsafe` by ABI, not by body: the
+/// JVM calls it with whatever it has, and Rust cannot check that. Each
+/// parameter that is a `JObject` is a local reference valid only for this
+/// call, and every array is pinned for the duration and released by the Drop
+/// impl on the pinned view. A caller that keeps one of these handles past the
+/// return, or that passes an array of the wrong element type, is outside what
+/// this signature can promise -- which is exactly the contract JNI already
+/// states, restated here so the requirement is written where the code is.
 #[no_mangle]
 pub unsafe extern "C" fn Java_ro_oxihybrid_jni_NativeBindings_sinkCreate(
     _env: JniEnv,
@@ -158,6 +169,17 @@ pub unsafe extern "C" fn Java_ro_oxihybrid_jni_NativeBindings_sinkCreate(
 
 /// Free a sink. Idempotent: a second call with the same handle reports a miss,
 /// which is what a double-disconnect produces and must not be an error path.
+///
+/// # Safety
+///
+/// Every `extern "C"` JNI entry point is `unsafe` by ABI, not by body: the
+/// JVM calls it with whatever it has, and Rust cannot check that. Each
+/// parameter that is a `JObject` is a local reference valid only for this
+/// call, and every array is pinned for the duration and released by the Drop
+/// impl on the pinned view. A caller that keeps one of these handles past the
+/// return, or that passes an array of the wrong element type, is outside what
+/// this signature can promise -- which is exactly the contract JNI already
+/// states, restated here so the requirement is written where the code is.
 #[no_mangle]
 pub unsafe extern "C" fn Java_ro_oxihybrid_jni_NativeBindings_sinkDestroy(
     _env: JniEnv,
@@ -188,6 +210,17 @@ pub unsafe extern "C" fn Java_ro_oxihybrid_jni_NativeBindings_sinkDestroy(
 /// How many sinks are alive. The world unload asserts this is zero; a non-zero
 /// number after everyone disconnected is a leak, and this is how it is caught
 /// in the receipt instead of in production three restarts later.
+///
+/// # Safety
+///
+/// Every `extern "C"` JNI entry point is `unsafe` by ABI, not by body: the
+/// JVM calls it with whatever it has, and Rust cannot check that. Each
+/// parameter that is a `JObject` is a local reference valid only for this
+/// call, and every array is pinned for the duration and released by the Drop
+/// impl on the pinned view. A caller that keeps one of these handles past the
+/// return, or that passes an array of the wrong element type, is outside what
+/// this signature can promise -- which is exactly the contract JNI already
+/// states, restated here so the requirement is written where the code is.
 #[no_mangle]
 pub unsafe extern "C" fn Java_ro_oxihybrid_jni_NativeBindings_sinkCount(
     _env: JniEnv,
@@ -204,6 +237,17 @@ pub unsafe extern "C" fn Java_ro_oxihybrid_jni_NativeBindings_sinkCount(
 
 /// Total sinks created since process start. `sinkCount` live + `created` total
 /// together prove every handle was returned.
+///
+/// # Safety
+///
+/// Every `extern "C"` JNI entry point is `unsafe` by ABI, not by body: the
+/// JVM calls it with whatever it has, and Rust cannot check that. Each
+/// parameter that is a `JObject` is a local reference valid only for this
+/// call, and every array is pinned for the duration and released by the Drop
+/// impl on the pinned view. A caller that keeps one of these handles past the
+/// return, or that passes an array of the wrong element type, is outside what
+/// this signature can promise -- which is exactly the contract JNI already
+/// states, restated here so the requirement is written where the code is.
 #[no_mangle]
 pub unsafe extern "C" fn Java_ro_oxihybrid_jni_NativeBindings_sinkCreated(
     _env: JniEnv,
@@ -214,6 +258,17 @@ pub unsafe extern "C" fn Java_ro_oxihybrid_jni_NativeBindings_sinkCreated(
 
 /// Reset the sink for a new tick. Returns bytes written last tick, so the Java
 /// side can check its own accounting against the kernel's.
+///
+/// # Safety
+///
+/// Every `extern "C"` JNI entry point is `unsafe` by ABI, not by body: the
+/// JVM calls it with whatever it has, and Rust cannot check that. Each
+/// parameter that is a `JObject` is a local reference valid only for this
+/// call, and every array is pinned for the duration and released by the Drop
+/// impl on the pinned view. A caller that keeps one of these handles past the
+/// return, or that passes an array of the wrong element type, is outside what
+/// this signature can promise -- which is exactly the contract JNI already
+/// states, restated here so the requirement is written where the code is.
 #[no_mangle]
 pub unsafe extern "C" fn Java_ro_oxihybrid_jni_NativeBindings_sinkBeginTick(
     _env: JniEnv,
@@ -247,6 +302,17 @@ pub unsafe extern "C" fn Java_ro_oxihybrid_jni_NativeBindings_sinkBeginTick(
 /// Append one packet to the sink. Returns the new total length, or a negative
 /// code. `TooBig` is the failure the two worst tracker issues report, so it is
 /// a named code (-10) and the receipt prints it rather than a bare negative.
+///
+/// # Safety
+///
+/// Every `extern "C"` JNI entry point is `unsafe` by ABI, not by body: the
+/// JVM calls it with whatever it has, and Rust cannot check that. Each
+/// parameter that is a `JObject` is a local reference valid only for this
+/// call, and every array is pinned for the duration and released by the Drop
+/// impl on the pinned view. A caller that keeps one of these handles past the
+/// return, or that passes an array of the wrong element type, is outside what
+/// this signature can promise -- which is exactly the contract JNI already
+/// states, restated here so the requirement is written where the code is.
 #[no_mangle]
 pub unsafe extern "C" fn Java_ro_oxihybrid_jni_NativeBindings_sinkStage(
     env: JniEnv,
@@ -307,6 +373,17 @@ pub unsafe extern "C" fn Java_ro_oxihybrid_jni_NativeBindings_sinkStage(
 /// connection and reuses it, which keeps the single allocation outside the
 /// kernel -- exactly the shape `spatial_hash` uses. Returns the number of bytes
 /// copied, or a negative code.
+///
+/// # Safety
+///
+/// Every `extern "C"` JNI entry point is `unsafe` by ABI, not by body: the
+/// JVM calls it with whatever it has, and Rust cannot check that. Each
+/// parameter that is a `JObject` is a local reference valid only for this
+/// call, and every array is pinned for the duration and released by the Drop
+/// impl on the pinned view. A caller that keeps one of these handles past the
+/// return, or that passes an array of the wrong element type, is outside what
+/// this signature can promise -- which is exactly the contract JNI already
+/// states, restated here so the requirement is written where the code is.
 #[no_mangle]
 pub unsafe extern "C" fn Java_ro_oxihybrid_jni_NativeBindings_sinkDrain(
     env: JniEnv,
@@ -356,6 +433,17 @@ pub unsafe extern "C" fn Java_ro_oxihybrid_jni_NativeBindings_sinkDrain(
 /// How many packets the sink has staged over its life. Diagnostics: if the
 /// Java side thinks it staged 1 200 packets and this says 1 198, two went
 /// through the fallback path and the receipt should show it.
+///
+/// # Safety
+///
+/// Every `extern "C"` JNI entry point is `unsafe` by ABI, not by body: the
+/// JVM calls it with whatever it has, and Rust cannot check that. Each
+/// parameter that is a `JObject` is a local reference valid only for this
+/// call, and every array is pinned for the duration and released by the Drop
+/// impl on the pinned view. A caller that keeps one of these handles past the
+/// return, or that passes an array of the wrong element type, is outside what
+/// this signature can promise -- which is exactly the contract JNI already
+/// states, restated here so the requirement is written where the code is.
 #[no_mangle]
 pub unsafe extern "C" fn Java_ro_oxihybrid_jni_NativeBindings_sinkPackets(
     _env: JniEnv,
@@ -388,6 +476,17 @@ pub unsafe extern "C" fn Java_ro_oxihybrid_jni_NativeBindings_sinkPackets(
 /// a receipt cannot distinguish "Rust staged every packet" from "Rust was
 /// loaded and Java did the work anyway", which is precisely how the spatial
 /// hash kernel sat unused and looked healthy.
+///
+/// # Safety
+///
+/// Every `extern "C"` JNI entry point is `unsafe` by ABI, not by body: the
+/// JVM calls it with whatever it has, and Rust cannot check that. Each
+/// parameter that is a `JObject` is a local reference valid only for this
+/// call, and every array is pinned for the duration and released by the Drop
+/// impl on the pinned view. A caller that keeps one of these handles past the
+/// return, or that passes an array of the wrong element type, is outside what
+/// this signature can promise -- which is exactly the contract JNI already
+/// states, restated here so the requirement is written where the code is.
 #[no_mangle]
 pub unsafe extern "C" fn Java_ro_oxihybrid_jni_NativeBindings_sinkAnnounce(
     _env: JniEnv,

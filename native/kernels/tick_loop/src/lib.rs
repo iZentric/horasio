@@ -169,6 +169,21 @@ pub const fn nanos_per_tick(tps: i32) -> i64 {
 /// `begin_tick` for the JVM. Returns the new `next_tick_nanos`; on refusal,
 /// returns `i64::MIN`. The skip payload is written through `skip_out` as
 /// `[behind_ms, ticks]`, and `skip_out[0]` is set to -1 when nothing was skipped.
+///
+/// # Safety
+///
+/// This one is unsafe for a real reason, unlike most JNI entry points: it
+/// writes through a raw pointer. The caller must guarantee all three:
+///
+/// 1. `skip_out` points to at least `skip_len` writable, aligned `i64`s.
+/// 2. That allocation stays alive and is not aliased for the whole call.
+/// 3. `skip_len` is not negative.
+///
+/// The function refuses on a null `skip_out`, on `skip_len < 0`, and on
+/// `skip_len < 2` (the payload is two numbers), so a well-formed call with a
+/// short buffer gets `i64::MIN` rather than a write past the end. It cannot
+/// check the first two: a pointer carries no length and no lifetime, which is
+/// what `unsafe` means here.
 #[no_mangle]
 pub unsafe extern "C" fn oxi_tick_begin(
     next_tick_nanos: i64,
