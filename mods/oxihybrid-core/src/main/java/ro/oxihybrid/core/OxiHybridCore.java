@@ -230,6 +230,15 @@ public final class OxiHybridCore {
                 + " | collision counter=VoxelShapeSweepMixin"
                 + " | deflater-level-1=on (a JDK-only win, no Rust)"
                 + " | packet-source: NetworkManager.setInput (captured at the call site,"
-                + " no module flags); reflection fallback: " + packetVisibility();
+                + " no module flags); reflection fallback: " + packetVisibility()
+                // THE SERVER NAMES ITS OWN METHODS.
+                // Every attempt to target NetworkManager's packet compressor has
+                // been a guess at a mapping name, and CatServer is not vanilla:
+                // it ships its own patched classes. These two fields cost one
+                // reflection walk at boot and turn the next run from a guess into
+                // a lookup -- which is the difference between five dispatches and
+                // one.
+                + " || " + ro.oxihybrid.core.net.MethodProbe.describe()
+                + " || " + ro.oxihybrid.core.net.MethodProbe.deflaterFields();
     }
 }
