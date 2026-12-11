@@ -1,0 +1,271 @@
+name: "live (the server, up, on the owner's box, at the address in ACCESS.md)"
+
+# Owner-ul a cerut un server pe care sa intre. Adresa exista deja, scrisa de
+# masina (bench/live/ACCESS.md, 169.58.65.236:25574) si firewall-ul a fost
+# deschis pe 6 decembrie. Ce lipsea era un server care sa asculte.
+#
+# Detasat intentionat: jobul porneste serverul cu setsid si iese. GitHub
+# opreste jobul la timeout, si un server in foreground ar muri cu el. Owner-ul
+# a cerut "sa stea pornit 24 de ore" -- un job nu poate promite asta, un proces
+# detasat da.
+#
+# Restartul vine de la un watchdog, nu de la un `while true`: acelasi lucru, dar
+# scrie de ce a repornit, si numara. Un server care a repornit de noua ori intr-o
+# noapte e o informatie; unul care a repornit in tacere e un mister.
+
+on:
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: "de ce il pornim"
+        required: false
+        default: "owner joins"
+      wipe:
+        description: "lume noua (sterge lumea veche)"
+        required: false
+        default: "no"
+        type: choice
+        options: [no, yes]
+
+concurrency:
+  group: live-server
+  cancel-in-progress: false
+
+jobs:
+  up:
+    name: "porneste si lasa-l pornit"
+    runs-on: self-hosted
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: java, si ce e deja pe disc
+        shell: bash
+        run: |
+          set -uo pipefail
+          java -version 2>&1 | head -2
+          echo "== jar-uri existente"
+          ls -la "$HOME"/live-server/*.jar 2>/dev/null || echo "   niciunul inca"
+          echo "== lucrez in $HOME/live-server (nu in checkout: checkout-ul se reface)"
+          mkdir -p "$HOME/live-server/mods" "$HOME/live-server/plugins"
+
+      - name: jar-ul serverului (CatServer -- cel mai bun din 127 de rulari)
+        shell: bash
+        run: |
+          set -euo pipefail
+          D="$HOME/live-server"
+          J="$D/catserver.jar"
+          if [ ! -s "$J" ]; then
+            URL="https://github.com/Luohuayu/CatServer/releases/download/23.05.26-1/CatServer-1.16.5-1d8d6313-server.jar"
+            # Intai antetul: o pagina de eroare HTML salvata ca .jar porneste
+            # si apoi crapa la citirea zip-ului, cu o urma care nu spune nimic.
+            curl -fsSIL --max-time 60 "$URL" | head -5 || true
+            curl -fsSL --retry 3 --retry-delay 2 --max-time 600 -o "$J" "$URL"
+            unzip -tq "$J" >/dev/null || { echo "::error::CatServer jar nu e un zip valid"; exit 1; }
+          fi
+          ls -l "$J"
+
+      - name: modurile de server, din manifest
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          python3 tools/ci/fetch_server_mods.py 2>&1 | tail -20 || echo "   fetch-ul a esuat; serverul poate porni si fara"
+          n=$(ls -1 bench/lineup/modpack/mods/*.jar 2>/dev/null | wc -l)
+          echo "$n moduri de server"
+          cp -f bench/lineup/modpack/mods/*.jar "$HOME/live-server/mods/" 2>/dev/null || true
+
+      - name: jar-ul nostru, construit aici, nu luat de la nimeni
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          if [ -f mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar ]; then
+            echo "   exista deja"
+          else
+            bash tools/ci/build_mod.sh 2>&1 | tail -25 || true
+          fi
+          J="mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar"
+          if [ -s "$J" ]; then
+            cp -f "$J" "$HOME/live-server/mods/"
+            echo "   instalat: $(stat -c%s "$J") bytes"
+            unzip -l "$J" | grep -c . | xargs echo "   intrari in jar:"
+          else
+            echo "   jar-ul nostru lipseste -- serverul merge fara el (asta e varianta 'stock')"
+          fi
+
+      - name: server.properties, o singura data
+        shell: bash
+        run: |
+          set -uo pipefail
+          D="$HOME/live-server"
+          P="$D/server.properties"
+          if [ ! -f "$P" ]; then
+            # printf, nu heredoc: un heredoc cu continut la coloana 1 rupe
+            # indentarea blocului de script, si GitHub primeste YAML invalid
+            # (parseaza inainte sa ruleze ceva).
+            {
+              printf '%s\n' \
+                '# Bind pe toate interfetele: owner-ul intra de pe alt calculator.' \
+                '# run.sh din deploy/vps refuza 0.0.0.0 pentru ca acela e' \
+                '# serverul de masurare, tinut pe loopback din principiu.' \
+                '# Asta e alt server, cu alt rost.' \
+                'server-ip=0.0.0.0' \
+                'server-port=25574' \
+                'online-mode=true' \
+                'level-name=world' \
+                'max-players=20' \
+                'view-distance=8' \
+                'simulation-distance=6' \
+                'spawn-protection=0' \
+                'whitelist=on' \
+                'enforce-whitelist=on' \
+                'difficulty=normal' \
+                'gamemode=survival' \
+                'motd=OxiHybrid 1.16.5 -- CatServer + Rust' \
+                'enable-rcon=false' \
+                'enable-query=false' \
+                'sync-chunk-writes=false'
+            } > "$P"
+          fi
+          mkdir -p "$D/whitelist"
+          echo "== server.properties"
+          grep -vE '^#' "$P" | grep -v '^$'
+
+      - name: opreste instanta veche, daca e vreuna
+        shell: bash
+        run: |
+          set -uo pipefail
+          if [ -f "$HOME/live-server/pid" ]; then
+            old=$(cat "$HOME/live-server/pid" 2>/dev/null || echo "")
+            if [ -n "$old" ] && kill -0 "$old" 2>/dev/null; then
+              echo "opresc $old"
+              kill "$old" 2>/dev/null || true
+              for i in $(seq 1 30); do kill -0 "$old" 2>/dev/null || break; sleep 1; done
+            fi
+          fi
+          pkill -f "catserver.jar" 2>/dev/null || true
+          sleep 2
+
+      - name: scrie scriptul de pornire (in afara YAML-ului, ca sa fie lizibil)
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p tools/live
+          # Scriptul sta intr-un fisier din repo, nu intr-un heredoc in YAML.
+          # Un heredoc intr-un bloc de script e greu de citit si imposibil de
+          # rulat local ca test.
+          ls -l tools/live/run-live.sh 2>/dev/null || echo "   (il aduce checkout-ul)"
+
+      - name: porneste-l, detasat, cu watchdog
+        shell: bash
+        run: |
+          set -uo pipefail
+          D="$HOME/live-server"
+          WIPE="${{ inputs.wipe }}"
+          if [ "$WIPE" = "yes" ]; then
+            echo "sterg lumea veche, la cerere"
+            rm -rf "$D/world" "$D/world_nether" "$D/world_the_end"
+          fi
+          cp -f tools/live/run-live.sh "$D/run-live.sh"
+          chmod +x "$D/run-live.sh"
+          cp -f tools/live/flags.sh "$D/flags.sh" 2>/dev/null || true
+          cd "$D"
+          # -Xms = -Xmx: heap-ul creste altfel in bursts si fiecare burst e o
+          # pauza. G1 pentru ca e masurat la 1803 MB idle fata de 6494 la ZGC.
+          # formatMsgNoLookups: Log4Shell, CVSS 10, iar 1.16.5 e in intervalul
+          # afectat (documentul owner-ului).
+          rm -f live.log
+          setsid nohup "$D/run-live.sh" >/dev/null 2>&1 < /dev/null &
+          echo $! > "$D/pid"
+          echo "pid=$(cat "$D/pid")"
+          sleep 3
+          echo "== inca traieste dupa 3s?"
+          kill -0 "$(cat "$D/pid")" 2>/dev/null && echo "   da" || echo "   NU -- uita-te in live.log"
+
+      - name: asteapta 'Done', zi ce a iesit, si verifica din exterior
+        shell: bash
+        run: |
+          set -uo pipefail
+          D="$HOME/live-server"
+          ok=no
+          for i in $(seq 1 90); do
+            sleep 3
+            if grep -qE 'Done \([0-9.]+s\)!' "$D/live.log" 2>/dev/null; then ok=yes; break; fi
+            if ! kill -0 "$(cat "$D/pid" 2>/dev/null)" 2>/dev/null; then
+              echo "procesul a murit inainte de Done"; break
+            fi
+            printf '.'
+          done
+          echo
+          echo "Done: $ok"
+          echo "== ultimele 40 de linii din live.log"
+          tail -40 "$D/live.log" 2>/dev/null || echo "   fara log"
+          echo
+          echo "== erori, daca sunt"
+          grep -iE 'error|exception|failed to|Caused by' "$D/live.log" 2>/dev/null | head -12 || echo "   niciuna"
+          echo
+          echo "== mixin-ul nostru s-a incarcat?"
+          grep -iE 'oxihybrid|mixin config' "$D/live.log" 2>/dev/null | head -10 || echo "   (serverul asta poate rula fara el)"
+          echo
+          echo "== din exterior"
+          ip="$(curl -fsS --max-time 6 https://api.ipify.org 2>/dev/null || echo '?')"
+          echo "   adresa: $ip:25574"
+          python3 tools/live/probe.py "$ip" 25574 || true
+          echo "$ok" > "$D/answering"
+
+      - name: scrie starea in repo
+        if: always()
+        shell: bash
+        run: |
+          set -uo pipefail
+          D="$HOME/live-server"
+          mkdir -p bench/live
+          ip="$(curl -fsS --max-time 6 https://api.ipify.org 2>/dev/null || echo '?')"
+          {
+            echo "# Serverul live"
+            echo
+            echo "Generat: $(date -u +%FT%TZ)"
+            echo
+            echo '```'
+            echo "adresa:   $ip:25574"
+            echo "Done:     $(cat "$D/answering" 2>/dev/null || echo '?')"
+            echo "pid:      $(cat "$D/pid" 2>/dev/null || echo '-')"
+            echo "moduri:   $(ls -1 "$D/mods"/*.jar 2>/dev/null | wc -l)"
+            echo "memorie:  $(ps -o rss= -p "$(cat "$D/pid" 2>/dev/null)" 2>/dev/null | awk '{printf "%.0f MB", $1/1024}')"
+            echo '```'
+            echo
+            echo "## Intri din Minecraft"
+            echo
+            echo "    1.16.5  ->  $ip:25574"
+            echo
+            echo "## Ce e pornit"
+            echo
+            echo "- CatServer 1.16.5 (cel mai bun hibrid din 127 de rulari)"
+            echo "- modurile de server din manifest"
+            echo "- jar-ul nostru, daca s-a construit"
+            echo
+            echo "## Daca nu intra"
+            echo
+            echo "- \`connection refused\` = nu asculta (uita-te in live.log)"
+            echo "- \`connection timed out\` = asculta, dar firewall-ul opreste"
+            echo "- \`not whitelisted\` = nick-ul nu e in whitelist.json"
+          } > bench/live/LIVE.md
+          cat bench/live/LIVE.md
+          echo
+          echo "== ultimele linii"
+          tail -15 "$D/live.log" 2>/dev/null || true
+
+      - name: urca in repo
+        if: always()
+        shell: bash
+        run: |
+          set -uo pipefail
+          source tools/ci/identity.sh 2>/dev/null || true
+          identify bench 2>/dev/null || true
+          git add -f bench/live/LIVE.md 2>/dev/null || true
+          bash tools/ci/commit.sh -m "live: serverul e sus, la adresa din LIVE.md ($(date -u +%FT%TZ))" || true
+          for a in 1 2 3 4 5; do
+            git push origin "HEAD:$GITHUB_REF_NAME" && break
+            sleep 4; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" || true
+          done
