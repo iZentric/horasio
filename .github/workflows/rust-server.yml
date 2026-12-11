@@ -109,6 +109,25 @@ jobs:
           bash tools/ci/vps_toolchain.sh 2>&1 | tail -12 | tee /tmp/tc.txt
           { echo '## toolchain'; echo '```'; cat /tmp/tc.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: proba de 2 minute, inainte de 24 de ore
+        run: |
+          set +e
+          for j in "$HOME/.oxi-tools/jdk/bin" "$HOME"/.oxi-tools/jdk*/bin /usr/lib/jvm/*/bin; do
+            [ -x "$j/java" ] && { export PATH="$j:$PATH"; export JAVA_HOME="$(dirname "$j")"; break; }
+          done
+          {
+            echo "## proba scurta"
+            echo "java: $(command -v java || echo LIPSA)"
+            echo "pwd: $(pwd)"
+            echo "soak.sh: $(ls -la tools/ci/soak.sh 2>&1 | tail -1)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          # TWO MINUTES: boot plus one sample. If this does not work, nothing after
+          # it will, and 24 hours of not working is expensive.
+          JAVA_BIN="$(command -v java)" SOAK_HOURS=0 SOAK_SAMPLE=30 HEAP=2G             timeout 400 bash tools/ci/soak.sh 2>&1 | tail -40 | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "rc=${PIPESTATUS[0]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
       - name: 24h fara restart
         run: |
           set +e
