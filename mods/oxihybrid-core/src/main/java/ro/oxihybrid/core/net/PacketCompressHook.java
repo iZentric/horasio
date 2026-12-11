@@ -261,19 +261,22 @@ public final class PacketCompressHook {
     }
 
     public static String stats() {
+        // THE NAMES THE RECEIPT READS. native= and refusals= are what
+        // PacketCompressProof asserts and what the boot line quotes; the extra
+        // detail is there because "native=0" on its own does not say whether the
+        // kernel refused a packet or was never asked.
         final long n = PACKETS.get();
         final long in = BYTES_IN.get();
         final long out = BYTES_OUT.get();
-        final StringBuilder sb = new StringBuilder(96);
-        sb.append("packets=").append(n);
-        if (n > 0) {
-            sb.append(" in=").append(in).append("B out=").append(out).append('B');
-            if (in > 0) {
-                sb.append(String.format(" ratio=%.2f", (double) out / (double) in));
-            }
-        }
+        final StringBuilder sb = new StringBuilder(128);
+        sb.append("native=").append(n);
+        sb.append(" refusals=").append(FALLBACKS.get());
         sb.append(" mismatch=").append(MISMATCHES.get());
-        sb.append(" fallback=").append(FALLBACKS.get());
+        if (n > 0 && in > 0) {
+            sb.append(String.format(" ratio=%.2f", (double) out / (double) in));
+            sb.append(" in=").append(in).append('B');
+            sb.append(" out=").append(out).append('B');
+        }
         if (disabled) {
             sb.append(" DISABLED");
         } else if (trusted) {
