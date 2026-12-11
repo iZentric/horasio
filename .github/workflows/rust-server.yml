@@ -110,12 +110,25 @@ jobs:
           { echo '## toolchain'; echo '```'; cat /tmp/tc.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: 24h fara restart
-        continue-on-error: true
         run: |
           set +e
           for j in "$HOME/.oxi-tools/jdk/bin" "$HOME"/.oxi-tools/jdk*/bin /usr/lib/jvm/*/bin; do
             [ -x "$j/java" ] && { export PATH="$j:$PATH"; export JAVA_HOME="$(dirname "$j")"; break; }
           done
+          # IF THERE IS NO JAVA HERE, SAY IT AND STOP.
+          # continue-on-error made 'no java' look like a completed soak, four
+          # times. A soak that never started is not a soak.
+          if ! command -v java >/dev/null 2>&1; then
+            {
+              echo "## NICIUN JAVA PE ACEST RUNNER"
+              echo "PATH=$PATH"
+              echo "HOME=$HOME"
+              echo "~/.oxi-tools: $(ls "$HOME/.oxi-tools" 2>/dev/null | tr '\n' ' ')"
+              echo "/usr/lib/jvm: $(ls /usr/lib/jvm 2>/dev/null | tr '\n' ' ')"
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::java lipseste -- soak-ul nu poate porni"
+            exit 1
+          fi
           {
             echo "--- java gasit: $(command -v java || echo LIPSA)"
             echo "--- JAVA_HOME=$JAVA_HOME"
