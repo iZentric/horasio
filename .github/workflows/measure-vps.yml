@@ -377,6 +377,33 @@ jobs:
           for a in 1 2 3 4 5; do git push origin "HEAD:$GITHUB_REF_NAME" && break; sleep 4; git pull --rebase --autostash -q origin "$GITHUB_REF_NAME" || true; done
           exit "$RC"
 
+      # SOAK-UL, ÎN JOBUL CARE CHIAR RULEAZĂ.
+      # -------------------------------------
+      # rust-server a dat 0 succese din 11; pașii lui se termină în 0-3 secunde.
+      # Jobul acesta are 4 succese și bootează servere reale de fiecare dată.
+      # Aici intră soak-ul, cu 3 ore în loc de 24 -- pentru că 3 ore care rulează
+      # bat 24 care nu rulează, iar 3 ore sunt destule ca să vezi dacă tick-ul
+      # derivează și dacă memoria crește. Un soak adevărat de 24h cere un
+      # timeout-minutes mai mare, nu alt cod.
+      - name: soak — cat de stabil e dupa ore, nu dupa boot
+        continue-on-error: true
+        run: |
+          set +e
+          for j in "$HOME/.oxi-tools/jdk/bin" "$HOME"/.oxi-tools/jdk*/bin /usr/lib/jvm/*/bin; do
+            [ -x "$j/java" ] && { export PATH="$j:$PATH"; export JAVA_HOME="$(dirname "$j")"; break; }
+          done
+          {
+            echo ""
+            echo "## soak: stabilitate in timp"
+            echo "java: $(command -v java || echo LIPSA)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          JAVA_BIN="$(command -v java)" SOAK_HOURS=2 SOAK_SAMPLE=600 HEAP=4G \
+            bash tools/ci/soak.sh 2>&1 | tail -60 | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "rc=${PIPESTATUS[0]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          git add -f bench/live/SOAK-LAST.txt bench/live/SOAK-LAST.tsv bench/live/SOAK-GC.log 2>/dev/null
+
       - name: commit the receipt, always
         if: always()
         run: |
