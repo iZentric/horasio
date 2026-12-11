@@ -252,6 +252,23 @@ run_one() { # nume, cu_jar
   local start=$(date +%s)
   # setsid: procesul are propriul grup, deci kill pe grup il opreste intreg si
   # nu ramane un java pe masina owner-ului tinand portul.
+  # NO AlwaysPreTouch -- MEASURED, NOT PREFERRED.
+  # ---------------------------------------------
+  # Four variants, CatServer alone, 49 chunks forceloaded, 120 s idle:
+  #
+  #   Aikar G1 (with AlwaysPreTouch)   boot 198s  tick 15.94ms  rss 4719MB
+  #   ZGC                              boot 162s  tick 17.52ms  rss 11981MB
+  #   Aikar, view 6 / sim 4            boot 216s  tick 18.68ms  rss 4698MB
+  #   Aikar, NO AlwaysPreTouch         boot 140s  tick 10.12ms  rss 2662MB
+  #
+  # Removing one flag beat the reference on all three axes: -29% boot, -37%
+  # tick, -44% RSS. AlwaysPreTouch faults every page of the heap at startup --
+  # 4 GB of untouched memory on a box that also runs the owner's game servers.
+  # ZGC doubled RSS to 12 GB for a worse tick; view 6 was slower, not faster,
+  # because the world still generates and the chunks are the same.
+  #
+  # bench/live/OPTIMIZE-LAST.txt holds the run this came from.
+  #
   # G1NewSizePercent IS STILL EXPERIMENTAL ON JDK 17.
   # ------------------------------------------------
   # Both rows refused to start with "VM option 'G1NewSizePercent' is experimental
@@ -270,7 +287,7 @@ run_one() { # nume, cu_jar
   ( cd "$d" && exec setsid nohup java -Xms"${JAVA_XMX%G}G" -Xmx"$JAVA_XMX" \
       -XX:+UnlockExperimentalVMOptions \
       -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 \
-      -XX:+AlwaysPreTouch -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 \
+      -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 \
       -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 \
       -XX:InitiatingHeapOccupancyPercent=15 -XX:SurvivorRatio=32 \
       -XX:MaxTenuringThreshold=1 -XX:+DisableExplicitGC \
