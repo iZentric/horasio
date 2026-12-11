@@ -1,4 +1,4 @@
-== date: 2026-12-11T21:43:58Z
+== date: 2026-12-11T21:46:14Z
 == rustc/cargo:
 rustc 1.88.0 (6b00bc388 2025-06-23)
 cargo 1.88.0 (873a06493 2025-05-10)
@@ -9,173 +9,29 @@ cargo 1.88.0 (873a06493 2025-05-10)
   * `bin` target `noise_bench`
   * `bench` target `noise`
 [1m[32m       Fresh[0m oxihybrid-net-stage v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/net_stage)
-[1m[32m    Finished[0m `release` profile [optimized] target(s) in 0.00s
+[1m[32m    Finished[0m `release` profile [optimized] target(s) in 0.01s
 == java:
 openjdk version "11.0.33.1" 2026-11-17
 OpenJDK Runtime Environment Temurin-11.0.33.1+1 (build 11.0.33.1+1)
 OpenJDK 64-Bit Server VM Temurin-11.0.33.1+1 (build 11.0.33.1+1, mixed mode)
 == files:
-total 1080
-drwxr-xr-x  5 runner runner    4096 Dec 11 21:43 .
-drwxr-xr-x 22 runner runner    4096 Dec 11 21:43 ..
-drwxr-xr-x  2 runner runner    4096 Dec 11 21:43 diag
--rw-r--r--  1 runner runner 1069391 Dec 11 21:43 mixin-annotations.jar
-drwxr-xr-x  3 runner runner    4096 Dec 11 21:43 mixin-stubs
-drwxr-xr-x  7 runner runner    4096 Dec 11 21:43 mod
--rw-r--r--  1 runner runner    1707 Dec 11 21:43 mod-main-sources.txt
--rw-r--r--  1 runner runner     419 Dec 11 21:43 mod-mixin-sources.txt
--rw-r--r--  1 runner runner    2126 Dec 11 21:43 mod-sources.txt
+total 12
+drwxr-xr-x  3 runner runner 4096 Dec 11 21:46 .
+drwxr-xr-x 22 runner runner 4096 Dec 11 21:46 ..
+drwxr-xr-x  2 runner runner 4096 Dec 11 21:46 diag
 ls: cannot access 'build/mod/mixin-stubs': No such file or directory
--rw-r--r-- 1 runner runner 1069391 Dec 11 21:43 build/mixin-annotations.jar
+ls: cannot access 'build/mixin-annotations.jar': No such file or directory
 == stubs (the build writes build/mixin-stubs, NOT build/mod/mixin-stubs):
-build/mixin-stubs/net/minecraft/util/math/shapes/VoxelShapes.java
-build/mixin-stubs/net/minecraft/util/math/shapes/VoxelShape.java
-build/mixin-stubs/net/minecraft/util/math/shapes/ISelectionContext.java
-build/mixin-stubs/net/minecraft/util/math/AxisAlignedBB.java
-build/mixin-stubs/net/minecraft/network/NetworkManager.java
-build/mixin-stubs/net/minecraft/world/IBlockReader.java
-build/mixin-stubs/net/minecraft/entity/Entity.java
+find: ‘build/mixin-stubs’: No such file or directory
 == classes javac produced before it stopped:
-build/mod/classes/ro/oxihybrid/longmap/NativeLongMap.class
-build/mod/classes/ro/oxihybrid/parity/CollisionKernel.class
-build/mod/classes/ro/oxihybrid/parity/PairSeam.class
-build/mod/classes/ro/oxihybrid/parity/ParityOracle.class
-build/mod/classes/ro/oxihybrid/parity/CollisionKernel$Codes.class
-build/mod/classes/ro/oxihybrid/jni/NativeLoader.class
-build/mod/classes/ro/oxihybrid/jni/NativeBindings.class
-build/mod/classes/ro/oxihybrid/core/NativeProbe.class
-build/mod/classes/ro/oxihybrid/core/backend/Backend.class
-build/mod/classes/ro/oxihybrid/core/backend/BackendSelector$Probe.class
-build/mod/classes/ro/oxihybrid/core/backend/BackendSelector.class
-build/mod/classes/ro/oxihybrid/core/net/DeflaterInput.class
-build/mod/classes/ro/oxihybrid/core/net/PacketAdmit.class
-build/mod/classes/ro/oxihybrid/core/net/MethodProbe.class
-build/mod/classes/ro/oxihybrid/core/net/PacketCompressProof.class
-build/mod/classes/ro/oxihybrid/core/net/PacketCompressHook.class
-build/mod/classes/ro/oxihybrid/core/net/PacketBuffers.class
-build/mod/classes/ro/oxihybrid/core/hook/CompressLevelHook.class
-build/mod/classes/ro/oxihybrid/core/hook/EntityBoxHook.class
-build/mod/classes/ro/oxihybrid/core/NativePerf.class
-build/mod/classes/ro/oxihybrid/core/NativeSelfTest$Report.class
-build/mod/classes/ro/oxihybrid/core/essentials/EssentialsAfkProvider.class
-build/mod/classes/ro/oxihybrid/core/essentials/EssentialsAfkProvider$Handler.class
-build/mod/classes/ro/oxihybrid/core/essentials/EssentialsAfkProvider$1.class
-build/mod/classes/ro/oxihybrid/core/OxiHybridCore.class
-build/mod/classes/ro/oxihybrid/core/NativeLibrary.class
-build/mod/classes/ro/oxihybrid/core/NativeSelfTest.class
-build/mod/classes/ro/oxihybrid/core/BackendState.class
-   (28 class files)
+   (0 class files)
 == the jar, if it got that far:
 total 8
-drwxr-xr-x 2 runner runner 4096 Dec 11 21:43 .
-drwxr-xr-x 3 runner runner 4096 Dec 11 21:43 ..
+drwxr-xr-x 2 runner runner 4096 Dec 11 21:46 .
+drwxr-xr-x 3 runner runner 4096 Dec 11 21:46 ..
 == sources:
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/longmap/NativeLongMap.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/parity/CollisionKernel.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/parity/PairSeam.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/parity/ParityOracle.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/jni/NativeBindings.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/jni/NativeLoader.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/backend/Backend.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/backend/BackendSelector.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/net/PacketCompressProof.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/net/PacketCompressHook.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/net/MethodProbe.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/net/PacketBuffers.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/net/PacketAdmit.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/net/DeflaterInput.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/hook/EntityBoxHook.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/hook/CompressLevelHook.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/OxiHybridCore.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/NativeLibrary.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/NativeProbe.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/essentials/EssentialsAfkProvider.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/NativePerf.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/BackendState.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/NetworkCompressMixin.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/PacketDeflateMixin.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/NativeSelfTest.java
+cat: build/mod-sources.txt: No such file or directory
 
 == build_mod.log (the compiler's own words):
-compiling the @Mod stub
-the stub is compile-only; the shipped jar does not contain it, because at
-runtime Forge provides the real annotation and a duplicate class in a mod
-jar is how class-loading conflicts start
-sources include the mixin: 5 file(s)
-compiling 23 sources (decision layer)
-minecraft stubs only; the annotations come from the real jar
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.java:3: error: package it.unimi.dsi.fastutil.objects does not exist
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
-                                    ^
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.java:6: error: package net.minecraft.entity.player does not exist
-import net.minecraft.entity.player.ServerPlayerEntity;
-                                  ^
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.java:7: error: package net.minecraft.world.server does not exist
-import net.minecraft.world.server.ChunkManager;
-                                 ^
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.java:76: error: cannot find symbol
-    private Set<ServerPlayerEntity> playersTracking;
-                ^
-  symbol:   class ServerPlayerEntity
-  location: class PlayerTrackingSetMixin
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.java:87: error: cannot find symbol
-    private void oxihybrid$useOpenHashSet(final ChunkManager parent, final Entity entity,
-                                                ^
-  symbol:   class ChunkManager
-  location: class PlayerTrackingSetMixin
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:3: error: package com.google.common.collect does not exist
-import com.google.common.collect.Iterators;
-                                ^
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:7: error: package net.minecraft.world.server does not exist
-import net.minecraft.world.server.ChunkHolder;
-                                 ^
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:8: error: package net.minecraft.world.server does not exist
-import net.minecraft.world.server.ServerChunkProvider;
-                                 ^
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:84: error: cannot find symbol
-    private final ArrayList<ChunkHolder> oxihybrid$cachedChunkList = new ArrayList<>(512);
-                            ^
-  symbol:   class ChunkHolder
-  location: class ChunkListReuseMixin
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:101: error: cannot find symbol
-    private ArrayList<ChunkHolder> oxihybrid$reuseChunkList(final Iterable<? extends ChunkHolder> elements) {
-                                                                                     ^
-  symbol:   class ChunkHolder
-  location: class ChunkListReuseMixin
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:101: error: cannot find symbol
-    private ArrayList<ChunkHolder> oxihybrid$reuseChunkList(final Iterable<? extends ChunkHolder> elements) {
-                      ^
-  symbol:   class ChunkHolder
-  location: class ChunkListReuseMixin
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:124: error: cannot find symbol
-    private static List<ChunkHolder> oxihybrid$typeHint() {
-                        ^
-  symbol:   class ChunkHolder
-  location: class ChunkListReuseMixin
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.java:60: error: package ChunkManager does not exist
-@Mixin(ChunkManager.EntityTracker.class)
-                   ^
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:75: error: cannot find symbol
-@Mixin(ServerChunkProvider.class)
-       ^
-  symbol: class ServerChunkProvider
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.java:96: error: cannot find symbol
-        this.playersTracking = new ObjectOpenHashSet<>(this.playersTracking);
-                                   ^
-  symbol:   class ObjectOpenHashSet
-  location: class PlayerTrackingSetMixin
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:102: error: cannot find symbol
-        final ArrayList<ChunkHolder> list = this.oxihybrid$cachedChunkList;
-                        ^
-  symbol:   class ChunkHolder
-  location: class ChunkListReuseMixin
-mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:104: error: cannot find symbol
-        Iterators.addAll(list, elements.iterator());
-        ^
-  symbol:   variable Iterators
-  location: class ChunkListReuseMixin
-17 errors
-FAILED: javac (mixin)
+cat: build/diag/build_mod.log: No such file or directory
+  (no build_mod.log)
