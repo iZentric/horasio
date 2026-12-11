@@ -218,6 +218,40 @@ jobs:
           python3 tools/live/probe.py "$ip" 25574 || true
           echo "$ok" > "$D/answering"
 
+      - name: diagnostic -- de ce nu a ajuns la Done
+        if: always()
+        shell: bash
+        run: |
+          set -uo pipefail
+          D="$HOME/live-server"
+          echo "== procese java"
+          ps -eo pid,etimes,rss,cmd 2>/dev/null | grep -i "[c]atserver" | head -5 || echo "   niciunul"
+          echo
+          echo "== pid-ul din fisier"
+          cat "$D/pid" 2>/dev/null || echo "   lipseste"
+          echo
+          echo "== live.log: exista? cat de mare?"
+          ls -l "$D/live.log" 2>/dev/null || echo "   live.log NU EXISTA -- java nu a pornit deloc"
+          echo
+          echo "== primele 30 de linii din live.log"
+          head -30 "$D/live.log" 2>/dev/null
+          echo
+          echo "== java, direct, fara watchdog"
+          java -version 2>&1 | head -3
+          echo "   status java: $?"
+          echo
+          echo "== jar-ul"
+          ls -l "$D"/*.jar 2>/dev/null
+          unzip -tq "$D/catserver.jar" >/dev/null 2>&1 && echo "   zip: valid" || echo "   zip: INVALID"
+          echo
+          echo "== run-live.sh: primul contact"
+          ls -l "$D/run-live.sh" 2>/dev/null
+          bash -n "$D/run-live.sh" 2>&1 && echo "   sintaxa: OK"
+          echo
+          echo "== incerc java -jar direct, 15 secunde"
+          cd "$D"
+          timeout 15 java -Xms1G -Xmx1G -jar catserver.jar nogui 2>&1 | head -25 || echo "   (a expirat sau a esuat)"
+
       - name: scrie starea in repo
         if: always()
         shell: bash
