@@ -252,6 +252,44 @@ jobs:
           fi
 
 
+      # ASERȚIUNEA CARE FACE "ZERO ALOCĂRI" O DOVADĂ, NU O FRZĂ.
+      # ---------------------------------------------------
+      # native/kernels/afk_idle/tests/no_alloc.rs instalează un alocator global
+      # care numără și cere ca 10 000 de tick-uri să producă ZERO alocări. Are și
+      # contrariul: forma Java (șase buffere pe tick) TREBUIE să producă alocări,
+      # altfel numărătorul e stricat și "zero" nu înseamnă nimic.
+      #
+      # Documentul docs/GC-SI-RUST.md spune de la sine: "Nu a rulat. Cere cargo,
+      # care lipsește." Aici cargo există. Deci rulează aici, și rezultatul se
+      # scrie în raport -- nu în log.
+      - name: asertiunea zero-alocari
+        continue-on-error: true
+        run: |
+          set +e
+          for c in "$HOME/.cargo/bin" "$HOME/.oxi-tools/cargo/bin"; do
+            [ -x "$c/cargo" ] && { export PATH="$c:$PATH"; break; }
+          done
+          {
+            echo ""
+            echo "=== zero alocari, ca asertiune ==="
+            echo "cargo: $(command -v cargo || echo LIPSA)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          cd native
+          cargo test --release -p afk_idle --test no_alloc 2>&1 | tail -25 | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "rc=${PIPESTATUS[0]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          cd ..
+          {
+            echo ""
+            echo "=== toate testele Rust ==="
+          } >> "$GITHUB_STEP_SUMMARY"
+          ( cd native && cargo test --release --workspace 2>&1 | tail -40 | tee -a "$GITHUB_STEP_SUMMARY" )
+          mkdir -p bench/live
+          ( cd native && cargo test --release --workspace 2>&1 | grep -aE "^test result|running [0-9]+ tests|FAILED|panicked" ) > bench/live/RUST-TESTS.txt 2>&1
+          ( cd native && cargo test --release -p afk_idle --test no_alloc 2>&1 | grep -aE "^test |^test result|allocation|zero" ) >> bench/live/RUST-TESTS.txt 2>&1
+          git add -f bench/live/RUST-TESTS.txt
+          bash tools/ci/commit.sh -m "rust: the zero-allocation assertion, run for the first time" || true
+          git push origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null || true
+
       # CÂT SE DUCE ÎN GC, ÎNAINTE DE ORICE OPTIMIZARE.
       # ---------------------------------------------
       # Owner-ul a cerut explicit să nu se mai ducă atât de mult în GC. Prima
