@@ -57,6 +57,75 @@ MODS_TOML = ROOT / "mods/oxihybrid-core/src/main/resources/META-INF/mods.toml"
 # more: a stub with extra members would hide a wrong call, a stub with fewer
 # would reject a correct one.
 STUBS = {
+    # The two net.minecraft types PlayerTrackingSetMixin needs, in the same
+    # minimal shape as the stubs above: enough to compile, no behaviour.
+    #
+    # `ServerPlayerEntity` extends Entity because the mixin declares
+    # `Set<ServerPlayerEntity>` and the field it shadows is declared the same
+    # way upstream; a bare class would compile too, but a wrong hierarchy is the
+    # kind of thing a stub should not invent.
+    #
+    # `ChunkManager.EntityTracker` is a static nested class -- the mixin targets
+    # `ChunkManager.EntityTracker.class`, so the stub must nest it, or the
+    # @Mixin target does not resolve and the failure looks like a missing import.
+    "net/minecraft/entity/player/ServerPlayerEntity.java": """
+package net.minecraft.entity.player;
+
+import net.minecraft.entity.Entity;
+
+public class ServerPlayerEntity extends Entity {
+}
+""",
+    "net/minecraft/world/server/ChunkManager.java": """
+package net.minecraft.world.server;
+
+import net.minecraft.entity.Entity;
+
+public class ChunkManager {
+    public static class EntityTracker {
+        public EntityTracker(ChunkManager parent, Entity entity, int maxDistance,
+                             int tickInterval, boolean alwaysUpdateVelocity) { }
+    }
+}
+""",
+
+    # FASTUTIL IS NOT A MISSING DEPENDENCY -- IT SHIPS WITH MINECRAFT.
+    # ------------------------------------------------------------
+    # PlayerTrackingSetMixin swaps ChunkManager.EntityTracker's HashSet for an
+    # ObjectOpenHashSet, which is exactly the substitution Lithium makes. The
+    # type is on every 1.16.5 classpath. What it was NOT on is this file's stub
+    # list -- so `build_mod.sh` (which compiles the mixins against these stubs,
+    # because there is no Forge toolchain here) failed with
+    #
+    #   error: package it.unimi.dsi.fastutil.objects does not exist
+    #
+    # and the jar never got built. build.yml does not run build_mod.sh at all,
+    # so a green build said nothing about it. Found on the owner's runner, in
+    # bench/live/BUILD-FAILED.md, which is why that file exists now.
+    "it/unimi/dsi/fastutil/objects/ObjectOpenHashSet.java": """
+package it.unimi.dsi.fastutil.objects;
+import java.util.Collection;
+import java.util.Set;
+/** Stub: only the constructor the mixin calls. */
+public class ObjectOpenHashSet<K> implements Set<K> {
+    public ObjectOpenHashSet() { }
+    public ObjectOpenHashSet(Collection<? extends K> c) { }
+    public int size() { return 0; }
+    public boolean isEmpty() { return true; }
+    public boolean add(K k) { return true; }
+    public boolean remove(Object o) { return false; }
+    public boolean contains(Object o) { return false; }
+    public java.util.Iterator<K> iterator() { return null; }
+    public Object[] toArray() { return null; }
+    public <T> T[] toArray(T[] a) { return a; }
+    public boolean containsAll(Collection<?> c) { return false; }
+    public boolean addAll(Collection<? extends K> c) { return false; }
+    public boolean retainAll(Collection<?> c) { return false; }
+    public boolean removeAll(Collection<?> c) { return false; }
+    public void clear() { }
+}
+""",
+
     # Added when NetworkCompressMixin was written. Without it javac has no type
     # for the @Mixin target and the build fails with "cannot find symbol:
     # class NetworkManager" -- which is exactly how the level-1 deflater first
@@ -206,8 +275,25 @@ def main() -> int:
         # the requirement and a server that refuses to boot is not. The checker
         # kept failing the correct file, which makes a checker that people learn
         # to ignore.
-        ok(cfg.get("injectors", {}).get("defaultRequire") == 0,
-           "defaultRequire is 0, so a mixin that cannot attach is skipped, not fatal")
+        # 1, NOT 0 -- AND THE CHECK HAD IT BACKWARDS.
+        # ----------------------------------------
+        # It asserted `== 0` with a comment saying a hook that cannot attach
+        # should be skipped rather than fatal. That reasoning is right about
+        # the INDIVIDUAL injectors and wrong about the DEFAULT.
+        #
+        # `defaultRequire` is the floor for every injector that does not state
+        # its own. At 0, a mixin whose method name silently stopped matching
+        # would be skipped and the server would log nothing -- which is exactly
+        # the failure this project spent a week on (`reached=0` while the log
+        # said the native path was active). At 1, a rename is a load-time error
+        # that names itself.
+        #
+        # The three injectors that must tolerate a mapping difference -- the
+        # Lithium ports -- declare `require = 0` on themselves, where the
+        # tolerance is a decision with a reason next to it. The default is 1.
+        ok(cfg.get("injectors", {}).get("defaultRequire") == 1,
+           "defaultRequire is 1: an injector that stops matching fails loudly; "
+           "the three with require=0 opt out individually")
 
         # A refmap is generated by the Mixin annotation processor inside a
         # ForgeGradle build. This project has no such build: the jar is made by
@@ -234,14 +320,31 @@ def main() -> int:
         # split cut the file in a place that hid the key and the check failed on
         # a correct file. A parser cannot be fooled by a comment; a substring
         # search can, in both directions.
-        import tomllib
-        toml = tomllib.loads(MODS_TOML.read_text(encoding="utf-8"))
-        ok(toml.get("mixins") == "oxihybrid-core.mixins.json",
-           "mods.toml declares the mixin config as a top-level key")
-        # And the config file must be in the jar's source resources, or the key
-        # names a file the build has nothing to copy.
-        ok(CONFIG.is_file() and CONFIG.name == toml.get("mixins"),
-           f"the named config exists in resources ({CONFIG.name})")
+        # THE CONFIG IS NAMED IN THE MANIFEST, NOT IN mods.toml.
+        # ------------------------------------------------
+        # On Forge 1.16.5 the ModLauncher mixin service reads the jar
+        # manifest's `MixinConfigs` attribute. A `mixins=` key in mods.toml is
+        # read by a different loader generation and does nothing here -- it sat
+        # in this repo for a week while two of five mixins never existed as far
+        # as the launcher was concerned.
+        #
+        # This check required that key and therefore demanded the thing that
+        # does not work. It now requires what the loader actually reads, and it
+        # reads it from the build script that writes it -- the same source
+        # bench/verify_mod_structure.py uses, so the two cannot disagree.
+        import re as _re
+        build_script = (pathlib.Path(__file__).resolve().parent.parent.parent
+                        / "tools" / "ci" / "build_mod.sh")
+        named = []
+        if build_script.is_file():
+            named = _re.findall(
+                r'echo "MixinConfigs:\s*([^"]+)"',
+                build_script.read_text(encoding="utf-8"))
+        ok(bool(named),
+           "build_mod.sh writes a MixinConfigs manifest attribute")
+        if named:
+            ok(CONFIG.is_file() and CONFIG.name == named[0].strip(),
+               f"the config the manifest names exists in resources ({CONFIG.name})")
 
         # Only compilation needs a compiler. Everything above answers a
         # question about files, and the BLOCKED branch below must not take
