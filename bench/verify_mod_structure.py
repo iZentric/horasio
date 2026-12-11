@@ -173,6 +173,18 @@ def check_no_forbidden_imports() -> list[str]:
         # propriile noastre pachete: evident permise, altfel modul nu si-ar
         # putea importa propria logica
         "ro.oxihybrid.",
+        # LIVRATE DE MINECRAFT, nu adaugate de noi. Amandoua sunt pe
+        # classpath-ul oricarui server 1.16.5, client sau dedicat, pentru ca
+        # Minecraft insusi le foloseste:
+        #   guava    -- Lists.newArrayList e in bucla de chunk ticking pe care
+        #               Lithium o patchuieste; asta e exact codul nostru
+        #   fastutil -- Minecraft isi tine hartile de chunk-uri in el; profilul
+        #               nostru arata Long2ObjectLinkedOpenHashMap.get la 5.93%
+        # Verificatorul le raporta ca "import in afara de Forge/JDK", ceea ce
+        # e adevarat literal si fals practic: nu sunt dependinte noi, sunt
+        # biblioteca standard a jocului.
+        "com.google.common.",
+        "it.unimi.dsi.fastutil.",
     )
     for path in SRC.rglob("*.java"):
         text = path.read_text(encoding="utf-8")
@@ -228,12 +240,38 @@ def check_mixin_config_is_packed() -> list[str]:
     toml_path = RES / "META-INF" / "mods.toml"
     if not toml_path.is_file():
         return [f"mods.toml lipseste din {toml_path}"]
+
+    # WHERE THE CONFIG IS NAMED, AND WHY IT IS NOT mods.toml.
+    # -----------------------------------------------------
+    # On Forge 1.16.5 the ModLauncher mixin service discovers configs from the
+    # jar manifest's `MixinConfigs` attribute. A `mixins=` key in mods.toml is
+    # read by a different loader generation and does nothing here -- it sat in
+    # this repo for a week, every structural check passed, and two of five
+    # mixins never existed as far as the launcher was concerned.
+    #
+    # This function used to require that key. That made it demand the thing
+    # that does not work and call the thing that does work a problem. It now
+    # requires what the loader actually reads: a `MixinConfigs:` line naming a
+    # config that (a) exists in resources and (b) the build script writes.
+    build_script = pathlib.Path(__file__).resolve().parent.parent / "tools" / "ci" / "build_mod.sh"
+    if not build_script.is_file():
+        return [f"build_mod.sh lipseste din {build_script}"]
+    script_text = build_script.read_text(encoding="utf-8")
+    named = re.findall(r'echo "MixinConfigs:\s*([^"]+)"', script_text)
+    if not named:
+        return ["build_mod.sh nu scrie niciun atribut MixinConfigs in manifest "
+                "(fara el, Mixin nu citeste niciun config)"]
+    cfg_name = named[0].strip()
+    # mods.toml naming a DIFFERENT config than the manifest would be a second
+    # source of truth; report it rather than silently preferring one.
     try:
-        cfg_name = tomllib.loads(toml_path.read_text(encoding="utf-8")).get("mixins")
-    except Exception as exc:  # noqa: BLE001 - report, do not crash the suite
-        return [f"mods.toml nu se poate parsa: {exc}"]
-    if not cfg_name:
-        return ["mods.toml nu declara niciun mixin config (cheia `mixins`)"]
+        toml_cfg = tomllib.loads(toml_path.read_text(encoding="utf-8")).get("mixins")
+    except Exception:  # noqa: BLE001
+        toml_cfg = None
+    if toml_cfg and toml_cfg != cfg_name:
+        problems.append(
+            f"mods.toml numeste {toml_cfg!r} iar manifestul {cfg_name!r} -- "
+            "doua surse de adevar; pe 1.16.5 conteaza manifestul")
 
     cfg_path = RES / cfg_name
     if not cfg_path.is_file():
