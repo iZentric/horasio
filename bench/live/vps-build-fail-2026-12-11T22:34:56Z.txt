@@ -1,0 +1,729 @@
+PATH=/home/mcrunner/.oxi-tools/bin:/home/mcrunner/.oxi-tools/jdk/bin:/home/mcrunner/.oxi-tools/node/bin:/home/mcrunner/.cargo/bin:/home/mcrunner/.oxi-tools/node/bin:/home/mcrunner/.cargo/bin:/home/mcrunner/.oxi-tools/jdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
+cargo  /home/mcrunner/.cargo/bin/cargo
+rustc  /home/mcrunner/.cargo/bin/rustc
+java   /home/mcrunner/.oxi-tools/jdk/bin/java
+javac  /home/mcrunner/.oxi-tools/jdk/bin/javac
+node   /home/mcrunner/.oxi-tools/node/bin/node
+npm    /home/mcrunner/.oxi-tools/node/bin/npm
+git    /usr/bin/git
+curl   /usr/bin/curl
+== cargo build
+warning: kernels/worldgen_noise/Cargo.toml: file `/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/worldgen_noise/benches/noise.rs` found to be present in multiple build targets:
+  * `bin` target `noise_bench`
+  * `bench` target `noise`
+warning: `oxihybrid-worldgen-noise` (manifest) generated 1 warning
+    Updating crates.io index
+     Locking 7 packages to highest compatible versions
+      Adding md5 v0.7.0 (available: v0.8.1)
+   Compiling autocfg v1.5.1
+   Compiling md5 v0.7.0
+   Compiling zlib-rs v0.6.9
+   Compiling oxihybrid-spatial-hash v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/spatial_hash)
+   Compiling oxihybrid-stove-cook v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/stove_cook)
+   Compiling oxihybrid-tick-budget v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/tick_budget)
+   Compiling oxihybrid-tick-loop v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/tick_loop)
+   Compiling oxihybrid-clumps-xp v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/clumps_xp)
+   Compiling oxi-host v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/host)
+   Compiling oxihybrid-entity-cull v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/entity_cull)
+   Compiling oxihybrid-long-map v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/long_map)
+   Compiling oxihybrid-afk-idle v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/afk_idle)
+   Compiling oxihybrid-net-stage v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/net_stage)
+warning: linker stderr: ignoring deprecated linker optimization setting '1'
+  |
+  = note: `#[warn(linker_messages)]` on by default
+
+warning: `oxihybrid-tick-loop` (lib) generated 1 warning
+   Compiling oxihybrid-packet-admit v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/packet_admit)
+warning: `oxihybrid-tick-budget` (lib) generated 1 warning (1 duplicate)
+warning: `oxihybrid-clumps-xp` (lib) generated 1 warning (1 duplicate)
+warning: `oxihybrid-stove-cook` (lib) generated 1 warning (1 duplicate)
+   Compiling num-traits v0.2.19
+warning: `oxihybrid-entity-cull` (lib) generated 1 warning (1 duplicate)
+warning: `oxihybrid-packet-admit` (lib) generated 1 warning (1 duplicate)
+warning: `oxihybrid-spatial-hash` (lib) generated 1 warning (1 duplicate)
+warning: `oxihybrid-afk-idle` (lib) generated 1 warning (1 duplicate)
+warning: `oxihybrid-net-stage` (lib) generated 1 warning (1 duplicate)
+warning: `oxihybrid-long-map` (lib) generated 1 warning (1 duplicate)
+   Compiling oxihybrid-worldgen-noise v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/worldgen_noise)
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+  --> kernels/worldgen_noise/src/random/mod.rs:25:29
+   |
+25 |     let _ = SEED_UNIQUIFIER.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |val| {
+   |                             ^^^^^^^^^^^^
+   |
+   = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+   |
+25 -     let _ = SEED_UNIQUIFIER.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |val| {
+25 +     let _ = SEED_UNIQUIFIER.try_update(Ordering::Relaxed, Ordering::Relaxed, |val| {
+   |
+
+warning: `oxihybrid-worldgen-noise` (lib) generated 2 warnings (1 duplicate) (run `cargo fix --lib -p oxihybrid-worldgen-noise` to apply 1 suggestion)
+   Compiling flate2 v1.1.11
+warning: unused import: `oxihybrid_worldgen_noise::random::RandomImpl`
+  --> kernels/worldgen_noise/benches/noise.rs:13:5
+   |
+13 | use oxihybrid_worldgen_noise::random::RandomImpl;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+   Compiling oxihybrid-packet-zlib v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/packet_zlib)
+warning: `oxihybrid-packet-zlib` (lib) generated 1 warning (1 duplicate)
+warning: `oxihybrid-worldgen-noise` (bin "noise_bench") generated 2 warnings (1 duplicate) (run `cargo fix --bin "noise_bench" -p oxihybrid-worldgen-noise` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 12.79s
+   rc=0
+== cargo test
+warning: kernels/worldgen_noise/Cargo.toml: file `/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/worldgen_noise/benches/noise.rs` found to be present in multiple build targets:
+  * `bin` target `noise_bench`
+  * `bench` target `noise`
+warning: `oxihybrid-worldgen-noise` (manifest) generated 1 warning
+warning: linker stderr: ignoring deprecated linker optimization setting '1'
+  |
+  = note: `#[warn(linker_messages)]` on by default
+
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+  --> kernels/worldgen_noise/src/random/mod.rs:25:29
+   |
+25 |     let _ = SEED_UNIQUIFIER.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |val| {
+   |                             ^^^^^^^^^^^^
+   |
+   = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+   |
+25 -     let _ = SEED_UNIQUIFIER.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |val| {
+25 +     let _ = SEED_UNIQUIFIER.try_update(Ordering::Relaxed, Ordering::Relaxed, |val| {
+   |
+
+warning: `oxihybrid-packet-zlib` (lib) generated 1 warning
+warning: `oxihybrid-spatial-hash` (lib) generated 1 warning (1 duplicate)
+warning: `oxihybrid-afk-idle` (lib) generated 1 warning (1 duplicate)
+warning: `oxihybrid-worldgen-noise` (lib) generated 2 warnings (1 duplicate) (run `cargo fix --lib -p oxihybrid-worldgen-noise` to apply 1 suggestion)
+warning: `oxihybrid-stove-cook` (lib) generated 1 warning (1 duplicate)
+warning: `oxihybrid-long-map` (lib) generated 1 warning (1 duplicate)
+warning: `oxihybrid-clumps-xp` (lib) generated 1 warning (1 duplicate)
+warning: `oxihybrid-packet-admit` (lib) generated 1 warning (1 duplicate)
+warning: `oxihybrid-tick-budget` (lib) generated 1 warning (1 duplicate)
+warning: `oxihybrid-entity-cull` (lib) generated 1 warning (1 duplicate)
+warning: `oxihybrid-tick-loop` (lib) generated 1 warning (1 duplicate)
+   Compiling oxihybrid-stove-cook v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/stove_cook)
+   Compiling oxihybrid-packet-zlib v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/packet_zlib)
+   Compiling oxihybrid-worldgen-noise v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/worldgen_noise)
+warning: `oxihybrid-net-stage` (lib) generated 1 warning (1 duplicate)
+   Compiling oxihybrid-spatial-hash v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/spatial_hash)
+   Compiling oxihybrid-long-map v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/long_map)
+   Compiling oxihybrid-afk-idle v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/afk_idle)
+   Compiling oxihybrid-clumps-xp v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/clumps_xp)
+warning: unused return value of `inflate` that must be used
+  --> kernels/packet_zlib/tests/bytes_match.rs:27:5
+   |
+27 |     inflate(&compressed[..n], &mut out);
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_must_use)]` (part of `#[warn(unused)]`) on by default
+help: use `let _ = ...` to ignore the resulting value
+   |
+27 |     let _ = inflate(&compressed[..n], &mut out);
+   |     +++++++
+
+warning: unused import: `oxihybrid_worldgen_noise::random::RandomImpl`
+  --> kernels/worldgen_noise/benches/noise.rs:13:5
+   |
+13 | use oxihybrid_worldgen_noise::random::RandomImpl;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `crate::random::RandomImpl`
+   --> kernels/worldgen_noise/src/perlin.rs:952:9
+    |
+952 |     use crate::random::RandomImpl;
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `perlin::Noise`
+   --> kernels/worldgen_noise/src/simplex.rs:393:9
+    |
+393 |         perlin::Noise,
+    |         ^^^^^^^^^^^^^
+
+warning: unused import: `crate::random::RandomImpl`
+  --> kernels/worldgen_noise/src/lib.rs:36:13
+   |
+36 |         use crate::random::RandomImpl;
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `lerp3_hits_both_corners` is never used
+   --> kernels/worldgen_noise/src/math.rs:159:8
+    |
+159 |     fn lerp3_hits_both_corners() {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `gradients_are_the_twelve_cube_edges` is never used
+   --> kernels/worldgen_noise/src/math.rs:180:8
+    |
+180 |     fn gradients_are_the_twelve_cube_edges() {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `dot_is_the_dot_product` is never used
+   --> kernels/worldgen_noise/src/math.rs:195:8
+    |
+195 |     fn dot_is_the_dot_product() {
+    |        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `smoothstep_matches_its_own_definition` is never used
+   --> kernels/worldgen_noise/src/math.rs:200:8
+    |
+200 |     fn smoothstep_matches_its_own_definition() {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `oxihybrid-packet-zlib` (example "race") generated 1 warning (1 duplicate)
+   Compiling oxihybrid-packet-admit v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/packet_admit)
+warning: `oxihybrid-clumps-xp` (lib test) generated 1 warning (1 duplicate)
+   Compiling oxihybrid-tick-budget v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/tick_budget)
+warning: `oxihybrid-spatial-hash` (test "parity") generated 1 warning (1 duplicate)
+   Compiling oxihybrid-entity-cull v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/entity_cull)
+warning: `oxihybrid-stove-cook` (test "golden") generated 1 warning (1 duplicate)
+warning: `oxihybrid-afk-idle` (test "golden") generated 1 warning (1 duplicate)
+   Compiling oxihybrid-tick-loop v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/tick_loop)
+warning: `oxihybrid-long-map` (test "parity") generated 1 warning (1 duplicate)
+warning: `oxihybrid-worldgen-noise` (bin "noise_bench" test) generated 2 warnings (1 duplicate) (run `cargo fix --bin "noise_bench" -p oxihybrid-worldgen-noise --tests` to apply 1 suggestion)
+warning: `oxihybrid-spatial-hash` (test "concurrency") generated 1 warning (1 duplicate)
+   Compiling oxi-host v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/host)
+warning: `oxihybrid-afk-idle` (test "no_alloc") generated 1 warning (1 duplicate)
+   Compiling oxihybrid-net-stage v0.1.0 (/opt/actions-runner-horasio/_work/horasio/horasio/native/kernels/net_stage)
+warning: `oxihybrid-worldgen-noise` (lib test) generated 9 warnings (2 duplicates) (run `cargo fix --lib -p oxihybrid-worldgen-noise --tests` to apply 3 suggestions)
+warning: `oxihybrid-packet-zlib` (lib test) generated 1 warning (1 duplicate)
+warning: `oxihybrid-packet-zlib` (test "bytes_match") generated 2 warnings (1 duplicate)
+warning: `oxihybrid-packet-admit` (lib test) generated 1 warning (1 duplicate)
+warning: `oxihybrid-afk-idle` (lib test) generated 1 warning (1 duplicate)
+warning: `oxihybrid-tick-budget` (lib test) generated 1 warning (1 duplicate)
+warning: `oxihybrid-long-map` (lib test) generated 1 warning (1 duplicate)
+warning: `oxihybrid-entity-cull` (lib test) generated 1 warning (1 duplicate)
+warning: `oxihybrid-tick-loop` (lib test) generated 1 warning (1 duplicate)
+warning: `oxihybrid-spatial-hash` (lib test) generated 1 warning (1 duplicate)
+warning: `oxi-host` (lib test) generated 1 warning (1 duplicate)
+warning: `oxihybrid-net-stage` (lib test) generated 1 warning (1 duplicate)
+warning: `oxihybrid-stove-cook` (lib test) generated 1 warning (1 duplicate)
+    Finished `release` profile [optimized] target(s) in 36.60s
+     Running unittests src/lib.rs (target/release/build/oxi-host/e711d80deff83fda/out/oxi_host-e711d80deff83fda)
+
+running 3 tests
+test tests::null_host_accepts_everything ... ok
+test tests::null_host_tick_only_moves_forward ... ok
+test tests::send_errors_are_distinguishable ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/build/oxihybrid-afk-idle/1901292cb27fe0ec/out/oxihybrid_afk_idle-1901292cb27fe0ec)
+
+running 14 tests
+test arena::tests::a_stale_buffer_past_n_is_never_returned ... ok
+test arena::tests::a_shorter_slice_than_n_is_clamped_not_read_past ... ok
+[OxiHybrid/native] test: first
+test arena::tests::the_kernel_error_path_leaves_the_arena_usable ... ok
+test arena::tests::zero_players_is_a_valid_tick ... ok
+test jni::jni_common::tests::index_table_matches_the_documented_order ... ok
+test jni::jni_common::tests::null_environment_is_not_dereferenced ... ok
+test arena::tests::capacity_never_changes_after_construction ... ok
+test arena::tests::last_none_count_reflects_the_latest_tick ... ok
+test jni::jni_common::tests::once_log_flips_only_once ... ok
+test jni::jni_common::tests::error_codes_are_negative_and_distinct ... ok
+test jni::jni_common::tests::log_int_formats_without_allocating ... ok
+test arena::tests::a_tick_writes_the_decisions_it_should ... ok
+test arena::tests::asking_for_more_players_than_capacity_is_refused_not_grown ... ok
+test jni::jni_common::tests::the_critical_slots_are_the_ones_the_compiler_generated ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/golden.rs (target/release/build/oxihybrid-afk-idle/25f9fc4b8a353b2f/out/golden-25f9fc4b8a353b2f)
+
+running 5 tests
+test grace_is_inclusive ... ok
+test last_activity_zero_marks_afk_java_quirk ... ok
+test overflow_refused_before_write ... ok
+test single_player_cases_match_java ... ok
+test batch_matches_java_per_player_loop ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/no_alloc.rs (target/release/build/oxihybrid-afk-idle/638a1092d5940735/out/no_alloc-638a1092d5940735)
+
+running 5 tests
+test the_refusal_path_does_not_allocate ... ok
+test a_smaller_tick_does_not_allocate_or_shrink ... ok
+test the_counter_actually_counts ... ok
+test the_java_shape_allocates_every_tick ... ok
+test a_warm_tick_allocates_nothing ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (target/release/build/oxihybrid-clumps-xp/d8546401f161a34b/out/oxihybrid_clumps_xp-d8546401f161a34b)
+
+running 11 tests
+test tests::dead_orb_is_never_the_absorber ... ok
+test tests::empty_batch_means_spawn_a_new_orb ... ok
+test tests::first_eligible_in_batch_order_wins ... ok
+test tests::null_pointers_are_refused ... ok
+test tests::orb_a_block_away_is_not_found ... ok
+test tests::orb_exactly_on_the_upper_edge_is_outside ... ok
+test tests::orb_at_same_spot_is_absorbed ... ok
+test tests::the_orb_being_merged_is_never_its_own_absorber ... ok
+test tests::skips_the_ineligible_and_finds_the_next ... ok
+test tests::short_output_is_refused_not_truncated ... ok
+test tests::orb_just_inside_the_box_is_found ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running unittests src/lib.rs (target/release/build/oxihybrid-entity-cull/1fbbebbff04991ea/out/oxihybrid_entity_cull-1fbbebbff04991ea)
+
+running 15 tests
+[OxiHybrid/native] test: first
+test jni::jni_common::tests::null_environment_is_not_dereferenced ... ok
+test tests::a_ragged_box_buffer_is_refused ... ok
+test jni::jni_common::tests::error_codes_are_negative_and_distinct ... ok
+test jni::jni_common::tests::once_log_flips_only_once ... ok
+test tests::a_batch_of_many_is_decided_correctly ... ok
+test jni::jni_common::tests::the_critical_slots_are_the_ones_the_compiler_generated ... ok
+test tests::a_box_at_the_origin_is_kept ... ok
+test tests::a_box_exactly_on_the_plane_is_kept ... ok
+test tests::a_box_just_outside_that_plane_is_culled ... ok
+test jni::jni_common::tests::log_int_formats_without_allocating ... ok
+test tests::a_box_far_behind_is_culled ... ok
+test tests::pairs_avoided_counts_what_was_skipped ... ok
+test tests::nan_is_kept_not_culled ... ok
+test tests::a_short_output_is_an_error_not_a_partial_write ... ok
+test jni::jni_common::tests::index_table_matches_the_documented_order ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running unittests src/lib.rs (target/release/build/oxihybrid-long-map/e9a463bd95350abc/out/oxihybrid_long_map-e9a463bd95350abc)
+
+running 6 tests
+test jni::jni_common::tests::the_critical_slots_are_the_ones_the_compiler_generated ... ok
+[OxiHybrid/native] test: first
+test jni::jni_common::tests::log_int_formats_without_allocating ... ok
+test jni::jni_common::tests::index_table_matches_the_documented_order ... ok
+test jni::jni_common::tests::error_codes_are_negative_and_distinct ... ok
+test jni::jni_common::tests::once_log_flips_only_once ... ok
+test jni::jni_common::tests::null_environment_is_not_dereferenced ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/parity.rs (target/release/build/oxihybrid-long-map/0bcd17eadb7f9295/out/parity-0bcd17eadb7f9295)
+
+running 10 tests
+test growth_preserves_every_key ... ok
+test capacity_is_a_power_of_two ... ok
+test get_many_matches_get ... ok
+test empty_map_answers_nothing ... ok
+test put_then_get ... ok
+test remove_then_reinsert ... ok
+test random_sequence_agrees_with_btreemap ... ok
+test min_value_cannot_be_a_key ... ok
+test remove_absent_is_empty ... ok
+test clustered_keys_do_not_degenerate ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running unittests src/lib.rs (target/release/build/oxihybrid-net-stage/811bd21d4213cf47/out/oxihybrid_net_stage-811bd21d4213cf47)
+
+running 21 tests
+test codec::tests::a_refusal_writes_nothing ... ok
+test codec::tests::a_packet_is_id_then_body ... ok
+test codec::tests::a_two_byte_id_goes_first ... ok
+[OxiHybrid/native] test: first
+test codec::tests::negative_ids_are_five_bytes_and_terminate ... ok
+test codec::tests::packets_are_laid_back_to_back ... ok
+test codec::tests::an_empty_body_is_still_a_packet ... ok
+test jni::jni_common::tests::the_critical_slots_are_the_ones_the_compiler_generated ... ok
+test jni::jni_common::tests::log_int_formats_without_allocating ... ok
+test tests::a_byte_over_capacity_is_refused_exactly_at_the_boundary ... ok
+test jni::jni_common::tests::index_table_matches_the_documented_order ... ok
+test jni::jni_common::tests::error_codes_are_negative_and_distinct ... ok
+test jni::jni_common::tests::null_environment_is_not_dereferenced ... ok
+test jni::jni_common::tests::once_log_flips_only_once ... ok
+test codec::tests::varint_boundaries ... ok
+test tests::a_packet_that_does_not_fit_is_refused_not_grown ... ok
+test tests::first_packet_reports_offset_zero_and_the_caller_needs_the_total ... ok
+test tests::an_empty_payload_is_a_valid_packet ... ok
+test tests::begin_tick_resets_the_cursor_and_keeps_the_capacity ... ok
+test tests::one_packet_is_framed_length_payload_checksum ... ok
+test tests::several_packets_pack_back_to_back ... ok
+test tests::the_lifetime_packet_count_survives_begin_tick ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running unittests src/lib.rs (target/release/build/oxihybrid-packet-admit/82569f93a0efc04c/out/oxihybrid_packet_admit-82569f93a0efc04c)
+
+running 17 tests
+[OxiHybrid/native] test: first
+test jni::jni_common::tests::error_codes_are_negative_and_distinct ... ok
+test jni::jni_common::tests::log_int_formats_without_allocating ... ok
+test jni::jni_common::tests::index_table_matches_the_documented_order ... ok
+test jni::jni_common::tests::once_log_flips_only_once ... ok
+test tests::a_huge_wire_length_does_not_overflow_the_ratio_check ... ok
+test tests::an_empty_frame_declaring_nothing_is_admitted ... ok
+test jni::jni_common::tests::null_environment_is_not_dereferenced ... ok
+test tests::the_protocol_ceiling_is_its_own_code ... ok
+test tests::a_normal_book_is_admitted ... ok
+test tests::the_two_ceilings_are_independent ... ok
+test tests::custom_limits_are_honoured_when_sane ... ok
+test tests::a_zip_bomb_is_refused_on_ratio ... ok
+test tests::zero_limits_fall_back_to_defaults_not_to_refusing_everything ... ok
+test tests::an_empty_frame_declaring_content_is_a_bomb ... ok
+test jni::jni_common::tests::the_critical_slots_are_the_ones_the_compiler_generated ... ok
+test tests::a_limit_above_the_protocol_is_clamped_not_honoured ... ok
+test tests::a_book_ban_frame_is_refused ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/build/oxihybrid-packet-zlib/885fcfd0279c8dc6/out/oxihybrid_packet_zlib-885fcfd0279c8dc6)
+
+running 15 tests
+test jni::jni_common::tests::log_int_formats_without_allocating ... ok
+test jni::jni_common::tests::error_codes_are_negative_and_distinct ... ok
+test jni::jni_common::tests::null_environment_is_not_dereferenced ... ok
+test tests::deflate_refuses_a_buffer_that_is_too_small ... ok
+test tests::a_twelve_byte_stream_is_exactly_what_zlib_says ... ok
+test tests::deflate_refuses_an_empty_buffer ... ok
+[OxiHybrid/native] test: first
+test jni::jni_common::tests::index_table_matches_the_documented_order ... ok
+test tests::inflate_says_bad_for_garbage ... ok
+test jni::jni_common::tests::once_log_flips_only_once ... ok
+test tests::inflate_returns_done_and_the_length ... ok
+test tests::level_one_decodes_with_a_stock_reader ... ok
+test jni::jni_common::tests::the_critical_slots_are_the_ones_the_compiler_generated ... ok
+test tests::the_second_call_works_because_of_the_reset ... ok
+test tests::round_trips_through_any_zlib_reader ... ok
+test tests::inflate_says_full_when_the_buffer_is_too_small ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/bytes_match.rs (target/release/build/oxihybrid-packet-zlib/1d7d72d2c062946e/out/bytes_match-1d7d72d2c062946e)
+
+running 7 tests
+test a_buffer_too_small_is_refused_not_truncated ... ok
+test empty_input_is_not_an_error ... ok
+test garbage_is_not_accepted_as_a_zlib_stream ... ok
+test chunk_sized_block_roundtrips ... ok
+test threshold_sized_packet_roundtrips ... ok
+test a_full_output_buffer_is_reported_as_full_not_done ... ok
+test text_that_compresses_roundtrips ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (target/release/build/oxihybrid-spatial-hash/aaa84fd45737eeec/out/oxihybrid_spatial_hash-aaa84fd45737eeec)
+
+running 6 tests
+test jni::jni_common::tests::error_codes_are_negative_and_distinct ... ok
+test jni::jni_common::tests::log_int_formats_without_allocating ... ok
+test jni::jni_common::tests::null_environment_is_not_dereferenced ... ok
+test jni::jni_common::tests::index_table_matches_the_documented_order ... ok
+test jni::jni_common::tests::the_critical_slots_are_the_ones_the_compiler_generated ... ok
+[OxiHybrid/native] test: first
+test jni::jni_common::tests::once_log_flips_only_once ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/concurrency.rs (target/release/build/oxihybrid-spatial-hash/d48b77b09c3eb36b/out/concurrency-d48b77b09c3eb36b)
+
+running 5 tests
+test shrinking_the_snapshot_back_does_not_keep_stale_cells ... ok
+test the_hashed_answer_matches_the_brute_force_answer ... ok
+test the_same_snapshot_on_eight_threads_gives_the_single_threaded_answer ... ok
+test different_snapshots_at_the_same_time_do_not_bleed_into_each_other ... ok
+test a_reused_scratch_gives_the_same_answer_as_a_fresh_one ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/parity.rs (target/release/build/oxihybrid-spatial-hash/6dc4e2ab131e2ca0/out/parity-6dc4e2ab131e2ca0)
+
+running 12 tests
+test large_spanning_box_pairs_with_every_small_box_it_overlaps ... ok
+test identical_boxes_intersect ... ok
+test dense_stack_has_every_pair ... ok
+test rejects_bad_layout ... ok
+test empty_snapshot ... ok
+test zero_width_box_does_not_pair ... ok
+test single_box_has_no_pairs ... ok
+test touching_edges_do_not_intersect ... ok
+test negative_coordinates_use_floor_division ... ok
+test per_axis_cells_agree_with_cubic_cells ... ok
+test reads_match_flat_layout ... ok
+test realistic_mob_pen_matches_across_cell_sizes ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (target/release/build/oxihybrid-stove-cook/3f13b2aebe6888e7/out/oxihybrid_stove_cook-3f13b2aebe6888e7)
+
+running 6 tests
+test jni::jni_common::tests::log_int_formats_without_allocating ... ok
+test jni::jni_common::tests::error_codes_are_negative_and_distinct ... ok
+test jni::jni_common::tests::null_environment_is_not_dereferenced ... ok
+[OxiHybrid/native] test: first
+test jni::jni_common::tests::the_critical_slots_are_the_ones_the_compiler_generated ... ok
+test jni::jni_common::tests::index_table_matches_the_documented_order ... ok
+test jni::jni_common::tests::once_log_flips_only_once ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden.rs (target/release/build/oxihybrid-stove-cook/05581e4993a03be0/out/golden-05581e4993a03be0)
+
+running 3 tests
+test cool_tick_matches_java ... ok
+test overflow_is_refused_not_wrapped ... ok
+test lit_tick_matches_java ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/build/oxihybrid-tick-budget/221adf5bbd3442d4/out/oxihybrid_tick_budget-221adf5bbd3442d4)
+
+running 10 tests
+test tests::bit_layout_is_exactly_upstreams ... ok
+test tests::a_bad_mask_is_refused ... ok
+test tests::batch_advances_once_per_section ... ok
+test tests::empty_batch_returns_the_state_unchanged ... ok
+test tests::batch_returns_the_state_the_caller_must_store ... ok
+test tests::short_output_is_refused_not_truncated ... ok
+test tests::the_lcg_matches_java_int_overflow ... ok
+test tests::x_and_z_never_exceed_fifteen ... ok
+test tests::y_is_masked_by_the_section_height ... ok
+test tests::zero_state_still_advances ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/build/oxihybrid-tick-loop/aed30040d09a7577/out/oxihybrid_tick_loop-aed30040d09a7577)
+
+running 11 tests
+test tests::a_zero_or_negative_rate_cannot_divide_by_zero ... ok
+test tests::a_long_overrun_triggers_the_vanilla_skip_gate ... ok
+test tests::early_finish_parks_for_the_remainder ... ok
+test tests::an_on_time_tick_does_not_skip ... ok
+test tests::sprint_mode_resets_instead_of_accumulating ... ok
+test tests::the_jni_entry_reports_no_skip_as_minus_one ... ok
+test tests::the_jni_entry_refuses_a_short_buffer ... ok
+test tests::work_that_overruns_does_not_compound ... ok
+test tests::twenty_ticks_of_clean_running_advance_exactly_one_second ... ok
+test tests::park_is_never_negative ... ok
+test tests::the_warning_is_rate_limited ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/build/oxihybrid-worldgen-noise/0bfa23d5f0a38bd6/out/oxihybrid_worldgen_noise-0bfa23d5f0a38bd6)
+
+running 36 tests
+test random::legacy_rand::test::next_bounded_i32 ... ok
+test random::legacy_rand::test::next_f32 ... ok
+test random::legacy_rand::test::next_bool ... ok
+test math::tests::floor_to_i32_matches_javas_cast ... ok
+test random::legacy_rand::test::next_inbetween_exclusive_i32 ... ok
+test random::legacy_rand::test::next_triangular ... ok
+test random::tests::block_position_hash ... ok
+test random::worldgen_random::tests::decoration_seed_matches_vanilla ... ok
+test random::legacy_rand::test::next_gaussian ... ok
+test random::legacy_rand::test::next_f64 ... ok
+test random::legacy_rand::test::split ... ok
+test random::legacy_rand::test::next_inbetween_i32 ... ok
+test random::legacy_rand::test::next_i64 ... ok
+test random::xoroshiro128::tests::mix_stafford_13_test ... ok
+test random::legacy_rand::test::next_i32 ... ok
+test random::tests::region_seed ... ok
+test random::xoroshiro128::tests::next_between_i32 ... ok
+test random::xoroshiro128::tests::next_f32 ... ok
+test random::xoroshiro128::tests::next_f64 ... ok
+test random::xoroshiro128::tests::next_bounded_i32 ... ok
+test random::xoroshiro128::tests::split ... ok
+test random::xoroshiro128::tests::next_i32 ... ok
+test simplex::octave_simplex_noise_sampler_test::sample ... ok
+test random::xoroshiro128::tests::next_bool ... ok
+test random::worldgen_random::tests::dry_grass_modifier_draws_match_vanilla ... ok
+test random::xoroshiro128::tests::next_inbetween_exclusive ... ok
+test random::xoroshiro128::tests::next_triangular ... ok
+test simplex::simplex_noise_sampler_test::sample_3d ... ok
+test random::xoroshiro128::tests::next_gaussian ... ok
+test tests::the_ported_noise_runs ... ok
+test random::xoroshiro128::tests::next_i64 ... ok
+test simplex::simplex_noise_sampler_test::sample_2d ... ok
+test simplex::simplex_noise_sampler_test::create ... ok
+test simplex::octave_simplex_noise_sampler_test::new ... ok
+test random::xoroshiro128::tests::intersection ... ok
+test perlin::band_parity_test::bands_are_bit_identical_to_the_serial_loop ... ok
+
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running unittests benches/noise.rs (target/release/build/oxihybrid-worldgen-noise/9bb1f3413ef8b323/out/noise_bench-9bb1f3413ef8b323)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests oxi_host
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests oxihybrid_afk_idle
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests oxihybrid_clumps_xp
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests oxihybrid_entity_cull
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests oxihybrid_long_map
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests oxihybrid_net_stage
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests oxihybrid_packet_admit
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests oxihybrid_packet_zlib
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests oxihybrid_spatial_hash
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests oxihybrid_stove_cook
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests oxihybrid_tick_budget
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests oxihybrid_tick_loop
+
+running 2 tests
+test kernels/tick_loop/src/lib.rs - (line 16) ... ignored
+test kernels/tick_loop/src/lib.rs - (line 8) ... ignored
+
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests oxihybrid_worldgen_noise
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   rc=0
+== mixin annotations
+fetching https://maven.minecraftforge.net/org/spongepowered/mixin/0.8.4/mixin-0.8.4.jar
+mixin annotations: Maven, sha1 04ec7d77d9ab32596ca0b78bb123956734767e3a  <-- pin this
+   rc=0
+== build_mod
+compiling the @Mod stub
+the stub is compile-only; the shipped jar does not contain it, because at
+runtime Forge provides the real annotation and a duplicate class in a mod
+jar is how class-loading conflicts start
+sources include the mixin: 5 file(s)
+compiling 23 sources (decision layer)
+minecraft stubs only; the annotations come from the real jar
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.java:3: error: package it.unimi.dsi.fastutil.objects does not exist
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
+                                    ^
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.java:6: error: package net.minecraft.entity.player does not exist
+import net.minecraft.entity.player.ServerPlayerEntity;
+                                  ^
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.java:7: error: package net.minecraft.world.server does not exist
+import net.minecraft.world.server.ChunkManager;
+                                 ^
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.java:76: error: cannot find symbol
+    private Set<ServerPlayerEntity> playersTracking;
+                ^
+  symbol:   class ServerPlayerEntity
+  location: class PlayerTrackingSetMixin
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.java:87: error: cannot find symbol
+    private void oxihybrid$useOpenHashSet(final ChunkManager parent, final Entity entity,
+                                                ^
+  symbol:   class ChunkManager
+  location: class PlayerTrackingSetMixin
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:3: error: package com.google.common.collect does not exist
+import com.google.common.collect.Iterators;
+                                ^
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:7: error: package net.minecraft.world.server does not exist
+import net.minecraft.world.server.ChunkHolder;
+                                 ^
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:8: error: package net.minecraft.world.server does not exist
+import net.minecraft.world.server.ServerChunkProvider;
+                                 ^
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:84: error: cannot find symbol
+    private final ArrayList<ChunkHolder> oxihybrid$cachedChunkList = new ArrayList<>(512);
+                            ^
+  symbol:   class ChunkHolder
+  location: class ChunkListReuseMixin
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:101: error: cannot find symbol
+    private ArrayList<ChunkHolder> oxihybrid$reuseChunkList(final Iterable<? extends ChunkHolder> elements) {
+                                                                                     ^
+  symbol:   class ChunkHolder
+  location: class ChunkListReuseMixin
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:101: error: cannot find symbol
+    private ArrayList<ChunkHolder> oxihybrid$reuseChunkList(final Iterable<? extends ChunkHolder> elements) {
+                      ^
+  symbol:   class ChunkHolder
+  location: class ChunkListReuseMixin
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:124: error: cannot find symbol
+    private static List<ChunkHolder> oxihybrid$typeHint() {
+                        ^
+  symbol:   class ChunkHolder
+  location: class ChunkListReuseMixin
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.java:60: error: package ChunkManager does not exist
+@Mixin(ChunkManager.EntityTracker.class)
+                   ^
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:75: error: cannot find symbol
+@Mixin(ServerChunkProvider.class)
+       ^
+  symbol: class ServerChunkProvider
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.java:96: error: cannot find symbol
+        this.playersTracking = new ObjectOpenHashSet<>(this.playersTracking);
+                                   ^
+  symbol:   class ObjectOpenHashSet
+  location: class PlayerTrackingSetMixin
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:102: error: cannot find symbol
+        final ArrayList<ChunkHolder> list = this.oxihybrid$cachedChunkList;
+                        ^
+  symbol:   class ChunkHolder
+  location: class ChunkListReuseMixin
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:104: error: cannot find symbol
+        Iterators.addAll(list, elements.iterator());
+        ^
+  symbol:   variable Iterators
+  location: class ChunkListReuseMixin
+17 errors
+FAILED: javac (mixin)
+   rc=1
