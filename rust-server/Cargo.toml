@@ -1,0 +1,22 @@
+[package]
+name = "oxi-mc-server"
+version = "0.1.0"
+edition = "2021"
+
+# ZERO DEPENDENCIES, ON PURPOSE.
+# ==============================
+# Every crate is a thing that has to resolve, download and compile on a machine
+# that also runs the owner's game servers. The whole protocol this server needs
+# is VarInt, big-endian integers, and zlib -- and zlib is only needed if
+# compression is turned on, which it is not. So: no crates.io, no network, no
+# version drift. `cargo build` on a machine with a Rust toolchain and nothing
+# else.
+
+[[bin]]
+name = "oxi-mc-server"
+path = "src/main.rs"
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"

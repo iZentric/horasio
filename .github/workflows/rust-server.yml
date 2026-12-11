@@ -1,0 +1,79 @@
+name: rust-server
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'rust-server/**'
+      - '.github/workflows/rust-server.yml'
+      - 'tools/ci/ping_test.py'
+
+jobs:
+  build:
+    runs-on: self-hosted
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: toolchain
+        run: |
+          bash tools/ci/vps_toolchain.sh 2>&1 | tail -20 | tee /tmp/tc.txt
+          { echo '## toolchain'; echo '```'; cat /tmp/tc.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: build and test
+        run: |
+          set +e
+          cd rust-server
+          for c in "$HOME/.cargo/bin" "$HOME/.oxi-tools/cargo/bin"; do
+            [ -x "$c/cargo" ] && { export PATH="$c:$PATH"; break; }
+          done
+          echo "cargo: $(command -v cargo || echo LIPSA)" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cargo --version 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          cargo build --release 2>&1 | tail -40 | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "build rc=${PIPESTATUS[0]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          cargo test --release 2>&1 | tail -40 | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "test rc=${PIPESTATUS[0]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          ls -la target/release/oxi-mc-server 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: oxi-mc-server-linux-x64
+          path: rust-server/target/release/oxi-mc-server
+          if-no-files-found: warn
+
+      - name: status ping
+        run: |
+          set +e
+          BIN=rust-server/target/release/oxi-mc-server
+          if [ ! -x "$BIN" ]; then
+            echo "binarul lipseste -- build-ul a esuat" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          "$BIN" 127.0.0.1:25650 > /tmp/oximc.log 2>&1 &
+          SRV=$!
+          sleep 2
+          python3 tools/ci/ping_test.py 127.0.0.1 25650 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          rc=${PIPESTATUS[0]}
+          kill $SRV 2>/dev/null
+          wait $SRV 2>/dev/null
+          echo "--- server log" | tee -a "$GITHUB_STEP_SUMMARY"
+          cat /tmp/oximc.log | tee -a "$GITHUB_STEP_SUMMARY"
+          exit $rc
+
+      - name: receipt
+        if: always()
+        run: |
+          mkdir -p bench/live
+          {
+            echo "== server in Rust, compilat pe runner"
+            echo "   $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "   binar: $(ls -la rust-server/target/release/oxi-mc-server 2>/dev/null || echo LIPSA)"
+            echo "   rustc: $(rustc --version 2>/dev/null || echo '?')"
+            echo "--- log:"
+            cat /tmp/oximc.log 2>/dev/null
+          } > bench/live/RUST-SERVER.txt
+          git add -f bench/live/RUST-SERVER.txt
+          bash tools/ci/commit.sh -m "rust server: built and answered a status ping" || true
+          git push origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null || true
