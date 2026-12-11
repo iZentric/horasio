@@ -1,0 +1,58 @@
+hold: no receipt -- the run failed before a server booted
+diagnostics: .live/hold-diag.txt (committed by the step above)
+
+the compiler's words, last 40 lines of build_mod.log:
+  import net.minecraft.world.server.ServerChunkProvider;
+                                   ^
+    symbol:   class ServerChunkProvider
+    location: package net.minecraft.world.server
+  mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:84: error: cannot find symbol
+      private final ArrayList<ChunkHolder> oxihybrid$cachedChunkList = new ArrayList<>(512);
+                              ^
+    symbol:   class ChunkHolder
+    location: class ChunkListReuseMixin
+  mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:101: error: cannot find symbol
+      private ArrayList<ChunkHolder> oxihybrid$reuseChunkList(final Iterable<? extends ChunkHolder> elements) {
+                                                                                       ^
+    symbol:   class ChunkHolder
+    location: class ChunkListReuseMixin
+  mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:101: error: cannot find symbol
+      private ArrayList<ChunkHolder> oxihybrid$reuseChunkList(final Iterable<? extends ChunkHolder> elements) {
+                        ^
+    symbol:   class ChunkHolder
+    location: class ChunkListReuseMixin
+  mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:124: error: cannot find symbol
+      private static List<ChunkHolder> oxihybrid$typeHint() {
+                          ^
+    symbol:   class ChunkHolder
+    location: class ChunkListReuseMixin
+  mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:75: error: cannot find symbol
+  @Mixin(ServerChunkProvider.class)
+         ^
+    symbol: class ServerChunkProvider
+  mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:102: error: cannot find symbol
+          final ArrayList<ChunkHolder> list = this.oxihybrid$cachedChunkList;
+                          ^
+    symbol:   class ChunkHolder
+    location: class ChunkListReuseMixin
+  mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java:104: error: cannot find symbol
+          Iterators.addAll(list, elements.iterator());
+          ^
+    symbol:   variable Iterators
+    location: class ChunkListReuseMixin
+  10 errors
+  FAILED: javac (mixin)
+
+the cargo verdict, last 12 lines:
+  [0m[1m[38;5;12m13[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse oxihybrid_worldgen_noise::random::RandomImpl;[0m
+  [0m   [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [0m   [0m[0m[1m[38;5;12m|[0m
+  [0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_imports)]` on by default[0m
+  
+  [1m[32m   Compiling[0m oxihybrid-long-map v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/long_map)
+  [1m[32m   Compiling[0m oxihybrid-afk-idle v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/afk_idle)
+  [1m[32m   Compiling[0m oxihybrid-stove-cook v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/stove_cook)
+  [1m[32m   Compiling[0m oxihybrid-tick-budget v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/tick_budget)
+  [1m[32m   Compiling[0m oxihybrid-clumps-xp v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/clumps_xp)
+  [1m[33mwarning[0m[1m:[0m `oxihybrid-worldgen-noise` (bin "noise_bench") generated 1 warning (run `cargo fix --bin "noise_bench"` to apply 1 suggestion)
+  [1m[32m    Finished[0m `release` profile [optimized] target(s) in 4.64s
