@@ -69,9 +69,10 @@ fn code_for(e: CullError) -> i32 {
 // symbol up by name and passes exactly these positions. Grouping them into
 // a struct would move the problem, not solve it -- the struct's field order
 // becomes the thing a reader can get wrong, with no compiler help across
-// the boundary. `expect` rather than `allow` so that if a future refactor
-// drops below seven, this line fails the build and gets deleted.
-#[expect(clippy::too_many_arguments)]
+// the boundary. `allow` because `expect` turns any disagreement about
+// whether the lint fires at all into a build failure, and the count is
+// already guarded by tools/ci/verify_arg_counts.py.
+#[allow(clippy::too_many_arguments)]
 #[no_mangle]
 pub unsafe extern "C" fn Java_ro_oxihybrid_entity_NativeCull_cullEntities(
     env: JniEnv,

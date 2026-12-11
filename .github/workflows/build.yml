@@ -69,6 +69,14 @@ jobs:
       # generated `format!("{:?}", x)` bodies for style produced 33 findings
       # that say nothing about correctness. The shipped code is linted with
       # warnings as errors; the tests are checked by being compiled and run.
+      # `allow(clippy::too_many_arguments)` nu poate fi neindeplinit, deci nu
+      # se auto-verifica. Verificarea sta aici: fiecare exceptie trebuie sa
+      # acopere o functie care chiar are peste 7 argumente. Fara linia asta,
+      # un allow ramas dupa un refactor ascunde un lint care ar fi fost real.
+      - name: exceptiile de argumente sunt justificate
+        shell: bash
+        run: python3 tools/ci/verify_arg_counts.py
+
       - name: cargo clippy on the shipped code, warnings are errors
         run: python3 tools/ci/annotate.py -- cargo clippy --manifest-path native/Cargo.toml --lib -- -D warnings
       - name: cargo build --release

@@ -15,7 +15,7 @@ pub struct DensityVolume {
 
 impl DensityVolume {
     #[must_use]
-    #[expect(clippy::too_many_arguments)]
+    #[allow(clippy::too_many_arguments)]
     pub const fn new(
         size_x: usize,
         size_y: usize,

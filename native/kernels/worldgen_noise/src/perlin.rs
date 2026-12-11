@@ -204,7 +204,7 @@ impl PerlinNoise {
         &GRADIENTS[(self.permute(x) & 15) as usize]
     }
 
-    #[expect(clippy::too_many_arguments)]
+    #[allow(clippy::too_many_arguments)]
     fn sample_and_lerp(
         &self,
         x: i32,
@@ -272,7 +272,7 @@ impl PerlinNoise {
         )
     }
 
-    #[expect(clippy::too_many_arguments)]
+    #[allow(clippy::too_many_arguments)]
     fn corners(
         &self,
         x0: i32,
