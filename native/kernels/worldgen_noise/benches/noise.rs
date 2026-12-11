@@ -8,10 +8,15 @@
 use std::hint::black_box;
 use std::time::Instant;
 
-use oxihybrid_worldgen_noise::perlin::{NormalNoise, Noise};
+use oxihybrid_worldgen_noise::perlin::{BandScale, NormalNoise, Noise};
 use oxihybrid_worldgen_noise::random::legacy_rand::LegacyRand;
 use oxihybrid_worldgen_noise::random::RandomImpl;
 use oxihybrid_worldgen_noise::volume::DensityVolume;
+
+/// The scales this benchmark has always used, named once. They were three
+/// positional literals in two call sites before `BandScale` existed, which is
+/// exactly the shape a benchmark drifts out of without anyone noticing.
+const BENCH_SCALE: BandScale = BandScale { xz: 0.25, y: 0.125, amplitude: 1.0 };
 
 /// Median of the timings, in microseconds.
 ///
@@ -35,14 +40,14 @@ fn main() {
 
     // Warm-up: the first pass pays for lazy initialization and page faults, and
     // including it is how a benchmark ends up reporting the allocator.
-    noise.add_to_volume(&mut buffer, &volume, 0.25, 0.125, 1.0);
+    noise.add_to_volume(&mut buffer, &volume, BENCH_SCALE);
 
     const RUNS: usize = 15;
     let mut times = Vec::with_capacity(RUNS);
     for _ in 0..RUNS {
         buffer.fill(0.0);
         let t = Instant::now();
-        noise.add_to_volume(black_box(&mut buffer), black_box(&volume), 0.25, 0.125, 1.0);
+        noise.add_to_volume(black_box(&mut buffer), black_box(&volume), BENCH_SCALE);
         times.push(t.elapsed().as_secs_f64() * 1e6);
         black_box(&buffer);
     }

@@ -394,10 +394,10 @@ impl Noise for PerlinNoise {
 /// is a signature where `xz_scale` and `y_scale` are adjacent and swappable.
 /// A struct makes the mistake impossible to write rather than merely unlikely.
 #[derive(Clone, Copy, Debug)]
-struct BandScale {
-    xz: f64,
-    y: f64,
-    amplitude: f32,
+pub struct BandScale {
+    pub xz: f64,
+    pub y: f64,
+    pub amplitude: f32,
 }
 
 impl PerlinNoise {
