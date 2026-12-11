@@ -249,6 +249,21 @@ jobs:
           python3 tools/live/probe.py "$ip" 25574 || true
           echo "$ok" > "$D/answering"
 
+      - name: cat costa pluginurile langa moduri (A/B, aceeasi masina)
+        if: always()
+        shell: bash
+        timeout-minutes: 25
+        run: |
+          set -uo pipefail
+          # Serverul live nu se atinge: alt director, alt port (25599).
+          # Ruleaza o singura data, cand live/MEASURE-PLUGINS exista.
+          if [ -f live/MEASURE-PLUGINS ]; then
+            python3 tools/live/measure-plugins.py 2>&1 | tail -40 || true
+            rm -f live/MEASURE-PLUGINS
+          else
+            echo "sarit (fara live/MEASURE-PLUGINS)"
+          fi
+
       - name: diagnostic -- de ce nu a ajuns la Done (scris in repo, nu in log)
         if: always()
         shell: bash

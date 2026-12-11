@@ -1,0 +1,131 @@
+"""Cat costa plugin-urile, cand ruleaza langa moduri?
+
+Intrebarea owner-ului: "daca bagi pluginuri si moduri in acelasi timp,
+consuma mai multe resurse". Da -- dar prin ce, si cat, nu s-a masurat
+niciodata pe serverul asta. Toate masuratorile de pana acum au fost cu
+10 moduri si 0 pluginuri (bench/hold/mf-2026-12-09T20-44-29Z.txt:
+"moduri pe server: 10"), si cifrele GC din acele rulari sunt ale unui
+server FARA puntea Bukkit.
+
+Ce face: acelasi jar, aceleasi moduri, aceeasi lume -- o data cu
+plugins/, o data fara. Numara pausele GC si timpul de tick. Diferenta
+e costul puntii, nu al nostru.
+
+Ce NU face: nu tine 25 de clienti. Plugins/online-player-counting se
+masoara separat, cu mf_hold.sh, pentru ca botii mineflayer costa ei
+insisi si ar ascunde diferenta.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+LIVE = Path.home() / "live-server"
+RUN_SECONDS = 150
+SETTLE_SECONDS = 45
+
+
+def gc_pauses(log: str) -> tuple[int, float]:
+    """Numarul si durata totala a pauzelor GC, din liniile JVM GC."""
+    total, count = 0.0, 0
+    for m in re.finditer(r"Pause (?:Young|Full|Remark|Cleanup).*?([0-9.]+)ms", log):
+        total += float(m.group(1))
+        count += 1
+    return count, total
+
+
+def tick_times(log: str) -> list[float]:
+    """'Average time between ticks' / 'Time: N' din liniile de debug ale MC."""
+    return [float(m.group(1)) for m in re.finditer(r"Time:\s*(\d+)\s*ms", log)]
+
+
+def run_once(with_plugins: bool, tag: str) -> dict:
+    """
+    Porneste serverul cu sau fara plugins/, lasa-l sa se aseze, citeste
+    logul, opreste-l. Nu atinge instanta live: alt director, alt port.
+    """
+    area = Path.home() / f"bench-plugins-{tag}"
+    area.mkdir(parents=True, exist_ok=True)
+    # Copiem o singura data: lumea, jar-ul, modurile. Symlink-urile ar
+    # face ca o scriere a serverului de test sa atinga lumea live.
+    for item in ("catserver.jar", "mods", "world", "server.properties"):
+        src = LIVE / item
+        dst = area / item
+        if dst.exists() or dst.is_symlink():
+            continue
+        if src.is_dir():
+            subprocess.run(["cp", "-a", str(src), str(dst)], check=False)
+        elif src.exists():
+            subprocess.run(["cp", "-a", str(src), str(dst)], check=False)
+    if with_plugins:
+        subprocess.run(["cp", "-a", str(LIVE / "plugins"), str(area / "plugins")],
+                       check=False)
+    else:
+        subprocess.run(["rm", "-rf", str(area / "plugins")], check=False)
+
+    props = area / "server.properties"
+    text = props.read_text()
+    text = re.sub(r"^server-port=.*$", "server-port=25599", text, flags=re.M)
+    props.write_text(text)
+
+    log_path = area / "measure.log"
+    flags = ["-Xms3G", "-Xmx3G", "-XX:+UseG1GC", "-XX:MaxGCPauseMillis=50",
+             "-Xlog:gc", "-Dlog4j2.formatMsgNoLookups=true"]
+    java = (LIVE / "java-path").read_text().strip() if (LIVE / "java-path").exists() else "java"
+    with open(log_path, "w") as fh:
+        proc = subprocess.Popen(
+            [java, *flags, "-jar", "catserver.jar", "nogui"],
+            cwd=area, stdout=fh, stderr=subprocess.STDOUT,
+            stdin=subprocess.DEVNULL, start_new_session=True)
+        deadline = time.time() + RUN_SECONDS + SETTLE_SECONDS
+        done = False
+        while time.time() < deadline:
+            time.sleep(3)
+            if not done and "Done (" in log_path.read_text(errors="replace"):
+                done = True
+                deadline = time.time() + RUN_SECONDS
+        proc.terminate()
+        try:
+            proc.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+
+    log = log_path.read_text(errors="replace")
+    n, ms = gc_pauses(log)
+    return {"plugins": with_plugins, "gc_pauses": n, "gc_ms": round(ms, 1),
+            "reached_done": "Done (" in log, "log_bytes": len(log)}
+
+
+def main() -> int:
+    if not (LIVE / "catserver.jar").exists():
+        print(f"nu exista {LIVE}/catserver.jar -- porneste serverul intai (live.yml)")
+        return 1
+    results = []
+    # Ordinea conteaza: fara pluginuri intai, ca un cache cald de la
+    # prima rulare sa nu avantajeze a doua.
+    for with_plugins, tag in ((False, "noplugins"), (True, "plugins")):
+        print(f"== {tag}", flush=True)
+        r = run_once(with_plugins, tag)
+        print(f"   done={r['reached_done']} gc_pauses={r['gc_pauses']} "
+              f"gc_ms={r['gc_ms']} log={r['log_bytes']}B", flush=True)
+        results.append(r)
+    out = Path("bench/live/PLUGIN-COST.json")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(results, indent=2) + "\n")
+    base, withp = results[0], results[1]
+    print()
+    print("## costul puntei Bukkit<->Forge, aceeasi masina, acelasi jar")
+    print(f"   GC fara pluginuri: {base['gc_ms']:.0f} ms in {base['gc_pauses']} pauze")
+    print(f"   GC cu pluginuri:   {withp['gc_ms']:.0f} ms in {withp['gc_pauses']} pauze")
+    if base["gc_ms"]:
+        print(f"   diferenta: {(withp['gc_ms'] / base['gc_ms'] - 1) * 100:+.1f}%")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
