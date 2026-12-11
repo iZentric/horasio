@@ -1,0 +1,46 @@
+# 24 DE ORE FĂRĂ RESTART.
+# ======================
+# Workflow separat, fără inputuri, pentru un singur motiv: measure-vps.yml are
+# nouă inputuri care nu ajung niciodată la pași (gh workflow run -f a livrat
+# inputs=NONE de fiecare dată), iar un job de 24h care nu pornește din cauza
+# unui input gol e cea mai scumpă tăcere posibilă.
+#
+# GitHub taie joburile la 6 ore implicite. Pe un runner self-hosted limita e
+# dată de timeout-minutes, nu de plan: 1500 de minute e 25h, destul pentru 24h
+# plus boot.
+name: soak
+on:
+  workflow_dispatch:
+
+jobs:
+  soak:
+    runs-on: self-hosted
+    timeout-minutes: 1500
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: toolchain
+        run: |
+          bash tools/ci/vps_toolchain.sh 2>&1 | tail -12 | tee /tmp/tc.txt
+          { echo '## toolchain'; echo '```'; cat /tmp/tc.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 24h fara restart
+        continue-on-error: true
+        run: |
+          set +e
+          for j in "$HOME/.oxi-tools/jdk/bin" "$HOME"/.oxi-tools/jdk*/bin /usr/lib/jvm/*/bin; do
+            [ -x "$j/java" ] && { export PATH="$j:$PATH"; export JAVA_HOME="$(dirname "$j")"; break; }
+          done
+          echo "java: $(command -v java || echo LIPSA)" >> "$GITHUB_STEP_SUMMARY"
+          SOAK_HOURS=24 SOAK_SAMPLE=600 HEAP=4G \
+            bash tools/ci/soak.sh 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "rc=${PIPESTATUS[0]}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: raportul, pe branch
+        if: always()
+        run: |
+          set +e
+          git add -f bench/live/SOAK-LAST.txt bench/live/SOAK-LAST.tsv bench/live/SOAK-GC.log 2>/dev/null
+          git status --short | head -6 >> "$GITHUB_STEP_SUMMARY"
+          bash tools/ci/commit.sh -m "soak: 24 de ore fara restart, cu optimizarile noastre" || true
+          git push origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null || true
