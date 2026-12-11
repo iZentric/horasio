@@ -90,9 +90,22 @@ jobs:
           np=0
           for pj in bench/lineup/srv-live/plugins/*.jar; do
             [ -f "$pj" ] || continue
-            cp -f "$pj" "$HOME/live-server/plugins/" && np=$((np+1))
+            if cp -f "$pj" "$HOME/live-server/plugins/" 2>/dev/null; then
+              np=$((np+1))
+            else
+              echo "::warning::nu am putut copia $pj"
+            fi
           done
-          echo "$np pluginuri pe server"
+          # NUMARAT PE DISC, NU PE INCERCARI. Prima versiune a numarat
+          # `cp && np++` si a raportat 14 pluginuri in timp ce serverul
+          # raporta 'Loaded 0 plugin(s)' -- pentru ca directorul era gol.
+          # Un contor care numara intentia nu e un contor.
+          on_disk=$(ls -1 "$HOME/live-server/plugins"/*.jar 2>/dev/null | wc -l)
+          echo "pluginuri pe disc: $on_disk (copiate acum: $np)"
+          if [ "$on_disk" -eq 0 ]; then
+            echo "::error::zero pluginuri pe disc dupa copiere; serverul ar rula fara punte"
+          fi
+          ls -l "$HOME/live-server/plugins" 2>/dev/null | tail -n +2 | head -16
           echo "   (ProtocolLib nu suporta hibrizi -- daca serverul nu ajunge"
           echo "    la Done, primul suspect e el; vezi ProtocolLib #1558/#1072)"
 
@@ -366,10 +379,16 @@ jobs:
             find "$D" -maxdepth 3 -iname "*catserver*.yml" -o -maxdepth 3 -iname "*mohist*.yml" 2>/dev/null | head -5
             echo '```'
             echo
-            echo '## ce zice jarul despre incarcarea pluginurilor'
+            echo '## catserver.yml -- ce spune despre pluginuri'
             echo '```'
-            unzip -p "$D/catserver.jar" 2>/dev/null | strings 2>/dev/null | \
-              grep -iE "plugin.*(dir|folder|path|load)|enableplugin|bukkit.*plugin" | head -12
+            # `unzip -p` pe un jar de 200 MB a expirat aici si a rupt
+            # fisierul la mijloc. Citim doar configul, care e mic.
+            if [ -f "$D/catserver.yml" ]; then
+              grep -inE "plugin|bukkit|enable" "$D/catserver.yml" | head -25
+              echo "--- marime: $(stat -c%s "$D/catserver.yml") bytes"
+            else
+              echo "catserver.yml lipseste"
+            fi
             echo '```'
             echo
             echo '## ce zice logul, in jurul lui Loading plugins'
