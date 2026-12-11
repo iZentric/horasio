@@ -1,0 +1,46 @@
+hold: no receipt -- the run failed before a server booted
+diagnostics: .live/hold-diag.txt (committed by the step above)
+
+the compiler's words, last 40 lines of build_mod.log:
+  compiling the @Mod stub
+  the stub is compile-only; the shipped jar does not contain it, because at
+  runtime Forge provides the real annotation and a duplicate class in a mod
+  jar is how class-loading conflicts start
+  sources include the mixin: 3 file(s)
+  compiling 20 sources (decision layer)
+  minecraft stubs only; the annotations come from the real jar
+  mixin compiled against mixin-annotations.jar
+  mixin annotations from mixin-annotations.jar
+  == running the compression proof
+  == PacketCompressProof: what this jar does to a packet
+  ok   the redirect returns a Deflater, not the requested one
+  ok   level 1 compresses 65536 bytes to 8457
+  ok   level 1 is larger than level 6 on the wire: 8457 vs 5162 bytes (63.8%) -- the bandwidth this buys CPU with
+  ok   and still compresses: 65536 -> 8457 bytes
+  ok   inflate(level 1 stream) == the original packet, byte for byte
+  ok   with the hook disabled, level 6 is exactly what the caller asked for
+  ok   below NATIVE_MIN -> 0, the JDK's bytes stay
+  ok   output smaller than bound(4096) -> 0, refused rather than truncated
+  ok   offset+length past the input array -> 0
+  ok   negative offset -> 0
+  ok   null input -> 0
+  ok   null output -> 0
+  ok   packetBound(1000000) = 1000145 matches the kernel's output_bound
+  Exception in thread "main" java.lang.AssertionError: FAILED: stats() names what it counts: packets=0 mismatch=0 fallback=6
+  	at ro.oxihybrid.core.net.PacketCompressProof.check(PacketCompressProof.java:118)
+  	at ro.oxihybrid.core.net.PacketCompressProof.main(PacketCompressProof.java:202)
+  FAILED: PacketCompressHook would corrupt packets
+
+the cargo verdict, last 12 lines:
+  [0m  [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/benches/noise.rs:13:5[0m
+  [0m   [0m[0m[1m[38;5;12m|[0m
+  [0m[1m[38;5;12m13[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse oxihybrid_worldgen_noise::random::RandomImpl;[0m
+  [0m   [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [0m   [0m[0m[1m[38;5;12m|[0m
+  [0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_imports)]` on by default[0m
+  
+  [1m[33mwarning[0m[1m:[0m `oxihybrid-entity-cull` (lib) generated 1 warning
+  [1m[32m   Compiling[0m oxi-host v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/host)
+  [1m[32m   Compiling[0m oxihybrid-spatial-hash v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/spatial_hash)
+  [1m[33mwarning[0m[1m:[0m `oxihybrid-worldgen-noise` (bin "noise_bench") generated 1 warning (run `cargo fix --bin "noise_bench"` to apply 1 suggestion)
+  [1m[32m    Finished[0m `release` profile [optimized] target(s) in 3.66s
