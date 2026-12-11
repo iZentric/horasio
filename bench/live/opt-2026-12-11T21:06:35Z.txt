@@ -1,0 +1,24 @@
+   java: /home/mcrunner/.oxi-tools/jdk/bin/java  (openjdk version "17.0.21.1" 2026-11-17)
+== optimizare masurata, CatServer gol (0 moduri, 0 pluginuri, 0 jucatori)
+   2026-12-11T21:06:35Z  heap: 4G  idle: 120s  forceload: 49 chunk-uri
+
+--- A: Aikar (referinta) ---
+  aikar: boot 129s  tick 28.677ms  cpu 187%  rss 4696MB
+
+--- B: Aikar + ZGC ---
+  zgc: boot 191s  tick 13.616ms  cpu 195%  rss 12067MB
+
+--- C: Aikar, view 6 / sim 4 (mai putin de incarcat) ---
+  aikar-view6: boot 156s  tick 13.871ms  cpu 209%  rss 4738MB
+
+--- D: Aikar fara AlwaysPreTouch (boot mai rapid?) ---
+  no-pretouch: boot 143s  tick 13.382ms  cpu 188%  rss 2670MB
+
+================ REZULTAT ================
+  varianta         boot       tick     cpu     rss
+  aikar            129s    28.677ms    187%   4696MB
+  zgc              191s    13.616ms    195%  12067MB
+  aikar-view6      156s    13.871ms    209%   4738MB
+  no-pretouch      143s    13.382ms    188%   2670MB
+
+  castigator = tick minim; la egalitate, boot.
