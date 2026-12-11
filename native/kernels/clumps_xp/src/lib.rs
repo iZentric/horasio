@@ -219,13 +219,6 @@ pub unsafe extern "C" fn oxi_clumps_pick(
     // becomes the thing a reader can get wrong, with no compiler help across
     // the boundary. `expect` rather than `allow` so that if a future refactor
     // drops below seven, this line fails the build and gets deleted.
-// The argument count is the ABI, not a design choice: the JVM looks this
-// symbol up by name and passes exactly these positions. Grouping them into
-// a struct would move the problem, not solve it -- the struct's field order
-// becomes the thing a reader can get wrong, with no compiler help across
-// the boundary. `expect` rather than `allow` so that if a future refactor
-// drops below seven, this line fails the build and gets deleted.
-#[expect(clippy::too_many_arguments)]
 #[no_mangle]
 pub unsafe extern "C" fn Java_ro_oxihybrid_core_NativePerf_oxi_clumps_pick(
     xs: *const i64,
