@@ -88,3 +88,44 @@ jobs:
           git add -f bench/live/RUST-SERVER.txt
           bash tools/ci/commit.sh -m "rust server: built and answered a status ping" || true
           git push origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null || true
+
+  # 24 DE ORE FĂRĂ RESTART, ÎN ACELAȘI WORKFLOW CARE E DEJA ÎNREGISTRAT.
+  # -------------------------------------------------------------------
+  # .github/workflows/soak.yml e pe branch și GitHub nu l-a înregistrat încă
+  # (404 la dispatch, la 90 de secunde după push). Un fișier care există și nu
+  # poate fi pornit nu ajută pe nimeni, așa că testul stă aici: workflow-ul
+  # acesta e cunoscut de GitHub din prima zi.
+  #
+  # Job separat, deci nu depinde de build-ul serverului în Rust. Rulează când
+  # e pornit workflow-ul și durează 24h indiferent de ce face celălalt job.
+  soak:
+    runs-on: self-hosted
+    timeout-minutes: 1500
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: toolchain
+        run: |
+          bash tools/ci/vps_toolchain.sh 2>&1 | tail -12 | tee /tmp/tc.txt
+          { echo '## toolchain'; echo '```'; cat /tmp/tc.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 24h fara restart
+        continue-on-error: true
+        run: |
+          set +e
+          for j in "$HOME/.oxi-tools/jdk/bin" "$HOME"/.oxi-tools/jdk*/bin /usr/lib/jvm/*/bin; do
+            [ -x "$j/java" ] && { export PATH="$j:$PATH"; export JAVA_HOME="$(dirname "$j")"; break; }
+          done
+          echo "java: $(command -v java || echo LIPSA)" >> "$GITHUB_STEP_SUMMARY"
+          SOAK_HOURS=24 SOAK_SAMPLE=600 HEAP=4G \
+            bash tools/ci/soak.sh 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "rc=${PIPESTATUS[0]}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: raportul, pe branch
+        if: always()
+        run: |
+          set +e
+          git add -f bench/live/SOAK-LAST.txt bench/live/SOAK-LAST.tsv bench/live/SOAK-GC.log 2>/dev/null
+          git status --short | head -6 >> "$GITHUB_STEP_SUMMARY"
+          bash tools/ci/commit.sh -m "soak: 24 de ore fara restart, cu optimizarile noastre" || true
+          git push origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null || true
