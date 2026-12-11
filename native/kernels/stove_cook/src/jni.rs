@@ -34,6 +34,13 @@ static FIRST_CALL: jni_common::OnceLog = jni_common::OnceLog::new();
 /// Called by the JVM with `env` and `clazz` first. `times` and `ready` are
 /// written; `totals` and `occupied` are read. All four must be distinct arrays
 /// of length at least `n`.
+// The argument count is the ABI, not a design choice: the JVM looks this
+// symbol up by name and passes exactly these positions. Grouping them into
+// a struct would move the problem, not solve it -- the struct's field order
+// becomes the thing a reader can get wrong, with no compiler help across
+// the boundary. `expect` rather than `allow` so that if a future refactor
+// drops below seven, this line fails the build and gets deleted.
+#[expect(clippy::too_many_arguments)]
 #[export_name = "Java_ro_oxihybrid_core_NativeLibrary_stoveCookStep"]
 pub unsafe extern "C" fn ohi_stove_cook_step(
     env: JniEnv,

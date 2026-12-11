@@ -59,6 +59,19 @@ fn code_for(e: CullError) -> i32 {
 /// # Safety
 /// Called by the JVM with `env` and `clazz` first. All three arrays must be
 /// handles from this call and must not be modified concurrently.
+    // The argument count is the ABI, not a design choice: the JVM looks this
+    // symbol up by name and passes exactly these positions. Grouping them into
+    // a struct would move the problem, not solve it -- the struct's field order
+    // becomes the thing a reader can get wrong, with no compiler help across
+    // the boundary. `expect` rather than `allow` so that if a future refactor
+    // drops below seven, this line fails the build and gets deleted.
+// The argument count is the ABI, not a design choice: the JVM looks this
+// symbol up by name and passes exactly these positions. Grouping them into
+// a struct would move the problem, not solve it -- the struct's field order
+// becomes the thing a reader can get wrong, with no compiler help across
+// the boundary. `expect` rather than `allow` so that if a future refactor
+// drops below seven, this line fails the build and gets deleted.
+#[expect(clippy::too_many_arguments)]
 #[no_mangle]
 pub unsafe extern "C" fn Java_ro_oxihybrid_entity_NativeCull_cullEntities(
     env: JniEnv,

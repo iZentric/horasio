@@ -42,9 +42,7 @@ pub trait Noise {
         &self,
         buffer: &mut [f32],
         volume: &DensityVolume,
-        xz_scale: f64,
-        y_scale: f64,
-        amplitude: f32,
+        scale: BandScale,
     );
 }
 
@@ -336,10 +334,9 @@ impl Noise for PerlinNoise {
         &self,
         buffer: &mut [f32],
         volume: &DensityVolume,
-        xz_scale: f64,
-        y_scale: f64,
-        amplitude: f32,
+        scale: BandScale,
     ) {
+        let BandScale { xz: xz_scale, y: y_scale, amplitude } = scale;
         // THE HYBRID STEP, AND THE ONE THING PUMPKIN DOES THAT WE DID NOT.
         //
         // Pumpkin does 250 players on 2 vCPUs not because it is Rust but because
@@ -370,7 +367,7 @@ impl Noise for PerlinNoise {
                         let (z0_here, z1_here) = (z0, z1);
                         scope.spawn(move || {
                             self.add_to_volume_band(
-                                band, volume, xz_scale, y_scale, amplitude, z0_here, z1_here,
+                                band, volume, scale, z0_here, z1_here,
                             );
                         });
                         rest = tail;
@@ -380,9 +377,7 @@ impl Noise for PerlinNoise {
                 return;
             }
         }
-        self.add_to_volume_band(
-            buffer, volume, xz_scale, y_scale, amplitude, 0, volume.size_z,
-        );
+        self.add_to_volume_band(buffer, volume, scale, 0, volume.size_z);
     }
 }
 
@@ -392,6 +387,19 @@ impl Noise for PerlinNoise {
 /// that the trait does not declare is an error, and the compiler says so in one
 /// line. It is a helper, not part of the contract `Noise` promises -- callers of
 /// the trait should keep seeing exactly two methods.
+/// The three scalars every band of one volume shares.
+///
+/// They were three separate parameters and the point of grouping them is not
+/// tidiness: seven is clippy's limit for a reason, and eight positional floats
+/// is a signature where `xz_scale` and `y_scale` are adjacent and swappable.
+/// A struct makes the mistake impossible to write rather than merely unlikely.
+#[derive(Clone, Copy, Debug)]
+struct BandScale {
+    xz: f64,
+    y: f64,
+    amplitude: f32,
+}
+
 impl PerlinNoise {
     /// One horizontal band of the volume: `z` from `z_begin` to `z_end`.
     ///
@@ -404,12 +412,11 @@ impl PerlinNoise {
         &self,
         buffer: &mut [f32],
         volume: &DensityVolume,
-        xz_scale: f64,
-        y_scale: f64,
-        amplitude: f32,
+        scale: BandScale,
         z_begin: usize,
         z_end: usize,
     ) {
+        let BandScale { xz: xz_scale, y: y_scale, amplitude } = scale;
         // LESSON 2 FROM THE RUST OPTIMISATION TALK, APPLIED TO THE HOTTEST LOOP
         // IN THE BIGGEST KERNEL: nothing that depends only on x or only on z may
         // be computed inside the loop over the other axis.
@@ -603,10 +610,9 @@ impl Noise for SmearedPerlinNoise {
         &self,
         buffer: &mut [f32],
         volume: &DensityVolume,
-        xz_scale: f64,
-        y_scale: f64,
-        amplitude: f32,
+        scale: BandScale,
     ) {
+        let BandScale { xz: xz_scale, y: y_scale, amplitude } = scale;
         let mut corners = Corners::zero();
         let mut index = 0;
         for index_z in 0..volume.size_z {
@@ -684,18 +690,19 @@ impl<N: Noise> Noise for NoiseStack<N> {
         &self,
         buffer: &mut [f32],
         volume: &DensityVolume,
-        xz_scale: f64,
-        y_scale: f64,
-        amplitude: f32,
+        scale: BandScale,
     ) {
+        let BandScale { xz: xz_scale, y: y_scale, amplitude } = scale;
         for layer in &self.layers {
             let frequency = layer.frequency;
             layer.noise.add_to_volume(
                 buffer,
                 volume,
-                xz_scale * frequency,
-                y_scale * frequency,
-                amplitude * layer.amplitude,
+                BandScale {
+                    xz: xz_scale * frequency,
+                    y: y_scale * frequency,
+                    amplitude: amplitude * layer.amplitude,
+                },
             );
         }
     }
@@ -926,12 +933,11 @@ impl Noise for NormalNoise {
         &self,
         buffer: &mut [f32],
         volume: &DensityVolume,
-        xz_scale: f64,
-        y_scale: f64,
-        amplitude: f32,
+        scale: BandScale,
     ) {
-        self.stack
-            .add_to_volume(buffer, volume, xz_scale, y_scale, amplitude);
+        // Forwarded whole: the stack applies the scale itself, so unpacking and
+        // repacking it here would be a place for the two to drift apart.
+        self.stack.add_to_volume(buffer, volume, scale);
     }
 }
 
@@ -940,6 +946,11 @@ mod band_parity_test {
     use super::*;
     use crate::random::legacy_rand::LegacyRand;
     use crate::random::RandomImpl;
+
+    /// The scales the serial reference run uses. Named once so the two call
+    /// sites here cannot drift to different values and quietly stop comparing
+    /// the same thing -- the exact failure this module exists to catch.
+    const TEST_SCALE: BandScale = BandScale { xz: 0.25, y: 0.125, amplitude: 1.0 };
 
     /// The parallel path must equal the serial path, bit for bit.
     ///
@@ -960,7 +971,7 @@ mod band_parity_test {
         let noise = PerlinNoise::new(&mut rng);
 
         let mut serial = vec![0.0f32; cells];
-        noise.add_to_volume_band(&mut serial, &volume, 0.25, 0.125, 1.0, 0, volume.size_z);
+        noise.add_to_volume_band(&mut serial, &volume, TEST_SCALE, 0, volume.size_z);
 
         // Every possible split of the z range, including the degenerate ones, so
         // a band-boundary off-by-one cannot survive by luck on one thread count.
@@ -974,7 +985,7 @@ mod band_parity_test {
                 let z1 = (z0 + per).min(volume.size_z);
                 let take = ((z1 - z0) * stride).min(rest.len());
                 let (band, tail) = rest.split_at_mut(take);
-                noise.add_to_volume_band(band, &volume, 0.25, 0.125, 1.0, z0, z1);
+                noise.add_to_volume_band(band, &volume, TEST_SCALE, z0, z1);
                 rest = tail;
                 z0 = z1;
             }

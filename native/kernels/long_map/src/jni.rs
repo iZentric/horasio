@@ -93,6 +93,19 @@ fn split_handle(handle: i64) -> Option<(usize, u32)> {
 /// rather than faulting. Array pointers must be valid for the lengths the JVM
 /// passed alongside them; the JVM guarantees that by construction, because they
 /// come from pinned arrays whose `.len()` it passed in the same call.
+    // The argument count is the ABI, not a design choice: the JVM looks this
+    // symbol up by name and passes exactly these positions. Grouping them into
+    // a struct would move the problem, not solve it -- the struct's field order
+    // becomes the thing a reader can get wrong, with no compiler help across
+    // the boundary. `expect` rather than `allow` so that if a future refactor
+    // drops below seven, this line fails the build and gets deleted.
+// The argument count is the ABI, not a design choice: the JVM looks this
+// symbol up by name and passes exactly these positions. Grouping them into
+// a struct would move the problem, not solve it -- the struct's field order
+// becomes the thing a reader can get wrong, with no compiler help across
+// the boundary. `expect` rather than `allow` so that if a future refactor
+// drops below seven, this line fails the build and gets deleted.
+#[expect(clippy::too_many_arguments)]
 #[no_mangle]
 pub unsafe extern "C" fn Java_ro_oxihybrid_longmap_NativeLongMap_getManyNoop(
     env: JniEnv,
@@ -311,6 +324,19 @@ pub unsafe extern "C" fn Java_ro_oxihybrid_longmap_NativeLongMap_get(
 /// rather than faulting. Array pointers must be valid for the lengths the JVM
 /// passed alongside them; the JVM guarantees that by construction, because they
 /// come from pinned arrays whose `.len()` it passed in the same call.
+    // The argument count is the ABI, not a design choice: the JVM looks this
+    // symbol up by name and passes exactly these positions. Grouping them into
+    // a struct would move the problem, not solve it -- the struct's field order
+    // becomes the thing a reader can get wrong, with no compiler help across
+    // the boundary. `expect` rather than `allow` so that if a future refactor
+    // drops below seven, this line fails the build and gets deleted.
+// The argument count is the ABI, not a design choice: the JVM looks this
+// symbol up by name and passes exactly these positions. Grouping them into
+// a struct would move the problem, not solve it -- the struct's field order
+// becomes the thing a reader can get wrong, with no compiler help across
+// the boundary. `expect` rather than `allow` so that if a future refactor
+// drops below seven, this line fails the build and gets deleted.
+#[expect(clippy::too_many_arguments)]
 #[no_mangle]
 pub unsafe extern "C" fn Java_ro_oxihybrid_longmap_NativeLongMap_getMany(
     env: JniEnv,

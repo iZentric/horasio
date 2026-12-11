@@ -115,6 +115,13 @@ pub unsafe extern "C" fn ohi_brute_force_pairs(
 ///
 /// # Safety
 /// As [`ohi_brute_force_pairs`].
+// The argument count is the ABI, not a design choice: the JVM looks this
+// symbol up by name and passes exactly these positions. Grouping them into
+// a struct would move the problem, not solve it -- the struct's field order
+// becomes the thing a reader can get wrong, with no compiler help across
+// the boundary. `expect` rather than `allow` so that if a future refactor
+// drops below seven, this line fails the build and gets deleted.
+#[expect(clippy::too_many_arguments)]
 #[export_name = "Java_ro_oxihybrid_jni_NativeBindings_hashedPairs"]
 pub unsafe extern "C" fn ohi_hashed_pairs(
     env: JniEnv,
