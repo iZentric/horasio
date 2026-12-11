@@ -116,7 +116,16 @@ jobs:
           for j in "$HOME/.oxi-tools/jdk/bin" "$HOME"/.oxi-tools/jdk*/bin /usr/lib/jvm/*/bin; do
             [ -x "$j/java" ] && { export PATH="$j:$PATH"; export JAVA_HOME="$(dirname "$j")"; break; }
           done
-          echo "java: $(command -v java || echo LIPSA)" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "--- java gasit: $(command -v java || echo LIPSA)"
+            echo "--- JAVA_HOME=$JAVA_HOME"
+            ls -d "$HOME"/.oxi-tools/jdk* 2>/dev/null || echo "  fara ~/.oxi-tools/jdk*"
+            ls -d /usr/lib/jvm/* 2>/dev/null || echo "  fara /usr/lib/jvm/*"
+          } >> "$GITHUB_STEP_SUMMARY"
+          # EXPORT IT, DO NOT JUST PRINT IT. soak.sh reads JAVA_BIN, and a PATH
+          # that is only exported in this shell is enough -- but only if it is
+          # actually exported before the script starts.
+          export JAVA_BIN="$(command -v java 2>/dev/null || true)"
           SOAK_HOURS=24 SOAK_SAMPLE=600 HEAP=4G \
             bash tools/ci/soak.sh 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
           echo "rc=${PIPESTATUS[0]}" >> "$GITHUB_STEP_SUMMARY"

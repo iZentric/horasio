@@ -41,7 +41,12 @@ if [ -z "$JAVA_BIN" ]; then
     [ -x "$c" ] && { JAVA_BIN="$c"; break; }
   done
 fi
-[ -x "$JAVA_BIN" ] || { say "ESEC: java lipseste"; exit 3; }
+if [ -z "$JAVA_BIN" ] || [ ! -x "$JAVA_BIN" ]; then
+  say "ESEC: java lipseste. Cautat: PATH, ~/.oxi-tools/jdk*/bin, /usr/lib/jvm/*/bin"
+  say "  PATH=$PATH"
+  say "  HOME=$HOME"
+  exit 3
+fi
 say "   java: $JAVA_BIN"
 
 # --- jar
@@ -175,4 +180,9 @@ say "  gc log:     bench/live/SOAK-GC.log"
 cp "$D/gc.log" "$ROOT/bench/live/SOAK-GC.log" 2>/dev/null
 
 kill -9 "$SRV" 2>/dev/null
-exit "$FAILED"
+# THE EXIT IS THE LAST STATEMENT AND NOTHING FOLLOWS IT.
+# The first version ended with 'say' after a failed guard, and say returns 0 --
+# so a script that could not find a JVM reported success to the runner, twice.
+save=$?
+[ -n "${FAILED:-}" ] && save=$FAILED
+exit "$save"
