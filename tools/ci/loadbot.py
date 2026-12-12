@@ -960,8 +960,9 @@ class Client:
         # A real client does exactly one thing here: it walks away from where
         # it already is. So the circle is centred on the server's own position
         # and `y` stays whatever the teleport said.
-        base_x, base_z = self.x, self.z
-        y = self.y
+        # No cached base: the loop reads self.x/self.y/self.z every tick, and
+        # those are updated by every server teleport. See the note in the move
+        # branch for why a snapshot was wrong.
         ticks = 0
         end = time.time() + seconds
 
@@ -994,11 +995,24 @@ class Client:
                 try:
                     only = getattr(self, "only", "")
                     if move and (not only or only == "move"):
-                        # A slow circle around the bot's own base, 1.5 blocks.
+                        # A SLOW CIRCLE AROUND WHERE THE SERVER SAYS WE ARE.
+                        # ------------------------------------------------
+                        # This used cached `base_x`/`base_z`/`y` from login.
+                        # The server re-teleports a player freely in the first
+                        # seconds -- and every teleport made the cache stale,
+                        # so the bot then reported a position it had already
+                        # been moved away from. The server's answer to that is
+                        # to teleport again, the cache goes stale again, and
+                        # the two never converge.
+                        #
+                        # A real client keeps exactly one position: the last
+                        # one the server confirmed, offset by its own small
+                        # movement. That is what this does now -- read
+                        # self.x/y/z every tick, never a snapshot.
                         ang = ticks * 0.10
-                        nx = base_x + 1.5 * math.cos(ang)
-                        nz = base_z + 1.5 * math.sin(ang)
-                        self.send_position_look(nx, y, nz,
+                        nx = self.x + 0.35 * math.cos(ang)
+                        nz = self.z + 0.35 * math.sin(ang)
+                        self.send_position_look(nx, self.y, nz,
                                                 yaw=(ang * 57.2958) % 360.0,
                                                 pitch=float(rnd.randint(-20, 20)))
                     if dig and (not only or only == "dig") and ticks % 20 == 0:
