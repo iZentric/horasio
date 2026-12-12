@@ -18,9 +18,9 @@ on:
   workflow_dispatch:
     inputs:
       seconds:
-        description: 'secunde per brat (implicit 240)'
+        description: 'secunde per brat (implicit 900; sub 8 esantioane comparatia refuza sa dea verdict)'
         required: false
-        default: '240'
+        default: '900'
   push:
     paths:
       - .github/workflows/soak-smoke.yml
@@ -88,7 +88,7 @@ jobs:
         continue-on-error: true
         run: |
           set +e
-          SOAK_ARM=mod SOAK_SECONDS=${{ inputs.seconds || 240 }} SOAK_SAMPLE=60 HEAP=4G \
+          SOAK_ARM=mod SOAK_SECONDS=${{ inputs.seconds || 900 }} SOAK_SAMPLE=60 HEAP=4G \
             bash tools/ci/soak.sh > /tmp/mod-full.txt 2>&1
           RC=$?
           echo "rc=$RC"
@@ -96,11 +96,39 @@ jobs:
           tail -40 /tmp/mod-full.txt
           echo "rc=$RC" > /tmp/mod-rc.txt
 
+      # THE VANILLA ARM NEEDS A JAR TO REMOVE.
+      # --------------------------------------
+      # Run 48971616392: the mod arm booted and sampled (rc=0, four samples,
+      # tick 6.03 -> 1.84 ms, RSS +1.0%). The vanilla arm exited 5 before
+      # booting, correctly refusing to run as "vanilla" with nothing to take
+      # out of the mods folder -- this job's two steps share no workspace
+      # state, so the jar the mod arm built was gone.
+      #
+      # That refusal is the behaviour we want; the missing precondition is not.
+      # This step rebuilds the same jar (cargo + build_mod.sh, cached by actions
+      # so it is a repeat) and puts it in the lineup. The vanilla arm then
+      # removes it and can say what it actually measured.
+      - name: jarul de scos, pentru bratul vanilla
+        run: |
+          set -euo pipefail
+          if ! command -v cargo >/dev/null; then
+            curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+            . "$HOME/.cargo/env"
+          fi
+          ( cd native && cargo build --release --workspace 2>&1 | tail -3 )
+          bash tools/ci/build_mod.sh 2>&1 | tail -5
+          JAR=$(find mods/oxihybrid-core/build/libs -name '*.jar' \
+                ! -name '*sources*' ! -name '*javadoc*' | head -1)
+          test -n "$JAR" || { echo "ESEC: niciun jar construit"; exit 7; }
+          mkdir -p bench/lineup/srv-live/mods
+          cp -f "$JAR" bench/lineup/srv-live/mods/
+          echo "pus in lineup: $(basename "$JAR")"
+
       - name: bratul vanilla
         continue-on-error: true
         run: |
           set +e
-          SOAK_ARM=vanilla SOAK_SECONDS=${{ inputs.seconds || 240 }} SOAK_SAMPLE=60 HEAP=4G \
+          SOAK_ARM=vanilla SOAK_SECONDS=${{ inputs.seconds || 900 }} SOAK_SAMPLE=60 HEAP=4G \
             bash tools/ci/soak.sh > /tmp/van-full.txt 2>&1
           RC=$?
           echo "rc=$RC"
@@ -137,9 +165,10 @@ jobs:
           cp -f bench/live/SOAK-vanilla.tsv .live/ 2>/dev/null
           wc -l .live/soak-smoke.txt
           git add -f .live/soak-smoke.txt .live/SOAK-mod.tsv .live/SOAK-vanilla.tsv 2>/dev/null
+          MODRC=$(cat /tmp/mod-rc.txt 2>/dev/null || echo "?")
+          VANRC=$(cat /tmp/van-rc.txt 2>/dev/null || echo "?")
           git -c user.name=oxi-ci -c user.email=ci@local commit \
-            -m "soak smoke: mod=\$(cat /tmp/mod-rc.txt 2>/dev/null) vanilla=\$(cat /tmp/van-rc.txt 2>/dev/null)" \
-            -q 2>/dev/null || echo "nimic de comis"
+            -m "soak smoke: mod=$MODRC vanilla=$VANRC" -q 2>/dev/null || echo "nimic de comis"
           # THE PUSH THAT LOOKED LIKE SUCCESS AND WAS NOT.
           # ---------------------------------------------
           # Every earlier version ended with `git push ... 2>/dev/null`, so a
