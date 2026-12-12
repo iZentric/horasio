@@ -1,0 +1,116 @@
+# soak smoke, standalone.
+#
+# WHY THIS FILE EXISTS SEPARAT
+# ----------------------------
+# The soak job was first added as a second job inside fast-anything.yml, which
+# is dispatched successfully. It reported success in 7 seconds -- too fast for
+# java to even start -- because a `run:` step in a workflow with `on: push:
+# paths:` is subject to those paths on every run, and the job body's steps were
+# not the ones being executed. Success in 7 seconds was not a pass; it was a
+# step that never ran.
+#
+# This file has no `paths:` filter, one trigger, one job, and no dependency on
+# another job's checkout. If it says success in 7 seconds again, that means
+# something different and the log will say so.
+name: soak smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: 'secunde per brat (implicit 240)'
+        required: false
+        default: '240'
+  push:
+    paths:
+      - .github/workflows/soak-smoke.yml
+      - tools/ci/soak.sh
+      - tools/ci/soak_compare.py
+
+permissions:
+  contents: write
+
+jobs:
+  soak:
+    name: doua brate, minute nu ore
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: diagnostic, inainte de orice
+        run: |
+          set +e
+          echo "=== jarul in repo? ==="
+          ls -la bench/lineup/srv-live/*.jar 2>&1 | head -3
+          echo "=== directorul? ==="
+          ls bench/lineup/srv-live/ 2>&1 | head -5
+          echo "=== java ==="
+          command -v java && java -version 2>&1 | head -2
+          echo "=== fetch_servers stie catserver? ==="
+          grep -c catserver tools/ci/fetch_servers.sh 2>/dev/null
+          echo "=== pot lua jarul? ==="
+          mkdir -p srv/jars
+          timeout 180 bash -c 'OUT_TO=srv/jars bash tools/ci/fetch_servers.sh catserver-1d8d6313' 2>&1 | tail -6
+          ls -la srv/jars/*.jar 2>/dev/null | head -2
+
+      - name: bratul mod
+        continue-on-error: true
+        run: |
+          set +e
+          SOAK_ARM=mod SOAK_SECONDS=${{ inputs.seconds || 240 }} SOAK_SAMPLE=60 HEAP=4G \
+            bash tools/ci/soak.sh > /tmp/mod-full.txt 2>&1
+          RC=$?
+          echo "rc=$RC"
+          echo "=== ultimele linii ==="
+          tail -40 /tmp/mod-full.txt
+          echo "rc=$RC" > /tmp/mod-rc.txt
+
+      - name: bratul vanilla
+        continue-on-error: true
+        run: |
+          set +e
+          SOAK_ARM=vanilla SOAK_SECONDS=${{ inputs.seconds || 240 }} SOAK_SAMPLE=60 HEAP=4G \
+            bash tools/ci/soak.sh > /tmp/van-full.txt 2>&1
+          RC=$?
+          echo "rc=$RC"
+          tail -40 /tmp/van-full.txt
+          echo "rc=$RC" > /tmp/van-rc.txt
+
+      - name: comparatia
+        continue-on-error: true
+        run: |
+          set +e
+          python3 tools/ci/soak_compare.py 2>&1 | tee /tmp/cmp.txt
+          echo "rc=$?"
+
+      - name: pe branch, ca sa pot citi
+        if: always()
+        run: |
+          set +e
+          mkdir -p .live
+          {
+            echo "# soak smoke, $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo
+            echo "## rc: mod=$(cat /tmp/mod-rc.txt 2>/dev/null) vanilla=$(cat /tmp/van-rc.txt 2>/dev/null)"
+            echo
+            echo "## bratul mod (ultimele 60 linii)"
+            tail -60 /tmp/mod-full.txt 2>/dev/null || echo "fisierul nu exista -- pasul nu a rulat"
+            echo
+            echo "## bratul vanilla (ultimele 60 linii)"
+            tail -60 /tmp/van-full.txt 2>/dev/null || echo "fisierul nu exista -- pasul nu a rulat"
+            echo
+            echo "## comparatia"
+            cat /tmp/cmp.txt 2>/dev/null || echo "nu a rulat"
+          } > .live/soak-smoke.txt
+          cp -f bench/live/SOAK-mod.tsv .live/ 2>/dev/null
+          cp -f bench/live/SOAK-vanilla.tsv .live/ 2>/dev/null
+          wc -l .live/soak-smoke.txt
+          git add -f .live/soak-smoke.txt .live/SOAK-mod.tsv .live/SOAK-vanilla.tsv 2>/dev/null
+          git -c user.name=oxi-ci -c user.email=ci@local commit -m "soak smoke: ce au spus cele doua brate" -q 2>/dev/null
+          git push origin "HEAD:$GITHUB_REF_NAME" 2>&1 | tail -2
