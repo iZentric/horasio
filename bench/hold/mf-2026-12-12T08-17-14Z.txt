@@ -1,0 +1,51 @@
+hold: no receipt -- the run failed before a server booted
+diagnostics: .live/hold-diag.txt (committed by the step above)
+
+the compiler's words, last 40 lines of build_mod.log:
+  compiling the @Mod stub
+  the stub is compile-only; the shipped jar does not contain it, because at
+  runtime Forge provides the real annotation and a duplicate class in a mod
+  jar is how class-loading conflicts start
+  sources include the mixin: 5 file(s)
+  compiling 24 sources (decision layer)
+  minecraft stubs only; the annotations come from the real jar
+  build/mixin-stubs/net/minecraft/network/NettyCompressionEncoder.java:4: error: package io.netty.buffer does not exist
+  import io.netty.buffer.ByteBuf;
+                        ^
+  build/mixin-stubs/net/minecraft/network/NettyCompressionEncoder.java:5: error: package io.netty.channel does not exist
+  import io.netty.channel.ChannelHandlerContext;
+                         ^
+  build/mixin-stubs/net/minecraft/network/NettyCompressionEncoder.java:8: error: package io.netty.channel does not exist
+  public class NettyCompressionEncoder extends io.netty.channel.ChannelOutboundHandlerAdapter {
+                                                               ^
+  build/mixin-stubs/net/minecraft/network/NettyCompressionEncoder.java:16: error: cannot find symbol
+      public void encode(ChannelHandlerContext ctx, ByteBuf in, ByteBuf out) {
+                         ^
+    symbol:   class ChannelHandlerContext
+    location: class NettyCompressionEncoder
+  build/mixin-stubs/net/minecraft/network/NettyCompressionEncoder.java:16: error: cannot find symbol
+      public void encode(ChannelHandlerContext ctx, ByteBuf in, ByteBuf out) {
+                                                    ^
+    symbol:   class ByteBuf
+    location: class NettyCompressionEncoder
+  build/mixin-stubs/net/minecraft/network/NettyCompressionEncoder.java:16: error: cannot find symbol
+      public void encode(ChannelHandlerContext ctx, ByteBuf in, ByteBuf out) {
+                                                                ^
+    symbol:   class ByteBuf
+    location: class NettyCompressionEncoder
+  6 errors
+  FAILED: javac (stubs)
+
+the cargo verdict, last 12 lines:
+  [1m[32m   Compiling[0m oxihybrid-net-stage v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/net_stage)
+  [1m[32m   Compiling[0m oxihybrid-afk-idle v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/afk_idle)
+  [0m[1m[33mwarning[0m[0m[1m: unused import: `oxihybrid_worldgen_noise::random::RandomImpl`[0m
+  [0m  [0m[0m[1m[38;5;12m--> [0m[0mkernels/worldgen_noise/benches/noise.rs:13:5[0m
+  [0m   [0m[0m[1m[38;5;12m|[0m
+  [0m[1m[38;5;12m13[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse oxihybrid_worldgen_noise::random::RandomImpl;[0m
+  [0m   [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [0m   [0m[0m[1m[38;5;12m|[0m
+  [0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_imports)]` on by default[0m
+  
+  [1m[33mwarning[0m[1m:[0m `oxihybrid-worldgen-noise` (bin "noise_bench") generated 1 warning (run `cargo fix --bin "noise_bench"` to apply 1 suggestion)
+  [1m[32m    Finished[0m `release` profile [optimized] target(s) in 3.43s
