@@ -150,15 +150,22 @@ public final class PacketCompressHook {
         final byte[] candidate = pool.drain(produced);
         final long n = PACKETS.incrementAndGet();
         if (n <= PACKETS_BEFORE_TRUST) {
-            // The JDK already produced its own answer into dst, and the caller
-            // passed the count. Compare the two streams byte for byte. Sizes can
-            // differ while decoding identically (different zlib levels emit
-            // different, equally valid streams), so the check is on the decoded
-            // bytes, not on the compressed ones.
-            final byte[] jdk = new byte[produced];
-            if (produced <= dst.length - dstOff) {
-                System.arraycopy(dst, dstOff, jdk, 0, Math.min(produced, dst.length - dstOff));
-            }
+            // DOVADA E PE OCTETII DECOMPRIMATI, NU PE UN BUFFER COPIE.
+            // ---------------------------------------------------
+            // Aici era un `new byte[produced]` plus un `System.arraycopy` din
+            // `dst`, cu un comentariu care promitea "compare the two streams
+            // byte for byte". Copia aceea nu era citita nicaieri -- variabila
+            // `jdk` aparea o singura data, la alocare. Deci fiecare pachet din
+            // primele 512 plătea o alocare si o copiere pentru o comparatie
+            // care nu se intampla, iar comentariul facea codul sa para mai
+            // riguros decat era.
+            //
+            // Comparatia reala e cea de mai jos, si e mai puternica decat ce
+            // promitea comentariul: decompresorul primeste fluxul kernel-ului
+            // si rezultatul trebuie sa fie EXACT octetii originali. Doua
+            // stream-uri zlib de niveluri diferite nu sunt identice ca octeti,
+            // dar trebuie sa se decodifice in aceleasi date -- si asta e
+            // proprietatea care conteaza pentru jucator.
             if (!sameAfterInflate(candidate, src, off, len)) {
                 MISMATCHES.incrementAndGet();
                 disabled = true;
