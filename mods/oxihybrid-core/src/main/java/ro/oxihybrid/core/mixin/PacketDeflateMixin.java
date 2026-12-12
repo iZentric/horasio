@@ -122,6 +122,9 @@ public abstract class PacketDeflateMixin {
     // instance method too. It was static in all four handlers here -- they
     // never matched, and `require = 0` made that silent.
     private void oxi$setInput(Deflater self, byte[] input) {
+        // FIRST LINE, BEFORE ANY GATE. Counting after a gate is how the previous
+        // three versions of this instrument lied.
+        PacketCompressHook.hit("setInput");
         // The real call first. If it throws, the packet was never accepted and
         // there is nothing to remember.
         self.setInput(input);
@@ -133,6 +136,7 @@ public abstract class PacketDeflateMixin {
         at = @At(value = "INVOKE", target = "Ljava/util/zip/Deflater;setInput([BII)V")
     )
     private void oxi$setInputSlice(Deflater self, byte[] input, int off, int len) {
+        PacketCompressHook.hit("setInputSlice");
         self.setInput(input, off, len);
         // NU ALOCA PE FIECARE PACHET.
         // ------------------------
@@ -203,6 +207,7 @@ public abstract class PacketDeflateMixin {
         at = @At(value = "INVOKE", target = "Ljava/util/zip/Deflater;deflate([B)I")
     )
     private int oxi$deflateWhole(Deflater self, byte[] dst) {
+        PacketCompressHook.hit("deflateWhole");
         final int produced = self.deflate(dst);
         if (produced <= 0) {
             return produced;
@@ -215,6 +220,7 @@ public abstract class PacketDeflateMixin {
         at = @At(value = "INVOKE", target = "Ljava/util/zip/Deflater;deflate([BII)I")
     )
     private int oxi$deflate(Deflater self, byte[] dst, int dstOff, int dstLen) {
+        PacketCompressHook.hit("deflate");
         // 1. The JDK's own output is the fallback and the framing authority.
         //    Compressing the input with the kernel does NOT depend on this call,
         //    but a Deflater that refuses to produce anything is a Deflater whose

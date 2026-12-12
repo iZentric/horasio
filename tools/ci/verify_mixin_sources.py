@@ -425,6 +425,19 @@ def check_compress_counters() -> list[str]:
         m = mixin.read_text(encoding="utf-8", errors="replace")
         if "sawPacket(inputLen)" not in m:
             out.append("PacketDeflateMixin does not call sawPacket(inputLen)")
+        # EVERY HANDLER COUNTS ITSELF, ON ITS FIRST LINE.
+        # This is the fourth version of this instrument. The first three all
+        # counted somewhere other than the entry point and all three reported
+        # zero for a mixin that was firing: once inside the callee, once after
+        # the inputLen==0 gate, once only on the decode side. A counter that is
+        # not on an entry point does not measure entries.
+        for handler in ("setInput", "setInputSlice", "deflate", "deflateWhole"):
+            needle = 'PacketCompressHook.hit("' + handler + '")'
+            if needle not in m:
+                out.append("PacketDeflateMixin handler " + handler
+                           + " does not count itself (" + needle + " missing)")
+        if "hits[setInput=" not in h:
+            out.append("PacketCompressHook.stats() does not publish per-handler hits")
         # The call must come BEFORE the size gate. A sawPacket after the gate
         # would report exactly the packets that already passed and reproduce
         # the bug it was added to catch.

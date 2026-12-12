@@ -174,6 +174,42 @@ public final class PacketCompressHook {
      * the caller, load the library -- so a number that cannot distinguish them
      * is not a measurement.
      */
+    /**
+     * WHICH REDIRECT FIRED. Four handlers, four counters, because "the mixin
+     * works" is not one fact.
+     *
+     * <p>Each of {@code oxi$setInput}, {@code oxi$setInputSlice},
+     * {@code oxi$deflateWhole} and {@code oxi$deflate} is a separate injection
+     * with its own target descriptor. They can fail independently and did:
+     * every one of the four was {@code static} for a while, which matched
+     * nothing, while the config-level check reported nothing wrong.
+     *
+     * <p>Counting at the top of {@link #deflateInto} was the third version of
+     * this instrument and still lied, because that method is only reached from
+     * {@code oxi$deflate*} -- never from {@code oxi$setInput}. A zero there
+     * could not distinguish "decode side never ran" from "encode side never
+     * ran". These four counters can.
+     */
+    private static final AtomicLong HIT_SET_INPUT = new AtomicLong();
+    private static final AtomicLong HIT_SET_INPUT_SLICE = new AtomicLong();
+    private static final AtomicLong HIT_DEFLATE_WHOLE = new AtomicLong();
+    private static final AtomicLong HIT_DEFLATE = new AtomicLong();
+    /**
+     * The four handler names, so the summary can say which of them fired rather
+     * than printing a row of zeros.
+     */
+    public static void hit(String handler) {
+        if ("setInput".equals(handler)) {
+            HIT_SET_INPUT.incrementAndGet();
+        } else if ("setInputSlice".equals(handler)) {
+            HIT_SET_INPUT_SLICE.incrementAndGet();
+        } else if ("deflateWhole".equals(handler)) {
+            HIT_DEFLATE_WHOLE.incrementAndGet();
+        } else if ("deflate".equals(handler)) {
+            HIT_DEFLATE.incrementAndGet();
+        }
+    }
+
     /** Called by the mixin for every packet it sees, before any gate. */
     public static void sawPacket(int len) {
         SEEN.incrementAndGet();
@@ -398,6 +434,11 @@ public final class PacketCompressHook {
         sb.append(" entered=").append(entered);
         sb.append(" seen=").append(SEEN.get());
         sb.append(" small=").append(SMALL.get());
+        sb.append(" hits[setInput=").append(HIT_SET_INPUT.get())
+          .append(" setInputSlice=").append(HIT_SET_INPUT_SLICE.get())
+          .append(" deflate=").append(HIT_DEFLATE.get())
+          .append(" deflateWhole=").append(HIT_DEFLATE_WHOLE.get())
+          .append(']');
         if (SEEN.get() == 0) {
             sb.append(" -- the mixin saw no packet at all, so this is an absence,")
               .append(" not a zero");
