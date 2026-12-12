@@ -1,4 +1,35 @@
 {
-  "reason": "noplugins: RuntimeError: procesul a murit in timpul masurarii",
-  "runs": []
+  "reason": null,
+  "runs": [
+    {
+      "plugins": false,
+      "reached_done": true,
+      "died_after_seconds": 4.0,
+      "exit_code": 0,
+      "tail": "urrent.ThreadPoolExecutor.reject(ThreadPoolExecutor.java:830) ~[?:1.8.0_422]\n\tat java.util.concurrent.ThreadPoolExecutor.execute(ThreadPoolExecutor.java:1379) ~[?:1.8.0_422]\n\tat net.minecraft.util.concurrent.DelegatedTaskExecutor.func_213143_f(SourceFile:126) [?:?]\n\tat net.minecraft.util.concurrent.DelegatedTaskExecutor.run(SourceFile:108) [?:?]\n\tat java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1149) [?:1.8.0_422]\n\tat java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624) [?:1.8.0_422]\n\tat java.lang.Thread.run(Thread.java:750) [?:1.8.0_422]\n",
+      "boot_seconds": 48.4,
+      "rss_mean_mb": 799.0,
+      "rss_peak_mb": 799.0,
+      "rss_last_mb": 799.0,
+      "samples": 1,
+      "cpu_cores_used": 1.46,
+      "log_bytes": 11935,
+      "players": 0
+    },
+    {
+      "plugins": true,
+      "reached_done": true,
+      "died_after_seconds": 4.0,
+      "exit_code": 0,
+      "tail": "erver thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld\n[02:35:24] [Server thread/INFO]: ThreadedAnvilChunkStorage (world): All chunks are saved\n[02:35:24] [Server thread/INFO]: Saving chunks for level 'ServerLevel[DIM-1]'/minecraft:the_nether\n[02:35:24] [Server thread/INFO]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved\n[02:35:24] [Server thread/INFO]: Saving chunks for level 'ServerLevel[DIM1]'/minecraft:the_end\n[02:35:24] [Server thread/INFO]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved\n[02:35:24] [Server thread/INFO]: Saving usercache.json\n",
+      "boot_seconds": 126.5,
+      "rss_mean_mb": 2367.7,
+      "rss_peak_mb": 2367.7,
+      "rss_last_mb": 2367.7,
+      "samples": 1,
+      "cpu_cores_used": 1.69,
+      "log_bytes": 20170,
+      "players": 0
+    }
+  ]
 }
