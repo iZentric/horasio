@@ -222,9 +222,26 @@ jobs:
           # ServerLoginNetHandlerMixin:65 with 'Index 5 out of bounds for
           # length 3'. Guessing which of the two paths Arclight wants cost one
           # run; asking both in one run costs 25 seconds.
-          for MODE in fml vanilla; do
+          # FOUR RUNS, EACH ISOLATING ONE THING.
+          # ------------------------------------
+          # The bot has been dropped after joining on every run, and the
+          # server's message (`Index 5 out of bounds for length 3`) has been
+          # identical for three different causes. Guessing cost three runs;
+          # this matrix costs one.
+          #
+          #   plain     what every earlier run did
+          #   nosettings  no Client Settings at all -> is that one packet it?
+          #   hold      no movement packets, just answer keep-alives
+          #   fml       Forge negotiation, which never got past login
+          #
+          # Whichever stays connected names the culprit by elimination.
+          for MODE in vanilla nosettings hold fml; do
             EXTRA=""
-            [ "$MODE" = "fml" ] && EXTRA="--fml"
+            case "$MODE" in
+              fml) EXTRA="--fml";;
+              nosettings) EXTRA="--no-settings";;
+              hold) EXTRA="--play hold";;
+            esac
             echo "-- $MODE"
             python3 ../tools/ci/loadbot.py --port 25598 --count 1 --seconds 20 \
               --play move --warmup 3 $EXTRA \
@@ -273,7 +290,7 @@ jobs:
             # The loop writes per-mode files. This still looked for /tmp/bot.txt,
             # the single-mode name, and printed "(no bot log)" for a run that
             # had two. Naming the files the loop writes is the whole fix.
-            for MODE in fml vanilla; do
+            for MODE in vanilla nosettings hold fml; do
               echo "-- $MODE"
               tail -6 "/tmp/bot-$MODE.txt" 2>/dev/null || echo "   (no log)"
             done
@@ -333,7 +350,7 @@ jobs:
           # vanilla login differ by design -- but one. If neither does, this
           # fails and prints why each one did not.
           JOINED=0
-          for MODE in fml vanilla; do
+          for MODE in vanilla nosettings hold fml; do
             if [ -f "/tmp/bot-$MODE.json" ]; then
               if python3 -c "import json,sys;sys.exit(0 if json.load(open('/tmp/bot-$MODE.json')).get('joined') else 1)"; then
                 JOINED=$((JOINED+1))
@@ -346,7 +363,7 @@ jobs:
               echo "joined: $MODE -> no report at all"
             fi
           done
-          echo "players that got in: $JOINED of 2"
+          echo "players that got in: $JOINED of 4"
           # THE VERDICT GOES INTO THE FILE THAT IS KEPT, NOT JUST STDOUT.
           # Job logs are not downloadable from every environment (they are
           # signed blob URLs that expire), so a verdict that only exists in
@@ -360,7 +377,7 @@ jobs:
           {
             echo
             echo "== who got in"
-            for MODE in fml vanilla; do
+            for MODE in vanilla nosettings hold fml; do
               echo "-- $MODE"
               python3 -c "import json,sys;m='$MODE';r=json.load(open('/tmp/bot-'+m+'.json'));print('   joined=%s alive=%s framing=%s rtt=%s' % (r.get('joined'),r.get('still_connected'),r.get('framing'),r.get('rtt_samples')))" 2>/dev/null \
                 || echo "   (no report)"
@@ -370,7 +387,7 @@ jobs:
               # the other half, and they cost one line to keep.
               python3 -c "import json;r=json.load(open('/tmp/bot-$MODE.json'));f=r.get('sent_frames') or [];print('   threshold=%s frames_sent=%d' % (r.get('threshold'), len(f)));[print('     pid=%#x len=%d head=%s thr=%s' % (x[0],x[1],x[2],x[3])) for x in f[-4:]]" 2>/dev/null || true
             done
-            echo "players that got in: $JOINED of 2"
+            echo "players that got in: $JOINED of 4"
           } >> ../.live/mod-load.txt
           if [ "$JOINED" = "0" ]; then
             echo "FAILED: no bot logged in, so nothing about packet compression"

@@ -159,7 +159,9 @@ def packet(pid: int, payload: bytes, threshold: int | None = None) -> bytes:
 class Client:
     """One connection: handshake, login, then sit there answering keep-alives."""
 
-    def __init__(self, host: str, port: int, name: str, on_join=None):
+    def __init__(self, host: str, port: int, name: str, on_join=None,
+                 no_settings: bool = False):
+        self.no_settings = no_settings
         self.host, self.port, self.name = host, port, name
         self.on_join = on_join
         self.sock = None
@@ -352,7 +354,8 @@ class Client:
                 self.compression = True
                 if self.threshold <= 0:
                     self.threshold = 256
-                self._send_client_settings(force_threshold=self.threshold)
+                if not getattr(self, "no_settings", False):
+                    self._send_client_settings(force_threshold=self.threshold)
                 self.joined = True
                 self._start_reader()
                 if self.on_join:
@@ -993,13 +996,20 @@ def main() -> int:
     # the default any more.
     ap.add_argument("--play", choices=("full", "move", "hold"), default="full",
                     help="full = move+dig+place+chat, move = walk only, hold = keep-alives")
+    # EXPERIMENT, not a feature: skip Client Settings entirely and see whether
+    # the server still drops the bot. If it does not, the culprit is that one
+    # packet. If it does, the culprit is something else, and one packet is
+    # exonerated per run instead of one guess per run.
+    ap.add_argument("--no-settings", action="store_true",
+                    help="log in without sending Client Settings (diagnosis)")
     ap.add_argument("--fml", action="store_true",
                     help="speak Forge's mod negotiation (required for servers with channel mods)")
     ap.add_argument("--warmup", type=float, default=15.0,
                     help="seconds of play before sampling starts")
     a = ap.parse_args()
 
-    clients = [Client(a.host, a.port, f"OxiBot{i:02d}") for i in range(a.count)]
+    clients = [Client(a.host, a.port, f"OxiBot{i:02d}", no_settings=a.no_settings)
+               for i in range(a.count)]
     for c in clients:
         c.fml = a.fml
     t0 = time.time()
