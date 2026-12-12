@@ -1,32 +1,44 @@
-# soak smoke, 2026-12-12T11:51:51Z
+# soak smoke, 2026-12-12T12:07:02Z
 
-## rc: mod=rc=7 vanilla=rc=5
+## rc: mod=rc=0 vanilla=rc=5
 
 ## bratul mod (ultimele 60 linii)
 == soak: 24h fara restart, cu optimizarile noastre
-   2026-12-12T11:51:46Z  heap 4G  esantion la 60s  port 25670
+   2026-12-12T11:59:33Z  heap 4G  esantion la 60s  port 25670
    flag-uri: G1, fara AlwaysPreTouch, -Xlog:gc
    java: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin/java
    jarul nu e pe disc, il aduc (fetch_servers catserver-1d8d6313)...
    adus: catserver-1d8d6313.jar (7.7M)
    jarul nostru nu e in lineup, il construiesc...
-ESEC: build_mod.sh a esuat. Bratul 'mod' fara mod nu e bratul mod.
-    ---------                     -------
-        89311                     36 files
-    == checks
-    ok   META-INF/mods.toml
-    ok   pack.mcmeta
-    MISS oxihybrid-native.properties
-    ok   ro/oxihybrid/core/OxiHybridCore.class
-    ok   oxihybrid-core.mixins.json
-    MISS natives/*.so
-    FAILED: jar is missing files listed above
-  (nici bratul vanilla nu poate rula fara jar de scos, deci comparatia
-   nu exista. Ies fara cifre.)
+   construit: oxihybrid-core-0.1.0.jar
+   bratul MOD: 1 jar(uri), inclusiv al nostru
+   moduri: 1   pluginuri: 0
+   flag-uri acceptate de JVM (verificate inainte de boot)
+   pid 2900, bootez...
+   boot: Done (21.628s)
+   49 chunk-uri forceload. Incep esantioanele.
+  ora 0h0m  tick 6.026ms  rss 2596MB  cpu 82.6%  gc 48 pauze/582.401ms
+  ora 0h1m  tick 3.703ms  rss 2607MB  cpu 72.2%  gc 48 pauze/582.401ms
+  ora 0h2m  tick 3.052ms  rss 2608MB  cpu 63.0%  gc 48 pauze/582.401ms
+  ora 0h3m  tick 1.836ms  rss 2622MB  cpu 56.4%  gc 49 pauze/595.404ms
+
+================ SOAK ================
+  durata: 4 minute, 5 esantioane
+  tick: primul 6.03ms  ultimul 1.84ms  min 1.84  max 6.03
+  degradare: -69.5% fata de primul esantion
+  rss: primul 2596MB  ultimul 2622MB  max 2622MB
+  crestere memorie: +1.0%
+  gc: 595 pauze, 595ms total
+  fractiune din timp: 0.33%
+
+  esantioane: bench/live/SOAK-LAST.tsv
+
+-- jurnalul (ziua de azi langa ziua de ieri) --
+  gc log:     bench/live/SOAK-GC.log
 
 ## bratul vanilla (ultimele 60 linii)
 == soak: 24h fara restart, cu optimizarile noastre
-   2026-12-12T11:51:51Z  heap 4G  esantion la 60s  port 25670
+   2026-12-12T12:07:02Z  heap 4G  esantion la 60s  port 25670
    flag-uri: G1, fara AlwaysPreTouch, -Xlog:gc
    java: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin/java
 ESEC: bratul vanilla nu a gasit jarul nostru in /home/runner/work/horasio/horasio/bench/live/soak-run/mods --
@@ -36,5 +48,5 @@ ESEC: bratul vanilla nu a gasit jarul nostru in /home/runner/work/horasio/horasi
 
 ## comparatia
 == soak compare ==
-  LIPSA: bratul mod are 0 esantioane, minimul e 8 --
+  LIPSA: bratul mod are 4 esantioane, minimul e 8 --
   cu atatea, orice medie e zgomot si orice verdict e o inventie.
