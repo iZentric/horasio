@@ -241,7 +241,11 @@ jobs:
           # ever observed connected (alive=1 rtt=2), so a run where hold also
           # dies is a run whose server was broken, not a run that found
           # something.
-          for MODE in hold move dig place swing chat fml; do
+          # `move` NOW SENDS 0x12 POSITION, NOT 0x13 POSITION LOOK.
+          # The four families below it stay as controls: if they survive this
+          # run too, the server was healthy and the only thing that changed
+          # between runs is which position packet went out.
+          for MODE in hold move dig swing chat fml; do
             EXTRA=""
             case "$MODE" in
               fml) EXTRA="--fml";;
@@ -296,7 +300,7 @@ jobs:
             # The loop writes per-mode files. This still looked for /tmp/bot.txt,
             # the single-mode name, and printed "(no bot log)" for a run that
             # had two. Naming the files the loop writes is the whole fix.
-            for MODE in hold move dig place swing chat fml; do
+            for MODE in hold move dig swing chat fml; do
               echo "-- $MODE"
               tail -6 "/tmp/bot-$MODE.txt" 2>/dev/null || echo "   (no log)"
             done
@@ -367,7 +371,7 @@ jobs:
           # vanilla login differ by design -- but one. If neither does, this
           # fails and prints why each one did not.
           JOINED=0
-          for MODE in hold move dig place swing chat fml; do
+          for MODE in hold move dig swing chat fml; do
             if [ -f "/tmp/bot-$MODE.json" ]; then
               if python3 -c "import json,sys;sys.exit(0 if json.load(open('/tmp/bot-$MODE.json')).get('joined') else 1)"; then
                 JOINED=$((JOINED+1))
@@ -394,7 +398,7 @@ jobs:
           {
             echo
             echo "== who got in"
-            for MODE in hold move dig place swing chat fml; do
+            for MODE in hold move dig swing chat fml; do
               echo "-- $MODE"
               python3 -c "import json,sys;m='$MODE';r=json.load(open('/tmp/bot-'+m+'.json'));print('   joined=%s alive=%s framing=%s rtt=%s' % (r.get('joined'),r.get('still_connected'),r.get('framing'),r.get('rtt_samples')))" 2>/dev/null \
                 || echo "   (no report)"

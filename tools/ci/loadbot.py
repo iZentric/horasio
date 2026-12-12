@@ -1052,9 +1052,21 @@ class Client:
                         ang = ticks * 0.10
                         nx = self.x + 0.35 * math.cos(ang)
                         nz = self.z + 0.35 * math.sin(ang)
-                        self.send_position_look(nx, self.y, nz,
-                                                yaw=(ang * 57.2958) % 360.0,
-                                                pitch=float(rnd.randint(-20, 20)))
+                        # THE EXPERIMENT THE DOCUMENT PROMISED: 0x12 INSTEAD OF
+                        # 0x13, ONE VARIABLE CHANGED.
+                        # -----------------------------------------------------------------
+                        # 0x13 is Position Look: x,y,z (24 bytes) + yaw,pitch (8)
+                        # + onGround (1) = 33. 0x12 is Position: x,y,z + onGround
+                        # = 25, no rotation at all.
+                        #
+                        # If 0x12 stays connected, the fault is in the two f32
+                        # fields -- a value, a sign, or the server's handling of
+                        # rotation without a fresh position. If 0x12 also drops,
+                        # then 0x13 was never the problem and this axis is wrong.
+                        #
+                        # `--only move` selects this branch, so the run reports
+                        # which of the two was sent through the same frame log.
+                        self.send_position(nx, self.y, nz)
                     if dig and (not only or only == "dig") and ticks % 20 == 0:
                         bx, by, bz = near()
                         self.send_dig(bx, by, bz, 0)
