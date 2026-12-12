@@ -259,8 +259,8 @@ class Client:
         # of one end and a guess.
         try:
             self.sent.append((pid, len(frame), frame[:8].hex(), thr))
-            if len(self.sent) > 12:
-                del self.sent[:6]
+            if len(self.sent) > 24:
+                del self.sent[:8]
         except Exception:
             pass
         with self._wlock:
