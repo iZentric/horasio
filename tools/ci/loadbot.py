@@ -956,7 +956,8 @@ class Client:
                 ticks += 1
                 t = time.time()
                 try:
-                    if move:
+                    only = getattr(self, "only", "")
+                    if move and (not only or only == "move"):
                         # A slow circle around the bot's own base, 1.5 blocks.
                         ang = ticks * 0.10
                         nx = base_x + 1.5 * math.cos(ang)
@@ -964,16 +965,16 @@ class Client:
                         self.send_position_look(nx, y, nz,
                                                 yaw=(ang * 57.2958) % 360.0,
                                                 pitch=float(rnd.randint(-20, 20)))
-                    if dig and ticks % 20 == 0:
+                    if dig and (not only or only == "dig") and ticks % 20 == 0:
                         bx, by, bz = near()
                         self.send_dig(bx, by, bz, 0)
                         self.send_dig(bx, by, bz, 2)
-                    if dig and ticks % 40 == 0:
+                    if dig and (not only or only == "place") and ticks % 40 == 0:
                         bx, by, bz = near()
                         self.send_place(bx, by + 1, bz)
-                    if ticks % 3 == 0:
+                    if (not only or only == "swing") and ticks % 3 == 0:
                         self.send_swing()
-                    if chat and ticks % 200 == 0:
+                    if chat and (not only or only == "chat") and ticks % 200 == 0:
                         # Rare, like a player. One chat line every 10 s from 100
                         # bots was a flood, not a chat.
                         self.send_chat(f"oxi {seed}")
@@ -1020,6 +1021,15 @@ def main() -> int:
     # the server still drops the bot. If it does not, the culprit is that one
     # packet. If it does, the culprit is something else, and one packet is
     # exonerated per run instead of one guess per run.
+    # ISOLATION, ONE PACKET TYPE AT A TIME.
+    # The matrix already eliminated Client Settings (`hold` sends none and stays
+    # connected). What remains is the movement set, and each member can be
+    # dropped independently -- so the next run names the packet instead of
+    # another guess naming it. `--only move` sends Position Look alone;
+    # `--only dig` sends Block Dig alone; `--only swing` sends Arm Animation
+    # alone. Whichever one drops the connection is the one that is wrong.
+    ap.add_argument("--only", default="",
+                    help="send only this packet family: move, dig, place, swing, chat")
     ap.add_argument("--no-settings", action="store_true",
                     help="log in without sending Client Settings (diagnosis)")
     ap.add_argument("--fml", action="store_true",
@@ -1032,6 +1042,7 @@ def main() -> int:
                for i in range(a.count)]
     for c in clients:
         c.fml = a.fml
+        c.only = a.only
     t0 = time.time()
     joined = 0
     for c in clients:
