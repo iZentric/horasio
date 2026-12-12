@@ -11,14 +11,14 @@ payload            bytes     jdk-ns    rust-ns     jdk-B    rust-B verdict
 --------------------------------------------------------------------------
 [OxiHybrid/native] packet_zlib: kernel apelat: compresie pachete in Rust, zero obiecte alocate
 [OxiHybrid/native] packet_zlib: 34
-small-256B           256      54700      16351        37        37  3.35x faster
-packet-1KiB         1024      55887      18550       123       146  3.01x faster
-batch-4KiB          4096      15669      10392       468       580  1.51x faster
-chunk-64KiB        65536     147600      61853      6845      8854  2.39x faster
-entropy-64KiB      65536    1089205         -1     65562        -1  REFUSED
+small-256B           256      23074         -1        37        -1  REFUSED
+packet-1KiB         1024      11854         -1       123        -1  REFUSED
+batch-4KiB          4096      16013         -1       468        -1  REFUSED
+chunk-64KiB        65536     168316         -1      6845        -1  REFUSED
+entropy-64KiB      65536    1141355         -1     65562        -1  REFUSED
 
-   faster on 4 payload(s), slower on 0, refused on 1, corrupt on 0
-   native=880 refusals=220 entered=1100 mismatch=0 ratio=0.14 in=15600640B out=2115740B trusted
-RESULT: GO — 4 payload(s) faster, all streams verified.
-== harness exit: 0
-== GO: Rust compressed real bytes, faster, and every stream verified
+   faster on 0 payload(s), slower on 0, refused on 5, corrupt on 0
+   native=0 refusals=1100 entered=1100 seen=0 small=0 -- the mixin saw no packet at all, so this is an absence, not a zero mismatch=0
+RESULT: NO-GO — the kernel refused every payload, so nothing crossed the boundary. The server is safe and Rust is unused; that is a result, not a crash, and it is what the fallback contract promises.
+== harness exit: 3
+== NO-GO: the kernel is loaded and refused every payload
