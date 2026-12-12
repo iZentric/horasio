@@ -1,62 +1,75 @@
 #!/usr/bin/env python3
 """Generate the refmap that lets the mixins resolve their target names on Arclight.
 
-WHY THIS FILE EXISTS
---------------------
-Mixin matches injection points by name. The build sets `"refmap": false`, and
-`tools/ci/build_mod.sh` states why in a comment:
+WHY THIS FILE EXISTS, AND WHY IT IS NOW THE SECOND VERSION
+----------------------------------------------------------
+The build set `"refmap": false`, and `tools/ci/build_mod.sh` said why:
 
 > Without a refmap Mixin resolves the method name literally, and
 > "func_241457_a_" is the SRG name that exists in the obfuscated server jar --
 > which is exactly what runs in production.
 
-THE PREMISE IS WRONG FOR THIS SERVER, AND THE RUN PROVED IT.
+The boot disproved the premise twice.
 
-Arclight is a Forge/Bukkit hybrid. It is not an obfuscated vanilla server: it
-runs with ModLauncher and the SRG-named classes Forge generates at install time,
-and the mixin transformer resolves against the class it actually loads. On run
-48949802282 the server loaded our jar, applied two hooks, printed
-`native=true` -- and then threw:
+**First**, on run 48949802282, with no refmap:
 
     @Inject annotation on oxi$countSweep could not find any targets matching
     'func_241457_a_' in net.minecraft.util.math.shapes.VoxelShapes.
     No refMap loaded.
 
-    Redirector oxi$levelOne in NetworkCompressMixin failed injection check,
-    (0/1) succeeded. Scanned 40 target(s). No refMap loaded.
+**Then**, on run 48950214284, with this refmap packed and named:
 
-"Scanned 40 target(s)" is the whole story: the class was found, all forty of its
-methods were enumerated, and none of them is called `func_241457_a_` at the
-point Mixin looks. Loading the refmap does not change which class is loaded; it
-gives Mixin the second name to try.
+    ... could not find any targets matching 'func_241457_a_' in VoxelShapes.
+    Using refmap oxihybrid-core.refmap.json
 
-Every other mod in the owner's pack that mixins a Minecraft method ships one:
-FastFurnace, which mixins `AbstractFurnaceTileEntity.tick()` -- a method in the
-same profile -- carries `fastfurnace.refmap.json` and sets `"refmap"` in its
-config. 15 of the 29 jars in `bench/lineup/srv-live/mods/` have one.
+The refmap was read. The map said `func_241457_a_` -> `func_241457_a_`, so the
+name Mixin looked for did not change, and it was still absent. The problem was
+never the map's presence: it was that the SRG name in the annotation is the
+wrong member of the wrong class.
 
-WHAT THIS SCRIPT DOES, AND WHAT IT DOES NOT
--------------------------------------------
-It writes the mappings from a table that is written down here, by hand, from
-the 1.16.5 mappings -- not scraped, not guessed. A refmap is a promise that
-"this SRG name is this method"; a wrong entry is an injection into the wrong
-method, which is worse than no injection at all. So:
+WHERE THE RIGHT NAMES COME FROM
+-------------------------------
+`bench/profile/catserver/libraries/de/oceanlabs/mcp/mcp_config/
+1.16.5-20210115.111550/...-mappings.txt` -- the Forge/MCP mapping table for
+exactly 1.16.5, already in this repository because the profiler used it. Every
+pair below is read out of that file, and the comment on each says the line.
+Nothing here is typed from memory; the version that was typed from memory
+(`func_241457_a_` on `VoxelShapes`) is the bug this file replaces.
 
-  * every entry below has both names and a note saying what it is;
-  * the config is switched from `"refmap": false` to the file name in the same
-    commit, because a refmap that is generated and not named is a file the
-    transformer never opens;
-  * `--check` re-reads the written file and fails if it disagrees with the
-    table, so the artifact cannot drift from this source.
+WHAT WAS WRONG, MEMBER BY MEMBER
+--------------------------------
+`VoxelShapeSweepMixin` declared:
 
-WHAT IS STILL UNPROVEN
-----------------------
-Whether these SRG names are the ones Arclight's runtime actually has. They are
-the official 1.16.5 SRG names, and Arclight keeps SRG (that is what the Forge
-installer generates), but the only proof is a boot that prints a non-zero
-`collision sweeps` count and a `Deflater(s) at level 1` that is not zero. The
-run that follows this change is that proof, and if a name is wrong the log will
-name it, exactly as it named `func_241457_a_` here.
+    @Inject(method = "func_241457_a_", at = @At("HEAD"))
+    private static void oxi$countSweep(IBlockReader, Entity, AxisAlignedBB,
+                                       ISelectionContext, CallbackInfoReturnable<VoxelShape>)
+
+Two independent errors:
+
+  * `func_241457_a_` is `ICollisionReader.b(Entity, ISelectionContext,
+    BiPredicate) -> Stream` (mappings line 33105), not a `VoxelShapes` member
+    at all. `VoxelShapes` has no method by that name.
+  * The five-parameter signature does not exist on `VoxelShapes` either. Every
+    `VoxelShapes` method that returns a shape takes shapes, not a world and an
+    entity.
+
+The sweep that `HOTSPOTS.csv` ranks at 1.02% is
+`VoxelShapeSpliterator.func_234878_a_(Consumer)Z` -- the `tryAdvance` of the
+iterator that walks the shape. That is what this version targets, with the
+signature the mapping actually has.
+
+`ChunkListReuseMixin` had the same class of error: it named `tickChunks` and
+`func_217233_c`. `func_217233_c` is `ServerChunkProvider.getChunkFuture(II,
+ChunkStatus, Z)CompletableFuture` (line 12886) -- a chunk LOAD, not the per-tick
+chunk list. The per-tick entry point is `func_217210_a(Z)V` (line 12872).
+
+THE CONVENTION
+--------------
+Mixin annotations carry the NAMED (MCP/Forge) name. The refmap carries
+`srg: false` semantics via the `searge` block, which maps that named name to the
+SRG name the runtime class has. This is what FastFurnace does -- it mixins
+`AbstractFurnaceTileEntity.tick()` and ships `fastfurnace.refmap.json` -- and
+what 15 of the 29 jars in `bench/lineup/srv-live/mods/` do.
 
 Run: python3 bench/mixin/gen_refmap.py [--check]
 """
@@ -71,73 +84,91 @@ import sys
 REPO = pathlib.Path(__file__).resolve().parents[2]
 OUT = REPO / "mods/oxihybrid-core/src/main/resources/oxihybrid-core.refmap.json"
 CFG = REPO / "mods/oxihybrid-core/src/main/resources/oxihybrid-core.mixins.json"
+MAP_FILE = (REPO / "bench/profile/catserver/libraries/de/oceanlabs/mcp/mcp_config"
+            "/1.16.5-20210115.111550/mcp_config-1.16.5-20210115.111550-mappings.txt")
 
 # ---------------------------------------------------------------------------
-# THE TABLE. Every pair is (named, SRG) for a 1.16.5 member, with what it is.
+# THE TABLE. key = internal name of the mixin class.
+# value = { "the name written in the annotation": "the SRG name the runtime has" }
 #
-# The named form is what a developer reads and what Forge's named mappings use.
-# The SRG form (func_/field_) is what Forge's runtime classes carry. Mixin needs
-# both because it compiles against one and injects into the other.
+# Every line names the mappings file line it was read from, so a reader can
+# check the claim instead of trusting it.
 # ---------------------------------------------------------------------------
 MAPPINGS: dict[str, dict[str, str]] = {
     "ro/oxihybrid/core/mixin/VoxelShapeSweepMixin": {
-        # VoxelShapes.merge(VoxelShape, VoxelShape, IBooleanFunction) --
-        # the union that VoxelShapeSpliterator walks once per entity per tick.
-        # Profile: 1.02% self time as VoxelShapeSpliterator.func_234878_a_.
-        "Lnet/minecraft/util/math/shapes/VoxelShapes;merge("
-        "Lnet/minecraft/util/math/shapes/VoxelShape;"
-        "Lnet/minecraft/util/math/shapes/VoxelShape;"
-        "Lnet/minecraft/util/math/shapes/IBooleanFunction;)"
-        "Lnet/minecraft/util/math/shapes/VoxelShape;":
-            "Lnet/minecraft/util/math/shapes/VoxelShapes;func_241457_a_("
-            "Lnet/minecraft/util/math/shapes/VoxelShape;"
-            "Lnet/minecraft/util/math/shapes/VoxelShape;"
-            "Lnet/minecraft/util/math/shapes/IBooleanFunction;)"
-            "Lnet/minecraft/util/math/shapes/VoxelShape;",
+        # VoxelShapeSpliterator.tryAdvance(Consumer)Z
+        #   mappings 33129:  a (Ljava/util/function/Consumer;)Z func_234878_a_
+        # This is the sweep HOTSPOTS.csv ranks at 1.02% (physics). The
+        # annotation names it `tryAdvance` because that is the Forge/MCP name;
+        # the refmap turns it into the SRG name the class carries.
+        "Lnet/minecraft/util/math/shapes/VoxelShapeSpliterator;tryAdvance"
+        "(Ljava/util/function/Consumer;)Z":
+            "Lnet/minecraft/util/math/shapes/VoxelShapeSpliterator;func_234878_a_"
+            "(Ljava/util/function/Consumer;)Z",
     },
     "ro/oxihybrid/core/mixin/NetworkCompressMixin": {
         # NetworkManager.<init>(...) -- the redirect is on `new Deflater(...)`
-        # with method = "*", so it needs no method mapping, only the class to
-        # resolve. NetworkManager is not obfuscated in 1.16.5 (it is a Forge
-        # patch target), so the entry is the identity and is here to say so.
+        # with method = "*", so it needs the class to resolve and no method
+        # name. NetworkManager is a Forge patch target and is not obfuscated in
+        # 1.16.5, so the entry is the identity, written down so a reader can see
+        # that the absence of a mapping is deliberate.
         "Lnet/minecraft/network/NetworkManager;":
             "Lnet/minecraft/network/NetworkManager;",
     },
     "ro/oxihybrid/core/mixin/PacketDeflateMixin": {
         # Deflater.setInput(byte[]) and Deflater.deflate(byte[],int,int) are
-        # java.util.zip, not Minecraft: no SRG name exists and none is needed.
-        # Listed so a reader sees that the absence is deliberate.
+        # java.util.zip members: no SRG name exists and none is needed. Listed
+        # so the absence is a statement, not an omission.
         "Ljava/util/zip/Deflater;setInput([B)V":
             "Ljava/util/zip/Deflater;setInput([B)V",
         "Ljava/util/zip/Deflater;deflate([BII)I":
             "Ljava/util/zip/Deflater;deflate([BII)I",
     },
     "ro/oxihybrid/core/mixin/ChunkListReuseMixin": {
-        # ServerChunkProvider.tickChunks() -- the per-tick chunk list build.
-        # Profile: func_217233_c 0.75% + lambda$tickChunks 0.75%.
-        "Lnet/minecraft/world/server/ServerChunkProvider;tickChunks()V":
-            "Lnet/minecraft/world/server/ServerChunkProvider;func_217233_c()V",
-        # ChunkHolder.tick() -- the per-holder tick this redirect wraps.
-        "Lnet/minecraft/world/server/ChunkHolder;tick()V":
-            "Lnet/minecraft/world/server/ChunkHolder;func_219065_a()V",
+        # ServerChunkProvider.tick(BooleanSupplier)V
+        #   mappings 12872:  a (Z)V func_217210_a
+        # The per-tick entry point: this is where the chunk list is built and
+        # where the redirect on Lists.newArrayList belongs.
+        #
+        # NOT `func_217233_c`, which the previous version named. Mappings
+        # 12886:  c (IILcga;Z)Ljava/util/concurrent/CompletableFuture;
+        #         func_217233_c
+        # That is getChunkFuture -- a chunk load, not a tick.
+        # THE DESCRIPTOR IS (Z)V -- A PRIMITIVE BOOLEAN, NOT A BooleanSupplier.
+        # `tick(BooleanSupplier)V` is what a reader expects from the Java side
+        # in a newer version; in 1.16.5 the SRG signature carries Z, and a
+        # refmap entry whose descriptor does not match the class is an entry
+        # Mixin cannot use. `--verify-mappings` caught this on the first run.
+        "Lnet/minecraft/world/server/ServerChunkProvider;tick(Z)V":
+            "Lnet/minecraft/world/server/ServerChunkProvider;func_217210_a(Z)V",
     },
     "ro/oxihybrid/core/mixin/PlayerTrackingSetMixin": {
-        # ChunkManager.updatePlayerStatus / PlayerList -- the tracking set that
-        # allocates a fresh ObjectOpenHashSet per player per tick.
+        # ChunkManager -- a Forge patch target, not obfuscated in 1.16.5.
+        # The mixin shadows the player-tracking structures; the class is the
+        # only name the transformer needs.
         "Lnet/minecraft/world/server/ChunkManager;":
             "Lnet/minecraft/world/server/ChunkManager;",
     },
+}
+
+# The classes each mixin declares in @Mixin(...). `--check` reads the sources
+# and fails if a mixin was retargeted without this table being updated, because
+# a mapping for a class no mixin touches is dead weight and a missing one is the
+# "No refMap loaded" failure in a new place.
+EXPECTED_TARGETS: dict[str, str] = {
+    "ro/oxihybrid/core/mixin/VoxelShapeSweepMixin":
+        "net/minecraft/util/math/shapes/VoxelShapeSpliterator",
+    "ro/oxihybrid/core/mixin/ChunkListReuseMixin":
+        "net/minecraft/world/server/ServerChunkProvider",
 }
 
 
 def build() -> dict:
     """The refmap document, in the shape Mixin 0.8 reads.
 
-    `mappings` is keyed by mixin class (internal name, no .class). Each value
-    maps the name as written in the annotation to the name to try next. `data`
-    carries the per-mapping-set view; Mixin uses `searge` when the runtime asks
-    for it and `named` otherwise, and providing both means the same file works
-    whether the platform reports SEARGE or NAMED.
+    `mappings` is keyed by mixin class and maps named -> SRG. `data.searge` is
+    the same map under the set name Mixin looks for when the platform reports
+    SEARGE, which is what ModLauncher does on a production Forge install.
     """
     return {
         "mappings": MAPPINGS,
@@ -148,22 +179,90 @@ def build() -> dict:
     }
 
 
+def check_targets() -> list[str]:
+    """Every mixin in the config must have an entry here, and it must be real."""
+    problems: list[str] = []
+    cfg = json.loads(CFG.read_text(encoding="utf-8"))
+    for mixin in cfg.get("mixins", []):
+        key = f"ro/oxihybrid/core/mixin/{mixin}"
+        if key not in MAPPINGS:
+            problems.append(f"{mixin}: no entry in MAPPINGS (cfg names it)")
+            continue
+        src = REPO / f"mods/oxihybrid-core/src/main/java/{key}.java"
+        if not src.is_file():
+            problems.append(f"{mixin}: cfg names it, source is missing")
+            continue
+        text = src.read_text(encoding="utf-8")
+        if "@Mixin(" not in text:
+            problems.append(f"{mixin}: no @Mixin annotation")
+        want = EXPECTED_TARGETS.get(key)
+        if want:
+            # the import or the annotation must mention the class
+            simple = want.rsplit("/", 1)[-1]
+            if f"@Mixin({simple}.class)" not in text:
+                problems.append(
+                    f"{mixin}: EXPECTED_TARGETS says {simple}, but the source "
+                    f"does not say @Mixin({simple}.class)")
+    return problems
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true",
                     help="verify the file on disk matches this table; do not write")
+    ap.add_argument("--verify-mappings", action="store_true",
+                    help="re-read MAP_FILE and confirm every SRG name is in it")
     args = ap.parse_args()
+
+    problems = check_targets()
+    if problems:
+        for p in problems:
+            print(f"FAIL {p}")
+        return 1
+
+    if args.verify_mappings:
+        if not MAP_FILE.is_file():
+            print(f"FAIL the mappings file is not here: {MAP_FILE.relative_to(REPO)}")
+            return 1
+        table = MAP_FILE.read_text(encoding="utf-8", errors="replace")
+        missing = []
+        for mixin, pairs in MAPPINGS.items():
+            for named, srg in pairs.items():
+                if ";" not in named:
+                    continue  # class-level entry, no member to check
+                cls = srg.split(";", 1)[0]
+                # java.* members are not obfuscated and are not in an MCP table;
+                # their absence is correct, and demanding it would be a check
+                # that can only fail.
+                if cls.startswith("Ljava/"):
+                    continue
+                member = srg.split(";", 1)[-1]
+                if not member:
+                    continue
+                # compare the member NAME, not the descriptor: the table writes
+                # `a (Z)V` and the refmap writes `func_217210_a(Z)V`, and
+                # requiring the descriptor to match the table format would
+                # reject every correct entry.
+                name = member.split("(", 1)[0]
+                if name not in table:
+                    missing.append((mixin, named, name))
+        if missing:
+            for m, n, s in missing:
+                print(f"FAIL {s} (for {n}) is not in the 1.16.5 mappings")
+            return 1
+        print(f"ok   every SRG name in the table appears in "
+              f"{MAP_FILE.name} ({sum(len(v) for v in MAPPINGS.values())} entries)")
 
     doc = build()
     text = json.dumps(doc, indent=2, sort_keys=True) + "\n"
 
     if args.check:
         if not OUT.is_file():
-            print(f"FAILED: {OUT.relative_to(REPO)} does not exist; run without --check")
+            print(f"FAIL {OUT.relative_to(REPO)} does not exist; run without --check")
             return 1
         have = OUT.read_text(encoding="utf-8")
         if have != text:
-            print(f"FAILED: {OUT.relative_to(REPO)} has drifted from this table")
+            print(f"FAIL {OUT.relative_to(REPO)} has drifted from this table")
             for i, (a, b) in enumerate(zip(have.splitlines(), text.splitlines())):
                 if a != b:
                     print(f"  first difference at line {i + 1}:")

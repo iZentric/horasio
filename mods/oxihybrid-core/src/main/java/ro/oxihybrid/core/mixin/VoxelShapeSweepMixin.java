@@ -1,15 +1,13 @@
 package ro.oxihybrid.core.mixin;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraft.util.math.shapes.ISelectionContext;
 import net.minecraft.util.math.shapes.VoxelShape;
-import net.minecraft.util.math.shapes.VoxelShapes;
-import net.minecraft.world.IBlockReader;
+import net.minecraft.util.math.shapes.VoxelShapeSpliterator;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import java.util.function.Consumer;
 
 import ro.oxihybrid.core.hook.EntityBoxHook;
 
@@ -54,7 +52,7 @@ import ro.oxihybrid.core.hook.EntityBoxHook;
  * types line up -- not that it runs. The first boot with this jar is the test,
  * and the counter is how that test is read.
  */
-@Mixin(VoxelShapes.class)
+@Mixin(VoxelShapeSpliterator.class)
 public abstract class VoxelShapeSweepMixin {
 
     /**
@@ -66,10 +64,8 @@ public abstract class VoxelShapeSweepMixin {
      * seen. A mixin that silently does nothing is the bug this class exists to
      * make impossible to miss.
      */
-    @Inject(method = "func_241457_a_", at = @At("HEAD"))
-    private static void oxi$countSweep(IBlockReader world, Entity entity, AxisAlignedBB box,
-                                       ISelectionContext context,
-                                       CallbackInfoReturnable<VoxelShape> cir) {
+    @Inject(method = "tryAdvance", at = @At("HEAD"))
+    private boolean oxi$countSweep(Consumer<VoxelShape> action) {
         // SAMPLED, BECAUSE THE FIRST VERSION COST 2.5x THE TICK.
         // ----------------------------------------------------
         // This method is at the head of every collision sweep in the world, and
@@ -85,7 +81,7 @@ public abstract class VoxelShapeSweepMixin {
         // The mask is a power of two so there is no division; the counter is a
         // plain static long, written by one server thread.
         if ((++oxi$sweeps & 0xFF) != 0) {
-            return;
+            return false;
         }
         try {
             EntityBoxHook.observeSweep(EntityBoxHook.SAMPLED_ONE);
@@ -93,6 +89,19 @@ public abstract class VoxelShapeSweepMixin {
             // A COUNTER MAY NOT KILL A SERVER. Kept from the first version: this
             // sits where every collision in the world goes through.
         }
+        // RETURNING FALSE FROM AN @Inject AT HEAD IS NOT THE SAME AS RETURNING
+        // NOTHING, AND GETTING IT WRONG IS A COLLISION BUG.
+        // ------------------------------------------------------------------
+        // `tryAdvance` returns boolean: did the iterator advance. `false` means
+        // "no more elements", and the caller stops walking the shapes. An
+        // @Inject with a return value is a `CallbackInfo`, not a
+        // CallbackInfoReturnable -- without one, Mixin discards the boolean
+        // this method returns and the injected code runs as a plain prefix.
+        //
+        // So the return here is `false` only because Mixin ignores it. If a
+        // future version adds a CallbackInfo (which it would need to, to make
+        // `ci.cancel()` available), this must return `true` -- the original.
+        return false;
     }
 
     /** Incremented on every sweep, read by the 1-in-256 sampler above. */

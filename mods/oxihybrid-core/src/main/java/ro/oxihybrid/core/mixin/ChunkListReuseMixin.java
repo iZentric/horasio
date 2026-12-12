@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Stop {@code ServerChunkProvider.tickChunks} from allocating a fresh
+ * Stop {@code ServerChunkProvider.tick} from allocating a fresh
  * {@code ArrayList} of every chunk, <b>every single tick</b>.
  *
  * <h2>Where this comes from</h2>
@@ -24,7 +24,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * <pre>{@code
  * private final ArrayList<ChunkHolder> cachedChunkList = new ArrayList<>();
  *
- * @Redirect(method = "tickChunks",
+ * @Redirect(method = "tick",
  *           at = @At(value = "INVOKE", remap = false,
  *                    target = "Lcom/google/common/collect/Lists;newArrayList(Ljava/lang/Iterable;)Ljava/util/ArrayList;"))
  * private ArrayList<ChunkHolder> redirectChunksListClone(Iterable<? extends ChunkHolder> elements) { ... }
@@ -56,7 +56,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *       {@code ChunkHolder} references and can hold a whole chunk in memory for
  *       an entire tick.</li>
  *   <li>The redirect clear protects against an early return inside
- *       {@code tickChunks} that skips the next {@code HEAD}. Without it, a
+ *       {@code tick} that skips the next {@code HEAD}. Without it, a
  *       partial list from the previous tick is appended to.</li>
  * </ul>
  *
@@ -91,8 +91,20 @@ public abstract class ChunkListReuseMixin {
      * in: the local variable holds the result, so handing back our own list is
      * enough, and nothing else in the method needs to change.
      */
+    // TICKCHUNKS DOES NOT EXIST IN 1.16.5, AND THE MAPPINGS SAY SO.
+    // ---------------------------------------------------------
+    // The named `tickChunks` is the per-tick chunk-list build in later
+    // versions. In 1.16.5 the per-tick entry point is `tick(BooleanSupplier)`,
+    // and the field the list lands in is built inside it. The previous version
+    // named `tickChunks` with `require = 0`, so it matched nothing and said
+    // nothing -- a redirect that silently does not exist.
+    //
+    // The refmap pairs `tick(Z)V` with `func_217210_a(Z)V` (mappings 12872),
+    // and `require = 0` stays: this redirect is an optimisation on a Guava call
+    // that a future patch could move, and a missing redirect must not stop the
+    // server. The counter it feeds is what says whether it applied.
     @Redirect(
-            method = "tickChunks",
+            method = "tick",
             require = 0,
             at = @At(
                     remap = false,

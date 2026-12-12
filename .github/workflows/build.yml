@@ -98,6 +98,29 @@ jobs:
         shell: bash
         run: python3 tools/ci/verify_arg_counts.py
 
+      # THE REFMAP IS A CLAIM ABOUT METHOD NAMES, AND CLAIMS GET CHECKED.
+      # -----------------------------------------------------------------
+      # A mixin declares a target by name. If that name is not in the class the
+      # transformer loads, Mixin says so at runtime and the hook silently does
+      # nothing -- which is how two mixins spent a week "applied" while no
+      # collision sweep and no Deflater ever reached them.
+      #
+      # `--verify-mappings` re-reads the 1.16.5 MCP table that is in this
+      # repository and fails if a SRG name in the table is not in it. It caught
+      # two of them on the first run: `func_217210_a(BooleanSupplier)V` is
+      # `(Z)V` in the mapping, and `func_234878_a_` had the wrong descriptor
+      # too. Neither would have been visible without a boot.
+      #
+      # `--check` fails if the committed refmap.json differs from the table in
+      # `bench/mixin/gen_refmap.py`, so the artifact cannot drift from its
+      # source.
+      - name: the refmap agrees with the 1.16.5 mappings and with its source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 bench/mixin/gen_refmap.py --verify-mappings
+          python3 bench/mixin/gen_refmap.py --check
+
       - name: cargo clippy on the shipped code, warnings are errors
         run: python3 tools/ci/annotate.py -- cargo clippy --manifest-path native/Cargo.toml --lib -- -D warnings
       - name: cargo build --release

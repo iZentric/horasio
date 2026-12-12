@@ -188,17 +188,45 @@ package net.minecraft.network;
 public class NetworkManager {
 }
 """,
+    # THE SWEEP ITSELF, NOT THE CLASS THAT SOUNDS LIKE IT.
+    # -------------------------------------------------
+    # This stub used to declare `VoxelShapes.func_241457_a_(IBlockReader,
+    # Entity, AxisAlignedBB, ISelectionContext)`. That method does not exist.
+    # The stub was the only reason it compiled, and it is why the mixin failed
+    # at runtime with "could not find any targets matching", twice:
+    #
+    #   run 48949802282: ... 'func_241457_a_' in VoxelShapes. No refMap loaded.
+    #   run 48950214284: ... 'func_241457_a_' in VoxelShapes. Using refmap
+    #                    oxihybrid-core.refmap.json
+    #
+    # The refmap being loaded changed nothing, because the name was wrong and
+    # the signature was wrong. `func_241457_a_` is
+    # ICollisionReader.b(Entity, ISelectionContext, BiPredicate)Stream
+    # (mappings 33105). VoxelShapes has no such member at all.
+    #
+    # The member the profile actually ranks is
+    # VoxelShapeSpliterator.func_234878_a_(Consumer)Z (mappings 33129) -- the
+    # tryAdvance of the iterator that walks the shape. So the stub is that
+    # class, with that method, and a signature a real implementation could
+    # have. A stub that mirrors a method nobody wrote is a compile that proves
+    # nothing.
+    "net/minecraft/util/math/shapes/VoxelShapeSpliterator.java": """
+package net.minecraft.util.math.shapes;
+
+import java.util.function.Consumer;
+
+public class VoxelShapeSpliterator implements java.util.Iterator<VoxelShape> {
+    public boolean tryAdvance(Consumer<? super VoxelShape> action) {
+        return false;
+    }
+    @Override public boolean hasNext() { return false; }
+    @Override public VoxelShape next() { return null; }
+}
+""",
     "net/minecraft/util/math/shapes/VoxelShapes.java": """
 package net.minecraft.util.math.shapes;
 
 public final class VoxelShapes {
-    public static VoxelShape func_241457_a_(
-            net.minecraft.world.IBlockReader world,
-            net.minecraft.entity.Entity entity,
-            net.minecraft.util.math.AxisAlignedBB box,
-            ISelectionContext context) {
-        return VoxelShapes.empty();
-    }
     public static VoxelShape empty() { return null; }
 }
 """,
