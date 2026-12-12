@@ -13,3 +13,26 @@
 ro/oxihybrid/core/NativePerf.class  wrappers for clumps_xp, tick_budget, tick_loop and random_tick exist and nothing on a tick path calls them; a caller here means a real tick hook, not a smoke test
 ro/oxihybrid/core/net/PacketAdmit.class  the admission decision (book-ban and chunk-ban frames refused before Netty allocates) has a working JNI surface and 11 golden vectors, and no inbound packet path calls it; the caller has to run in Netty's decoder, before the frame is copied, and that is a mixin on the packet reader, not a method on a class in this jar
 ro/oxihybrid/longmap/NativeLongMap.class  measured nine times at 0.58-0.72x of fastutil's Long2ObjectLinkedOpenHashMap (bench/long_map/VERDICT.md): fastutil stores 32-bit values, so it fits twice as many entries per cache line, and the Rust map loses on the lookup the profile ranks first; it is in the jar because the parity harness uses it, and it must NOT get a caller on a tick path until a measurement says otherwise
+
+# --- mixins off the config, same idea: present, justified, not loaded ---------
+#
+# PacketDeflateMixin / NetworkCompressMixin
+#   Both target net.minecraft.network.NettyCompressionEncoder. Both are out of
+#   mixins.json. NetworkCompressMixin failed its injection and was removed; the
+#   class then still could not be reflected on (MixinTransformerError), which
+#   left PacketDeflateMixin as the only remaining candidate. Its four handlers
+#   each got their own counter and all four read zero on a run with connected
+#   players and compression announced seven times:
+#
+#     hits[setInput=0 setInputSlice=0 deflate=0 deflateWhole=0]
+#
+#   Back in when a bytecode reading of the real Arclight jar says where the
+#   Deflater is constructed and whether `encode` exists under that name.
+#   MethodProbe.describeCompressionEncoder() prints exactly that and is wired to
+#   run -- it just cannot read the class while either mixin is present.
+#
+# PlayerTrackingSetMixin
+#   Shadowed a field that does not exist twice (`playersTracking`, then
+#   `field_219403_c` at the wrong slot). docs/HOTSPOTS.csv has zero rows naming
+#   EntityTracker or player tracking, so there is no measurement in favour of a
+#   third guess. Out until a profile row asks for it.

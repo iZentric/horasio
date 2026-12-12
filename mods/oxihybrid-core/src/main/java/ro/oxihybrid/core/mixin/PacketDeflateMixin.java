@@ -54,6 +54,44 @@ import ro.oxihybrid.core.net.PacketCompressHook;
 // into an injection error. This file's four redirects all carried it, which is
 // why the input capture has been reporting OXI_INPUT as null since the day it
 // was written.
+// NOT IN THE CONFIG, AND THIS IS THE HARDEST ONE TO WRITE DOWN.
+// ------------------------------------------------------------
+// Four versions of the counter were built to find out whether these handlers
+// fire. All four reported zero, and the fourth measured each handler
+// separately:
+//
+//   hits[setInput=0 setInputSlice=0 deflate=0 deflateWhole=0]
+//
+// So none of the four redirects runs. And the reason is not that Mixin failed
+// to apply them -- there is no `Mixin apply failed` for this class in any run.
+// The reason is that the class itself cannot be loaded cleanly:
+//
+//   NettyCompressionEncoder: could not read the class (MixinTransformerError)
+//
+// That line was read with NetworkCompressMixin still in the config and blamed
+// on it. NetworkCompressMixin was removed, the class was re-probed on the next
+// boot, and the error is identical. Only one mixin still touches
+// NettyCompressionEncoder, and it is this one.
+//
+// What that means concretely: a mixin that is accepted and then never invoked
+// does not leave the target class in a state the JVM can reflect on. Whether
+// `encode` exists on Arclight's copy under that name is exactly the open
+// question -- `Scanned 1 target` from the other mixin suggests Mono could scan
+// the class but `new Deflater` was not in the methods it was told about.
+//
+// It comes out for one reason: a class that cannot be loaded is worse than a
+// hook that does not fire. Packet compression is not on the hot path this
+// project measures -- the collision hook is, and it reports 100k+ sweeps per run
+// with this file out of the config.
+//
+// It goes back when there is a bytecode reading of NettyCompressionEncoder from
+// the actual jar: the method list, the field list, and where the Deflater is
+// constructed. MethodProbe.describeCompressionEncoder() is already wired to
+// print that -- it just cannot, while this mixin is present.
+//
+// The verifier accepts a mixin off the config only if the source says why:
+// `NOT IN THE CONFIG` in the first 4000 characters. This is a debt register
+// entry, not a deletion.
 @Mixin(NettyCompressionEncoder.class)
 public abstract class PacketDeflateMixin {
 
