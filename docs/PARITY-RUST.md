@@ -310,6 +310,47 @@ Ce s-a schimbat la instrument, ca următorul să nu repete cele șase presupuner
 
 ---
 
+### Compresia: de ce `native=0` era o absență, și ce a arătat contorul
+
+`packet compress: UNPROVEN -- native=0` a stat neschimbat în fiecare log, și
+însemna ceva diferit de ce părea. Contorul care lipsea a fost adăugat, iar
+rezultatul e o propoziție, nu un zero:
+
+```
+packet compress: UNPROVEN -- native=0 refusals=0 entered=0 seen=0 small=0
+  -- the mixin saw no packet at all, so this is an absence, not a zero
+```
+
+Prima încercare a pus contorul în locul greșit: `ENTERED` era incrementat în
+`deflateInto`, adică în **callee**, și raporta opinia callee-ului despre pachetele
+pe care caller-ul le aruncase deja la poarta `inputLen < NATIVE_MIN`. `seen=` e
+mărturia caller-ului, în mixin, **înainte** de orice poartă. Diferența dintre cele
+două contoare e diferența dintre „am fost întrebat și am refuzat" și „n-am fost
+întrebat niciodată".
+
+Ce spune lanțul, acum cu cifre:
+
+1. `NetworkCompressMixin` **pică** la injectare —
+   `Redirector oxi$levelOne … failed injection check (0/1). Scanned 1 target(s)`.
+2. Fără el, nivelul de compresie nu se schimbă, dar **Set Compression e totuși
+   trimis** — botul îl vede de 7 ori într-un run.
+3. `NettyCompressionEncoder.encode` nu e chemat pe calea aceea: `seen=0` pe un
+   server cu jucători conectați și cu compresia anunțată.
+
+Deci `PacketDeflateMixin` **nu e vinovat** — nici măcar nu i se dă ocazia. Ce
+trebuie reparat e pasul 1, iar `func_179299_a` e singura metodă cu parametru de pe
+`NettyCompressionEncoder` (mappings 7246). `Scanned 1 target` spune că Mono a găsit
+clasa și a scanat-o, dar nu a găsit invocația `NEW Deflater` în ea — deci
+`Deflater`-ul nu se construiește în `setThreshold` pe Arclight. Următorul pas e să
+se citească `<init>` și `func_179299_a` din bytecode-ul real, nu din mappings.
+
+**Ce e sigur**: `ChunkListReuseMixin` și `VoxelShapeSweepMixin` se aplică (primul
+fără eroare, al doilea cu 103424 baleieri numărate în același run). Doar cele două
+care ating compresia sunt oarbe, și amândouă dintr-un singur motiv — un injector
+care nu prinde, nu un kernel care refuză.
+
+---
+
 Ce **nu** s-a dovedit: că `PacketDeflateMixin` și `ChunkListReuseMixin` se aplică.
 Primul are redirect-uri cu `require = 0` și nu are încă un contor care să spună
 dacă a prins; al doilea la fel. `VoxelShapeSweepMixin` e singurul cu dovadă.
