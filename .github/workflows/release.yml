@@ -78,6 +78,30 @@ jobs:
           cd native && cargo build --release --workspace 2>&1 | tail -5 && cd ..
           ls -1sh target/release/*.so || ls -1sh native/target/release/*.so
 #
+      # THE MIXIN ANNOTATIONS, BEFORE THE JAR, BECAUSE A JAR WITHOUT THEM IS A
+      # JAR THAT REPORTS "native active" AND NEVER CALLS THE KERNEL.
+      # ---------------------------------------------------------------------
+      # `build_mod.sh` compiles `core/mixin/*.java` only when it is given a jar
+      # that really contains `org.spongepowered.asm.mixin.Mixin`. Without one it
+      # prints "no MIXIN_SERVER_JAR: ... this build will produce a jar WITHOUT
+      # it", sets MIXIN_OK=0, and ships anyway -- the reachability check then
+      # fails the build on purpose.
+      #
+      # This workflow released v0.1 and v0.2 without this step. Whether those
+      # jars carried the mixins depends on whether MIXIN_SERVER_JAR happened to
+      # be set in the environment, and nothing here set it. That is the exact
+      # ambiguity `tools/ci/build_mod.sh` was rewritten to make impossible.
+      - name: the Mixin annotations, from a jar that really has them
+        run: |
+          set -uo pipefail
+          bash tools/ci/fetch_mixin_jar.sh "" build/mixin-annotations.jar
+          test -s build/mixin-annotations.jar \
+            || { echo "::error::no Mixin annotations; the jar would ship without mixins"; exit 1; }
+          unzip -l build/mixin-annotations.jar \
+            | grep -q 'org/spongepowered/asm/mixin/Mixin.class' \
+            || { echo "::error::the jar fetched has no Mixin.class"; exit 1; }
+          echo "MIXIN_SERVER_JAR=$PWD/build/mixin-annotations.jar" >> "$GITHUB_ENV"
+#
       - name: build the jar
         run: |
           # Same two scripts the lineup's mod job runs. If they disagree with
@@ -91,8 +115,49 @@ jobs:
         run: |
           JAR=mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar
           unzip -p "$JAR" oxihybrid-native.properties | tee /tmp/nat.txt
-          grep -c '^library\.[0-9]*\.name=' /tmp/nat.txt | xargs -I{} test {} -eq 4 \
-            || { echo "FAILED: manifest does not name all four libraries"; exit 1; }
+          # THE COUNT IS NOT A CONSTANT, AND IT USED TO BE.
+          # --------------------------------------------
+          # This line read `-eq 4` for four days. It was true on the day it was
+          # written; the tree now packs nine libraries. A tag cut against this
+          # file would have failed here with "manifest does not name all four
+          # libraries" while the manifest named all nine correctly -- a check
+          # that measures the past instead of the artifact.
+          #
+          # So the expected count comes from the manifest itself: every index the
+          # manifest names must have both a .name and a .platform, and the
+          # highest index must equal count-1 with no gaps. A missing library
+          # still fails; a tenth library added tomorrow does not.
+          python3 - <<'PY'
+          import re, subprocess, sys, zipfile
+          JAR = 'mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar'
+          txt = open('/tmp/nat.txt', encoding='utf-8').read()
+          count = re.search(r'^native\.count=(\d+)$', txt, re.M)
+          names = {int(m.group(1)): m.group(2) for m in
+                   re.finditer(r'^library\.(\d+)\.name=(\S+)$', txt, re.M)}
+          plats = {int(m.group(1)): m.group(2) for m in
+                   re.finditer(r'^library\.(\d+)\.platform=(\S+)$', txt, re.M)}
+          if not count:
+              sys.exit("FAILED: no native.count in the manifest")
+          n = int(count.group(1))
+          if n < 1:
+              sys.exit("FAILED: native.count is %d" % n)
+          missing = [i for i in range(n) if i not in names or i not in plats]
+          if missing:
+              sys.exit("FAILED: native.count=%d but indices %r have no name/platform"
+                       % (n, missing))
+          extra = [i for i in names if i >= n]
+          if extra:
+              sys.exit("FAILED: native.count=%d but indices %r exist" % (n, extra))
+          in_jar = {n_.rsplit('/', 1)[-1]
+                    for n_ in zipfile.ZipFile(JAR).namelist()
+                    if n_.startswith('natives/') and n_.endswith('.so')}
+          not_packed = [names[i] for i in range(n) if names[i] not in in_jar]
+          if not_packed:
+              sys.exit("FAILED: manifest names %r, jar does not contain them"
+                       % not_packed)
+          print("manifest and jar agree on %d libraries: %s"
+                % (n, ", ".join(names[i] for i in range(n))))
+          PY
           grep -q '^library.0.name=' /tmp/nat.txt \
             || { echo "FAILED: no index 0 in the manifest"; exit 1; }
           # The first library must really export the ABI symbol. This is the
