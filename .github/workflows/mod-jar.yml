@@ -305,6 +305,9 @@ jobs:
             # The stack trace is long and its first lines -- the ones that say
             # WHAT threw -- are exactly the ones `tail -25` cuts off. So the
             # first 40 lines of the first exception are kept separately.
+            echo "== what the bot could not parse (it counts, it does not die)"
+            grep -aiE "bad packet|unknown id|skipped" boot.log | head -5 || true
+            echo
             echo "== the first exception, from its head"
             grep -a -A40 -m1 -E "Exception|Error:" boot.log \
               | head -40 || echo "   (no exception in the log)"
