@@ -390,4 +390,36 @@ final class NativeProbe {
      * funcția {@code ohi_abi_version}.
      */
     private static native int nativeAbiVersion();
+
+    /**
+     * The cheapest possible crossing, for {@link ro.oxihybrid.core.hook.CallEconomy}.
+     *
+     * <p><b>Why this is public when {@code nativeAbiVersion} is private.</b> The
+     * private one is the probe: it is called once, to decide whether the library
+     * is the one we built. This one is the ruler: it is called twenty thousand
+     * times in a row, and the question is not what it returns but how long the
+     * loop takes. A body that does nothing is exactly what a ruler needs --
+     * anything it computed would be measured as part of the crossing.
+     *
+     * <p>It returns the ABI version rather than a constant so that the JIT
+     * cannot fold the call away on a future JVM that gets clever about native
+     * methods with no observable effect. It is not {@code nativeAbiVersion}
+     * itself for a duller reason: that one is allowed to throw when the library
+     * is absent, and a measurement routine must not confuse "no library" with
+     * "a very fast crossing".
+     *
+     * @return the library's ABI version, or NaN's integer cousin -1 when the
+     *         library is not loaded
+     */
+    public static int abiVersionForEconomy() {
+        if (!ro.oxihybrid.core.NativeLibrary.isLoaded()) {
+            return -1;
+        }
+        try {
+            return nativeAbiVersion();
+        } catch (UnsatisfiedLinkError | RuntimeException e) {
+            ro.oxihybrid.core.NativeLibrary.notePerfFallback(e);
+            return -1;
+        }
+    }
 }

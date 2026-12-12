@@ -2,6 +2,7 @@ package ro.oxihybrid.core;
 
 import net.minecraftforge.fml.common.Mod;
 import ro.oxihybrid.core.backend.BackendSelector;
+import ro.oxihybrid.core.hook.CallEconomy;
 import ro.oxihybrid.core.hook.EntityBoxHook;
 
 import java.util.logging.Logger;
@@ -85,6 +86,37 @@ public final class OxiHybridCore {
             }
         } else {
             LOG.info("OxiHybrid kernel: nemasurat (partea nativa nu e activa)");
+        }
+
+        // GRANITA, MASURATA PE MASINA ASTA, LA PORNIRE.
+        // ------------------------------------------
+        // Fiecare kernel nativ are acelasi compromis: un drum Java->Rust costa
+        // zeci de nanosecunde, iar munca pe care o face poate fi mai mica decat
+        // atat. Masuratorile din repo arata ambele directii: `spatial_hash` e
+        // de 3x mai LENT la 64 de entitati si de 5,36x mai rapid la 4096.
+        // Pragul dintre ele difera de la masina la masina si de la kernel la
+        // kernel, iar pana acum fiecare prag din cod era o constanta aleasa de
+        // cineva (`MIN_BATCH = 64`, `NATIVE_MIN = 256`) cu un comentariu care
+        // rationa despre nanosecunde -- rationament bun, numar ghicit.
+        //
+        // Linia asta inlocuieste ghicitul cu o masuratoare facuta chiar aici,
+        // pe procesorul care ruleaza serverul, cu JIT-ul asta, acum. Pleaca de
+        // la o metoda nativa care nu face nimic: timpul ei ESTE traversarea.
+        //
+        // Nu promite un castig. Spune unde incepe sa merite si, cand nu merita
+        // deloc, spune exact asta -- ca nimeni sa nu poata citea in log un
+        // "nativ activ" si sa creada ca s-a optimizat ceva.
+        //
+        // Se face dupa self-test si inainte de orice altceva, pentru ca e
+        // singurul numar din tot raportul care nu poate fi dedus din altceva.
+        try {
+            final boolean nativeOn = selector.decide().usesNative();
+            final CallEconomy.Profile economy = CallEconomy.measure(nativeOn);
+            LOG.info("OxiHybrid granita: " + economy.summary());
+        } catch (Throwable t) {
+            // O masuratoare care arunca la pornire nu are voie sa impiedice
+            // pornirea. Se spune in log si atat.
+            LOG.warning("OxiHybrid granita: nemasurata: " + t);
         }
 
         // THE COUNTER THAT PROVES THE MIXIN APPLIED, READ ONCE AT SHUTDOWN.
