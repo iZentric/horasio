@@ -107,15 +107,24 @@ MAPPINGS: dict[str, dict[str, str]] = {
             "(Ljava/util/function/Consumer;)Z",
     },
     "ro/oxihybrid/core/mixin/NetworkCompressMixin": {
-        # NetworkManager.<init>(...) -- the redirect is on `new Deflater(...)`
-        # with method = "*", so it needs the class to resolve and no method
-        # name. NetworkManager is a Forge patch target and is not obfuscated in
-        # 1.16.5, so the entry is the identity, written down so a reader can see
-        # that the absence of a mapping is deliberate.
-        "Lnet/minecraft/network/NetworkManager;":
-            "Lnet/minecraft/network/NetworkManager;",
+        # NettyCompressionEncoder.setThreshold(I)V
+        #   mappings 7243:  a (I)V func_179299_a
+        # The Deflater is built here, not in NetworkManager. The redirect is on
+        # `new Deflater(...)` across the whole class (method = "*"), so the
+        # class must resolve and the method name is not used -- but the class
+        # is the load-bearing part, and it was wrong.
+        #
+        # A class-level entry (ending in ';' with no member) is what Mono
+        # honours for `@At("NEW")` in a class-scoped redirect.
+        "Lnet/minecraft/network/NettyCompressionEncoder;":
+            "Lnet/minecraft/network/NettyCompressionEncoder;",
     },
     "ro/oxihybrid/core/mixin/PacketDeflateMixin": {
+        # NettyCompressionEncoder -- same class as NetworkCompressMixin, for the
+        # same reason: the Deflater whose setInput/deflate this captures lives
+        # there (mappings 7242). It was NetworkManager, which has no Deflater.
+        "Lnet/minecraft/network/NettyCompressionEncoder;":
+            "Lnet/minecraft/network/NettyCompressionEncoder;",
         # Deflater.setInput(byte[]) and Deflater.deflate(byte[],int,int) are
         # java.util.zip members: no SRG name exists and none is needed. Listed
         # so the absence is a statement, not an omission.
@@ -158,6 +167,10 @@ MAPPINGS: dict[str, dict[str, str]] = {
 EXPECTED_TARGETS: dict[str, str] = {
     "ro/oxihybrid/core/mixin/VoxelShapeSweepMixin":
         "net/minecraft/util/math/shapes/VoxelShapeSpliterator",
+    "ro/oxihybrid/core/mixin/NetworkCompressMixin":
+        "net/minecraft/network/NettyCompressionEncoder",
+    "ro/oxihybrid/core/mixin/PacketDeflateMixin":
+        "net/minecraft/network/NettyCompressionEncoder",
     "ro/oxihybrid/core/mixin/ChunkListReuseMixin":
         "net/minecraft/world/server/ServerChunkProvider",
 }

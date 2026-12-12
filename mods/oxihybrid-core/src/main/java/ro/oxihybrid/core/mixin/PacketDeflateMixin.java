@@ -2,7 +2,7 @@ package ro.oxihybrid.core.mixin;
 
 import java.util.zip.Deflater;
 
-import net.minecraft.network.NetworkManager;
+import net.minecraft.network.NettyCompressionEncoder;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -42,7 +42,19 @@ import ro.oxihybrid.core.net.PacketCompressHook;
  * have kicked every player from a server that logged "native active". A mixin
  * that is not proven stays out of the jar's config, not merely "off".
  */
-@Mixin(NetworkManager.class)
+// THE SAME WRONG CLASS AS NetworkCompressMixin, FOUND THE SAME WAY.
+// -----------------------------------------------------------------
+// `Deflater.setInput` is called from the class that owns the Deflater, and that
+// is NettyCompressionEncoder (mappings 7242) -- not NetworkManager, which has
+// no Deflater member at all. Both mixins targeted NetworkManager; both had
+// `require = 0` on every redirect, so both matched nothing and said nothing.
+//
+// NetworkCompressMixin was the one that failed loudly, because its redirect did
+// NOT carry `require = 0` and the config's `defaultRequire: 1` turned the miss
+// into an injection error. This file's four redirects all carried it, which is
+// why the input capture has been reporting OXI_INPUT as null since the day it
+// was written.
+@Mixin(NettyCompressionEncoder.class)
 public abstract class PacketDeflateMixin {
 
     /** The packet this thread last handed to a Deflater. Cleared by nobody: the

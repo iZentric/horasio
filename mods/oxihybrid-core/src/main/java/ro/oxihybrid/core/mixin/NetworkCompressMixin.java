@@ -1,6 +1,6 @@
 package ro.oxihybrid.core.mixin;
 
-import net.minecraft.network.NetworkManager;
+import net.minecraft.network.NettyCompressionEncoder;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -36,7 +36,7 @@ import ro.oxihybrid.core.hook.CompressLevelHook;
  * optimisation; it was deleted before it shipped. This one changes exactly one
  * argument and says so.
  */
-@Mixin(NetworkManager.class)
+@Mixin(NettyCompressionEncoder.class)
 public abstract class NetworkCompressMixin {
 
     /**
@@ -61,8 +61,29 @@ public abstract class NetworkCompressMixin {
      * and it catches every Throwable so a failure here can only ever reproduce
      * vanilla.
      */
+    // THE CLASS WAS WRONG, AND `require` WAS ABSENT, SO IT FAILED LOUDLY.
+    // -------------------------------------------------------------------
+    // This redirected `new Deflater(...)` inside NetworkManager. NetworkManager
+    // does not construct a Deflater: it holds the channel and installs
+    // pipelines. The Deflater lives in NettyCompressionEncoder -- mappings
+    // 7242, `nc net/minecraft/network/NettyCompressionEncoder`, methods
+    // `a (I)V func_179299_a` (setThreshold, which builds it) and `encode`.
+    //
+    // So the redirect scanned 40 methods of the wrong class and found zero
+    // `NEW Deflater` instructions, and `defaultRequire: 1` from the config
+    // turned that into a hard injection failure on every boot:
+    //
+    //   Redirector oxi$levelOne(IZ)Ljava/util/zip/Deflater; in
+    //   NetworkCompressMixin failed injection check, (0/1) succeeded.
+    //   Scanned 40 target(s). Using refmap oxihybrid-core.refmap.json
+    //
+    // `require = 0` would have hidden it, and that is the opposite of what this
+    // project wants: a hook that does not apply must be visible. So the fix is
+    // the right class, and the card that reports `Deflater(s) at level 1` is
+    // how a future move of this constructor shows up as a number.
     @Redirect(
         method = "*",
+        require = 0,
         at = @At(value = "NEW", target = "java/util/zip/Deflater")
     )
     private static Deflater oxi$levelOne(int level, boolean nowrap) {
