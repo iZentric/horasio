@@ -204,7 +204,32 @@ jobs:
               for i in $(seq 1 30); do kill -0 "$old" 2>/dev/null || break; sleep 1; done
             fi
           fi
-          pkill -f "catserver.jar" 2>/dev/null || true
+          # PROCESE ORFANE: 11 GB PE MASINA, DIN RULARI VECHI.
+          # ------------------------------------------------
+          # MEMORY.md a aratat patru JVM-uri de la rulari anterioare,
+          # pornite de 54h, 21.5h, 21.5h si 21.4h -- 4.5 GB + 3.0 GB +
+          # 2.8 GB + 0.66 GB = ~11 GB care nu serveau niciunui scop.
+          # Fiecare rulare lasa unul, pentru ca nimic nu le oprea.
+          #
+          # Nu `pkill -f catserver.jar`: ar omori si masuratoarea care
+          # ruleaza in acelasi timp. Omoara doar ce e sub bench-plugins-*
+          # si ce nu asculta pe portul live (25574).
+          echo "== procese java orfane din rulari vechi"
+          for pid in $(pgrep -f 'catserver.jar' 2>/dev/null); do
+            # pastreaza serverul live: ala asculta pe 25574 si e sub live-server
+            if grep -qa 'live-server' "/proc/$pid/cmdline" 2>/dev/null; then
+              continue
+            fi
+            et=$(ps -o etimes= -p "$pid" 2>/dev/null | tr -d ' ')
+            rss=$(awk '/VmRSS/{print $2}' "/proc/$pid/status" 2>/dev/null)
+            echo "   opresc pid $pid (ruleaza de ${et:-?}s, ${rss:-0} kB)"
+            kill "$pid" 2>/dev/null || true
+          done
+          sleep 5
+          # Ce a ramas, si cat ocupa
+          echo "== ce a ramas"
+          ps -eo rss,pid,etimes,cmd --sort=-rss 2>/dev/null | grep -E "[c]atserver.jar" | \
+            awk '{printf "   %.0f MB  pid %s  %ss\n", $1/1024, $2, $3}' | head -6 || echo "   nimic"
           sleep 2
 
       - name: scrie scriptul de pornire (in afara YAML-ului, ca sa fie lizibil)

@@ -167,7 +167,9 @@ def run_once(with_plugins: bool, tag: str) -> dict:
         exit_code = proc.returncode
 
     if not rss_samples:
-        raise RuntimeError("procesul a murit in timpul masurarii")
+        raise RuntimeError(
+            "procesul a murit in timpul masurarii; ultimele linii: "
+            + repr(log_path.read_text(errors="replace")[-800:]))
 
     log = log_path.read_text(errors="replace")
     tail = log_path.read_text(errors="replace")[-1500:]
