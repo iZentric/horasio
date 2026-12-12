@@ -43,6 +43,31 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # THE NATIVE LIBRARY COMES FIRST.
+      # ---------------------------------
+      # Run 48970871508 got as far as building our jar and then stopped:
+      #
+      #   MISS natives/*.so
+      #   MISS oxihybrid-native.properties
+      #   FAILED: jar is missing files listed above
+      #
+      # build_mod.sh does not build Rust and does not reach the network, by
+      # design (mod-jar.yml explains why: a build that downloads can pass
+      # locally and fail on a runner for a reason nobody sees). So the kernels
+      # are built here, in a separate step, before the soak -- the same order
+      # mod-jar.yml uses. Without them the mod jar is not a mod jar.
+      - name: build the native kernels
+        run: |
+          set -euo pipefail
+          if ! command -v cargo >/dev/null; then
+            curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+            . "$HOME/.cargo/env"
+          fi
+          cargo --version
+          cd native
+          cargo build --release --workspace 2>&1 | tail -5
+          ls -lh target/release/*.so
+
       - name: diagnostic, inainte de orice
         run: |
           set +e
