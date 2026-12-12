@@ -1,40 +1,278 @@
-== date: 2026-12-12T08:38:00Z
+== date: 2026-12-12T08:45:24Z
 == rustc/cargo:
-rustc 1.100.1 (20ddd0171 2026-11-25)
-cargo 1.100.1 (3acc79c0c 2026-11-05)
+rustc 1.88.0 (6b00bc388 2025-06-23)
+cargo 1.88.0 (873a06493 2025-05-10)
 == cargo metadata (this is what actually fails first):
-{"packages":[{"name":"oxi-host","version":"0.1.0","id":"path+file:///home/runner/work/horasio/horasio/native/kernels/host#oxi-host@0.1.0","license":"MIT","license_file":null,"description":"The boundary between the Rust kernels and whatever server is running them.","source":null,"dependencies":[],"targets":[{"kind":["lib"],"crate_types":["lib"],"name":"oxi_host","src_path":"/home/runner/work/horasio/horasio/native/kernels/host/src/lib.rs","edition":"2021","doc":true,"doctest":true,"test":true}],"features":{},"manifest_path":"/home/runner/work/horasio/horasio/native/kernels/host/Cargo.toml","metadata":null,"publish":null,"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":"1.88"},{"name":"oxihybrid-spatial-hash","version":"0.1.0","id":"path+file:///home/runner/work/horasio/horasio/native/kernels/spatial_hash#oxihybrid-spatial-hash@0.1.0","license":"MIT","license_file":null,"description":"Packed-snapshot spatial hash for entity collision. No Java objects, no world access.","source":null,"dependencies":[],"targets":[{"kind":["cdylib","rlib"],"crate_types":["cdylib","rlib"],"name":"oxihybrid_spatial_hash","src_path":"/home/runner/work/horasio/horasio/native/kernels/spatial_hash/src/lib.rs","edition":"2021","doc":true,"doctest":true,"test":true},{"kind":["test"],"crate_types":["bin"],"name":"concurrency","src_path":"/home/runner/work/horasio/horasio/native/kernels/spatial_hash/tests/concurrency.rs","edition":"2021","doc":false,"doctest":false,"test":true},{"kind":["test"],"crate_types":["bin"],"name":"parity","src_path":"/home/runner/work/horasio/horasio/native/kernels/spatial_hash/tests/parity.rs","edition":"2021","doc":false,"doctest":false,"test":true}],"features":{},"manifest_path":"/home/runner/work/horasio/horasio/native/kernels/spatial_hash/Cargo.toml","metadata":null,"publish":null,"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":null},{"name":"oxihybrid-stove-cook","version":"0.1.0","id":"path+file:///home/runner/work/horasio/horasio/native/kernels/stove_cook#oxihybrid-stove-cook@0.1.0","license":"MIT","license_file":null,"description":"Farmer's Delight StoveTileEntity cook loop, ported. Integers in, integers out. No world access.","source":null,"dependencies":[],"targets":[{"kind":["cdylib","rlib"],"crate_types":["cdylib","rlib"],"name":"oxihybrid_stove_cook","src_path":"/home/runner/work/horasio/horasio/native/kernels/stove_cook/src/lib.rs","edition":"2021","doc":true,"doctest":true,"test":true},{"kind":["test"],"crate_types":["bin"],"name":"golden","src_path":"/home/runner/work/horasio/horasio/native/kernels/stove_cook/tests/golden.rs","edition":"2021","doc":false,"doctest":false,"test":true}],"features":{},"manifest_path":"/home/runner/work/horasio/horasio/native/kernels/stove_cook/Cargo.toml","metadata":null,"publish":null,"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":null},{"name":"oxihybrid-afk-idle","version":"0.1.0","id":"path+file:///home/runner/work/horasio/horasio/native/kernels/afk_idle#oxihybrid-afk-idle@0.1.0","license":"MIT","license_file":null,"description":"EssentialsX per-player idle/auto-afk/auto-kick decision, batched. Integers in, bytes out.","source":null,"dependencies":[],"targets":[{"kind":["cdylib","rlib"],"crate_types":["cdylib","rlib"],"name":"oxihybrid_afk_idle","src_path":"/home/runner/work/horasio/horasio/native/kernels/afk_idle/src/lib.rs","edition":"2021","doc":true,"doctest":true,"test":true},{"kind":["test"],"crate_types":["bin"],"name":"golden","src_path":"/home/runner/work/horasio/horasio/native/kernels/afk_idle/tests/golden.rs","edition":"2021","doc":false,"doctest":false,"test":true},{"kind":["test"],"crate_types":["bin"],"name":"no_alloc","src_path":"/home/runner/work/horasio/horasio/native/kernels/afk_idle/tests/no_alloc.rs","edition":"2021","doc":false,"doctest":false,"test":true}],"features":{},"manifest_path":"/home/runner/work/horasio/horasio/native/kernels/afk_idle/Cargo.toml","metadata":null,"publish":null,"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":null},{"name":"oxihybrid-net-stage","version":"0.1.0","id":"path+file:///home/runner/work/horasio/horasio/native/kernels/net_stage#oxihybrid-net-stage@0.1.0","license":"MIT","license_file":null,"description":"Per-connection packet staging: one buffer, cleared each tick, never reallocated. Framing is byte-exact with the Java PacketSink.","source":null,"dependencies":[],"targets":[{"kind":["cdylib","rlib"],"crate_types":["cdylib","rlib"],"name":"oxihybrid_net_stage","src_path":"/home/runner/work/horasio/horasio/native/kernels/net_stage/src/lib.rs","edition":"2021","doc":true,"doctest":true,"test":true}],"features":{},"manifest_path":"/home/runner/work/horasio/horasio/native/kernels/net_stage/Cargo.toml","metadata":null,"publish":null,"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":null},{"name":"oxihybrid-entity-cull","version":"0.1.0","id":"path+file:///home/runner/work/horasio/horasio/native/kernels/entity_cull#oxihybrid-entity-cull@0.1.0","license":"MIT","license_file":null,"description":"Frustum culling for a batch of entity boxes. Replaces the server half of the pack's entityculling mod.","source":null,"dependencies":[],"targets":[{"kind":["cdylib","rlib"],"crate_types":["cdylib","rlib"],"name":"oxihybrid_entity_cull","src_path":"/home/runner/work/horasio/horasio/native/kernels/entity_cull/src/lib.rs","edition":"2021","doc":true,"doctest":true,"test":true}],"features":{},"manifest_path":"/home/runner/work/horasio/horasio/native/kernels/entity_cull/Cargo.toml","metadata":null,"publish":null,"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":null},{"name":"oxihybrid-clumps-xp","version":"0.1.0","id":"path+file:///home/runner/work/horasio/horasio/native/kernels/clumps_xp#oxihybrid-clumps-xp@0.1.0","license":"MIT","license_file":null,"description":"Clumps XP-orb merge decision: which orbs fuse into one, and into which. Integers in, indices out. No world access.","source":null,"dependencies":[],"targets":[{"kind":["cdylib","rlib"],"crate_types":["cdylib","rlib"],"name":"oxihybrid_clumps_xp","src_path":"/home/runner/work/horasio/horasio/native/kernels/clumps_xp/src/lib.rs","edition":"2021","doc":true,"doctest":true,"test":true}],"features":{},"manifest_path":"/home/runner/work/horasio/horasio/native/kernels/clumps_xp/Cargo.toml","metadata":null,"publish":null,"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":null},{"name":"oxihybrid-tick-budget","version":"0.1.0","id":"path+file:///home/runner/work/horasio/horasio/native/kernels/tick_budget#oxihybrid-tick-budget@0.1.0","license":"MIT","license_file":null,"description":"Per-tick section activation and entity budget: which chunks must tick this tick, and which may be skipped. Indices in, bits out. No world access.","source":null,"dependencies":[],"targets":[{"kind":["cdylib","rlib"],"crate_types":["cdylib","rlib"],"name":"oxihybrid_tick_budget","src_path":"/home/runner/work/horasio/horasio/native/kernels/tick_budget/src/lib.rs","edition":"2021","doc":true,"doctest":true,"test":true}],"features":{},"manifest_path":"/home/runner/work/horasio/horasio/native/kernels/tick_budget/Cargo.toml","metadata":null,"publish":null,"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":null},{"name":"oxihybrid-tick-loop","version":"0.1.0","id":"path+file:///home/runner/work/horasio/horasio/native/kernels/tick_loop#oxihybrid-tick-loop@0.1.0","license":"MIT","license_file":null,"description":"Pumpkin's tick schedule arithmetic: the deadline bookkeeping that lets a tick finish late without the next one being late too. Pure integer math, no sleeping.","source":null,"dependencies":[],"targets":[{"kind":["cdylib","rlib"],"crate_types":["cdylib","rlib"],"name":"oxihybrid_tick_loop","src_path":"/home/runner/work/horasio/horasio/native/kernels/tick_loop/src/lib.rs","edition":"2021","doc":true,"doctest":true,"test":true}],"features":{},"manifest_path":"/home/runner/work/horasio/horasio/native/kernels/tick_loop/Cargo.toml","metadata":null,"publish":null,"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":null},{"name":"oxihybrid-long-map","version":"0.1.0","id":"path+file:///home/runner/work/horasio/horasio/native/kernels/long_map#oxihybrid-long-map@0.1.0","license":"MIT","license_file":null,"description":"Open-addressing long-key map, dense in cache, for the hot lookups the profile ranks first. Replaces fastutil's Long2ObjectLinkedOpenHashMap.get in server code paths that call it millions of times per tick.","source":null,"dependencies":[],"targets":[{"kind":["cdylib","rlib"],"crate_types":["cdylib","rlib"],"name":"oxihybrid_long_map","src_path":"/home/runner/work/horasio/horasio/native/kernels/long_map/src/lib.rs","edition":"2021","doc":true,"doctest":true,"test":true},{"kind":["test"],"crate_types":["bin"],"name":"parity","src_path":"/home/runner/work/horasio/horasio/native/kernels/long_map/tests/parity.rs","edition":"2021","doc":false,"doctest":false,"test":true}],"features":{},"manifest_path":"/home/runner/work/horasio/horasio/native/kernels/long_map/Cargo.toml","metadata":null,"publish":null,"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":null},{"name":"oxihybrid-packet-zlib","version":"0.1.0","id":"path+file:///home/runner/work/horasio/horasio/native/kernels/packet_zlib#oxihybrid-packet-zlib@0.1.0","license":"MIT","license_file":null,"description":"Packet and chunk compression with zlib-rs instead of the JDK's Deflater, into buffers Java already owns. The one kernel whose whole purpose is to allocate nothing.","source":null,"dependencies":[{"name":"flate2","source":"registry+https://github.com/rust-lang/crates.io-index","req":"^1.1","kind":null,"rename":null,"optional":false,"uses_default_features":false,"features":["zlib-rs","runtime_detection"],"target":null,"registry":null}],"targets":[{"kind":["cdylib","rlib"],"crate_types":["cdylib","rlib"],"name":"oxihybrid_packet_zlib","src_path":"/home/runner/work/horasio/horasio/native/kernels/packet_zlib/src/lib.rs","edition":"2021","doc":true,"doctest":true,"test":true},{"kind":["example"],"crate_types":["bin"],"name":"race","src_path":"/home/runner/work/horasio/horasio/native/kernels/packet_zlib/examples/race.rs","edition":"2021","doc":false,"doctest":false,"test":false},{"kind":["test"],"crate_types":["bin"],"name":"bytes_match","src_path":"/home/runner/work/horasio/horasio/native/kernels/packet_zlib/tests/bytes_match.rs","edition":"2021","doc":false,"doctest":false,"test":true}],"features":{},"manifest_path":"/home/runner/work/horasio/horasio/native/kernels/packet_zlib/Cargo.toml","metadata":null,"publish":null,"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":null},{"name":"oxihybrid-packet-admit","version":"0.1.0","id":"path+file:///home/runner/work/horasio/horasio/native/kernels/packet_admit#oxihybrid-packet-admit@0.1.0","license":"MIT","license_file":null,"description":"Packet admission: refuse a book-ban frame before Netty allocates for it.","source":null,"dependencies":[],"targets":[{"kind":["cdylib","rlib"],"crate_types":["cdylib","rlib"],"name":"oxihybrid_packet_admit","src_path":"/home/runner/work/horasio/horasio/native/kernels/packet_admit/src/lib.rs","edition":"2021","doc":true,"doctest":true,"test":true}],"features":{},"manifest_path":"/home/runner/work/horasio/horasio/native/kernels/packet_admit/Cargo.toml","metadata":null,"publish":null,"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":"1.88"},{"name":"oxihybrid-worldgen-noise","version":"0.1.0","id":"path+file:///home/runner/work/horasio/horasio/native/kernels/worldgen_noise#oxihybrid-worldgen-noise@0.1.0","license":"GPL-3.0","license_file":null,"description":"Minecraft worldgen noise: Perlin and Simplex octave stacks, ported 1:1 from Pumpkin (GPL-3.0).","source":null,"dependencies":[{"name":"md5","source":"registry+https://github.com/rust-lang/crates.io-index","req":"^0.7","kind":null,"rename":null,"optional":false,"uses_default_features":true,"features":[],"target":null,"registry":null},{"name":"num-traits","source":"registry+https://github.com/rust-lang/crates.io-index","req":"^0.2","kind":null,"rename":null,"optional":false,"uses_default_features":true,"features":[],"target":null,"registry":null}],"targets":[{"kind":["cdylib","rlib"],"crate_types":["cdylib","rlib"],"name":"oxihybrid_worldgen_noise","src_path":"/home/runner/work/horasio/horasio/native/kernels/worldgen_noise/src/lib.rs","edition":"2021","doc":true,"doctest":true,"test":true},{"kind":["bin"],"crate_types":["bin"],"name":"noise_bench","src_path":"/home/runner/work/horasio/horasio/native/kernels/worldgen_noise/benches/noise.rs","edition":"2021","doc":true,"doctest":false,"test":true},{"kind":["test"],"crate_types":["bin"],"name":"vanilla_parity","src_path":"/home/runner/work/horasio/horasio/native/kernels/worldgen_noise/tests/vanilla_parity.rs","edition":"2021","doc":false,"doctest":false,"test":true},{"kind":["bench"],"crate_types":["bin"],"name":"noise","src_path":"/home/runner/work/horasio/horasio/native/kernels/worldgen_noise/benches/noise.rs","edition":"2021","doc":false,"doctest":false,"test":false}],"features":{},"manifest_path":"/home/runner/work/horasio/horasio/native/kernels/worldgen_noise/Cargo.toml","metadata":null,"publish":null,"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":"1.88"}],"workspace_members":["path+file:///home/runner/work/horasio/horasio/native/kernels/host#oxi-host@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/spatial_hash#oxihybrid-spatial-hash@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/stove_cook#oxihybrid-stove-cook@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/afk_idle#oxihybrid-afk-idle@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/net_stage#oxihybrid-net-stage@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/entity_cull#oxihybrid-entity-cull@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/clumps_xp#oxihybrid-clumps-xp@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/tick_budget#oxihybrid-tick-budget@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/tick_loop#oxihybrid-tick-loop@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/long_map#oxihybrid-long-map@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/packet_zlib#oxihybrid-packet-zlib@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/packet_admit#oxihybrid-packet-admit@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/worldgen_noise#oxihybrid-worldgen-noise@0.1.0"],"workspace_default_members":["path+file:///home/runner/work/horasio/horasio/native/kernels/host#oxi-host@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/spatial_hash#oxihybrid-spatial-hash@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/stove_cook#oxihybrid-stove-cook@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/afk_idle#oxihybrid-afk-idle@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/net_stage#oxihybrid-net-stage@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/entity_cull#oxihybrid-entity-cull@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/clumps_xp#oxihybrid-clumps-xp@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/tick_budget#oxihybrid-tick-budget@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/tick_loop#oxihybrid-tick-loop@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/long_map#oxihybrid-long-map@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/packet_zlib#oxihybrid-packet-zlib@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/packet_admit#oxihybrid-packet-admit@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/worldgen_noise#oxihybrid-worldgen-noise@0.1.0"],"resolve":null,"target_directory":"/home/runner/work/horasio/horasio/native/target","build_directory":"/home/runner/work/horasio/horasio/native/target","version":1,"workspace_root":"/home/runner/work/horasio/horasio/native","metadata":null}
+{"packages":[{"name":"oxi-host","version":"0.1.0","id":"path+file:///home/runner/work/horasio/horasio/native/kernels/host#oxi-host@0.1.0","license":"MIT","license_file":null,"description":"The boundary between the Rust kernels and whatever server is running them.","source":null,"dependencies":[],"targets":[{"kind":["lib"],"crate_types":["lib"],"name":"oxi_host","src_path":"/home/runner/work/horasio/horasio/native/kernels/host/src/lib.rs","edition":"2021","doc":true,"doctest":true,"test":true}],"features":{},"manifest_path":"/home/runner/work/horasio/horasio/native/kernels/host/Cargo.toml","metadata":null,"publish":null,"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":"1.88"},{"name":"oxihybrid-spatial-hash","version":"0.1.0","id":"path+file:///home/runner/work/horasio/horasio/native/kernels/spatial_hash#oxihybrid-spatial-hash@0.1.0","license":"MIT","license_file":null,"description":"Packed-snapshot spatial hash for entity collision. No Java objects, no world access.","source":null,"dependencies":[],"targets":[{"kind":["cdylib","rlib"],"crate_types":["cdylib","rlib"],"name":"oxihybrid_spatial_hash","src_path":"/home/runner/work/horasio/horasio/native/kernels/spatial_hash/src/lib.rs","edition":"2021","doc":true,"doctest":true,"test":true},{"kind":["test"],"crate_types":["bin"],"name":"concurrency","src_path":"/home/runner/work/horasio/horasio/native/kernels/spatial_hash/tests/concurrency.rs","edition":"2021","doc":false,"doctest":false,"test":true},{"kind":["test"],"crate_types":["bin"],"name":"parity","src_path":"/home/runner/work/horasio/horasio/native/kernels/spatial_hash/tests/parity.rs","edition":"2021","doc":false,"doctest":false,"test":true}],"features":{},"manifest_path":"/home/runner/work/horasio/horasio/native/kernels/spatial_hash/Cargo.toml","metadata":null,"publish":null,"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":null},{"name":"oxihybrid-stove-cook","version":"0.1.0","id":"path+file:///home/runner/work/horasio/horasio/native/kernels/stove_cook#oxihybrid-stove-cook@0.1.0","license":"MIT","license_file":null,"description":"Farmer's Delight StoveTileEntity cook loop, ported. Integers in, integers out. No world access.","source":null,"dependencies":[],"targets":[{"kind":["cdylib","rlib"],"crate_types":["cdylib","rlib"],"name":"oxihybrid_stove_cook","src_path":"/home/runner/work/horasio/horasio/native/kernels/stove_cook/src/lib.rs","edition":"2021","doc":true,"doctest":true,"test":true},{"kind":["test"],"crate_types":["bin"],"name":"golden","src_path":"/home/runner/work/horasio/horasio/native/kernels/stove_cook/tests/golden.rs","edition":"2021","doc":false,"doctest":false,"test":true}],"features":{},"manifest_path":"/home/runner/work/horasio/horasio/native/kernels/stove_cook/Cargo.toml","metadata":null,"publish":null,"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":null},{"name":"oxihybrid-afk-idle","version":"0.1.0","id":"path+file:///home/runner/work/horasio/horasio/native/kernels/afk_idle#oxihybrid-afk-idle@0.1.0","license":"MIT","license_file":null,"description":"EssentialsX per-player idle/auto-afk/auto-kick decision, batched. Integers in, bytes out.","source":null,"dependencies":[],"targets":[{"kind":["cdylib","rlib"],"crate_types":["cdylib","rlib"],"name":"oxihybrid_afk_idle","src_path":"/home/runner/work/horasio/horasio/native/kernels/afk_idle/src/lib.rs","edition":"2021","doc":true,"doctest":true,"test":true},{"kind":["test"],"crate_types":["bin"],"name":"golden","src_path":"/home/runner/work/horasio/horasio/native/kernels/afk_idle/tests/golden.rs","edition":"2021","doc":false,"doctest":false,"test":true},{"kind":["test"],"crate_types":["bin"],"name":"no_alloc","src_path":"/home/runner/work/horasio/horasio/native/kernels/afk_idle/tests/no_alloc.rs","edition":"2021","doc":false,"doctest":false,"test":true}],"features":{},"manifest_path":"/home/runner/work/horasio/horasio/native/kernels/afk_idle/Cargo.toml","metadata":null,"publish":null,"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":null},{"name":"oxihybrid-net-stage","version":"0.1.0","id":"path+file:///home/runner/work/horasio/horasio/native/kernels/net_stage#oxihybrid-net-stage@0.1.0","license":"MIT","license_file":null,"description":"Per-connection packet staging: one buffer, cleared each tick, never reallocated. Framing is byte-exact with the Java PacketSink.","source":null,"dependencies":[],"targets":[{"kind":["cdylib","rlib"],"crate_types":["cdylib","rlib"],"name":"oxihybrid_net_stage","src_path":"/home/runner/work/horasio/horasio/native/kernels/net_stage/src/lib.rs","edition":"2021","doc":true,"doctest":true,"test":true}],"features":{},"manifest_path":"/home/runner/work/horasio/horasio/native/kernels/net_stage/Cargo.toml","metadata":null,"publish":null,"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":null},{"name":"oxihybrid-entity-cull","version":"0.1.0","id":"path+file:///home/runner/work/horasio/horasio/native/kernels/entity_cull#oxihybrid-entity-cull@0.1.0","license":"MIT","license_file":null,"description":"Frustum culling for a batch of entity boxes. Replaces the server half of the pack's entityculling mod.","source":null,"dependencies":[],"targets":[{"kind":["cdylib","rlib"],"crate_types":["cdylib","rlib"],"name":"oxihybrid_entity_cull","src_path":"/home/runner/work/horasio/horasio/native/kernels/entity_cull/src/lib.rs","edition":"2021","doc":true,"doctest":true,"test":true}],"features":{},"manifest_path":"/home/runner/work/horasio/horasio/native/kernels/entity_cull/Cargo.toml","metadata":null,"publish":null,"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":null},{"name":"oxihybrid-clumps-xp","version":"0.1.0","id":"path+file:///home/runner/work/horasio/horasio/native/kernels/clumps_xp#oxihybrid-clumps-xp@0.1.0","license":"MIT","license_file":null,"description":"Clumps XP-orb merge decision: which orbs fuse into one, and into which. Integers in, indices out. No world access.","source":null,"dependencies":[],"targets":[{"kind":["cdylib","rlib"],"crate_types":["cdylib","rlib"],"name":"oxihybrid_clumps_xp","src_path":"/home/runner/work/horasio/horasio/native/kernels/clumps_xp/src/lib.rs","edition":"2021","doc":true,"doctest":true,"test":true}],"features":{},"manifest_path":"/home/runner/work/horasio/horasio/native/kernels/clumps_xp/Cargo.toml","metadata":null,"publish":null,"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":null},{"name":"oxihybrid-tick-budget","version":"0.1.0","id":"path+file:///home/runner/work/horasio/horasio/native/kernels/tick_budget#oxihybrid-tick-budget@0.1.0","license":"MIT","license_file":null,"description":"Per-tick section activation and entity budget: which chunks must tick this tick, and which may be skipped. Indices in, bits out. No world access.","source":null,"dependencies":[],"targets":[{"kind":["cdylib","rlib"],"crate_types":["cdylib","rlib"],"name":"oxihybrid_tick_budget","src_path":"/home/runner/work/horasio/horasio/native/kernels/tick_budget/src/lib.rs","edition":"2021","doc":true,"doctest":true,"test":true}],"features":{},"manifest_path":"/home/runner/work/horasio/horasio/native/kernels/tick_budget/Cargo.toml","metadata":null,"publish":null,"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":null},{"name":"oxihybrid-tick-loop","version":"0.1.0","id":"path+file:///home/runner/work/horasio/horasio/native/kernels/tick_loop#oxihybrid-tick-loop@0.1.0","license":"MIT","license_file":null,"description":"Pumpkin's tick schedule arithmetic: the deadline bookkeeping that lets a tick finish late without the next one being late too. Pure integer math, no sleeping.","source":null,"dependencies":[],"targets":[{"kind":["cdylib","rlib"],"crate_types":["cdylib","rlib"],"name":"oxihybrid_tick_loop","src_path":"/home/runner/work/horasio/horasio/native/kernels/tick_loop/src/lib.rs","edition":"2021","doc":true,"doctest":true,"test":true}],"features":{},"manifest_path":"/home/runner/work/horasio/horasio/native/kernels/tick_loop/Cargo.toml","metadata":null,"publish":null,"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":null},{"name":"oxihybrid-long-map","version":"0.1.0","id":"path+file:///home/runner/work/horasio/horasio/native/kernels/long_map#oxihybrid-long-map@0.1.0","license":"MIT","license_file":null,"description":"Open-addressing long-key map, dense in cache, for the hot lookups the profile ranks first. Replaces fastutil's Long2ObjectLinkedOpenHashMap.get in server code paths that call it millions of times per tick.","source":null,"dependencies":[],"targets":[{"kind":["cdylib","rlib"],"crate_types":["cdylib","rlib"],"name":"oxihybrid_long_map","src_path":"/home/runner/work/horasio/horasio/native/kernels/long_map/src/lib.rs","edition":"2021","doc":true,"doctest":true,"test":true},{"kind":["test"],"crate_types":["bin"],"name":"parity","src_path":"/home/runner/work/horasio/horasio/native/kernels/long_map/tests/parity.rs","edition":"2021","doc":false,"doctest":false,"test":true}],"features":{},"manifest_path":"/home/runner/work/horasio/horasio/native/kernels/long_map/Cargo.toml","metadata":null,"publish":null,"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":null},{"name":"oxihybrid-packet-zlib","version":"0.1.0","id":"path+file:///home/runner/work/horasio/horasio/native/kernels/packet_zlib#oxihybrid-packet-zlib@0.1.0","license":"MIT","license_file":null,"description":"Packet and chunk compression with zlib-rs instead of the JDK's Deflater, into buffers Java already owns. The one kernel whose whole purpose is to allocate nothing.","source":null,"dependencies":[{"name":"flate2","source":"registry+https://github.com/rust-lang/crates.io-index","req":"^1.1","kind":null,"rename":null,"optional":false,"uses_default_features":false,"features":["zlib-rs","runtime_detection"],"target":null,"registry":null}],"targets":[{"kind":["cdylib","rlib"],"crate_types":["cdylib","rlib"],"name":"oxihybrid_packet_zlib","src_path":"/home/runner/work/horasio/horasio/native/kernels/packet_zlib/src/lib.rs","edition":"2021","doc":true,"doctest":true,"test":true},{"kind":["example"],"crate_types":["bin"],"name":"race","src_path":"/home/runner/work/horasio/horasio/native/kernels/packet_zlib/examples/race.rs","edition":"2021","doc":false,"doctest":false,"test":false},{"kind":["test"],"crate_types":["bin"],"name":"bytes_match","src_path":"/home/runner/work/horasio/horasio/native/kernels/packet_zlib/tests/bytes_match.rs","edition":"2021","doc":false,"doctest":false,"test":true}],"features":{},"manifest_path":"/home/runner/work/horasio/horasio/native/kernels/packet_zlib/Cargo.toml","metadata":null,"publish":null,"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":null},{"name":"oxihybrid-packet-admit","version":"0.1.0","id":"path+file:///home/runner/work/horasio/horasio/native/kernels/packet_admit#oxihybrid-packet-admit@0.1.0","license":"MIT","license_file":null,"description":"Packet admission: refuse a book-ban frame before Netty allocates for it.","source":null,"dependencies":[],"targets":[{"kind":["cdylib","rlib"],"crate_types":["cdylib","rlib"],"name":"oxihybrid_packet_admit","src_path":"/home/runner/work/horasio/horasio/native/kernels/packet_admit/src/lib.rs","edition":"2021","doc":true,"doctest":true,"test":true}],"features":{},"manifest_path":"/home/runner/work/horasio/horasio/native/kernels/packet_admit/Cargo.toml","metadata":null,"publish":null,"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":"1.88"},{"name":"oxihybrid-worldgen-noise","version":"0.1.0","id":"path+file:///home/runner/work/horasio/horasio/native/kernels/worldgen_noise#oxihybrid-worldgen-noise@0.1.0","license":"GPL-3.0","license_file":null,"description":"Minecraft worldgen noise: Perlin and Simplex octave stacks, ported 1:1 from Pumpkin (GPL-3.0).","source":null,"dependencies":[{"name":"md5","source":"registry+https://github.com/rust-lang/crates.io-index","req":"^0.7","kind":null,"rename":null,"optional":false,"uses_default_features":true,"features":[],"target":null,"registry":null},{"name":"num-traits","source":"registry+https://github.com/rust-lang/crates.io-index","req":"^0.2","kind":null,"rename":null,"optional":false,"uses_default_features":true,"features":[],"target":null,"registry":null}],"targets":[{"kind":["cdylib","rlib"],"crate_types":["cdylib","rlib"],"name":"oxihybrid_worldgen_noise","src_path":"/home/runner/work/horasio/horasio/native/kernels/worldgen_noise/src/lib.rs","edition":"2021","doc":true,"doctest":true,"test":true},{"kind":["bin"],"crate_types":["bin"],"name":"noise_bench","src_path":"/home/runner/work/horasio/horasio/native/kernels/worldgen_noise/benches/noise.rs","edition":"2021","doc":true,"doctest":false,"test":true},{"kind":["test"],"crate_types":["bin"],"name":"vanilla_parity","src_path":"/home/runner/work/horasio/horasio/native/kernels/worldgen_noise/tests/vanilla_parity.rs","edition":"2021","doc":false,"doctest":false,"test":true},{"kind":["bench"],"crate_types":["bin"],"name":"noise","src_path":"/home/runner/work/horasio/horasio/native/kernels/worldgen_noise/benches/noise.rs","edition":"2021","doc":false,"doctest":false,"test":false}],"features":{},"manifest_path":"/home/runner/work/horasio/horasio/native/kernels/worldgen_noise/Cargo.toml","metadata":null,"publish":null,"authors":[],"categories":[],"keywords":[],"readme":null,"repository":null,"homepage":null,"documentation":null,"edition":"2021","links":null,"default_run":null,"rust_version":"1.88"}],"workspace_members":["path+file:///home/runner/work/horasio/horasio/native/kernels/host#oxi-host@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/spatial_hash#oxihybrid-spatial-hash@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/stove_cook#oxihybrid-stove-cook@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/afk_idle#oxihybrid-afk-idle@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/net_stage#oxihybrid-net-stage@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/entity_cull#oxihybrid-entity-cull@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/clumps_xp#oxihybrid-clumps-xp@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/tick_budget#oxihybrid-tick-budget@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/tick_loop#oxihybrid-tick-loop@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/long_map#oxihybrid-long-map@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/packet_zlib#oxihybrid-packet-zlib@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/packet_admit#oxihybrid-packet-admit@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/worldgen_noise#oxihybrid-worldgen-noise@0.1.0"],"workspace_default_members":["path+file:///home/runner/work/horasio/horasio/native/kernels/host#oxi-host@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/spatial_hash#oxihybrid-spatial-hash@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/stove_cook#oxihybrid-stove-cook@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/afk_idle#oxihybrid-afk-idle@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/net_stage#oxihybrid-net-stage@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/entity_cull#oxihybrid-entity-cull@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/clumps_xp#oxihybrid-clumps-xp@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/tick_budget#oxihybrid-tick-budget@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/tick_loop#oxihybrid-tick-loop@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/long_map#oxihybrid-long-map@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/packet_zlib#oxihybrid-packet-zlib@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/packet_admit#oxihybrid-packet-admit@0.1.0","path+file:///home/runner/work/horasio/horasio/native/kernels/worldgen_noise#oxihybrid-worldgen-noise@0.1.0"],"resolve":null,"target_directory":"/home/runner/work/horasio/horasio/native/target","version":1,"workspace_root":"/home/runner/work/horasio/horasio/native","metadata":null}
 == a single kernel, verbose:
-warning: kernels/worldgen_noise/Cargo.toml: file `/home/runner/work/horasio/horasio/native/kernels/worldgen_noise/benches/noise.rs` found to be present in multiple build targets:
+[1m[33mwarning[0m[1m:[0m /home/runner/work/horasio/horasio/native/kernels/worldgen_noise/Cargo.toml: file `/home/runner/work/horasio/horasio/native/kernels/worldgen_noise/benches/noise.rs` found to be present in multiple build targets:
   * `bin` target `noise_bench`
   * `bench` target `noise`
-warning: `oxihybrid-worldgen-noise` (manifest) generated 1 warning
-    Updating crates.io index
-     Locking 7 packages to highest compatible versions
-      Adding md5 v0.7.0 (available: v0.8.1)
-   Compiling oxihybrid-net-stage v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/net_stage)
-     Running `/home/runner/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc --crate-name oxihybrid_net_stage --edition=2021 kernels/net_stage/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat,unused-externs-silent --crate-type cdylib --crate-type rlib --emit=dep-info,link -C opt-level=3 -C codegen-units=1 --check-cfg 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values())' -C metadata=e2a5837ebe3a9fd7 --out-dir /home/runner/work/horasio/horasio/native/target/release/build/oxihybrid-net-stage/69de9e3ae7703d29/out --force-warn=unused_crate_dependencies`
-    Finished `release` profile [optimized] target(s) in 8.01s
+[1m[32m       Fresh[0m oxihybrid-net-stage v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/net_stage)
+[1m[32m    Finished[0m `release` profile [optimized] target(s) in 0.01s
 == java:
 openjdk version "11.0.33.1" 2026-11-17
 OpenJDK Runtime Environment Temurin-11.0.33.1+1 (build 11.0.33.1+1)
 OpenJDK 64-Bit Server VM Temurin-11.0.33.1+1 (build 11.0.33.1+1, mixed mode)
 == files:
-total 12
-drwxr-xr-x  3 runner runner 4096 Dec 12 08:38 .
-drwxr-xr-x 22 runner runner 4096 Dec 12 08:38 ..
-drwxr-xr-x  2 runner runner 4096 Dec 12 08:38 diag
+total 1080
+drwxr-xr-x  5 runner runner    4096 Dec 12 08:45 .
+drwxr-xr-x 23 runner runner    4096 Dec 12 08:45 ..
+drwxr-xr-x  2 runner runner    4096 Dec 12 08:45 diag
+-rw-r--r--  1 runner runner 1069391 Dec 12 08:45 mixin-annotations.jar
+drwxr-xr-x  5 runner runner    4096 Dec 12 08:45 mixin-stubs
+drwxr-xr-x  9 runner runner    4096 Dec 12 08:45 mod
+-rw-r--r--  1 runner runner    1781 Dec 12 08:45 mod-main-sources.txt
+-rw-r--r--  1 runner runner     419 Dec 12 08:45 mod-mixin-sources.txt
+-rw-r--r--  1 runner runner    2200 Dec 12 08:45 mod-sources.txt
 ls: cannot access 'build/mod/mixin-stubs': No such file or directory
-ls: cannot access 'build/mixin-annotations.jar': No such file or directory
+-rw-r--r-- 1 runner runner 1069391 Dec 12 08:45 build/mixin-annotations.jar
 == stubs (the build writes build/mixin-stubs, NOT build/mod/mixin-stubs):
-find: ‘build/mixin-stubs’: No such file or directory
+build/mixin-stubs/net/minecraft/util/math/shapes/VoxelShapes.java
+build/mixin-stubs/net/minecraft/util/math/shapes/VoxelShape.java
+build/mixin-stubs/net/minecraft/util/math/shapes/VoxelShapeSpliterator.java
+build/mixin-stubs/net/minecraft/util/math/shapes/ISelectionContext.java
+build/mixin-stubs/net/minecraft/util/math/AxisAlignedBB.java
+build/mixin-stubs/net/minecraft/network/NetworkManager.java
+build/mixin-stubs/net/minecraft/network/NettyCompressionEncoder.java
+build/mixin-stubs/net/minecraft/world/server/ChunkHolder.java
+build/mixin-stubs/net/minecraft/world/server/ChunkManager.java
+build/mixin-stubs/net/minecraft/world/server/ServerChunkProvider.java
 == classes javac produced before it stopped:
-   (0 class files)
+build/mod/classes/ro/oxihybrid/longmap/NativeLongMap.class
+build/mod/classes/ro/oxihybrid/parity/CollisionKernel.class
+build/mod/classes/ro/oxihybrid/parity/PairSeam.class
+build/mod/classes/ro/oxihybrid/parity/ParityOracle.class
+build/mod/classes/ro/oxihybrid/parity/CollisionKernel$Codes.class
+build/mod/classes/ro/oxihybrid/jni/NativeLoader.class
+build/mod/classes/ro/oxihybrid/jni/NativeBindings.class
+build/mod/classes/ro/oxihybrid/core/NativeProbe.class
+build/mod/classes/ro/oxihybrid/core/backend/Backend.class
+build/mod/classes/ro/oxihybrid/core/backend/BackendSelector$Probe.class
+build/mod/classes/ro/oxihybrid/core/backend/BackendSelector.class
+build/mod/classes/ro/oxihybrid/core/net/DeflaterInput.class
+build/mod/classes/ro/oxihybrid/core/net/PacketAdmit.class
+build/mod/classes/ro/oxihybrid/core/net/MethodProbe.class
+build/mod/classes/ro/oxihybrid/core/net/PacketCompressProof.class
+build/mod/classes/ro/oxihybrid/core/net/PacketCompressHook$1.class
+build/mod/classes/ro/oxihybrid/core/net/PacketCompressHook.class
+build/mod/classes/ro/oxihybrid/core/net/PacketBuffers.class
+build/mod/classes/ro/oxihybrid/core/hook/CompressLevelHook.class
+build/mod/classes/ro/oxihybrid/core/hook/CallEconomy$Profile.class
+build/mod/classes/ro/oxihybrid/core/hook/CallEconomy.class
+build/mod/classes/ro/oxihybrid/core/hook/EntityBoxHook.class
+build/mod/classes/ro/oxihybrid/core/NativePerf.class
+build/mod/classes/ro/oxihybrid/core/NativeSelfTest$Report.class
+build/mod/classes/ro/oxihybrid/core/essentials/EssentialsAfkProvider.class
+build/mod/classes/ro/oxihybrid/core/essentials/EssentialsAfkProvider$Handler.class
+build/mod/classes/ro/oxihybrid/core/essentials/EssentialsAfkProvider$1.class
+build/mod/classes/ro/oxihybrid/core/OxiHybridCore.class
+build/mod/classes/ro/oxihybrid/core/NativeLibrary.class
+build/mod/classes/ro/oxihybrid/core/NativeSelfTest.class
+   (36 class files)
 == the jar, if it got that far:
-ls: cannot access 'mods/oxihybrid-core/build/libs/': No such file or directory
+total 10204
+drwxr-xr-x 2 runner runner     4096 Dec 12 08:45 .
+drwxr-xr-x 3 runner runner     4096 Dec 12 08:45 ..
+-rw-r--r-- 1 runner runner 10439649 Dec 12 08:45 oxihybrid-core-0.1.0.jar
 == sources:
-cat: build/mod-sources.txt: No such file or directory
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/longmap/NativeLongMap.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/parity/CollisionKernel.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/parity/PairSeam.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/parity/ParityOracle.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/jni/NativeBindings.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/jni/NativeLoader.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/backend/Backend.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/backend/BackendSelector.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/net/PacketCompressProof.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/net/PacketCompressHook.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/net/MethodProbe.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/net/PacketBuffers.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/net/PacketAdmit.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/net/DeflaterInput.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/hook/CallEconomy.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/hook/EntityBoxHook.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/hook/CompressLevelHook.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/OxiHybridCore.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/NativeLibrary.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/NativeProbe.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/essentials/EssentialsAfkProvider.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/NativePerf.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/BackendState.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/NetworkCompressMixin.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/PacketDeflateMixin.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/ChunkListReuseMixin.java
+mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/NativeSelfTest.java
 
 == build_mod.log (the compiler's own words):
-cat: build/diag/build_mod.log: No such file or directory
-  (no build_mod.log)
+compiling the @Mod stub
+the stub is compile-only; the shipped jar does not contain it, because at
+runtime Forge provides the real annotation and a duplicate class in a mod
+jar is how class-loading conflicts start
+sources include the mixin: 5 file(s)
+compiling 24 sources (decision layer)
+minecraft stubs only; the annotations come from the real jar
+mixin classes merged into the jar input: 5 file(s)
+mixin compiled against mixin-annotations.jar
+mixin annotations from mixin-annotations.jar
+== running the compression proof
+== PacketCompressProof: what this jar does to a packet
+ok   the redirect returns a Deflater, not the requested one
+ok   level 1 compresses 65536 bytes to 8457
+ok   level 1 is larger than level 6 on the wire: 8457 vs 5162 bytes (63.8%) -- the bandwidth this buys CPU with
+ok   and still compresses: 65536 -> 8457 bytes
+ok   inflate(level 1 stream) == the original packet, byte for byte
+ok   with the hook disabled, level 6 is exactly what the caller asked for
+ok   below NATIVE_MIN -> 0, the JDK's bytes stay
+ok   output smaller than bound(4096) -> 0, refused rather than truncated
+ok   offset+length past the input array -> 0
+ok   negative offset -> 0
+ok   null input -> 0
+ok   null output -> 0
+ok   packetBound(1000000) = 1000145 matches the kernel's output_bound
+ok   stats() names what it counts: native=0 refusals=6 mismatch=0
+== PASS: level 1 produces a readable stream, and every unproven path keeps the JDK's bytes
+natives: 12 from native/target/release
+natives: 12 from native/target/release/deps
+packed 12 native libraries: liboxihybrid_afk_idle.so liboxihybrid_clumps_xp.so liboxihybrid_entity_cull.so liboxihybrid_long_map.so liboxihybrid_net_stage.so liboxihybrid_packet_admit.so liboxihybrid_packet_zlib.so liboxihybrid_spatial_hash.so liboxihybrid_stove_cook.so liboxihybrid_tick_budget.so liboxihybrid_tick_loop.so liboxihybrid_worldgen_noise.so 
+ABI witness: liboxihybrid_long_map.so
+# Written by tools/ci/build_mod.sh. Not edited by hand.
+library.count=12
+library.0.name=liboxihybrid_long_map.so
+library.0.platform=linux-x86_64
+library.1.name=liboxihybrid_afk_idle.so
+library.1.platform=linux-x86_64
+library.2.name=liboxihybrid_clumps_xp.so
+library.2.platform=linux-x86_64
+library.3.name=liboxihybrid_entity_cull.so
+library.3.platform=linux-x86_64
+library.4.name=liboxihybrid_net_stage.so
+library.4.platform=linux-x86_64
+library.5.name=liboxihybrid_packet_admit.so
+library.5.platform=linux-x86_64
+library.6.name=liboxihybrid_packet_zlib.so
+library.6.platform=linux-x86_64
+library.7.name=liboxihybrid_spatial_hash.so
+library.7.platform=linux-x86_64
+library.8.name=liboxihybrid_stove_cook.so
+library.8.platform=linux-x86_64
+library.9.name=liboxihybrid_tick_budget.so
+library.9.platform=linux-x86_64
+library.10.name=liboxihybrid_tick_loop.so
+library.10.platform=linux-x86_64
+library.11.name=liboxihybrid_worldgen_noise.so
+library.11.platform=linux-x86_64
+library.name=liboxihybrid_long_map.so
+library.platform=linux-x86_64
+native.count=12
+packed the mixin config: oxihybrid-core.mixins.json
+packed the refmap the config names: oxihybrid-core.refmap.json
+jar will contain 53 entries, all named
+ok   the jar contains no net/minecraft, net/minecraftforge or com/mojang class
+ok   manifest names the mixin config: MixinConfigs: oxihybrid-core.mixins.json
+== built mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar (10439649 bytes)
+Archive:  mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+     2382  2026-12-12 08:45   ro/oxihybrid/longmap/NativeLongMap.class
+     2477  2026-12-12 08:45   ro/oxihybrid/parity/CollisionKernel.class
+     2189  2026-12-12 08:45   ro/oxihybrid/parity/PairSeam.class
+     3087  2026-12-12 08:45   ro/oxihybrid/parity/ParityOracle.class
+     1111  2026-12-12 08:45   ro/oxihybrid/parity/CollisionKernel$Codes.class
+     5782  2026-12-12 08:45   ro/oxihybrid/jni/NativeLoader.class
+      604  2026-12-12 08:45   ro/oxihybrid/jni/NativeBindings.class
+     7767  2026-12-12 08:45   ro/oxihybrid/core/NativeProbe.class
+     1087  2026-12-12 08:45   ro/oxihybrid/core/backend/Backend.class
+     1899  2026-12-12 08:45   ro/oxihybrid/core/backend/BackendSelector$Probe.class
+     3149  2026-12-12 08:45   ro/oxihybrid/core/backend/BackendSelector.class
+     2219  2026-12-12 08:45   ro/oxihybrid/core/net/DeflaterInput.class
+     1390  2026-12-12 08:45   ro/oxihybrid/core/net/PacketAdmit.class
+     2672  2026-12-12 08:45   ro/oxihybrid/core/net/MethodProbe.class
+     4989  2026-12-12 08:45   ro/oxihybrid/core/net/PacketCompressProof.class
+      615  2026-12-12 08:45   ro/oxihybrid/core/net/PacketCompressHook$1.class
+     4376  2026-12-12 08:45   ro/oxihybrid/core/net/PacketCompressHook.class
+     1997  2026-12-12 08:45   ro/oxihybrid/core/net/PacketBuffers.class
+     1844  2026-12-12 08:45   ro/oxihybrid/core/hook/CompressLevelHook.class
+     1636  2026-12-12 08:45   ro/oxihybrid/core/hook/CallEconomy$Profile.class
+     3772  2026-12-12 08:45   ro/oxihybrid/core/hook/CallEconomy.class
+     1205  2026-12-12 08:45   ro/oxihybrid/core/hook/EntityBoxHook.class
+     1610  2026-12-12 08:45   ro/oxihybrid/core/NativePerf.class
+      607  2026-12-12 08:45   ro/oxihybrid/core/NativeSelfTest$Report.class
+     1205  2026-12-12 08:45   ro/oxihybrid/core/essentials/EssentialsAfkProvider.class
+     2247  2026-12-12 08:45   ro/oxihybrid/core/essentials/EssentialsAfkProvider$Handler.class
+      269  2026-12-12 08:45   ro/oxihybrid/core/essentials/EssentialsAfkProvider$1.class
+     5810  2026-12-12 08:45   ro/oxihybrid/core/OxiHybridCore.class
+     1822  2026-12-12 08:45   ro/oxihybrid/core/NativeLibrary.class
+     4152  2026-12-12 08:45   ro/oxihybrid/core/NativeSelfTest.class
+     2759  2026-12-12 08:45   ro/oxihybrid/core/mixin/PacketDeflateMixin.class
+     1164  2026-12-12 08:45   ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.class
+     1931  2026-12-12 08:45   ro/oxihybrid/core/mixin/ChunkListReuseMixin.class
+     1382  2026-12-12 08:45   ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.class
+      873  2026-12-12 08:45   ro/oxihybrid/core/mixin/NetworkCompressMixin.class
+      982  2026-12-12 08:45   ro/oxihybrid/core/BackendState.class
+     3077  2026-12-12 08:45   META-INF/mods.toml
+      425  2026-12-12 08:45   pack.mcmeta
+      368  2026-12-12 08:45   oxihybrid-core.mixins.json
+     1053  2026-12-12 08:45   oxihybrid-native.properties
+     3552  2026-12-12 08:45   oxihybrid-core.refmap.json
+  3263712  2026-12-12 08:45   natives/liboxihybrid_packet_admit.so
+  3263672  2026-12-12 08:45   natives/liboxihybrid_tick_budget.so
+  3650720  2026-12-12 08:45   natives/liboxihybrid_entity_cull.so
+  3809136  2026-12-12 08:45   natives/liboxihybrid_packet_zlib.so
+  3290920  2026-12-12 08:45   natives/liboxihybrid_worldgen_noise.so
+  3645472  2026-12-12 08:45   natives/liboxihybrid_clumps_xp.so
+  3650648  2026-12-12 08:45   natives/liboxihybrid_afk_idle.so
+  3650728  2026-12-12 08:45   natives/liboxihybrid_stove_cook.so
+  3660672  2026-12-12 08:45   natives/liboxihybrid_spatial_hash.so
+  3660240  2026-12-12 08:45   natives/liboxihybrid_long_map.so
+  3263952  2026-12-12 08:45   natives/liboxihybrid_tick_loop.so
+  3656592  2026-12-12 08:45   natives/liboxihybrid_net_stage.so
+      130  2026-12-12 08:45   META-INF/MANIFEST.MF
+---------                     -------
+ 42560131                     54 files
+== checks
+ok   META-INF/mods.toml
+ok   pack.mcmeta
+ok   oxihybrid-native.properties
+ok   ro/oxihybrid/core/OxiHybridCore.class
+ok   oxihybrid-core.mixins.json
+ok   ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.class
+ok   ro/oxihybrid/core/mixin/NetworkCompressMixin.class
+ok   ro/oxihybrid/core/mixin/PacketDeflateMixin.class
+ok   ro/oxihybrid/core/mixin/ChunkListReuseMixin.class
+ok   ro/oxihybrid/core/hook/EntityBoxHook.class
+ok   oxihybrid-core.refmap.json
+ok   natives/liboxihybrid_afk_idle.so
+ok   natives/liboxihybrid_clumps_xp.so
+ok   natives/liboxihybrid_entity_cull.so
+ok   natives/liboxihybrid_long_map.so
+ok   natives/liboxihybrid_net_stage.so
+ok   natives/liboxihybrid_packet_admit.so
+ok   natives/liboxihybrid_packet_zlib.so
+ok   natives/liboxihybrid_spatial_hash.so
+ok   natives/liboxihybrid_stove_cook.so
+ok   natives/liboxihybrid_tick_budget.so
+ok   natives/liboxihybrid_tick_loop.so
+ok   natives/liboxihybrid_worldgen_noise.so
+all required entries present
+== mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar
+  12 native libraries packed
+  6 class file(s) mention `native`; 6 declare a symbol the packed .so exports
+    ro/oxihybrid/longmap/NativeLongMap.class  ->  Java_ro_oxihybrid_longmap_NativeLongMap_*
+    ro/oxihybrid/jni/NativeBindings.class  ->  Java_ro_oxihybrid_jni_NativeBindings_*
+    ro/oxihybrid/core/NativeProbe.class  ->  Java_ro_oxihybrid_core_NativeProbe_*
+    ro/oxihybrid/core/net/PacketAdmit.class  ->  Java_ro_oxihybrid_core_net_PacketAdmit_*
+    ro/oxihybrid/core/NativePerf.class  ->  Java_ro_oxihybrid_core_NativePerf_*
+    ro/oxihybrid/core/NativeLibrary.class  ->  Java_ro_oxihybrid_core_NativeLibrary_*
+    UNWIRED (declared debt): ro/oxihybrid/longmap/NativeLongMap.class
+      measured nine times at 0.58-0.72x of fastutil's Long2ObjectLinkedOpenHashMap (bench/long_map/VERDICT.md): fastutil stores 32-bit values, so it fits twice as many entries per cache line, and the Rust map loses on the lookup the profile ranks first; it is in the jar because the parity harness uses it, and it must NOT get a caller on a tick path until a measurement says otherwise
+    called from: ro/oxihybrid/core/NativeSelfTest.class, ro/oxihybrid/jni/NativeLoader.class, ro/oxihybrid/parity/PairSeam.class, ro/oxihybrid/parity/ParityOracle.class
+    called from: ro/oxihybrid/core/OxiHybridCore.class, ro/oxihybrid/core/hook/CallEconomy.class
+    UNWIRED (declared debt): ro/oxihybrid/core/net/PacketAdmit.class
+      the admission decision (book-ban and chunk-ban frames refused before Netty allocates) has a working JNI surface and 11 golden vectors, and no inbound packet path calls it; the caller has to run in Netty's decoder, before the frame is copied, and that is a mixin on the packet reader, not a method on a class in this jar
+    called from: ro/oxihybrid/core/hook/CallEconomy.class
+    called from: ro/oxihybrid/core/NativePerf.class, ro/oxihybrid/core/NativeProbe.class, ro/oxihybrid/core/NativeSelfTest.class, ro/oxihybrid/core/essentials/EssentialsAfkProvider$Handler.class ...
+    3 unwired class(es) on the debt register, each with a reason
+  PASS: 3 of 6 native-declaring class(es) in the jar have a caller; 3 on the debt register
