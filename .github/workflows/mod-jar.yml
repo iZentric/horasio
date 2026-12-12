@@ -185,7 +185,15 @@ jobs:
             "https://github.com/IzzelAliz/Arclight/releases/download/1.16/1.0.25/arclight-forge-1.16.5-1.0.25.jar"
           cd srv
           echo "eula=true" > eula.txt
-          printf 'server-port=25598\nserver-ip=\nonline-mode=false\nlevel-type=FLAT\nview-distance=4\nmax-players=5\n' > server.properties
+          # network-compression-threshold IS SET EXPLICITLY NOW.
+          # ------------------------------------------------
+          # It has been 256 by default all along, which is exactly the
+          # problem: the compression path PacketDeflateMixin hooks was
+          # decided by a default in a file nobody wrote. Pinning it means the
+          # next run that changes it changes it on purpose, and the mixin's
+          # subject is always present. `-1` here would silently disable the
+          # only code path two of the three mixins exist for.
+          printf 'server-port=25598\nserver-ip=\nonline-mode=false\nlevel-type=FLAT\nview-distance=4\nmax-players=5\nnetwork-compression-threshold=256\nsync-chunk-writes=false\n' > server.properties
           # START IT, GIVE IT A PLAYER, STOP IT.
           #
           # The previous shape was `timeout 300 java ... > boot.log`, which
@@ -306,6 +314,43 @@ jobs:
           fi
           if ! grep -aq 'Done (' boot.log; then
             echo "FAILED: the server never finished starting"
+            exit 1
+          fi
+
+          # THE ASSERTION THAT WAS MISSING FOR EVERY RUN SO FAR.
+          # ---------------------------------------------------
+          # This job has said "success" while both bots failed to log in. The
+          # report line printed `joined=False` and nothing looked at it, so a
+          # green tick meant "the server booted", not "a player got in".
+          #
+          # That matters here more than anywhere else in the repo: the
+          # compression hook is only reachable once a player is in and packets
+          # are flowing. A run where nobody joins cannot prove or disprove
+          # anything about it -- and `native=0` from such a run is not a
+          # measurement, it is an absence.
+          #
+          # So: at least one mode must report joined=True. Not both -- FML and
+          # vanilla login differ by design -- but one. If neither does, this
+          # fails and prints why each one did not.
+          JOINED=0
+          for MODE in fml vanilla; do
+            if [ -f "/tmp/bot-$MODE.json" ]; then
+              if python3 -c "import json,sys;sys.exit(0 if json.load(open('/tmp/bot-$MODE.json')).get('joined') else 1)"; then
+                JOINED=$((JOINED+1))
+                echo "joined: $MODE -> yes"
+              else
+                echo "joined: $MODE -> NO"
+                python3 -c "import json;r=json.load(open('/tmp/bot-$MODE.json'));print('   reason:', (r.get('errors') or ['(no error recorded)'])[0])" || true
+              fi
+            else
+              echo "joined: $MODE -> no report at all"
+            fi
+          done
+          echo "players that got in: $JOINED of 2"
+          if [ "$JOINED" = "0" ]; then
+            echo "FAILED: no bot logged in, so nothing about packet compression"
+            echo "could be measured. The hook counters below are an absence,"
+            echo "not a zero."
             exit 1
           fi
 

@@ -309,7 +309,24 @@ class Client:
         dlen, off = read_varint_bytes(data, 0)
         body = data[off:]
         if dlen:
-            body = zlib.decompress(body)
+            # NAME THE BYTES WHEN THE INFLATE FAILS.
+            # --------------------------------------
+            # `Error -3 while decompressing data: incorrect header check` says
+            # zlib could not find a zlib header. It does NOT say whether the
+            # header is missing, shifted by a byte, or the frame is a
+            # different frame. Those are three different bugs and the message
+            # is the same for all three, so the failure carries its own
+            # evidence: the length the varint claimed, where the body starts,
+            # and the first bytes of what actually arrived.
+            try:
+                body = zlib.decompress(body)
+            except zlib.error as e:
+                raise ValueError(
+                    f"inflate failed ({e}) on packet_len={length} "
+                    f"data_len={dlen} body_off={off} "
+                    f"first_bytes={body[:8].hex()} "
+                    f"raw_first_bytes={data[:8].hex()}"
+                ) from None
             if len(body) != dlen:
                 raise ValueError(f"inflated {len(body)} bytes, header said {dlen}")
         pid, off = read_varint_bytes(body, 0)
