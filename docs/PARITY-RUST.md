@@ -224,43 +224,71 @@ spargă boot-ul și să-și spună numele, iar `require = 0` e opusul.
 | `mixins` | în `[[mods]]`, nu la nivel de top | altfel mixin-urile nu există pentru launcher |
 | `[[dependencies]]` | doar `forge` și `minecraft` | se încarcă pe Forge pur |
 
-### Botul de test: ce s-a dovedit și ce a rămas deschis
+### Botul de test: instrumentul era rupt, nu protocolul
 
 Până azi, jobul `does a real server load it` raporta `success` cu un bot care
 **nu se conecta niciodată**. Ambele moduri eșuau la login, iar raportul tipărea
-`joined=False` fără ca nimeni să se uite. Deci „verde" însemna „serverul a
-pornit", nu „un jucător a intrat" — și orice cifră despre compresie dintr-un
-astfel de run era o absență, nu o măsurătoare.
+`joined=False` fără ca nimeni să se uite. „Verde" însemna „serverul a pornit", nu
+„un jucător a intrat" — și orice cifră despre compresie dintr-un astfel de run
+era o absență, nu o măsurătoare.
 
 Asertiunea există acum: cel puțin un mod trebuie să raporteze `joined=True`, altfel
-jobul **pică**. Iar verdictul se scrie în `.live/mod-load.txt`, nu doar în stdout —
-logurile de job sunt URL-uri semnate care expiră, deci un verdict care trăiește
-doar acolo nu poate fi citat mai târziu.
+jobul **pică** și tipărește motivul fiecărui mod. Verdictul se scrie în
+`.live/mod-load.txt`, nu doar în stdout — logurile de job sunt URL-uri semnate
+care expiră.
 
-**Dovedit, pe un server real** (run `48961128334`):
+**Șase ipoteze despre protocol au fost testate și toate șase au fost greșite.**
+Cauza reală nu avea nicio legătură cu protocolul:
 
-| mod | pachet trimis | rezultat |
-|---|---|---|
-| `dig` | Block Dig `0x1B` | `alive=1 rtt=2` |
-| `place` | Block Place `0x2E` | `alive=1 rtt=2` |
-| `swing` | Arm Animation `0x2C` | `alive=1 rtt=2` |
-| `chat` | Chat `0x03` | `alive=1 rtt=2` |
-| `move` | Position Look `0x13` | **cade**, `Index 5 out of bounds` |
+```python
+# apelantul:
+(seconds, move, dig, place, chat, seed)
+# funcția declara:
+(seconds, move, dig, chat, seed)
+```
 
-În același run, `collision sweeps: ~110336, 431 counted, native=true`. Deci
-serverul e sănătos cât timp rulează cele patru familii — hook-ul numără.
+Positional: `place` intra în `chat`, `chat` intra în `seed`. Deci **fiecare
+`--only X` trimitea un set de pachete diferit de numele lui**, iar coloanele
+matricei erau permutate de un parametru lipsă. De aceea `dig`, `swing` și `chat`
+păreau că supraviețuiesc — fiecare trimitea de fapt și pachetele celorlalte.
 
-**Deschis:** de ce `0x13` singur. Cinci ipoteze au fost testate și toate cinci au
-fost greșite — două scrieri intercalate (e o singură scriere, sub lock), pragul 0
-(guard-ul n-a schimbat nimic), Client Settings necomprimat (`nosettings` cade la
-fel), coordonate față de o bază inventată (asta a reparat `place`, nu `move`),
-20 de pachete pe secundă (4/secundă cade la fel).
+Încă două, din aceeași familie:
 
-Următorul pas nu e a șasea teorie, ci un experiment care schimbă o singură
-variabilă: trimite `0x12` Position (25 octeți, fără rotație) în loc de `0x13`.
-Dacă `0x12` merge, vina e în cele două câmpuri `f32`; dacă nu, `0x13` nu e
-problema și axa de căutare e greșită. E scris și în sursă, la locul unde se
-decide, ca următorul care deschide fișierul să nu repete cele cinci presupuneri.
+* ramura de `place` era condiționată pe `dig`: `if dig and (...only == "place")`,
+  deci un run care cerea `place` fără `dig` nu trimitea nimic;
+* `--play move` era hardcodat pentru toate modurile, deci `full` ar fi măsurat
+  `move`.
+
+**Dovedit, după reparație** (run `48962136939`, opt variante într-un run):
+
+| mod | rezultat |
+|---|---|
+| `move` — Position Look `0x13` | `alive=1 rtt=2` |
+| `dig` — Block Dig `0x1B` | `alive=1 rtt=2` |
+| `place` — Block Place `0x2E` | `alive=1 rtt=2` |
+| `swing` — Arm Animation `0x2C` | `alive=1 rtt=2` |
+| `chat` — Chat `0x03` | `alive=1 rtt=2` |
+| `hold`, `full` | cad, `Disconnected` |
+| `fml` | nu intră |
+
+În același run: `collision sweeps: ~118784, 464 counted, native=true`.
+
+**Deschis:** `hold` și `full`. Amândouă sunt **primele două** din listă și amândouă
+cad cu `lost connection: Disconnected` — o deconectare normală, nu o eroare de
+decodare. Cele cinci care urmează în aceeași listă, pe același server, rămân
+conectate. Ipoteza rezonabilă e că primele rulează cât timp serverul încă își
+așează spawn-ul, nu că pachetele lor ar fi greșite — dar asta **nu e dovedită**, și
+un `full` care merge e chiar cazul care contează, pentru că e ce face un jucător
+real.
+
+Ce s-a schimbat la instrument, ca următorul să nu repete cele șase presupuneri:
+
+* `tools/ci/test_loadbot_framing.py` — 30 de verificări pe octeții reali din log,
+  plus una care compară **semnătura** `play()` cu flag-urile pe care apelantul le
+  trimite. Un test de protocol nu putea prinde un parametru lipsă; ăsta poate.
+* botul își păstrează ultimele frame-uri scrise, deci un dezacord se citește din
+  ambele capete în loc să fie dedus dintr-o reclamație.
+* `network-compression-threshold=256` e scris explicit, nu moștenit din default.
 
 ---
 
