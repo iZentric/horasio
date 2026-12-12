@@ -96,7 +96,10 @@ def run_once(with_plugins: bool, tag: str) -> dict:
         java = jp.read_text().strip()
 
     log_path = area / "measure.log"
-    flags = ["-Xms3G", "-Xmx3G", "-XX:+UseG1GC", "-XX:MaxGCPauseMillis=50",
+    # 2G, nu 3G: masuram FORMA (cat creste), pe o masina care are si
+    # serverul live pornit. Un heap prea mare ar face masuratoarea sa
+    # descrie OOM-ul nostru, nu costul plugin-urilor.
+    flags = ["-Xms2G", "-Xmx2G", "-XX:+UseG1GC", "-XX:MaxGCPauseMillis=50",
              "-Dlog4j2.formatMsgNoLookups=true"]
 
     with open(log_path, "w") as fh:
@@ -134,28 +137,46 @@ def run_once(with_plugins: bool, tag: str) -> dict:
         rss_samples: list[int] = []
         cpu_start = _cpu_ms(proc.pid)
         measure_start = time.time()
+        died_at = None
         while time.time() - measure_start < RUN_SECONDS:
             time.sleep(2)
             rss = _rss_kb(proc.pid)
             if rss == 0:
+                # A murit. Nu iesim in tacere: prima versiune facea break
+                # si raporta media a 3 esantioane ca si cum ar fi 150s.
+                died_at = round(time.time() - measure_start, 1)
                 break
             rss_samples.append(rss)
         cpu_end = _cpu_ms(proc.pid)
         wall = time.time() - measure_start
 
-        proc.terminate()
+        exited = proc.poll() is not None
+        if not exited:
+            proc.terminate()
         try:
             proc.wait(timeout=45)
         except subprocess.TimeoutExpired:
             proc.kill()
+        # Codul de ieșire spune mai mult decat un log: 137 = SIGKILL
+        # (OOM killer), 143 = SIGTERM (noi), 1 = exceptie Java.
+        #
+        # 143 dupa ce noi am chemat terminate() e NORMAL, nu o problema:
+        # inseamna ca procesul a trait toate cele 150s si l-am oprit noi.
+        # 137 sau 143 fara terminate() = l-a omorat altcineva si trebuie
+        # citit ca atare.
+        exit_code = proc.returncode
 
     if not rss_samples:
         raise RuntimeError("procesul a murit in timpul masurarii")
 
     log = log_path.read_text(errors="replace")
+    tail = log_path.read_text(errors="replace")[-1500:]
     return {
         "plugins": with_plugins,
         "reached_done": True,
+        "died_after_seconds": died_at,
+        "exit_code": exit_code,
+        "tail": tail[-600:] if died_at else None,
         "boot_seconds": boot_seconds,
         "rss_mean_mb": round(sum(rss_samples) / len(rss_samples) / 1024, 1),
         "rss_peak_mb": round(max(rss_samples) / 1024, 1),
