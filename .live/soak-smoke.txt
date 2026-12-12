@@ -1,0 +1,32 @@
+# soak smoke, 2026-12-12T11:49:38Z
+
+## rc: mod=rc=1 vanilla=rc=5
+
+## bratul mod (ultimele 60 linii)
+== soak: 24h fara restart, cu optimizarile noastre
+   2026-12-12T11:49:38Z  heap 4G  esantion la 60s  port 25670
+   flag-uri: G1, fara AlwaysPreTouch, -Xlog:gc
+   java: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin/java
+   bratul MOD: 0 moduri, inclusiv al nostru
+   moduri: 0   pluginuri: 0
+   pid 2487, bootez...
+ESEC: nu a bootat
+    Error: VM option 'G1NewSizePercent' is experimental and must be enabled via -XX:+UnlockExperimentalVMOptions.
+    Error: The unlock option must precede 'G1NewSizePercent'.
+    Error: Could not create the Java Virtual Machine.
+    Error: A fatal exception has occurred. Program will exit.
+
+## bratul vanilla (ultimele 60 linii)
+== soak: 24h fara restart, cu optimizarile noastre
+   2026-12-12T11:49:38Z  heap 4G  esantion la 60s  port 25670
+   flag-uri: G1, fara AlwaysPreTouch, -Xlog:gc
+   java: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin/java
+ESEC: bratul vanilla nu a gasit jarul nostru in /home/runner/work/horasio/horasio/bench/live/soak-run/mods --
+  un 'vanilla' fara jar de scos ar fi de fapt tot bratul mod, si
+  comparatia ar iesi 0.00 ms diferenta, adica exact rezultatul care
+  nu spune nimic. Fisiere prezente: 
+
+## comparatia
+== soak compare ==
+  LIPSA: bratul mod are 0 esantioane, minimul e 8 --
+  cu atatea, orice medie e zgomot si orice verdict e o inventie.
