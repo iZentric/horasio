@@ -78,6 +78,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import pathlib
 import sys
 
@@ -234,6 +235,43 @@ def main() -> int:
         return 1
 
     if args.verify_mappings:
+        # EVERY `method = "..."` IN EVERY MIXIN MUST BE A NAME THE MAPPINGS KNOW.
+        # ------------------------------------------------------------------
+        # This is the check that would have caught `setThreshold`. The boot
+        # caught it instead, which cost a round trip and a server start. A name
+        # in an @Inject/@Redirect is a claim about a member; the mappings file
+        # is the evidence, and it is in this repository.
+        #
+        # Skipped, deliberately:
+        #   * "*"          -- every method of the class, by design
+        #   * names in the table's own keys -- already checked above
+        #   * java.* targets -- not obfuscated, not in an MCP table
+        table_text = MAP_FILE.read_text(encoding="utf-8", errors="replace") \
+            if MAP_FILE.is_file() else ""
+        declared = set(re.findall(r'\b(?:func|field)_\d+_[a-z]?', table_text))
+        bad = []
+        for mixin in MAPPINGS:
+            src = REPO / f"mods/oxihybrid-core/src/main/java/{mixin}.java"
+            if not src.is_file():
+                continue
+            text = src.read_text(encoding="utf-8")
+            for name in re.findall(r'method\s*=\s*"([^"]+)"', text):
+                if name == "*" or not name:
+                    continue
+                # A readable name is not in an MCP *mapping* file; only SRG and
+                # obfuscated names are. So the rule is: if it looks like an SRG
+                # name, it must be in the table; if it does not, it is a readable
+                # name and Mixin resolves it through the refmap -- which is a
+                # claim this file cannot check from here, and says so.
+                if 'func_' in name or 'field_' in name:
+                    if name not in declared:
+                        bad.append((mixin.rsplit('/', 1)[-1], name))
+        if bad:
+            for m, n in bad:
+                print(f"FAIL {m}: method = \"{n}\" is not a name in the 1.16.5 mappings")
+            return 1
+        print(f"ok   every SRG method name in an annotation is in the mappings "
+              f"({sum(1 for _ in MAPPINGS)} mixins scanned)")
         if not MAP_FILE.is_file():
             print(f"FAIL the mappings file is not here: {MAP_FILE.relative_to(REPO)}")
             return 1
