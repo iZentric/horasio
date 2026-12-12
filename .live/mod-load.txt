@@ -1,81 +1,74 @@
 == what was actually in mods/
 total 13504
--rw-r--r-- 1 runner runner 13826276 Dec 12 10:59 oxihybrid-core-0.1.0.jar
+-rw-r--r-- 1 runner runner 13826255 Dec 12 11:04 oxihybrid-core-0.1.0.jar
 
 == our line (the whole point)
-[m[0m[10:59:48] [modloading-worker-2/INFO] [OxiHybrid/Core/]: OxiHybrid backend: nativ activ (ABI 1)
+[m[0m[11:05:05] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid backend: nativ activ (ABI 1)
 
 == how many mods Forge constructed
 none
 
 == any line naming us, from any logger
-[m[0m[10:59:48] [modloading-worker-2/INFO] [OxiHybrid/Core/]: OxiHybrid backend: nativ activ (ABI 1)
-[m[0m[10:59:48] [modloading-worker-2/INFO] [OxiHybrid/Core/]: OxiHybrid hook: mixin config: unknown (NoSuchMethodException: org.spongepowered.asm.service.IMixinService.getMixinConfigs()) | collision counter=VoxelShapeSweepMixin | deflater-level-1=on (a JDK-only win, no Rust) | packet-source: NetworkManager.setInput (captured at the call site, no module flags); reflection fallback: packet input readable via Deflater.inputArray || NetworkManager: nicio metoda cu deflate/compress/flush (clasa net.minecraft.network.NetworkManager, 40 metode) || NetworkManager: niciun camp Deflater || NettyCompressionEncoder: could not read the class (MixinTransformerError)
+[m[0m[11:05:05] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid backend: nativ activ (ABI 1)
+[m[0m[11:05:05] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid hook: mixin config: unknown (NoSuchMethodException: org.spongepowered.asm.service.IMixinService.getMixinConfigs()) | collision counter=VoxelShapeSweepMixin | deflater-level-1=on (a JDK-only win, no Rust) | packet-source: NetworkManager.setInput (captured at the call site, no module flags); reflection fallback: packet input readable via Deflater.inputArray || NetworkManager: nicio metoda cu deflate/compress/flush (clasa net.minecraft.network.NetworkManager, 40 metode) || NetworkManager: niciun camp Deflater || NettyCompressionEncoder: 3 methods [func_179299_a(int):void encode(ChannelHandlerContext,Object,ByteBuf):void encode(ChannelHandlerContext,ByteBuf,ByteBuf):void], 5 fields [field_179302_a:byte[] field_179300_b:Deflater field_179301_c:int DISABLE_PACKET_DEBUG:boolean LOGGER:Logger], holds a Deflater field: true
 [m[OxiHybrid/native] afk_idle: kernel apelat: decizie AFK pe tot lotul, o singura intrare JNI pe tick
 [OxiHybrid/native] afk_idle: 1
-[0m[10:59:48] [modloading-worker-2/INFO] [OxiHybrid/Core/]: OxiHybrid kernel: kernel apelat: 4 jucatori de proba, 3 decizii AFK si 1 in gratie; net_stage: 4 octeti incadrati corect si parsati la intoarcere
-[m[0m[10:59:48] [modloading-worker-2/INFO] [OxiHybrid/Core/]: OxiHybrid granita: JNI crossing 43.01 ns, Java op 32.87 ns, native 0.01 ns/elem vs Java 24.95 ns/elem -- native wins from batch >= 2
-[m[0m[10:59:52] [main/INFO] [minecraft/SimpleReloadableResourceManager]: Reloading ResourceManager: Default, forge-1.16.5-36.2.39-universal.jar, oxihybrid-core-0.1.0.jar, server.jar
-Caused by: org.spongepowered.asm.mixin.injection.throwables.InjectionError: Critical injection failure: Redirector oxi$setInput(Ljava/util/zip/Deflater;[B)V in oxihybrid-core.mixins.json:PacketDeflateMixin failed injection check, (0/1) succeeded. Scanned 1 target(s). Using refmap oxihybrid-core.refmap.json
-Caused by: org.spongepowered.asm.mixin.injection.throwables.InjectionError: Critical injection failure: Redirector oxi$setInput(Ljava/util/zip/Deflater;[B)V in oxihybrid-core.mixins.json:PacketDeflateMixin failed injection check, (0/1) succeeded. Scanned 1 target(s). Using refmap oxihybrid-core.refmap.json
-Caused by: org.spongepowered.asm.mixin.injection.throwables.InjectionError: Critical injection failure: Redirector oxi$setInput(Ljava/util/zip/Deflater;[B)V in oxihybrid-core.mixins.json:PacketDeflateMixin failed injection check, (0/1) succeeded. Scanned 1 target(s). Using refmap oxihybrid-core.refmap.json
-Caused by: org.spongepowered.asm.mixin.injection.throwables.InjectionError: Critical injection failure: Redirector oxi$setInput(Ljava/util/zip/Deflater;[B)V in oxihybrid-core.mixins.json:PacketDeflateMixin failed injection check, (0/1) succeeded. Scanned 1 target(s). Using refmap oxihybrid-core.refmap.json
-Caused by: org.spongepowered.asm.mixin.injection.throwables.InjectionError: Critical injection failure: Redirector oxi$setInput(Ljava/util/zip/Deflater;[B)V in oxihybrid-core.mixins.json:PacketDeflateMixin failed injection check, (0/1) succeeded. Scanned 1 target(s). Using refmap oxihybrid-core.refmap.json
-Caused by: org.spongepowered.asm.mixin.injection.throwables.InjectionError: Critical injection failure: Redirector oxi$setInput(Ljava/util/zip/Deflater;[B)V in oxihybrid-core.mixins.json:PacketDeflateMixin failed injection check, (0/1) succeeded. Scanned 1 target(s). Using refmap oxihybrid-core.refmap.json
-Caused by: org.spongepowered.asm.mixin.injection.throwables.InjectionError: Critical injection failure: Redirector oxi$setInput(Ljava/util/zip/Deflater;[B)V in oxihybrid-core.mixins.json:PacketDeflateMixin failed injection check, (0/1) succeeded. Scanned 1 target(s). Using refmap oxihybrid-core.refmap.json
-[m[0m[11:03:12] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compress: UNPROVEN -- native=0 refusals=0 entered=0 seen=0 small=0 hits[setInput=0 setInputSlice=0 deflate=0 deflateWhole=0] -- the mixin saw no packet at all, so this is an absence, not a zero mismatch=0
-[m[0m[11:03:12] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compression level: 0 Deflater(s) at level 1, 0 left at the requested level -- OFF BY DESIGN (CompressLevelHook.enabled == false), packets use the JDK default. The redirect IS applied; the body declines to change the level until a byte count exists
-[m[0m[11:03:12] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: collision sweeps: ~110336 (sampled 1 in 256), 431 counted, native=true
+[0m[11:05:05] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid kernel: kernel apelat: 4 jucatori de proba, 3 decizii AFK si 1 in gratie; net_stage: 4 octeti incadrati corect si parsati la intoarcere
+[m[0m[11:05:05] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid granita: JNI crossing 58.29 ns, Java op 21.06 ns, native 0.01 ns/elem vs Java 13.14 ns/elem -- native wins from batch >= 5
+[m[0m[11:05:08] [main/INFO] [minecraft/SimpleReloadableResourceManager]: Reloading ResourceManager: Default, forge-1.16.5-36.2.39-universal.jar, oxihybrid-core-0.1.0.jar, server.jar
+[m[0m[11:06:42] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compress: UNPROVEN -- native=0 refusals=0 entered=0 seen=0 small=0 hits[setInput=0 setInputSlice=0 deflate=0 deflateWhole=0] -- the mixin saw no packet at all, so this is an absence, not a zero mismatch=0
+[m[0m[11:06:42] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compression level: 0 Deflater(s) at level 1, 0 left at the requested level -- OFF BY DESIGN (CompressLevelHook.enabled == false), packets use the JDK default. The redirect IS applied; the body declines to change the level until a byte count exists
+[m[0m[11:06:42] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: collision sweeps: ~2048 (sampled 1 in 256), 8 counted, native=true
 
 == what the bot did
 -- move
-  "framing": "raw",
-  "framing_note": "the first packet after Set Compression carried no data_length prefix (packet_len=26, first_bytes=02c7987880db983e); it is read raw, and later packets are decided one at a time",
+  "framing": "compressed",
+  "framing_note": null,
   "rtt_samples": 0,
   "rtt_p50_ms": null,
   "rtt_p95_ms": null
 }
 -- dig
-  "framing": "raw",
-  "framing_note": "the first packet after Set Compression carried no data_length prefix (packet_len=26, first_bytes=02c7987880db983e); it is read raw, and later packets are decided one at a time",
+  "framing": "compressed",
+  "framing_note": null,
   "rtt_samples": 0,
   "rtt_p50_ms": null,
   "rtt_p95_ms": null
 }
 -- place
-  "framing": "raw",
-  "framing_note": "the first packet after Set Compression carried no data_length prefix (packet_len=26, first_bytes=02c7987880db983e); it is read raw, and later packets are decided one at a time",
-  "rtt_samples": 2,
-  "rtt_p50_ms": 0.04,
-  "rtt_p95_ms": 0.04
+  "framing": "compressed",
+  "framing_note": null,
+  "rtt_samples": 0,
+  "rtt_p50_ms": null,
+  "rtt_p95_ms": null
 }
 -- swing
-  "framing": "raw",
-  "framing_note": "the first packet after Set Compression carried no data_length prefix (packet_len=26, first_bytes=02c7987880db983e); it is read raw, and later packets are decided one at a time",
-  "rtt_samples": 2,
-  "rtt_p50_ms": 0.05,
-  "rtt_p95_ms": 0.05
+  "framing": "compressed",
+  "framing_note": null,
+  "rtt_samples": 0,
+  "rtt_p50_ms": null,
+  "rtt_p95_ms": null
 }
 -- chat
-  "framing": "raw",
-  "framing_note": "the first packet after Set Compression carried no data_length prefix (packet_len=26, first_bytes=02c7987880db983e); it is read raw, and later packets are decided one at a time",
-  "rtt_samples": 2,
-  "rtt_p50_ms": 0.04,
-  "rtt_p95_ms": 1.29
+  "framing": "compressed",
+  "framing_note": null,
+  "rtt_samples": 0,
+  "rtt_p50_ms": null,
+  "rtt_p95_ms": null
 }
 -- full
-  "framing": "raw",
-  "framing_note": "the first packet after Set Compression carried no data_length prefix (packet_len=26, first_bytes=02c7987880db983e); it is read raw, and later packets are decided one at a time",
-  "rtt_samples": 2,
-  "rtt_p50_ms": 0.04,
-  "rtt_p95_ms": 0.04
+  "framing": "compressed",
+  "framing_note": null,
+  "rtt_samples": 0,
+  "rtt_p50_ms": null,
+  "rtt_p95_ms": null
 }
 -- hold
-  "framing": "raw",
-  "framing_note": "the first packet after Set Compression carried no data_length prefix (packet_len=26, first_bytes=02c7987880db983e); it is read raw, and later packets are decided one at a time",
-  "rtt_samples": 2,
-  "rtt_p50_ms": 0.03,
-  "rtt_p95_ms": 0.05
+  "framing": "compressed",
+  "framing_note": null,
+  "rtt_samples": 0,
+  "rtt_p50_ms": null,
+  "rtt_p95_ms": null
 }
 -- fml
   "framing": null,
@@ -86,33 +79,33 @@ Caused by: org.spongepowered.asm.mixin.injection.throwables.InjectionError: Crit
 }
 
 == did it reach Done
-[m[0m[11:00:08] [Server thread/INFO] [minecraft/DedicatedServer]: Done (11.222s)! For help, type "help"
+[m[0m[11:05:19] [Server thread/INFO] [minecraft/DedicatedServer]: Done (7.173s)! For help, type "help"
 
 == tail
-	at org.spongepowered.asm.mixin.transformer.MixinApplicatorStandard.apply(MixinApplicatorStandard.java:325) ~[mixin-0.8.4.jar:0.8.4+Jenkins-b308.git-2accda5000f7602229606b39437565542cc6fba4] {}
-	at org.spongepowered.asm.mixin.transformer.TargetClassContext.apply(TargetClassContext.java:383) ~[mixin-0.8.4.jar:0.8.4+Jenkins-b308.git-2accda5000f7602229606b39437565542cc6fba4] {}
-	at org.spongepowered.asm.mixin.transformer.TargetClassContext.applyMixins(TargetClassContext.java:365) ~[mixin-0.8.4.jar:0.8.4+Jenkins-b308.git-2accda5000f7602229606b39437565542cc6fba4] {}
-	at org.spongepowered.asm.mixin.transformer.MixinProcessor.applyMixins(MixinProcessor.java:363) ~[mixin-0.8.4.jar:0.8.4+Jenkins-b308.git-2accda5000f7602229606b39437565542cc6fba4] {}
-	... 24 more
-[m[0m[11:02:39] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot00 lost connection: Disconnected
-[m[0m[11:02:39] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot00 left the game
-[m[0m[11:02:39] [User Authenticator #8/INFO] [minecraft/ServerLoginNetHandler]: UUID of player OxiBot00 is c7987880-db98-3e41-8963-2fa80ba0d44c
-[m[0m[11:03:09] [Server thread/INFO] [minecraft/ServerLoginNetHandler]: com.mojang.authlib.GameProfile@16415a4[id=c7987880-db98-3e41-8963-2fa80ba0d44c,name=OxiBot00,properties={},legacy=false] (/127.0.0.1:58034) lost connection: Timed out
-[m[0m[11:03:12] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compress: UNPROVEN -- native=0 refusals=0 entered=0 seen=0 small=0 hits[setInput=0 setInputSlice=0 deflate=0 deflateWhole=0] -- the mixin saw no packet at all, so this is an absence, not a zero mismatch=0
-[m[0m[11:03:12] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compression level: 0 Deflater(s) at level 1, 0 left at the requested level -- OFF BY DESIGN (CompressLevelHook.enabled == false), packets use the JDK default. The redirect IS applied; the body declines to change the level until a byte count exists
-[m[0m[11:03:12] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: collision sweeps: ~110336 (sampled 1 in 256), 431 counted, native=true
-[m[0m[11:03:12] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
-[m[0m[11:03:12] [Server thread/INFO] [minecraft/MinecraftServer]: Saving players
-[m[0m[11:03:12] [Server thread/INFO] [minecraft/MinecraftServer]: Saving worlds
-[m[0m[11:03:12] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
-[m[0m[11:03:12] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (world): All chunks are saved
-[m[0m[11:03:12] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world/DIM-1]'/minecraft:the_nether
-[m[0m[11:03:12] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
-[m[0m[11:03:12] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world/DIM1]'/minecraft:the_end
-[m[0m[11:03:12] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
-[m[0m[11:03:12] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (world): All chunks are saved
-[m[0m[11:03:12] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
-[m[0m[11:03:12] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+	at net.minecraft.server.dedicated.DedicatedServer.func_71190_q(DedicatedServerMixin.java:291) ~[?:?] {re:mixin,pl:accesstransformer:B,re:classloading,pl:accesstransformer:B,pl:mixin:APP:mixins.arclight.core.json:server.dedicated.DedicatedServerMixin,pl:mixin:A}
+	at net.minecraft.server.MinecraftServer.func_71217_p(MinecraftServerMixin.java:787) ~[?:?] {re:mixin,pl:accesstransformer:B,pl:runtimedistcleaner:A,re:classloading,pl:accesstransformer:B,pl:mixin:APP:mixins.arclight.core.json:server.MinecraftServerMixin,pl:mixin:A,pl:runtimedistcleaner:A}
+	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServerMixin.java:1917) ~[?:?] {re:mixin,pl:accesstransformer:B,pl:runtimedistcleaner:A,re:classloading,pl:accesstransformer:B,pl:mixin:APP:mixins.arclight.core.json:server.MinecraftServerMixin,pl:mixin:A,pl:runtimedistcleaner:A}
+	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServerMixin.java:232) ~[?:?] {re:mixin,pl:accesstransformer:B,pl:runtimedistcleaner:A,re:classloading,pl:accesstransformer:B,pl:mixin:APP:mixins.arclight.core.json:server.MinecraftServerMixin,pl:mixin:A,pl:runtimedistcleaner:A}
+	at java.lang.Thread.run(Thread.java:829) [?:?] {}
+[m[0m[11:06:06] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot00 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
+[m[0m[11:06:06] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot00 left the game
+[m[0m[11:06:09] [User Authenticator #8/INFO] [minecraft/ServerLoginNetHandler]: UUID of player OxiBot00 is c7987880-db98-3e41-8963-2fa80ba0d44c
+[m[0m[11:06:39] [Server thread/INFO] [minecraft/ServerLoginNetHandler]: com.mojang.authlib.GameProfile@13ead8fa[id=c7987880-db98-3e41-8963-2fa80ba0d44c,name=OxiBot00,properties={},legacy=false] (/127.0.0.1:40386) lost connection: Timed out
+[m[0m[11:06:42] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compress: UNPROVEN -- native=0 refusals=0 entered=0 seen=0 small=0 hits[setInput=0 setInputSlice=0 deflate=0 deflateWhole=0] -- the mixin saw no packet at all, so this is an absence, not a zero mismatch=0
+[m[0m[11:06:42] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compression level: 0 Deflater(s) at level 1, 0 left at the requested level -- OFF BY DESIGN (CompressLevelHook.enabled == false), packets use the JDK default. The redirect IS applied; the body declines to change the level until a byte count exists
+[m[0m[11:06:42] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: collision sweeps: ~2048 (sampled 1 in 256), 8 counted, native=true
+[m[0m[11:06:42] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
+[m[0m[11:06:42] [Server thread/INFO] [minecraft/MinecraftServer]: Saving players
+[m[0m[11:06:42] [Server thread/INFO] [minecraft/MinecraftServer]: Saving worlds
+[m[0m[11:06:42] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[m[0m[11:06:42] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[m[0m[11:06:42] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world/DIM-1]'/minecraft:the_nether
+[m[0m[11:06:42] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[m[0m[11:06:42] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world/DIM1]'/minecraft:the_end
+[m[0m[11:06:42] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[m[0m[11:06:42] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[m[0m[11:06:42] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[m[0m[11:06:42] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
 [m
 == what the bot could not parse (it counts, it does not die)
 
@@ -160,72 +153,54 @@ Caused by: org.spongepowered.asm.mixin.injection.throwables.InjectionError: Crit
 
 == who got in
 -- move
-   joined=1 alive=0 framing=raw rtt=0
+   joined=1 alive=0 framing=compressed rtt=0
    error: kicked after join: b'\xb8\x01{"translate":"disconnect.genericReason","with":["Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out'
    threshold=256 frames_sent=3
      pid=0x0 len=17 head=1000f20509313237 thr=None
      pid=0x0 len=11 head=0a00084f7869426f thr=None
      pid=0x5 len=14 head=0d000505726f5f52 thr=256
 -- dig
-   joined=1 alive=0 framing=raw rtt=0
+   joined=1 alive=0 framing=compressed rtt=0
    error: kicked after join: b'\xb8\x01{"translate":"disconnect.genericReason","with":["Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out'
    threshold=256 frames_sent=3
      pid=0x0 len=17 head=1000f20509313237 thr=None
      pid=0x0 len=11 head=0a00084f7869426f thr=None
      pid=0x5 len=14 head=0d000505726f5f52 thr=256
 -- place
-   joined=1 alive=1 framing=raw rtt=2
-   threshold=256 frames_sent=16
-     pid=0x2e len=26 head=19002e00ffffd480 thr=256
-     pid=0x2e len=26 head=19002e00ffffd480 thr=256
-     pid=0x10 len=11 head=0a00100000000000 thr=256
-     pid=0x2e len=26 head=19002e00ffffd480 thr=256
-     pid=0x2e len=26 head=19002e00ffffd480 thr=256
-     pid=0x2e len=26 head=19002e00ffffd480 thr=256
-     pid=0x2e len=26 head=19002e00ffffd480 thr=256
-     pid=0x2e len=26 head=19002e00ffffd480 thr=256
+   joined=1 alive=0 framing=compressed rtt=0
+   error: kicked after join: b'\xb8\x01{"translate":"disconnect.genericReason","with":["Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out'
+   threshold=256 frames_sent=3
+     pid=0x0 len=17 head=1000f20509313237 thr=None
+     pid=0x0 len=11 head=0a00084f7869426f thr=None
+     pid=0x5 len=14 head=0d000505726f5f52 thr=256
 -- swing
-   joined=1 alive=1 framing=raw rtt=2
-   threshold=256 frames_sent=19
-     pid=0x2c len=4 head=03002c00 thr=256
-     pid=0x2c len=4 head=03002c00 thr=256
-     pid=0x2c len=4 head=03002c00 thr=256
-     pid=0x2c len=4 head=03002c00 thr=256
-     pid=0x2c len=4 head=03002c00 thr=256
-     pid=0x2c len=4 head=03002c00 thr=256
-     pid=0x2c len=4 head=03002c00 thr=256
-     pid=0x2c len=4 head=03002c00 thr=256
+   joined=1 alive=0 framing=compressed rtt=0
+   error: kicked after join: b'\xb8\x01{"translate":"disconnect.genericReason","with":["Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out'
+   threshold=256 frames_sent=3
+     pid=0x0 len=17 head=1000f20509313237 thr=None
+     pid=0x0 len=11 head=0a00084f7869426f thr=None
+     pid=0x5 len=14 head=0d000505726f5f52 thr=256
 -- chat
-   joined=1 alive=1 framing=raw rtt=2
-   threshold=256 frames_sent=8
+   joined=1 alive=0 framing=compressed rtt=0
+   error: kicked after join: b'\xb8\x01{"translate":"disconnect.genericReason","with":["Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out'
+   threshold=256 frames_sent=3
      pid=0x0 len=17 head=1000f20509313237 thr=None
      pid=0x0 len=11 head=0a00084f7869426f thr=None
      pid=0x5 len=14 head=0d000505726f5f52 thr=256
-     pid=0x0 len=4 head=03000001 thr=256
-     pid=0x10 len=11 head=0a00100000000000 thr=256
-     pid=0x3 len=9 head=080003056f786920 thr=256
-     pid=0x10 len=11 head=0a00100000000000 thr=256
-     pid=0x3 len=9 head=080003056f786920 thr=256
 -- full
-   joined=1 alive=1 framing=raw rtt=2
-   threshold=256 frames_sent=23
-     pid=0x13 len=36 head=230013c065d28de9 thr=256
-     pid=0x2c len=4 head=03002c00 thr=256
-     pid=0x2c len=4 head=03002c00 thr=256
-     pid=0x13 len=36 head=230013c065d7783e thr=256
-     pid=0x1b len=13 head=0c001b00ffffd440 thr=256
-     pid=0x1b len=13 head=0c001b02ffffd440 thr=256
-     pid=0x2e len=26 head=19002e00ffffd480 thr=256
-     pid=0x3 len=9 head=080003056f786920 thr=256
--- hold
-   joined=1 alive=1 framing=raw rtt=2
-   threshold=256 frames_sent=6
+   joined=1 alive=0 framing=compressed rtt=0
+   error: kicked after join: b'\xb8\x01{"translate":"disconnect.genericReason","with":["Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out'
+   threshold=256 frames_sent=3
      pid=0x0 len=17 head=1000f20509313237 thr=None
      pid=0x0 len=11 head=0a00084f7869426f thr=None
      pid=0x5 len=14 head=0d000505726f5f52 thr=256
-     pid=0x0 len=4 head=03000001 thr=256
-     pid=0x10 len=11 head=0a00100000000000 thr=256
-     pid=0x10 len=11 head=0a00100000000000 thr=256
+-- hold
+   joined=1 alive=0 framing=compressed rtt=0
+   error: kicked after join: b'\xb8\x01{"translate":"disconnect.genericReason","with":["Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out'
+   threshold=256 frames_sent=3
+     pid=0x0 len=17 head=1000f20509313237 thr=None
+     pid=0x0 len=11 head=0a00084f7869426f thr=None
+     pid=0x5 len=14 head=0d000505726f5f52 thr=256
 -- fml
    joined=0 alive=0 framing=None rtt=0
    error: EOFError: connection closed
