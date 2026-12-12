@@ -263,6 +263,28 @@ jobs:
           # now, the fault was order and the fix is to let the server settle
           # before the first bot. If it still drops, order is not it either and
           # this becomes a real bug in hold's own path.
+          # THE SERVER NEEDS TO SETTLE, AND THAT WAS NEVER GIVEN TO IT.
+          # ---------------------------------------------------------
+          # Two runs, one variable -- position in the sequence:
+          #
+          #   order hold,full,move,dig,place,swing,chat  -> hold and full drop
+          #   order move,dig,place,swing,chat,full,hold  -> move and dig drop
+          #
+          # The two DROPPED rows are always the first two, whatever packets
+          # they send. `full` sends every family and stays connected as row six;
+          # `hold` sends almost nothing and dropped as row one. So the packets
+          # were never the variable -- the first ~45 seconds of the server were.
+          #
+          # This is the same lesson as the collision hook: `Done (8.5s)` is not
+          # "ready for players". The bot arriving at second 9 gets a server that
+          # is still placing spawn chunks and re-teleporting, and the first real
+          # packet it answers is the one that fails.
+          #
+          # So: let it settle, then run the matrix. One `sleep`, and the reason
+          # is a measured pair of runs rather than a hunch.
+          echo "== letting the server settle before the first bot"
+          sleep 25
+          echo "== settled"
           for MODE in move dig place swing chat full hold fml; do
             EXTRA=""
             case "$MODE" in
@@ -442,6 +464,19 @@ jobs:
             echo "not a zero."
             exit 1
           fi
+          # AND THE ONE THAT MATTERS: A PLAYER WHO SENDS EVERYTHING AND STAYS.
+          # A run where `full` drops cannot say anything about the compression
+          # hook, because that hook needs packets flowing from a connected
+          # player. This is not a nicety -- it is the precondition for every
+          # number the mod reports at shutdown.
+          if ! python3 -c "import json,sys;r=json.load(open('/tmp/bot-full.json'));sys.exit(0 if (r.get('joined') and r.get('still_connected')) else 1)"; then
+            echo "FAILED: the 'full' bot did not stay connected."
+            echo "Every packet family at once is what a real player does; if it"
+            echo "drops, the compression counters below are not a measurement."
+            python3 -c "import json;r=json.load(open('/tmp/bot-full.json'));print('   ', (r.get('errors') or ['(no error recorded)'])[0])" || true
+            exit 1
+          fi
+          echo "full bot: joined and stayed connected"
 
       - name: publish what the server said
         if: always()
