@@ -1,4 +1,4 @@
-== date: 2026-12-12T10:54:17Z
+== date: 2026-12-12T10:59:47Z
 == rustc/cargo:
 rustc 1.88.0 (6b00bc388 2025-06-23)
 cargo 1.88.0 (873a06493 2025-05-10)
@@ -9,24 +9,24 @@ cargo 1.88.0 (873a06493 2025-05-10)
   * `bin` target `noise_bench`
   * `bench` target `noise`
 [1m[32m       Fresh[0m oxihybrid-net-stage v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/net_stage)
-[1m[32m    Finished[0m `release` profile [optimized] target(s) in 0.00s
+[1m[32m    Finished[0m `release` profile [optimized] target(s) in 0.01s
 == java:
 openjdk version "11.0.33.1" 2026-11-17
 OpenJDK Runtime Environment Temurin-11.0.33.1+1 (build 11.0.33.1+1)
 OpenJDK 64-Bit Server VM Temurin-11.0.33.1+1 (build 11.0.33.1+1, mixed mode)
 == files:
 total 1080
-drwxr-xr-x  5 runner runner    4096 Dec 12 10:54 .
-drwxr-xr-x 23 runner runner    4096 Dec 12 10:53 ..
-drwxr-xr-x  2 runner runner    4096 Dec 12 10:54 diag
--rw-r--r--  1 runner runner 1069391 Dec 12 10:54 mixin-annotations.jar
-drwxr-xr-x  5 runner runner    4096 Dec 12 10:54 mixin-stubs
-drwxr-xr-x  9 runner runner    4096 Dec 12 10:54 mod
--rw-r--r--  1 runner runner    1781 Dec 12 10:54 mod-main-sources.txt
--rw-r--r--  1 runner runner     419 Dec 12 10:54 mod-mixin-sources.txt
--rw-r--r--  1 runner runner    2200 Dec 12 10:54 mod-sources.txt
+drwxr-xr-x  5 runner runner    4096 Dec 12 10:59 .
+drwxr-xr-x 23 runner runner    4096 Dec 12 10:59 ..
+drwxr-xr-x  2 runner runner    4096 Dec 12 10:59 diag
+-rw-r--r--  1 runner runner 1069391 Dec 12 10:59 mixin-annotations.jar
+drwxr-xr-x  5 runner runner    4096 Dec 12 10:59 mixin-stubs
+drwxr-xr-x  9 runner runner    4096 Dec 12 10:59 mod
+-rw-r--r--  1 runner runner    1781 Dec 12 10:59 mod-main-sources.txt
+-rw-r--r--  1 runner runner     419 Dec 12 10:59 mod-mixin-sources.txt
+-rw-r--r--  1 runner runner    2200 Dec 12 10:59 mod-sources.txt
 ls: cannot access 'build/mod/mixin-stubs': No such file or directory
--rw-r--r-- 1 runner runner 1069391 Dec 12 10:54 build/mixin-annotations.jar
+-rw-r--r-- 1 runner runner 1069391 Dec 12 10:59 build/mixin-annotations.jar
 == stubs (the build writes build/mixin-stubs, NOT build/mod/mixin-stubs):
 build/mixin-stubs/net/minecraft/util/math/shapes/VoxelShapes.java
 build/mixin-stubs/net/minecraft/util/math/shapes/VoxelShape.java
@@ -72,9 +72,9 @@ build/mod/classes/ro/oxihybrid/core/NativeSelfTest.class
    (36 class files)
 == the jar, if it got that far:
 total 10208
-drwxr-xr-x 2 runner runner     4096 Dec 12 10:54 .
-drwxr-xr-x 3 runner runner     4096 Dec 12 10:53 ..
--rw-r--r-- 1 runner runner 10441266 Dec 12 10:54 oxihybrid-core-0.1.0.jar
+drwxr-xr-x 2 runner runner     4096 Dec 12 10:59 .
+drwxr-xr-x 3 runner runner     4096 Dec 12 10:59 ..
+-rw-r--r-- 1 runner runner 10441655 Dec 12 10:59 oxihybrid-core-0.1.0.jar
 == sources:
 mods/oxihybrid-core/src/main/java/ro/oxihybrid/longmap/NativeLongMap.java
 mods/oxihybrid-core/src/main/java/ro/oxihybrid/parity/CollisionKernel.java
@@ -132,7 +132,7 @@ ok   negative offset -> 0
 ok   null input -> 0
 ok   null output -> 0
 ok   packetBound(1000000) = 1000145 matches the kernel's output_bound
-ok   stats() names what it counts: native=0 refusals=6 entered=6 seen=0 small=0 -- the mixin saw no packet at all, so this is an absence, not a zero mismatch=0
+ok   stats() names what it counts: native=0 refusals=6 entered=6 seen=0 small=0 hits[setInput=0 setInputSlice=0 deflate=0 deflateWhole=0] -- the mixin saw no packet at all, so this is an absence, not a zero mismatch=0
 == PASS: level 1 produces a readable stream, and every unproven path keeps the JDK's bytes
 natives: 12 from native/target/release
 natives: 12 from native/target/release/deps
@@ -172,66 +172,66 @@ packed the refmap the config names: oxihybrid-core.refmap.json
 jar will contain 53 entries, all named
 ok   the jar contains no net/minecraft, net/minecraftforge or com/mojang class
 ok   manifest names the mixin config: MixinConfigs: oxihybrid-core.mixins.json
-== built mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar (10441266 bytes)
+== built mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar (10441655 bytes)
 Archive:  mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar
   Length      Date    Time    Name
 ---------  ---------- -----   ----
-     2382  2026-12-12 10:54   ro/oxihybrid/longmap/NativeLongMap.class
-     2477  2026-12-12 10:54   ro/oxihybrid/parity/CollisionKernel.class
-     2189  2026-12-12 10:54   ro/oxihybrid/parity/PairSeam.class
-     3087  2026-12-12 10:54   ro/oxihybrid/parity/ParityOracle.class
-     1111  2026-12-12 10:54   ro/oxihybrid/parity/CollisionKernel$Codes.class
-     5782  2026-12-12 10:54   ro/oxihybrid/jni/NativeLoader.class
-      604  2026-12-12 10:54   ro/oxihybrid/jni/NativeBindings.class
-     7767  2026-12-12 10:54   ro/oxihybrid/core/NativeProbe.class
-     1087  2026-12-12 10:54   ro/oxihybrid/core/backend/Backend.class
-     1899  2026-12-12 10:54   ro/oxihybrid/core/backend/BackendSelector$Probe.class
-     3149  2026-12-12 10:54   ro/oxihybrid/core/backend/BackendSelector.class
-     2219  2026-12-12 10:54   ro/oxihybrid/core/net/DeflaterInput.class
-     1390  2026-12-12 10:54   ro/oxihybrid/core/net/PacketAdmit.class
-     3677  2026-12-12 10:54   ro/oxihybrid/core/net/MethodProbe.class
-     4989  2026-12-12 10:54   ro/oxihybrid/core/net/PacketCompressProof.class
-      615  2026-12-12 10:54   ro/oxihybrid/core/net/PacketCompressHook$1.class
-     6149  2026-12-12 10:54   ro/oxihybrid/core/net/PacketCompressHook.class
-     1997  2026-12-12 10:54   ro/oxihybrid/core/net/PacketBuffers.class
-     1844  2026-12-12 10:54   ro/oxihybrid/core/hook/CompressLevelHook.class
-     1636  2026-12-12 10:54   ro/oxihybrid/core/hook/CallEconomy$Profile.class
-     3772  2026-12-12 10:54   ro/oxihybrid/core/hook/CallEconomy.class
-     1205  2026-12-12 10:54   ro/oxihybrid/core/hook/EntityBoxHook.class
-     1610  2026-12-12 10:54   ro/oxihybrid/core/NativePerf.class
-      607  2026-12-12 10:54   ro/oxihybrid/core/NativeSelfTest$Report.class
-     1205  2026-12-12 10:54   ro/oxihybrid/core/essentials/EssentialsAfkProvider.class
-     2247  2026-12-12 10:54   ro/oxihybrid/core/essentials/EssentialsAfkProvider$Handler.class
-      269  2026-12-12 10:54   ro/oxihybrid/core/essentials/EssentialsAfkProvider$1.class
-     5864  2026-12-12 10:54   ro/oxihybrid/core/OxiHybridCore.class
-     1822  2026-12-12 10:54   ro/oxihybrid/core/NativeLibrary.class
-     4152  2026-12-12 10:54   ro/oxihybrid/core/NativeSelfTest.class
-     2797  2026-12-12 10:54   ro/oxihybrid/core/mixin/PacketDeflateMixin.class
-     1164  2026-12-12 10:54   ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.class
-     1931  2026-12-12 10:54   ro/oxihybrid/core/mixin/ChunkListReuseMixin.class
-     1382  2026-12-12 10:54   ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.class
-      873  2026-12-12 10:54   ro/oxihybrid/core/mixin/NetworkCompressMixin.class
-      982  2026-12-12 10:54   ro/oxihybrid/core/BackendState.class
-     3077  2026-12-12 10:54   META-INF/mods.toml
-      425  2026-12-12 10:54   pack.mcmeta
-      340  2026-12-12 10:54   oxihybrid-core.mixins.json
-     1053  2026-12-12 10:54   oxihybrid-native.properties
-     4904  2026-12-12 10:54   oxihybrid-core.refmap.json
-  3263712  2026-12-12 10:54   natives/liboxihybrid_packet_admit.so
-  3263672  2026-12-12 10:54   natives/liboxihybrid_tick_budget.so
-  3650720  2026-12-12 10:54   natives/liboxihybrid_entity_cull.so
-  3809136  2026-12-12 10:54   natives/liboxihybrid_packet_zlib.so
-  3290920  2026-12-12 10:54   natives/liboxihybrid_worldgen_noise.so
-  3645472  2026-12-12 10:54   natives/liboxihybrid_clumps_xp.so
-  3650648  2026-12-12 10:54   natives/liboxihybrid_afk_idle.so
-  3650728  2026-12-12 10:54   natives/liboxihybrid_stove_cook.so
-  3660672  2026-12-12 10:54   natives/liboxihybrid_spatial_hash.so
-  3660240  2026-12-12 10:54   natives/liboxihybrid_long_map.so
-  3263952  2026-12-12 10:54   natives/liboxihybrid_tick_loop.so
-  3656592  2026-12-12 10:54   natives/liboxihybrid_net_stage.so
-      130  2026-12-12 10:54   META-INF/MANIFEST.MF
+     2382  2026-12-12 10:59   ro/oxihybrid/longmap/NativeLongMap.class
+     2477  2026-12-12 10:59   ro/oxihybrid/parity/CollisionKernel.class
+     2189  2026-12-12 10:59   ro/oxihybrid/parity/PairSeam.class
+     3087  2026-12-12 10:59   ro/oxihybrid/parity/ParityOracle.class
+     1111  2026-12-12 10:59   ro/oxihybrid/parity/CollisionKernel$Codes.class
+     5782  2026-12-12 10:59   ro/oxihybrid/jni/NativeLoader.class
+      604  2026-12-12 10:59   ro/oxihybrid/jni/NativeBindings.class
+     7767  2026-12-12 10:59   ro/oxihybrid/core/NativeProbe.class
+     1087  2026-12-12 10:59   ro/oxihybrid/core/backend/Backend.class
+     1899  2026-12-12 10:59   ro/oxihybrid/core/backend/BackendSelector$Probe.class
+     3149  2026-12-12 10:59   ro/oxihybrid/core/backend/BackendSelector.class
+     2219  2026-12-12 10:59   ro/oxihybrid/core/net/DeflaterInput.class
+     1390  2026-12-12 10:59   ro/oxihybrid/core/net/PacketAdmit.class
+     3677  2026-12-12 10:59   ro/oxihybrid/core/net/MethodProbe.class
+     4989  2026-12-12 10:59   ro/oxihybrid/core/net/PacketCompressProof.class
+      615  2026-12-12 10:59   ro/oxihybrid/core/net/PacketCompressHook$1.class
+     6792  2026-12-12 10:59   ro/oxihybrid/core/net/PacketCompressHook.class
+     1997  2026-12-12 10:59   ro/oxihybrid/core/net/PacketBuffers.class
+     1844  2026-12-12 10:59   ro/oxihybrid/core/hook/CompressLevelHook.class
+     1636  2026-12-12 10:59   ro/oxihybrid/core/hook/CallEconomy$Profile.class
+     3772  2026-12-12 10:59   ro/oxihybrid/core/hook/CallEconomy.class
+     1205  2026-12-12 10:59   ro/oxihybrid/core/hook/EntityBoxHook.class
+     1610  2026-12-12 10:59   ro/oxihybrid/core/NativePerf.class
+      607  2026-12-12 10:59   ro/oxihybrid/core/NativeSelfTest$Report.class
+     1205  2026-12-12 10:59   ro/oxihybrid/core/essentials/EssentialsAfkProvider.class
+     2247  2026-12-12 10:59   ro/oxihybrid/core/essentials/EssentialsAfkProvider$Handler.class
+      269  2026-12-12 10:59   ro/oxihybrid/core/essentials/EssentialsAfkProvider$1.class
+     5864  2026-12-12 10:59   ro/oxihybrid/core/OxiHybridCore.class
+     1822  2026-12-12 10:59   ro/oxihybrid/core/NativeLibrary.class
+     4152  2026-12-12 10:59   ro/oxihybrid/core/NativeSelfTest.class
+     2916  2026-12-12 10:59   ro/oxihybrid/core/mixin/PacketDeflateMixin.class
+     1164  2026-12-12 10:59   ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.class
+     1931  2026-12-12 10:59   ro/oxihybrid/core/mixin/ChunkListReuseMixin.class
+     1382  2026-12-12 10:59   ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.class
+      873  2026-12-12 10:59   ro/oxihybrid/core/mixin/NetworkCompressMixin.class
+      982  2026-12-12 10:59   ro/oxihybrid/core/BackendState.class
+     3077  2026-12-12 10:59   META-INF/mods.toml
+      425  2026-12-12 10:59   pack.mcmeta
+      340  2026-12-12 10:59   oxihybrid-core.mixins.json
+     1053  2026-12-12 10:59   oxihybrid-native.properties
+     4904  2026-12-12 10:59   oxihybrid-core.refmap.json
+  3263712  2026-12-12 10:59   natives/liboxihybrid_packet_admit.so
+  3263672  2026-12-12 10:59   natives/liboxihybrid_tick_budget.so
+  3650720  2026-12-12 10:59   natives/liboxihybrid_entity_cull.so
+  3809136  2026-12-12 10:59   natives/liboxihybrid_packet_zlib.so
+  3290920  2026-12-12 10:59   natives/liboxihybrid_worldgen_noise.so
+  3645472  2026-12-12 10:59   natives/liboxihybrid_clumps_xp.so
+  3650648  2026-12-12 10:59   natives/liboxihybrid_afk_idle.so
+  3650728  2026-12-12 10:59   natives/liboxihybrid_stove_cook.so
+  3660672  2026-12-12 10:59   natives/liboxihybrid_spatial_hash.so
+  3660240  2026-12-12 10:59   natives/liboxihybrid_long_map.so
+  3263952  2026-12-12 10:59   natives/liboxihybrid_tick_loop.so
+  3656592  2026-12-12 10:59   natives/liboxihybrid_net_stage.so
+      130  2026-12-12 10:59   META-INF/MANIFEST.MF
 ---------                     -------
- 42564325                     54 files
+ 42565087                     54 files
 == checks
 ok   META-INF/mods.toml
 ok   pack.mcmeta
