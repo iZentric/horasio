@@ -1,0 +1,67 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-12T11:22:23Z
+boți: ramp 30,60,100, ținuți 120s fiecare
+
+=== arclight-pack ===============================================
+  moduri pe server: 10 (din bench/lineup/modpack/mods)
+  jar: 9954594 bytes
+  heap: 1024M..1024M 
+  nuclee: server 0-1, boți 2-3 (separate)
+  jvm: aikar (20 flags)
+  BOOT: Done în 38s
+  boți: 30 în 4 procese
+  == tick health (from the server's own log and the login times):
+    Can't keep up: 0 -- no tick overrun was reported under this population
+    login: nemăsurat (niciun join_ms în hold.jsonl)
+  consum: CPU 0.5 nuclee (12% din 4 nuclee) | RSS 1518 MB | 128 eșantioane în 6.4 min
+  shard VERDICT arclight-pack-s3: HELD all 25 for 120s
+  shard VERDICT arclight-pack-s1: HELD all 25 for 120s
+  shard VERDICT arclight-pack-s2: HELD all 25 for 120s
+  shard VERDICT arclight-pack-s0: HELD all 25 for 120s
+  ceruți 100, intrați 100, încă conectați 100  (4 procese)
+  bot: version=1.16.5 fml=applied
+  == procentul, nu numarul de boti:
+    tinut: 100 jucatori din 25 ceruti
+    CPU/jucator: 0.0050 nuclee (12.5% din 4 nuclee, la 100 jucatori)
+    pe un server de 4 nuclee, la acest cost: 800 jucatori
+    RSS/jucator: 15.2 MB (1.48 GB pentru 100 jucatori)
+    erori la boti: 1 feluri (vezi mai sus)
+  rust: nemăsurat (modul nu a scris niciun verdict)
+  GC: pauses     115 total      1698.597 ms 
+
+=== oxihybrid ===============================================
+  moduri pe server: 10 (din bench/lineup/modpack/mods)
+  mod: oxihybrid-core.jar (din lineup-modjar/oxihybrid-core.jar)
+  jar: 9954594 bytes
+  heap: 1024M..1024M 
+  nuclee: server 0-1, boți 2-3 (separate)
+  jvm: aikar (20 flags)
+  BOOT: Done în 38s
+  boți: 30 în 4 procese
+  == tick health (from the server's own log and the login times):
+    Can't keep up: 0 -- no tick overrun was reported under this population
+    login: nemăsurat (niciun join_ms în hold.jsonl)
+  consum: CPU 0.5 nuclee (13% din 4 nuclee) | RSS 1499 MB | 127 eșantioane în 6.3 min
+  shard VERDICT oxihybrid-s2: HELD all 25 for 120s
+  shard VERDICT oxihybrid-s1: HELD all 25 for 120s
+  shard VERDICT oxihybrid-s3: HELD all 25 for 120s
+  shard VERDICT oxihybrid-s0: HELD all 25 for 120s
+  ceruți 100, intrați 100, încă conectați 100  (4 procese)
+  bot: version=1.16.5 fml=applied
+  == procentul, nu numarul de boti:
+    tinut: 100 jucatori din 25 ceruti
+    CPU/jucator: 0.0050 nuclee (12.5% din 4 nuclee, la 100 jucatori)
+    pe un server de 4 nuclee, la acest cost: 800 jucatori
+    RSS/jucator: 15.0 MB (1.46 GB pentru 100 jucatori)
+    erori la boti: 1 feluri (vezi mai sus)
+  rust: OxiHybrid backend: nativ activ (ABI 1)
+  rust: OxiHybrid hook: mixin config: unknown (NoSuchMethodException: org.spongepowered.asm.service.IMixinService.getMixinConfigs()) | collision counter=VoxelShapeSweepMixin | deflater-level-1=on (a JDK-only 
+  rust: OxiHybrid kernel: kernel apelat: 4 jucatori de proba, 3 decizii AFK si 1 in gratie; net_stage: 4 octeti incadrati corect si parsati la intoarcere
+  GC: pauses     111 total      1724.342 ms 
+
+================ NOTĂ ================
+Boții sunt mineflayer 4.20.1, nu clientul scris de mână: acela avea cinci
+bug-uri de protocol, fiecare arătând ca un server stricat.
+Un rând SERVER-REFUSED înseamnă că serverul n-a primit jucătorii.
+Un rând BOTS-DIED înseamnă că procesul de boți a crăpat; nu spune nimic
+despre server. Doar HELD, citit împreună cu linia serverului, e o măsurătoare.
