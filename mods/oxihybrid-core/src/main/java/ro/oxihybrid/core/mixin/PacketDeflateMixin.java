@@ -51,6 +51,26 @@ public abstract class PacketDeflateMixin {
     private static final ThreadLocal<byte[]> OXI_INPUT = new ThreadLocal<byte[]>();
 
     /**
+     * How many bytes of {@link #OXI_SLICE} belong to the current packet.
+     *
+     * <p><b>Why this must be a separate variable.</b> The slice buffer is
+     * reused, so its {@code length} is the biggest packet this thread has
+     * ever sent -- not the size of the packet in flight. Reading
+     * {@code slice.length} as the input length would hand the kernel a
+     * 50-byte packet followed by 3950 bytes of the previous one, and the
+     * receiver would get a stream that decompresses into garbage. That is a
+     * corrupted chunk, not a slow server.
+     *
+     * <p>{@code OXI_INPUT} keeps the old contract (an exactly-sized array)
+     * for the paths that still build one; when the buffer is reused,
+     * {@code OXI_LEN} is the authority and {@link #oxi$kernelOrJdk} reads it.
+     */
+    private static final ThreadLocal<int[]> OXI_LEN = new ThreadLocal<int[]>();
+
+    /** One-element holder so the length crosses the two static methods. */
+    private static final ThreadLocal<byte[]> OXI_SLICE = new ThreadLocal<byte[]>();
+
+    /**
      * @param self     the Deflater the server is using for this packet
      * @param dst      the array the JDK would have written into
      * @param dstOff   the offset the JDK would have used
@@ -98,11 +118,39 @@ public abstract class PacketDeflateMixin {
     )
     private static void oxi$setInputSlice(Deflater self, byte[] input, int off, int len) {
         self.setInput(input, off, len);
-        // Copy the slice: the kernel compresses `len` bytes starting at `off`,
-        // and holding the caller's array past the call is not ours to assume.
-        final byte[] slice = new byte[len];
-        System.arraycopy(input, off, slice, 0, len);
-        OXI_INPUT.set(slice);
+        // NU ALOCA PE FIECARE PACHET.
+        // ------------------------
+        // Aici era `new byte[len]` la fiecare pachet. Un packet de 200 de
+        // octeti pe un server cu 100 de jucatori inseamna zeci de mii de
+        // array-uri pe secunda, fiecare murind imediat dupa `deflate`.
+        // Exact asta e ce umple tinerii GC-ului, si de ce serverul creste
+        // in memorie fara sa tina nimic.
+        //
+        // `afk_idle/src/arena.rs` a aratat calea: aloca o data, refoloseste.
+        // Acolo castigul masurat a fost 6000 -> 6 alocari (1000x). Aici e
+        // aceeasi idee, in Java, pentru ca bufferul nu trebuie sa fie nativ
+        // ca sa nu fie gunoi -- trebuie doar sa fie refolosit.
+        //
+        // Cine cheama: NetworkManager.flushQueue, pe event loop-ul Netty al
+        // conexiunii. Deci un buffer per thread e suficient: nu se
+        // intercaleaza doua pachete pe acelasi thread intre setInput si
+        // deflate, pentru ca intre ele nu exista punct de yield.
+        final byte[] slice = OXI_SLICE.get();
+        if (slice == null || slice.length < len) {
+            // Creste, nu taie: un buffer prea mic ar trunchia pachetul.
+            // Se intampla o singura data per thread, la primul pachet mare.
+            OXI_SLICE.set(new byte[len]);
+        }
+        System.arraycopy(input, off, OXI_SLICE.get(), 0, len);
+        OXI_INPUT.set(OXI_SLICE.get());
+        // Lungimea pachetului, nu lungimea bufferului. Un int[1] refolosit,
+        // ca si bufferul: nu se aloca nimic pe acest drum.
+        final int[] lenBox = OXI_LEN.get();
+        if (lenBox == null) {
+            OXI_LEN.set(new int[] { len });
+        } else {
+            lenBox[0] = len;
+        }
     }
 
     // NOT setInput(ByteBuffer): that overload arrived in Java 11, and this jar is
@@ -182,7 +230,21 @@ public abstract class PacketDeflateMixin {
                 // JDK 8, or a code path that built the Deflater elsewhere.
                 input = DeflaterInput.recover(self);
             }
-            inputLen = input == null ? 0 : input.length;
+            // LUNGIMEA, NU `input.length`.
+            // -------------------------
+            // Bufferul refolosit are lungimea celui mai mare pachet trimis
+            // vreodata pe acest thread. Daca am citi `input.length`, un pachet
+            // de 50 de octeti venit dupa unul de 4000 ar fi comprimat cu 3950
+            // de octeti ramasi de la pachetul anterior. Rezultatul s-ar
+            // decomprima in gunoi pe partea cealalta -- un chunk corupt, nu
+            // un server lent. De aceea OXI_LEN, setat la fiecare setInput,
+            // e singura sursa de adevar cand bufferul e refolosit.
+            final int[] lenBox = OXI_LEN.get();
+            if (lenBox != null) {
+                inputLen = lenBox[0];
+            } else {
+                inputLen = input == null ? 0 : input.length;
+            }
         } catch (Throwable t) {
             return produced;
         }
