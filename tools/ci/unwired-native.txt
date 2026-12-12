@@ -11,3 +11,4 @@
 #
 # format: <class in the jar>  <one line: what is missing>
 ro/oxihybrid/core/NativePerf.class  wrappers for clumps_xp, tick_budget, tick_loop and random_tick exist and nothing on a tick path calls them; a caller here means a real tick hook, not a smoke test
+ro/oxihybrid/core/net/PacketAdmit.class  the admission decision (book-ban and chunk-ban frames refused before Netty allocates) has a working JNI surface and 11 golden vectors, and no inbound packet path calls it; the caller has to run in Netty's decoder, before the frame is copied, and that is a mixin on the packet reader, not a method on a class in this jar
