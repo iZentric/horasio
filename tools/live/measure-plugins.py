@@ -68,7 +68,23 @@ def _cpu_ms(pid: int) -> int:
 def run_once(with_plugins: bool, tag: str) -> dict:
     area = Path.home() / f"bench-plugins-{tag}"
     area.mkdir(parents=True, exist_ok=True)
-    for item in ("catserver.jar", "mods", "world", "server.properties"):
+    # JAR si MODURI: copiate. LUMEA: deloc.
+    #
+    # cp -a pe world/ in timp ce serverul live o scrie a produs o lume
+    # inconsistanta, si serverul a murit cu:
+    #   ThreadPoolExecutor$AbortPolicy.rejectedExecution
+    #   at net.minecraft.util.concurrent.DelegatedTaskExecutor.func_213143_f
+    # adica executor-ul de chunk-uri respingea task-uri. Un server cu o
+    # lume stricata nu e o masuratoare a costului plugin-urilor.
+    #
+    # Lume noua in fiecare rulare: generata de server, de la zero, cu
+    # acelasi seed (scris in server.properties), deci comparabila. Mai
+    # costa niste secunde de generare, dar nu mai poate fi corupta de
+    # altceva care scrie in paralel.
+    subprocess.run(["rm", "-rf", str(area / "world"),
+                    str(area / "world_nether"), str(area / "world_the_end")],
+                   check=False)
+    for item in ("catserver.jar", "mods", "server.properties"):
         src, dst = LIVE / item, area / item
         if dst.exists():
             continue
@@ -88,6 +104,14 @@ def run_once(with_plugins: bool, tag: str) -> dict:
     text = props.read_text()
     import re as _re
     text = _re.sub(r"^server-port=.*$", "server-port=25599", text, flags=_re.M)
+    # Acelasi seed in ambele rulari: doua lumi generate de la zero cu seed
+    # diferit ar avea costuri diferite de generare si ar polua comparatia.
+    if _re.search(r"^level-seed=", text, flags=_re.M):
+        text = _re.sub(r"^level-seed=.*$", "level-seed=424242", text, flags=_re.M)
+    else:
+        text += "\nlevel-seed=424242\n"
+    if _re.search(r"^level-name=", text, flags=_re.M):
+        text = _re.sub(r"^level-name=.*$", "level-name=world", text, flags=_re.M)
     props.write_text(text)
 
     java = "java"
