@@ -226,6 +226,13 @@ jobs:
           # 1.16.5-era port is expected, and turning warnings into errors here
           # would make the job red for reasons nobody can fix. Warnings are
           # printed; errors stop the build.
+          # EROAREA INTREAGA IN LOG, INAINTE DE ANNOTATE.
+          # annotate.py transforma iesirea javac in adnotari si a tinut
+          # eroarea ascunsa de trei ori. O incercare aici, cu iesirea
+          # bruta, face diagnosticul posibil fara ghicit.
+          if ! javac -encoding UTF-8 -Xlint:all -d build/classes @build/srcs.txt 2>&1 | head -80; then
+            echo "== javac a raportat erori (vezi mai sus)"
+          fi
           python3 tools/ci/annotate.py -- javac -encoding UTF-8 -Xlint:all \
                 -d build/classes @build/srcs.txt
 
