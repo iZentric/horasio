@@ -909,7 +909,26 @@ class Client:
         return self._read_packet()
 
     def play(self, seconds: float, move: bool = True, dig: bool = True,
-             chat: bool = True, seed: int = 0) -> None:
+             place: bool = True, chat: bool = True, seed: int = 0) -> None:
+        # `place` WAS MISSING FROM THIS SIGNATURE, AND THAT IS THE BUG THAT MADE
+        # THE WHOLE MATRIX UNREADABLE.
+        # -------------------------------------------------------------------
+        # The caller has always passed four flags -- move, dig, place, chat --
+        # and the function only declared three. So positionally:
+        #
+        #     caller:  (seconds, move, dig, place, chat, seed)
+        #     callee:  (seconds, move, dig,        chat, seed)
+        #                                       ^ place went into chat
+        #                                              ^ chat went into seed
+        #
+        # Every `--only` run therefore enabled a DIFFERENT set of packets than
+        # it claimed: `--only dig` sent dig and place, `--only chat` sent place
+        # and chat, and `seed` received a bool. Six hypotheses about protocol
+        # framing were built on top of a matrix whose columns were permuted by
+        # one missing parameter.
+        #
+        # Nothing in the protocol was ever wrong. The instrument was.
+
         """Play at 20 ticks/s the way a real client does.
 
         THE RULE THAT CHANGED: the server owns the position, not the bot.
@@ -1052,26 +1071,30 @@ class Client:
                         ang = ticks * 0.10
                         nx = self.x + 0.35 * math.cos(ang)
                         nz = self.z + 0.35 * math.sin(ang)
-                        # THE EXPERIMENT THE DOCUMENT PROMISED: 0x12 INSTEAD OF
-                        # 0x13, ONE VARIABLE CHANGED.
-                        # -----------------------------------------------------------------
-                        # 0x13 is Position Look: x,y,z (24 bytes) + yaw,pitch (8)
-                        # + onGround (1) = 33. 0x12 is Position: x,y,z + onGround
-                        # = 25, no rotation at all.
+                        # BACK TO 0x13, BECAUSE 0x12 CHANGED NOTHING -- AND NOW
+                        # WE KNOW WHY THE MATRIX COULD NOT TELL.
+                        # --------------------------------------------------------
+                        # The 0x12 experiment was run (48961616110): `move` still
+                        # dropped. That looked like "the axis is wrong", and it
+                        # was -- but not about the protocol. `play()` had no
+                        # `place` parameter, so every `--only` run sent a
+                        # permuted set of packets and no column meant what it
+                        # said. See the signature.
                         #
-                        # If 0x12 stays connected, the fault is in the two f32
-                        # fields -- a value, a sign, or the server's handling of
-                        # rotation without a fresh position. If 0x12 also drops,
-                        # then 0x13 was never the problem and this axis is wrong.
-                        #
-                        # `--only move` selects this branch, so the run reports
-                        # which of the two was sent through the same frame log.
-                        self.send_position(nx, self.y, nz)
+                        # With that fixed, 0x13 is the packet a real client sends
+                        # while walking and there is no reason to avoid it. This
+                        # is now the branch the next run measures honestly.
+                        self.send_position_look(nx, self.y, nz,
+                                                yaw=(ang * 57.2958) % 360.0,
+                                                pitch=float(rnd.randint(-20, 20)))
                     if dig and (not only or only == "dig") and ticks % 20 == 0:
                         bx, by, bz = near()
                         self.send_dig(bx, by, bz, 0)
                         self.send_dig(bx, by, bz, 2)
-                    if dig and (not only or only == "place") and ticks % 40 == 0:
+                    # `place`, NOT `dig`. This branch was gated on the dig flag,
+                    # so a run that asked for place without dig sent nothing
+                    # and a run with dig sent both.
+                    if place and (not only or only == "place") and ticks % 40 == 0:
                         # NOT INSIDE THE PLAYER. See place_at.
                         px, py, pz = place_at()
                         self.send_place(px, py, pz)
@@ -1163,13 +1186,36 @@ def main() -> int:
 
     # One thread per bot, all playing at once. This is the load: 300 sockets
     # answering keep-alives is not a crowd, 300 players breaking blocks is.
+    # --ONLY AND --PLAY HAVE TO AGREE, AND FOR THREE RUNS THEY DID NOT.
+    # ------------------------------------------------------------------
+    # This passed `a.play == "full"` three times -- for move, dig and chat --
+    # so with `--only move` the bot still enabled dig and chat, and `--only X`
+    # only ever SUBTRACTED via the `only` checks inside play(). The matrix
+    # therefore did not isolate one packet family per run: it isolated one
+    # family's EXTRA traffic while the rest ran whenever `--play` was `full`.
+    #
+    # That is why `dig`, `swing` and `chat` all "survived": each of them was
+    # also sending the other families' packets, and the three that survived
+    # were the three whose combined traffic happened to be harmless. It is also
+    # why the results were stable across runs and impossible to explain one
+    # family at a time.
+    #
+    # Now `--only` decides the flags, and `--only` with no value keeps the old
+    # `--play` behaviour.
+    only = a.only
     if a.play == "hold":
         threads = [threading.Thread(target=c.hold, args=(a.seconds,), daemon=True)
                    for c in clients if c.joined]
     else:
+        if only:
+            do_move = do_dig = do_place = do_chat = only
+            flags = (do_move == "move", do_dig == "dig", do_place == "place",
+                     do_chat == "chat")
+        else:
+            flags = (a.play == "full", a.play == "full", a.play == "full",
+                     a.play == "full")
         threads = [threading.Thread(target=c.play,
-                                    args=(a.seconds, a.play == "full", a.play == "full",
-                                          a.play == "full", i),
+                                    args=(a.seconds,) + flags + (i,),
                                     daemon=True)
                    for i, c in enumerate(clients) if c.joined]
     for t in threads:

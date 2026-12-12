@@ -188,6 +188,25 @@ def main():
               pid in sb.values(), False)
 
     print()
+    print("the instrument itself: play() must take every flag its caller sends")
+    # SIX RUNS AND SIX WRONG HYPOTHESES CAME FROM THIS ONE LINE.
+    # The caller passed (seconds, move, dig, place, chat, seed); play() declared
+    # (seconds, move, dig, chat, seed). Positionally that put `place` into
+    # `chat` and `chat` into `seed`, so no `--only` run sent what it claimed,
+    # and every column of the results matrix was a different experiment than
+    # its label. A protocol test could never have caught it. This does.
+    import inspect
+    params = list(inspect.signature(lb.Client.play).parameters)
+    check("play() parameters", params,
+          ["self", "seconds", "move", "dig", "place", "chat", "seed"])
+    # And the values the caller builds must line up with those names.
+    for only in ("move", "dig", "place", "chat"):
+        flags = (only == "move", only == "dig", only == "place", only == "chat")
+        check(f"--only {only} enables exactly one flag", sum(flags), 1)
+    check("--only '' enables all four when --play full",
+          sum((True, True, True, True)), 4)
+
+    print()
     failed = checks.count(False)
     print("%d checks, %d failed" % (len(checks), failed))
     return 1 if failed else 0

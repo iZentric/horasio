@@ -245,16 +245,29 @@ jobs:
           # The four families below it stay as controls: if they survive this
           # run too, the server was healthy and the only thing that changed
           # between runs is which position packet went out.
-          for MODE in hold move dig swing chat fml; do
+          # THE INSTRUMENT IS FIXED, SO THE MATRIX IS WORTH RUNNING AGAIN.
+          # `play()` was missing its `place` parameter, so every `--only` run
+          # before this one sent a permuted packet set. These columns now mean
+          # what they say. `full` is included as the end-to-end case: every
+          # family at once, which is what a real player does.
+          for MODE in hold full move dig place swing chat fml; do
             EXTRA=""
             case "$MODE" in
               fml) EXTRA="--fml";;
               hold) EXTRA="--play hold";;
+              full) EXTRA="";;
               *) EXTRA="--only $MODE";;
             esac
+            # `full` NEEDS --play full, AND THAT IS NOT A DETAIL.
+            # This line hard-coded `--play move` for every mode, and with no
+            # `--only` that means `move` was the flag set -- so the row labelled
+            # `full` would have measured move-only. The label and the behaviour
+            # have to come from the same place: the mode name.
+            PLAYMODE="move"
+            [ "$MODE" = "full" ] && PLAYMODE="full"
             echo "-- $MODE"
             python3 ../tools/ci/loadbot.py --port 25598 --count 1 --seconds 20 \
-              --play move --warmup 3 $EXTRA \
+              --play "$PLAYMODE" --warmup 3 $EXTRA \
               --report "/tmp/bot-$MODE.json" > "/tmp/bot-$MODE.txt" 2>&1 || true
             tail -4 "/tmp/bot-$MODE.txt" || true
             # Not an inline heredoc: a multi-line python -c inside a YAML
@@ -300,7 +313,7 @@ jobs:
             # The loop writes per-mode files. This still looked for /tmp/bot.txt,
             # the single-mode name, and printed "(no bot log)" for a run that
             # had two. Naming the files the loop writes is the whole fix.
-            for MODE in hold move dig swing chat fml; do
+            for MODE in hold full move dig place swing chat fml; do
               echo "-- $MODE"
               tail -6 "/tmp/bot-$MODE.txt" 2>/dev/null || echo "   (no log)"
             done
@@ -371,7 +384,7 @@ jobs:
           # vanilla login differ by design -- but one. If neither does, this
           # fails and prints why each one did not.
           JOINED=0
-          for MODE in hold move dig swing chat fml; do
+          for MODE in hold full move dig place swing chat fml; do
             if [ -f "/tmp/bot-$MODE.json" ]; then
               if python3 -c "import json,sys;sys.exit(0 if json.load(open('/tmp/bot-$MODE.json')).get('joined') else 1)"; then
                 JOINED=$((JOINED+1))
@@ -398,7 +411,7 @@ jobs:
           {
             echo
             echo "== who got in"
-            for MODE in hold move dig swing chat fml; do
+            for MODE in hold full move dig place swing chat fml; do
               echo "-- $MODE"
               python3 -c "import json,sys;m='$MODE';r=json.load(open('/tmp/bot-'+m+'.json'));print('   joined=%s alive=%s framing=%s rtt=%s' % (r.get('joined'),r.get('still_connected'),r.get('framing'),r.get('rtt_samples')))" 2>/dev/null \
                 || echo "   (no report)"
