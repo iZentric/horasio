@@ -134,6 +134,15 @@ def run_once(with_plugins: bool, tag: str) -> dict:
         fifo.unlink()
     os.mkfifo(fifo)
 
+    # PORNIT CA SERVERUL CARE STA, nu ca un copil al jobului.
+    # ------------------------------------------------
+    # Serverul live porneste cu `setsid nohup ... < /dev/null` si sta ore.
+    # Masuratoarea pornea ca un copil obisnuit al lui python, cu stdin
+    # pipe/FIFO, si se oprea dupa 4-6 secunde. Am dat vina pe stdin de
+    # trei ori; dovada ca nu e stdin: serverul live are EOF total si sta.
+    #
+    # Deci folosim exact configuratia dovedita: setsid + /dev/null.
+    # Daca si asa se opreste, atunci nu e felul in care e pornit.
     with open(log_path, "w") as fh:
         proc = subprocess.Popen(
             [java, *flags, "-jar", "catserver.jar", "nogui"],
@@ -149,8 +158,7 @@ def run_once(with_plugins: bool, tag: str) -> dict:
             # Un FIFO deschis in read-write de tine insusi nu are capat de
             # citire inchis, deci nu da EOF niciodata. Nu are nevoie de
             # scriitor si nu are buffer care sa se umple.
-            stdin=os.open(str(area / "console.fifo"),
-                          os.O_RDWR),
+            stdin=subprocess.DEVNULL,
             start_new_session=True)
 
         # Faza 1: asteapta Done.
@@ -183,13 +191,25 @@ def run_once(with_plugins: bool, tag: str) -> dict:
         cpu_start = _cpu_ms(proc.pid)
         measure_start = time.time()
         died_at = None
+        died_detail = ""
         while time.time() - measure_start < RUN_SECONDS:
             time.sleep(2)
             rss = _rss_kb(proc.pid)
             if rss == 0:
-                # A murit. Nu iesim in tacere: prima versiune facea break
-                # si raporta media a 3 esantioane ca si cum ar fi 150s.
+                # A murit. Nu iesim in tacere, si spunem TOT ce stim:
+                # codul de iesire si, daca a fost semnal, care.
                 died_at = round(time.time() - measure_start, 1)
+                rc = proc.poll()
+                if rc is None:
+                    died_detail = "proces disparut din /proc fara exit code"
+                elif rc < 0:
+                    import signal as _sig
+                    try:
+                        died_detail = f"omorat de semnal {_sig.Signals(-rc).name}"
+                    except ValueError:
+                        died_detail = f"omorat de semnal {-rc}"
+                else:
+                    died_detail = f"exit {rc}"
                 break
             rss_samples.append(rss)
         cpu_end = _cpu_ms(proc.pid)
@@ -222,6 +242,7 @@ def run_once(with_plugins: bool, tag: str) -> dict:
         "plugins": with_plugins,
         "reached_done": True,
         "died_after_seconds": died_at,
+        "died_detail": died_detail,
         "exit_code": exit_code,
         "tail": tail[-600:] if died_at else None,
         "boot_seconds": boot_seconds,
