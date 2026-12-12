@@ -25,10 +25,24 @@ n=0
 while :; do
   n=$((n + 1))
   echo "[watchdog $(date -u +%FT%TZ)] start #$n"
+  # PID-UL JVM-ULUI, NU AL WATCHDOG-ULUI.
+  # --------------------------------
+  # live.yml lansa `setsid nohup run-live.sh &` si scria `$!` in pid. `$!` e
+  # PID-ul procesului setsid (sau al acestui bash), nu al lui java. Deci
+  # `ps -o rss= -p $(cat pid)` citea bash-ul -- de aici "memorie: 3 MB" in
+  # LIVE.md, si `kill -0` de la verificarea de sanatate confirma ca traieste
+  # un bash, nu serverul. Un watchdog care intreaba de alta adresa primeste
+  # mereu "da" si nu afla niciodata ca serverul a murit.
+  #
+  # Java ruleaza acum in fundal ca sa-i putem scrie PID-ul, si `wait`
+  # păstrează exact semantica de dinainte: bucla nu avanseaza pana nu iese.
   # shellcheck disable=SC2086 # FLAGS se imparte intentionat in argumente
-  "$JAVA" $FLAGS -jar "$JAR" nogui >> live.log 2>&1
+  "$JAVA" $FLAGS -jar "$JAR" nogui >> live.log 2>&1 &
+  java_pid=$!
+  echo "$java_pid" > java.pid
+  wait "$java_pid"
   rc=$?
-  echo "[watchdog $(date -u +%FT%TZ)] exited rc=$rc after start #$n"
+  echo "[watchdog $(date -u +%FT%TZ)] exited rc=$rc after start #$n (java pid $java_pid)"
 
   # Iesire curata = cineva a cerut stop. Nu se reporneste.
   if [ "$rc" -eq 0 ]; then

@@ -196,10 +196,37 @@ jobs:
         shell: bash
         run: |
           set -uo pipefail
+          # OPRIM JVM-UL, NU DOAR WATCHDOG-UL.
+          # --------------------------------
+          # Inainte se omora doar `$D/pid`. Dar pid-ul ala nu era al serverului:
+          # era al lui setsid/bash. JVM-ul e copilul lui, si `kill` pe parinte
+          # NU il atinge. Deci fiecare deploy lasa serverul vechi sa mearga
+          # -- cu heap-ul lui de 4 GB -- in timp ce pornea altul langa el.
+          # Aici s-au adunat cele 11 GB de procese orfane gasite pe masina.
+          #
+          # Ordinea conteaza: SIGTERM pe java = shutdown curat, salveaza
+          # chunk-urile. Omiterea acestui pas nu e "mai rapid", e o lume
+          # corupta (aceeasi clasa de eroare ca `cp -a world/` sub scriere).
+          kill_java() {
+            local jp; jp="$(cat "$HOME/live-server/java.pid" 2>/dev/null || echo "")"
+            [ -z "$jp" ] && return 0
+            kill -0 "$jp" 2>/dev/null || return 0
+            echo "opresc JVM-ul vechi (pid $jp), ca sa apuce sa salveze"
+            kill "$jp" 2>/dev/null || true
+            for i in $(seq 1 60); do kill -0 "$jp" 2>/dev/null || break; sleep 1; done
+            if kill -0 "$jp" 2>/dev/null; then
+              echo "   n-a iesit in 60s; ii dau SIGKILL"
+              kill -9 "$jp" 2>/dev/null || true
+              sleep 2
+            else
+              echo "   a iesit curat"
+            fi
+          }
+          kill_java
           if [ -f "$HOME/live-server/pid" ]; then
             old=$(cat "$HOME/live-server/pid" 2>/dev/null || echo "")
             if [ -n "$old" ] && kill -0 "$old" 2>/dev/null; then
-              echo "opresc $old"
+              echo "opresc watchdog-ul $old"
               kill "$old" 2>/dev/null || true
               for i in $(seq 1 30); do kill -0 "$old" 2>/dev/null || break; sleep 1; done
             fi
@@ -218,6 +245,23 @@ jobs:
           for pid in $(pgrep -f 'catserver.jar' 2>/dev/null); do
             # pastreaza serverul live: ala asculta pe 25574 si e sub live-server
             if grep -qa 'live-server' "/proc/$pid/cmdline" 2>/dev/null; then
+              continue
+            fi
+            # PASTREAZA MASURATOAREA A/B.
+            # ------------------------
+            # `measure-plugins.py` ruleaza tot un `catserver.jar`, dar dintr-un
+            # director `bench-plugins-*` si pe portul 25599. Fara exceptia asta,
+            # un pas de curatenie care rula in paralel cu ea ar omora fix
+            # procesul care producea cifrele -- si l-ar omora cu SIGTERM, adica
+            # exact "Shutting down server" + exit 0, care arata ca o oprire
+            # normala. Un omor curat e mai greu de vazut decat unul murdar.
+            if grep -qaE 'bench-plugins|measure-plugins' "/proc/$pid/cmdline" 2>/dev/null; then
+              echo "   pastrez pid $pid (masuratoarea A/B)"
+              continue
+            fi
+            # Un shell care matchuieste pe cmdline nu are ce cauta omorat aici;
+            # orfanii care conteaza sunt JVM-urile (com. sunand `java`).
+            if ! grep -qa '^java' "/proc/$pid/comm" 2>/dev/null; then
               continue
             fi
             et=$(ps -o etimes= -p "$pid" 2>/dev/null | tr -d ' ')
@@ -294,11 +338,18 @@ jobs:
           # afectat (documentul owner-ului).
           rm -f live.log
           setsid nohup "$D/run-live.sh" >/dev/null 2>&1 < /dev/null &
+          # `$!` e PID-ul procesului setsid, care devine run-live.sh (un bash
+          # de ~3 MB). JVM-ul e copilul LUI. De aceea "memorie: 3 MB" aparea
+          # in LIVE.md: citeam RSS-ul bash-ului. run-live.sh scrie acum
+          # PID-ul real al lui java in java.pid, si TOATE citirile de mai
+          # jos trec prin java_pid() ca sa nu se mai repete.
           echo $! > "$D/pid"
-          echo "pid=$(cat "$D/pid")"
+          java_pid() { cat "$D/java.pid" 2>/dev/null; }
+          for i in $(seq 1 20); do [ -s "$D/java.pid" ] && break; sleep 1; done
+          echo "watchdog pid=$(cat "$D/pid")  java pid=$(java_pid)"
           sleep 3
           echo "== inca traieste dupa 3s?"
-          kill -0 "$(cat "$D/pid")" 2>/dev/null && echo "   da" || echo "   NU -- uita-te in live.log"
+          kill -0 "$(java_pid)" 2>/dev/null && echo "   da (java)" || echo "   NU -- uita-te in live.log"
 
       - name: asteapta 'Done', zi ce a iesit, si verifica din exterior
         shell: bash
@@ -309,8 +360,9 @@ jobs:
           for i in $(seq 1 90); do
             sleep 3
             if grep -qE 'Done \([0-9.]+s\)!' "$D/live.log" 2>/dev/null; then ok=yes; break; fi
-            if ! kill -0 "$(cat "$D/pid" 2>/dev/null)" 2>/dev/null; then
-              echo "procesul a murit inainte de Done"; break
+            if ! kill -0 "$(cat "$D/java.pid" 2>/dev/null)" 2>/dev/null; then
+              echo "JVM-ul a murit inainte de Done (watchdog-ul poate fi inca sus)"
+              break
             fi
             printf '.'
           done
@@ -414,7 +466,8 @@ jobs:
             echo
             echo '## pid din fisier'
             echo '```'
-            cat "$D/pid" 2>/dev/null || echo "lipseste"
+            echo "watchdog (bash, ~3 MB): $(cat "$D/pid" 2>/dev/null || echo lipseste)"
+            echo "java (serverul, GB):    $(cat "$D/java.pid" 2>/dev/null || echo lipseste)"
             echo '```'
             echo
             echo '## live.log'
@@ -541,9 +594,14 @@ jobs:
             echo '```'
             echo "adresa:   $ip:25574"
             echo "Done:     $(cat "$D/answering" 2>/dev/null || echo '?')"
-            echo "pid:      $(cat "$D/pid" 2>/dev/null || echo '-')"
+            echo "pid:      $(cat "$D/java.pid" 2>/dev/null || echo '-') (watchdog: $(cat "$D/pid" 2>/dev/null || echo '-'))"
             echo "moduri:   $(ls -1 "$D/mods"/*.jar 2>/dev/null | wc -l)"
-            echo "memorie:  $(ps -o rss= -p "$(cat "$D/pid" 2>/dev/null)" 2>/dev/null | awk '{printf "%.0f MB", $1/1024}')"
+            # java.pid, nu pid: pid e bash-ul watchdog-ului, care are ~3 MB.
+            # Raportand RSS-ul lui, LIVE.md a scris zile la rand "memorie: 3 MB"
+            # pentru un server care tinea gigabaiti. O cifra mica si vesel
+            # in raport, in timp ce masina sufoca -- exact genul de numar care
+            # opreste ancheta in loc sa o porneasca.
+            echo "memorie:  $(ps -o rss= -p "$(cat "$D/java.pid" 2>/dev/null)" 2>/dev/null | awk '{printf "%.0f MB", $1/1024}' || echo '-')"
             echo '```'
             echo
             echo "## Intri din Minecraft"

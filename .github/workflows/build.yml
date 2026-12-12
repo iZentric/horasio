@@ -126,6 +126,40 @@ jobs:
             fi
           done
           [ "$missing" -eq 0 ] || exit 1
+
+      # ACELASI TEST, PENTRU AL DOILEA KERNEL CU SUPRAFATA JNI.
+      # ------------------------------------------------
+      # Verificarea de mai sus a acoperit doar `spatial_hash`. `entity_cull` are
+      # propriul contract JNI (`Java_ro_oxihybrid_entity_NativeCull_*`), se
+      # compileaza in propriul `.so`, si nimic nu confirma ca exporturile lui
+      # exista. Un `.so` care se construieste dar nu exporta ce cauta JVM-ul
+      # da `UnsatisfiedLinkError` la runtime -- adica exact clasa de esec care
+      # a costat proiectul o zi intreaga (cinci metode native inaccesibile in
+      # timp ce logul spunea ca mersul nativ e activ).
+      #
+      # Kernelul nu e inca apelat din Java (vezi `docs/TABEL-PROBLEME.md` §6.3:
+      # jumatatea client-only a lui `entityculling` nu are corespondent pe
+      # server). Testul de aici nu pretinde ca e folosit; pretinde doar ca, in
+      # ziua in care cineva il leaga, legatura are ce sa gaseasca.
+      - name: the entity_cull exports, as nm sees them
+        run: |
+          set -euo pipefail
+          so="native/target/release/liboxihybrid_entity_cull.so"
+          if [ ! -f "$so" ]; then
+            echo "::error::$so nu exista -- cargo build nu l-a produs"
+            exit 1
+          fi
+          missing=0
+          for sym in Java_ro_oxihybrid_entity_NativeCull_cullEntities \
+                     Java_ro_oxihybrid_entity_NativeCull_abiVersion; do
+            if nm -D --defined-only "$so" | grep -q " T $sym$"; then
+              echo "OK   $sym"
+            else
+              echo "::error::MISSING from $so: $sym -- the JVM will throw UnsatisfiedLinkError"
+              missing=$((missing + 1))
+            fi
+          done
+          [ "$missing" -eq 0 ] || exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: native-linux-x86_64
