@@ -95,9 +95,27 @@ say "   java: $JAVA_BIN"
 # --- jar
 JAR="$ROOT/bench/lineup/srv-live/CatServer-1.16.5-1d8d6313-server.jar"
 if [ ! -f "$JAR" ]; then
-  OUT_TO="$ROOT/srv/jars" bash "$ROOT/tools/ci/fetch_servers.sh" catserver-1d8d6313 >/dev/null 2>&1
+  # bench/lineup/srv-live/ is gitignored, so on a clean runner the jar is not
+  # there and has to be fetched. The fetch used to be silent (`>/dev/null
+  # 2>&1`) and its failure used to surface as "ESEC: lipseste CatServer", which
+  # reads like a missing file rather than a failed download.
+  say "   jarul nu e pe disc, il aduc (fetch_servers catserver-1d8d6313)..."
+  FETCH_LOG="$ROOT/bench/live/fetch-servers.log"
+  mkdir -p "$(dirname "$FETCH_LOG")"
+  OUT_TO="$ROOT/srv/jars" timeout 420 bash "$ROOT/tools/ci/fetch_servers.sh" catserver-1d8d6313 \
+    > "$FETCH_LOG" 2>&1
+  FRC=$?
   f="$(find "$ROOT/srv/jars" -maxdepth 1 -iname 'catserver*.jar' 2>/dev/null|head -1)"
-  [ -n "$f" ] && { mkdir -p "$(dirname "$JAR")"; cp -f "$f" "$JAR"; }
+  if [ -n "$f" ]; then
+    mkdir -p "$(dirname "$JAR")"; cp -f "$f" "$JAR"
+    say "   adus: $(basename "$f") ($(du -h "$JAR"|cut -f1))"
+  else
+    say "ESEC: nu am putut aduce CatServer (fetch rc=$FRC)."
+    say "  Ultimele linii din $FETCH_LOG:"
+    tail -8 "$FETCH_LOG" 2>/dev/null | sed 's/^/    /'
+    say "  Fara jar nu exista boot, deci nu exista soak. Nu raportez cifre."
+    exit 2
+  fi
 fi
 [ -f "$JAR" ] || { say "ESEC: lipseste CatServer"; exit 2; }
 
@@ -116,6 +134,37 @@ fi
 # question is "does OUR code cost anything", not "is a bare server faster than
 # a modded one". Removing the whole lineup would answer a different question
 # and would flatter us by comparison.
+# THE MOD ARM WITHOUT THE MOD IS NOT THE MOD ARM.
+# -----------------------------------------------
+# Run 48970674709 printed "bratul MOD: 0 moduri, inclusiv al nostru" and then
+# booted a server with no mod in it. Whatever that run measured, it was not
+# "with our code". Building the jar here is the only way the arm means what its
+# name says, and a failure to build is a finding, not a reason to continue.
+if [ "$ARM" = "mod" ]; then
+  if ! ls -1 "$D"/mods/oxihybrid*.jar >/dev/null 2>&1; then
+    say "   jarul nostru nu e in lineup, il construiesc..."
+    BUILD_LOG="$ROOT/bench/live/build-mod.log"
+    mkdir -p "$(dirname "$BUILD_LOG")"
+    if bash "$ROOT/tools/ci/build_mod.sh" > "$BUILD_LOG" 2>&1; then
+      NEWJAR="$(find "$ROOT/mods/oxihybrid-core/build/libs" -name '*.jar' \
+                ! -name '*sources*' ! -name '*javadoc*' 2>/dev/null | head -1)"
+      if [ -n "$NEWJAR" ]; then
+        cp -f "$NEWJAR" "$D/mods/"; say "   construit: $(basename "$NEWJAR")"
+      else
+        say "ESEC: build_mod.sh a reusit dar nu a produs niciun jar."
+        exit 7
+      fi
+    else
+      say "ESEC: build_mod.sh a esuat. Bratul 'mod' fara mod nu e bratul mod."
+      tail -10 "$BUILD_LOG" 2>/dev/null | sed 's/^/    /'
+      say "  (nici bratul vanilla nu poate rula fara jar de scos, deci comparatia"
+      say "   nu exista. Ies fara cifre.)"
+      exit 7
+    fi
+  fi
+  say "   bratul MOD: $(ls -1 "$D/mods"/*.jar 2>/dev/null|wc -l) jar(uri), inclusiv al nostru"
+fi
+
 if [ "$ARM" = "vanilla" ]; then
   BEFORE=$(ls -1 "$D/mods" 2>/dev/null | wc -l)
   rm -f "$D"/mods/oxihybrid*.jar "$D"/mods/oxihybrid-core*.jar 2>/dev/null
@@ -128,8 +177,6 @@ if [ "$ARM" = "vanilla" ]; then
     exit 5
   fi
   say "   bratul VANILLA: scos $(ls -1 "$ROOT"/bench/lineup/srv-live/mods/oxihybrid*.jar 2>/dev/null|wc -l) jar(uri) de-al nostru, $AFTER moduri straine ramase"
-else
-  say "   bratul MOD: $(ls -1 "$D/mods" 2>/dev/null|wc -l) moduri, inclusiv al nostru"
 fi
 say "   moduri: $(ls -1 "$D/mods" | wc -l)   pluginuri: $(ls -1 "$D/plugins" | wc -l)"
 
@@ -153,12 +200,44 @@ EOF
 echo "eula=true" > "$D/eula.txt"
 
 cd "$D" || exit 1
-nohup "$JAVA_BIN" -Xms"$HEAP" -Xmx"$HEAP" \
-  -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 \
-  -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M \
-  -XX:G1ReservePercent=20 -XX:InitiatingHeapOccupancyPercent=15 \
-  -XX:SurvivorRatio=32 -XX:MaxTenuringThreshold=1 -XX:+DisableExplicitGC \
-  -Xlog:gc*:file=gc.log:time,uptime,level,tags \
+# THE JVM NEVER STARTED.
+# ----------------------
+# The first run of this script on a real machine exited with:
+#
+#   Error: VM option 'G1NewSizePercent' is experimental and must be enabled
+#          via -XX:+UnlockExperimentalVMOptions.
+#   Error: The unlock option must precede 'G1NewSizePercent'.
+#   Could not create the Java Virtual Machine.
+#
+# So: zero samples, on every run, forever -- and the line "could not boot" was
+# being read as a server problem rather than as flags that no JVM accepts.
+# G1NewSizePercent / G1MaxNewSizePercent are experimental; without the unlock
+# flag they are not "ignored", they abort the JVM before main().
+#
+# The unlock goes FIRST, because the JVM requires it to precede anything it
+# unlocks ("The unlock option must precede ..."), and the flag list is checked
+# after boot by grepping boot.log for the two known fatal lines -- a soak that
+# cannot start must say so in one line, not after 400 retries.
+JVM_FLAGS=(
+  -XX:+UnlockExperimentalVMOptions
+  -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200
+  -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M
+  -XX:G1ReservePercent=20 -XX:InitiatingHeapOccupancyPercent=15
+  -XX:SurvivorRatio=32 -XX:MaxTenuringThreshold=1 -XX:+DisableExplicitGC
+  -Xlog:gc*:file=gc.log:time,uptime,level,tags
+)
+# A flag set that is not accepted by this JVM is a finding, not an environment
+# detail: the whole soak is invalid if the server was not running under the
+# flags the A/B was supposed to hold constant.
+if ! "$JAVA_BIN" "${JVM_FLAGS[@]}" -version >/dev/null 2>flagcheck.txt; then
+  say "ESEC: JVM-ul refuza flag-urile de mai jos. Soak-ul nu poate rula."
+  sed -n '1,6p' flagcheck.txt | sed 's/^/    /'
+  say "  Flag-uri: ${JVM_FLAGS[*]}"
+  exit 6
+fi
+say "   flag-uri acceptate de JVM (verificate inainte de boot)"
+
+nohup "$JAVA_BIN" -Xms"$HEAP" -Xmx"$HEAP" "${JVM_FLAGS[@]}" \
   -jar server.jar nogui > boot.log 2>&1 &
 SRV=$!
 echo "$SRV" > pid.txt
