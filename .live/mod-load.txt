@@ -1,41 +1,40 @@
 == what was actually in mods/
 total 13504
--rw-r--r-- 1 runner runner 13824131 Dec 12 08:24 oxihybrid-core-0.1.0.jar
+-rw-r--r-- 1 runner runner 13824148 Dec 12 08:28 oxihybrid-core-0.1.0.jar
 
 == our line (the whole point)
-[m[0m[08:25:03] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid backend: nativ activ (ABI 1)
+[m[0m[08:29:26] [modloading-worker-0/INFO] [OxiHybrid/Core/]: OxiHybrid backend: nativ activ (ABI 1)
 
 == how many mods Forge constructed
 none
 
 == any line naming us, from any logger
-[m[0m[08:25:03] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid backend: nativ activ (ABI 1)
-[m[0m[08:25:03] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid hook: mixin config: unknown (NoSuchMethodException: org.spongepowered.asm.service.IMixinService.getMixinConfigs()) | collision counter=VoxelShapeSweepMixin | deflater-level-1=on (a JDK-only win, no Rust) | packet-source: NetworkManager.setInput (captured at the call site, no module flags); reflection fallback: packet input readable via Deflater.inputArray || NetworkManager: nicio metoda cu deflate/compress/flush (clasa net.minecraft.network.NetworkManager, 40 metode) || NetworkManager: niciun camp Deflater
+[m[0m[08:29:26] [modloading-worker-0/INFO] [OxiHybrid/Core/]: OxiHybrid backend: nativ activ (ABI 1)
+[m[0m[08:29:26] [modloading-worker-0/INFO] [OxiHybrid/Core/]: OxiHybrid hook: mixin config: unknown (NoSuchMethodException: org.spongepowered.asm.service.IMixinService.getMixinConfigs()) | collision counter=VoxelShapeSweepMixin | deflater-level-1=on (a JDK-only win, no Rust) | packet-source: NetworkManager.setInput (captured at the call site, no module flags); reflection fallback: packet input readable via Deflater.inputArray || NetworkManager: nicio metoda cu deflate/compress/flush (clasa net.minecraft.network.NetworkManager, 40 metode) || NetworkManager: niciun camp Deflater
 [m[OxiHybrid/native] afk_idle: kernel apelat: decizie AFK pe tot lotul, o singura intrare JNI pe tick
 [OxiHybrid/native] afk_idle: 1
-[0m[08:25:03] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid kernel: kernel apelat: 4 jucatori de proba, 3 decizii AFK si 1 in gratie; net_stage: 4 octeti incadrati corect si parsati la intoarcere
-[m[0m[08:25:03] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid granita: JNI crossing 30.01 ns, Java op 24.33 ns, native 0.01 ns/elem vs Java 14.09 ns/elem -- native wins from batch >= 3
-[m[0m[08:25:05] [main/INFO] [minecraft/SimpleReloadableResourceManager]: Reloading ResourceManager: Default, forge-1.16.5-36.2.39-universal.jar, oxihybrid-core-0.1.0.jar, server.jar
-[m[33m[08:25:14] [Server thread/WARN] [mixin/]: Mixin apply failed oxihybrid-core.mixins.json:PlayerTrackingSetMixin -> net.minecraft.world.server.ChunkManager$EntityTracker: org.spongepowered.asm.mixin.transformer.throwables.InvalidMixinException @Shadow field playersTracking was not located in the target class net.minecraft.world.server.ChunkManager$EntityTracker. Using refmap oxihybrid-core.refmap.json
-org.spongepowered.asm.mixin.transformer.throwables.InvalidMixinException: @Shadow field playersTracking was not located in the target class net.minecraft.world.server.ChunkManager$EntityTracker. Using refmap oxihybrid-core.refmap.json
+[0m[08:29:26] [modloading-worker-0/INFO] [OxiHybrid/Core/]: OxiHybrid kernel: kernel apelat: 4 jucatori de proba, 3 decizii AFK si 1 in gratie; net_stage: 4 octeti incadrati corect si parsati la intoarcere
+[m[0m[08:29:26] [modloading-worker-0/INFO] [OxiHybrid/Core/]: OxiHybrid granita: JNI crossing 206.16 ns, Java op 17.83 ns, native 0.01 ns/elem vs Java 21.14 ns/elem -- native wins from batch >= 10
+[m[0m[08:29:30] [main/INFO] [minecraft/SimpleReloadableResourceManager]: Reloading ResourceManager: Default, forge-1.16.5-36.2.39-universal.jar, oxihybrid-core-0.1.0.jar, server.jar
+[m[33m[08:29:38] [Server thread/WARN] [mixin/]: Mixin apply failed oxihybrid-core.mixins.json:PlayerTrackingSetMixin -> net.minecraft.world.server.ChunkManager$EntityTracker: org.spongepowered.asm.mixin.transformer.throwables.InvalidMixinException @Shadow field field_219403_c was not located in the target class net.minecraft.world.server.ChunkManager$EntityTracker. Using refmap oxihybrid-core.refmap.json
+org.spongepowered.asm.mixin.transformer.throwables.InvalidMixinException: @Shadow field field_219403_c was not located in the target class net.minecraft.world.server.ChunkManager$EntityTracker. Using refmap oxihybrid-core.refmap.json
 	at net.minecraft.world.server.ServerChunkProvider.func_217230_c(ServerChunkProviderMixin.java:458) ~[?:?] {re:mixin,pl:accesstransformer:B,pl:runtimedistcleaner:A,re:classloading,pl:accesstransformer:B,pl:mixin:APP:mixins.arclight.core.json:world.server.ServerChunkProviderMixin,pl:mixin:APP:oxihybrid-core.mixins.json:ChunkListReuseMixin,pl:mixin:APP:mixins.arclight.impl.forge.optimization.json:chunkticking.ServerChunkProviderMixin_Optimize,pl:mixin:A,pl:runtimedistcleaner:A}
 	at net.minecraft.world.server.ServerChunkProvider.func_217234_d(ServerChunkProviderMixin.java:272) ~[?:?] {re:mixin,pl:accesstransformer:B,pl:runtimedistcleaner:A,re:classloading,pl:accesstransformer:B,pl:mixin:APP:mixins.arclight.core.json:world.server.ServerChunkProviderMixin,pl:mixin:APP:oxihybrid-core.mixins.json:ChunkListReuseMixin,pl:mixin:APP:mixins.arclight.impl.forge.optimization.json:chunkticking.ServerChunkProviderMixin_Optimize,pl:mixin:A,pl:runtimedistcleaner:A}
-[m[33m[08:25:51] [Netty Epoll Server IO #2/WARN] [mixin/]: Mixin apply failed oxihybrid-core.mixins.json:NetworkCompressMixin -> net.minecraft.network.NettyCompressionEncoder: org.spongepowered.asm.mixin.injection.throwables.InvalidInjectionException Critical injection failure: @Redirect annotation on oxi$levelOne could not find any targets matching 'setThreshold' in net.minecraft.network.NettyCompressionEncoder. Using refmap oxihybrid-core.refmap.json [ -> redirect$zzb000$oxi$levelOne(IZ)Ljava/util/zip/Deflater; -> Parse]
-org.spongepowered.asm.mixin.injection.throwables.InvalidInjectionException: Critical injection failure: @Redirect annotation on oxi$levelOne could not find any targets matching 'setThreshold' in net.minecraft.network.NettyCompressionEncoder. Using refmap oxihybrid-core.refmap.json [ -> redirect$zzb000$oxi$levelOne(IZ)Ljava/util/zip/Deflater; -> Parse]
-[m[0m[08:25:54] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compress: UNPROVEN -- native=0 refusals=0 mismatch=0
-[m[0m[08:25:54] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compression level: 0 Deflater(s) at level 1, 0 left at the requested level -- THE MIXIN DID NOT APPLY, packets use the JDK default
-[m[0m[08:25:54] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: collision sweeps: ~5120 (sampled 1 in 256), 20 counted, native=true
+Caused by: org.spongepowered.asm.mixin.injection.throwables.InjectionError: Critical injection failure: Redirector oxi$levelOne(IZ)Ljava/util/zip/Deflater; in oxihybrid-core.mixins.json:NetworkCompressMixin failed injection check, (0/1) succeeded. Scanned 1 target(s). Using refmap oxihybrid-core.refmap.json
+[m[0m[08:30:22] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compress: UNPROVEN -- native=0 refusals=0 mismatch=0
+[m[0m[08:30:22] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compression level: 0 Deflater(s) at level 1, 0 left at the requested level -- THE MIXIN DID NOT APPLY, packets use the JDK default
+[m[0m[08:30:22] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: collision sweeps: ~14848 (sampled 1 in 256), 58 counted, native=true
 
 == what the bot did
 -- fml
-    "EOFError: connection closed"
+    "kicked during login: b'{\"translate\":\"multiplayer.disconnect.slow_login\"}'"
   ],
   "rtt_samples": 0,
   "rtt_p50_ms": null,
   "rtt_p95_ms": null
 }
 -- vanilla
-    "kicked after join: b'\\xb8\\x01{\"translate\":\"disconnect.genericReason\",\"with\":[\"Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out'"
+    "error: Error -3 while decompressing data: incorrect header check"
   ],
   "rtt_samples": 0,
   "rtt_p50_ms": null,
@@ -43,31 +42,31 @@ org.spongepowered.asm.mixin.injection.throwables.InvalidInjectionException: Crit
 }
 
 == did it reach Done
-[m[0m[08:25:16] [Server thread/INFO] [minecraft/DedicatedServer]: Done (7.075s)! For help, type "help"
+[m[0m[08:29:45] [Server thread/INFO] [minecraft/DedicatedServer]: Done (9.868s)! For help, type "help"
 
 == tail
-	at net.minecraft.network.NetworkSystem.func_151269_c(NetworkSystem.java:134) ~[?:?] {re:classloading,pl:runtimedistcleaner:A}
-	at net.minecraft.server.MinecraftServer.func_71190_q(MinecraftServerMixin.java:865) ~[?:?] {re:mixin,pl:accesstransformer:B,pl:runtimedistcleaner:A,re:classloading,pl:accesstransformer:B,pl:mixin:APP:mixins.arclight.core.json:server.MinecraftServerMixin,pl:mixin:A,pl:runtimedistcleaner:A}
-	at net.minecraft.server.dedicated.DedicatedServer.func_71190_q(DedicatedServerMixin.java:291) ~[?:?] {re:mixin,pl:accesstransformer:B,re:classloading,pl:accesstransformer:B,pl:mixin:APP:mixins.arclight.core.json:server.dedicated.DedicatedServerMixin,pl:mixin:A}
-	at net.minecraft.server.MinecraftServer.func_71217_p(MinecraftServerMixin.java:787) ~[?:?] {re:mixin,pl:accesstransformer:B,pl:runtimedistcleaner:A,re:classloading,pl:accesstransformer:B,pl:mixin:APP:mixins.arclight.core.json:server.MinecraftServerMixin,pl:mixin:A,pl:runtimedistcleaner:A}
-	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServerMixin.java:1917) ~[?:?] {re:mixin,pl:accesstransformer:B,pl:runtimedistcleaner:A,re:classloading,pl:accesstransformer:B,pl:mixin:APP:mixins.arclight.core.json:server.MinecraftServerMixin,pl:mixin:A,pl:runtimedistcleaner:A}
-	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServerMixin.java:232) ~[?:?] {re:mixin,pl:accesstransformer:B,pl:runtimedistcleaner:A,re:classloading,pl:accesstransformer:B,pl:mixin:APP:mixins.arclight.core.json:server.MinecraftServerMixin,pl:mixin:A,pl:runtimedistcleaner:A}
-	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[m[0m[08:25:51] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot00 lost connection: Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 3
-[m[0m[08:25:51] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot00 left the game
-[m[0m[08:25:54] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compress: UNPROVEN -- native=0 refusals=0 mismatch=0
-[m[0m[08:25:54] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compression level: 0 Deflater(s) at level 1, 0 left at the requested level -- THE MIXIN DID NOT APPLY, packets use the JDK default
-[m[0m[08:25:54] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: collision sweeps: ~5120 (sampled 1 in 256), 20 counted, native=true
-[m[0m[08:25:54] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
-[m[0m[08:25:54] [Server thread/INFO] [minecraft/MinecraftServer]: Saving players
-[m[0m[08:25:54] [Server thread/INFO] [minecraft/MinecraftServer]: Saving worlds
-[m[0m[08:25:54] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
-[m[0m[08:25:55] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (world): All chunks are saved
-[m[0m[08:25:55] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world/DIM-1]'/minecraft:the_nether
-[m[0m[08:25:55] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
-[m[0m[08:25:55] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world/DIM1]'/minecraft:the_end
-[m[0m[08:25:55] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
-[m[0m[08:25:55] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (world): All chunks are saved
-[m[0m[08:25:55] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
-[m[0m[08:25:55] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+	at org.spongepowered.asm.mixin.transformer.MixinApplicatorStandard.applyInjections(MixinApplicatorStandard.java:1051) ~[mixin-0.8.4.jar:0.8.4+Jenkins-b308.git-2accda5000f7602229606b39437565542cc6fba4] {}
+	at org.spongepowered.asm.mixin.transformer.MixinApplicatorStandard.applyMixin(MixinApplicatorStandard.java:400) ~[mixin-0.8.4.jar:0.8.4+Jenkins-b308.git-2accda5000f7602229606b39437565542cc6fba4] {}
+	at org.spongepowered.asm.mixin.transformer.MixinApplicatorStandard.apply(MixinApplicatorStandard.java:325) ~[mixin-0.8.4.jar:0.8.4+Jenkins-b308.git-2accda5000f7602229606b39437565542cc6fba4] {}
+	at org.spongepowered.asm.mixin.transformer.TargetClassContext.apply(TargetClassContext.java:383) ~[mixin-0.8.4.jar:0.8.4+Jenkins-b308.git-2accda5000f7602229606b39437565542cc6fba4] {}
+	at org.spongepowered.asm.mixin.transformer.TargetClassContext.applyMixins(TargetClassContext.java:365) ~[mixin-0.8.4.jar:0.8.4+Jenkins-b308.git-2accda5000f7602229606b39437565542cc6fba4] {}
+	at org.spongepowered.asm.mixin.transformer.MixinProcessor.applyMixins(MixinProcessor.java:363) ~[mixin-0.8.4.jar:0.8.4+Jenkins-b308.git-2accda5000f7602229606b39437565542cc6fba4] {}
+	... 24 more
+[m[0m[08:30:22] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot00 lost connection: Disconnected
+[m[0m[08:30:22] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compress: UNPROVEN -- native=0 refusals=0 mismatch=0
+[m[0m[08:30:22] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compression level: 0 Deflater(s) at level 1, 0 left at the requested level -- THE MIXIN DID NOT APPLY, packets use the JDK default
+[m[0m[08:30:22] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: collision sweeps: ~14848 (sampled 1 in 256), 58 counted, native=true
+[m[0m[08:30:22] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot00 left the game
+[m[0m[08:30:22] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
+[m[0m[08:30:22] [Server thread/INFO] [minecraft/MinecraftServer]: Saving players
+[m[0m[08:30:22] [Server thread/INFO] [minecraft/MinecraftServer]: Saving worlds
+[m[0m[08:30:22] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[m[0m[08:30:22] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[m[0m[08:30:22] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world/DIM-1]'/minecraft:the_nether
+[m[0m[08:30:22] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[m[0m[08:30:22] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world/DIM1]'/minecraft:the_end
+[m[0m[08:30:22] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[m[0m[08:30:22] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[m[0m[08:30:22] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[m[0m[08:30:22] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
 [m
