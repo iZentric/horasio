@@ -52,6 +52,53 @@ public final class MethodProbe {
         }
     }
 
+    /**
+     * Every method and field the RUNNING JVM has on NettyCompressionEncoder.
+     *
+     * <p><b>Why this exists.</b> {@code NetworkCompressMixin} redirects
+     * {@code NEW Deflater} inside {@code func_179299_a(I)V}, and Mixin answered:
+     *
+     * <pre>Redirector oxi$levelOne ... failed injection check, (0/1) succeeded.
+     * Scanned 1 target(s).</pre>
+     *
+     * <p>"Scanned 1 target" means the class was found, the method was scanned,
+     * and no {@code new Deflater} was in it. Every mapping file in this
+     * repository agrees with that reading, and every mapping file is also
+     * incapable of saying WHERE the Deflater is built instead -- an MCP table
+     * maps names, not bytecode.
+     *
+     * <p>So this asks the JVM. It lists the declared methods with their
+     * signatures and the declared fields with their types, which is enough to
+     * see whether this class owns a Deflater at all, and if so which member
+     * mentions it. One boot turns three guesses into one observation.
+     */
+    public static String describeCompressionEncoder() {
+        try {
+            Class<?> enc = Class.forName("net.minecraft.network.NettyCompressionEncoder");
+            List<String> methods = new ArrayList<>();
+            for (Method m : enc.getDeclaredMethods()) {
+                methods.add(m.getName() + "(" + params(m) + "):" + m.getReturnType().getSimpleName());
+            }
+            List<String> fields = new ArrayList<>();
+            for (java.lang.reflect.Field f : enc.getDeclaredFields()) {
+                fields.add(f.getName() + ":" + f.getType().getSimpleName());
+            }
+            boolean holdsDeflater = false;
+            for (String f : fields) {
+                if (f.contains("Deflater")) {
+                    holdsDeflater = true;
+                }
+            }
+            return "NettyCompressionEncoder: " + methods.size() + " methods ["
+                    + String.join(" ", methods) + "], " + fields.size() + " fields ["
+                    + String.join(" ", fields) + "], holds a Deflater field: "
+                    + holdsDeflater;
+        } catch (Throwable t) {
+            return "NettyCompressionEncoder: could not read the class ("
+                    + t.getClass().getSimpleName() + ")";
+        }
+    }
+
     /** Where the Deflater field lives, because that is the object to intercept. */
     public static String deflaterFields() {
         try {

@@ -289,6 +289,10 @@ public final class OxiHybridCore {
                 // a lookup -- which is the difference between five dispatches and
                 // one.
                 + " || " + ro.oxihybrid.core.net.MethodProbe.describe()
-                + " || " + ro.oxihybrid.core.net.MethodProbe.deflaterFields();
+                + " || " + ro.oxihybrid.core.net.MethodProbe.deflaterFields()
+                // AND THE CLASS THE COMPRESSION MIXIN ACTUALLY TARGETS.
+                // Its own line, because the line above is already at the limit
+                // of what a person reads in a log.
+                + " || " + ro.oxihybrid.core.net.MethodProbe.describeCompressionEncoder();
     }
 }
