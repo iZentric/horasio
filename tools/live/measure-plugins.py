@@ -126,17 +126,32 @@ def run_once(with_plugins: bool, tag: str) -> dict:
     flags = ["-Xms2G", "-Xmx2G", "-XX:+UseG1GC", "-XX:MaxGCPauseMillis=50",
              "-Dlog4j2.formatMsgNoLookups=true"]
 
+    # FIFO pentru stdin, creat inainte de proces. O_RDWR pe un FIFO nu da
+    # niciodata EOF: procesul e singurul capat, si nu se inchide cat timp
+    # il tine deschis.
+    fifo = area / "console.fifo"
+    if fifo.exists():
+        fifo.unlink()
+    os.mkfifo(fifo)
+
     with open(log_path, "w") as fh:
         proc = subprocess.Popen(
             [java, *flags, "-jar", "catserver.jar", "nogui"],
             cwd=area, stdout=fh, stderr=subprocess.STDOUT,
-            # STDIN=PIPE, NU DEVNULL. Consola Minecraft citeste stdin;
-            # DEVNULL ii da EOF imediat si serverul se opreste singur, curat,
-            # dupa ~6 secunde. Logul spune 'Shutting down server' si arata
-            # ca o oprire normala -- deci cinci rulari au raportat 'a murit'
-            # cand de fapt i-am spus noi sa moara. Tinem pipe-ul deschis si
-            # nu scriem niciodata in el.
-            stdin=subprocess.PIPE, start_new_session=True)
+            # STDIN = UN FIFO CARE NU SE INCHIDE NICIODATA.
+            # --------------------------------------------
+            # Consola Minecraft citeste stdin. DEVNULL da EOF imediat.
+            # PIPE fara scriitori da tot EOF (si buffer plin e la fel de rau).
+            # In ambele cazuri serverul se opreste SINGUR, curat: salveaza
+            # toate chunk-urile, scrie usercache.json, iese cu 0. Arata ca
+            # o oprire normala, si exact asta a costat opt rulari.
+            #
+            # Un FIFO deschis in read-write de tine insusi nu are capat de
+            # citire inchis, deci nu da EOF niciodata. Nu are nevoie de
+            # scriitor si nu are buffer care sa se umple.
+            stdin=os.open(str(area / "console.fifo"),
+                          os.O_RDWR),
+            start_new_session=True)
 
         # Faza 1: asteapta Done.
         boot_start = time.time()
