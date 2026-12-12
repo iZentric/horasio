@@ -16,6 +16,11 @@ name: fast-anything
 
 on:
   workflow_dispatch:
+    inputs:
+      seconds:
+        description: 'secunde per brat pentru soak smoke (implicit 240)'
+        required: false
+        default: '240'
   push:
     paths:
       - bench/verify_fast_anything.py
@@ -95,3 +100,75 @@ jobs:
             /tmp/verify.log
           if-no-files-found: warn
           retention-days: 30
+
+  # ==========================================================================
+  # SOAK, ON THE SAME VEHICLE.
+  # ==========================================================================
+  # soak.yml cannot be started: `gh workflow run soak.yml` answers 404 because
+  # the file lives only on this branch and GitHub registers workflow_dispatch
+  # for the default branch. This workflow IS registered, and a registered
+  # workflow can be dispatched onto any ref that contains it -- so this job is
+  # how the soak runs today, while soak.yml waits to reach main.
+  #
+  # It is minutes by default, not a day: two arms, two short boots, two TSVs,
+  # and one honest comparison. The point of this job is to prove the harness
+  # works end to end. The 24h answer needs `hours`, and ubuntu-latest caps a
+  # job at 6 hours, so a real day is the self-hosted run.
+  soak_smoke:
+    name: soak smoke (doua brate, minute nu ore)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: toolchain
+        run: |
+          bash tools/ci/vps_toolchain.sh 2>&1 | tail -8 || true
+          java -version 2>&1 | head -2
+
+      - name: bratul mod
+        continue-on-error: true
+        run: |
+          set +e
+          SOAK_ARM=mod SOAK_SECONDS=${{ inputs.seconds || 240 }} SOAK_SAMPLE=60 HEAP=4G \
+            bash tools/ci/soak.sh 2>&1 | tail -40 | tee /tmp/soak-mod.txt
+          echo "rc=${PIPESTATUS[0]}"
+
+      - name: bratul vanilla
+        continue-on-error: true
+        run: |
+          set +e
+          SOAK_ARM=vanilla SOAK_SECONDS=${{ inputs.seconds || 240 }} SOAK_SAMPLE=60 HEAP=4G \
+            bash tools/ci/soak.sh 2>&1 | tail -40 | tee /tmp/soak-vanilla.txt
+          echo "rc=${PIPESTATUS[0]}"
+
+      - name: comparatia
+        continue-on-error: true
+        run: |
+          set +e
+          python3 tools/ci/soak_compare.py 2>&1 | tee /tmp/soak-cmp.txt
+          echo "rc=${PIPESTATUS[0]}"
+          { echo '## soak'; echo '```'; cat /tmp/soak-cmp.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: ce s-a gasit, pe branch
+        if: always()
+        run: |
+          set +e
+          mkdir -p .live
+          {
+            echo "# soak smoke, $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo
+            echo "## bratul mod"; tail -30 /tmp/soak-mod.txt 2>/dev/null
+            echo; echo "## bratul vanilla"; tail -30 /tmp/soak-vanilla.txt 2>/dev/null
+            echo; echo "## comparatia"; cat /tmp/soak-cmp.txt 2>/dev/null
+          } > .live/soak-smoke.txt
+          cp -f bench/live/SOAK-mod.tsv .live/ 2>/dev/null || true
+          cp -f bench/live/SOAK-vanilla.tsv .live/ 2>/dev/null || true
+          git add -f .live/soak-smoke.txt .live/SOAK-mod.tsv .live/SOAK-vanilla.tsv 2>/dev/null
+          git -c user.name=ci -c user.email=ci@local commit -m "soak smoke: ce au spus cele doua brate" -q 2>/dev/null
+          git push origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null || true
