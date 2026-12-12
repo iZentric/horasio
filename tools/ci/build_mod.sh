@@ -194,9 +194,45 @@ PYS
           -cp "$CP:$MIXIN_ANNOTATIONS:$WORK/classes:$WORK/stubclasses:$MIXIN_SERVER_JAR" \
           -d "$WORK/mixinclasses" \
           @"$MIXIN_SOURCES" || { echo "FAILED: javac (mixin)"; exit 1; }
-    # the mixin's own output is the only thing that gets merged back
-    ( cd "$WORK/mixinclasses" && find . -name '*.class' -exec cp --parents {} "$WORK/classes/" \; 2>/dev/null ) \
-      || cp -rf "$WORK/mixinclasses"/. "$WORK/classes"/
+    # THE MIXIN COMPILES INTO ITS OWN DIRECTORY, AND IS THEN COPIED WITH AN
+    # ABSOLUTE PATH.
+    # -------------------------------------------------------------------
+    # The copy used to read:
+    #
+    #     ( cd "$WORK/mixinclasses" && find . -name '*.class' \
+    #         -exec cp --parents {} "$WORK/classes/" \; 2>/dev/null ) \
+    #       || cp -rf "$WORK/mixinclasses"/. "$WORK/classes"/
+    #
+    # $WORK is relative ("build/mod"), so after the cd it pointed at
+    # build/mod/mixinclasses/build/mod/classes -- a directory that does not
+    # exist. cp failed for every file. `2>/dev/null` threw the error away, and
+    # the subshell still exited 0 (find's status, not cp's), so the `||`
+    # fallback never ran either.
+    #
+    # The result: javac compiled all five mixins, printed "mixin compiled
+    # against mixin.jar", and then the classes were dropped on the floor. The
+    # jar shipped with the native libraries, mods.toml and the mixin CONFIG --
+    # and none of the classes that config names. That is why `shipped` was 0
+    # while every build step reported success.
+    #
+    # Found by running it: the MISS lines for all five mixin classes in
+    # .live/mod-jar.txt, on run 48948696492, after the Mixin download was
+    # fixed and the build got far enough to reach the jar listing.
+    #
+    # So: absolute path, no error suppression, and the count is checked.
+    WORK_ABS="$(cd "$WORK" && pwd)"
+    before=$(find "$WORK_ABS/classes" -name '*.class' 2>/dev/null | wc -l)
+    ( cd "$WORK/mixinclasses" && find . -name '*.class' -exec cp --parents {} "$WORK_ABS/classes/" \; ) \
+      || { echo "FAILED: could not copy the compiled mixin classes into the mod's classes"; exit 1; }
+    after=$(find "$WORK_ABS/classes" -name '*.class' 2>/dev/null | wc -l)
+    if [ "$after" -le "$before" ]; then
+      echo "FAILED: the mixin compiled but no class reached the jar's input directory"
+      echo "        before=$before after=$after  (mixins in $WORK/mixinclasses:)"
+      find "$WORK/mixinclasses" -name '*.class' | sed 's/^/        /'
+      exit 1
+    fi
+    echo "mixin classes merged into the jar input: $((after - before)) file(s)"
+
     # AND THE CHECK THAT WOULD HAVE CAUGHT IT: the jar may not contain a single
     # class from the net/minecraft, net/minecraftforge or com/mojang trees. Those
     # belong to the server, never to a mod.
