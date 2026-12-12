@@ -384,7 +384,10 @@ jobs:
             # `unzip -p` pe un jar de 200 MB a expirat aici si a rupt
             # fisierul la mijloc. Citim doar configul, care e mic.
             if [ -f "$D/catserver.yml" ]; then
-              grep -inE "plugin|bukkit|enable" "$D/catserver.yml" | head -25
+              # Fisierul intreg, nu doar liniile cu "plugin": are 386
+              # bytes si cheia care porneste incarcarea poate sa nu
+              # contina cuvantul "plugin" in nume.
+              cat "$D/catserver.yml"
               echo "--- marime: $(stat -c%s "$D/catserver.yml") bytes"
             else
               echo "catserver.yml lipseste"
