@@ -112,9 +112,8 @@ public abstract class PacketDeflateMixin {
      * none of them may ever see another's packet.
      */
     @Redirect(
-        method = "*",
-        at = @At(value = "INVOKE", target = "Ljava/util/zip/Deflater;setInput([B)V"),
-        require = 0
+        method = "encode",
+        at = @At(value = "INVOKE", target = "Ljava/util/zip/Deflater;setInput([B)V")
     )
     // NOT STATIC, AND MIXIN SAID SO IN ONE LINE:
     //   'static' modifier of handler method does not match target
@@ -130,9 +129,8 @@ public abstract class PacketDeflateMixin {
     }
 
     @Redirect(
-        method = "*",
-        at = @At(value = "INVOKE", target = "Ljava/util/zip/Deflater;setInput([BII)V"),
-        require = 0
+        method = "encode",
+        at = @At(value = "INVOKE", target = "Ljava/util/zip/Deflater;setInput([BII)V")
     )
     private void oxi$setInputSlice(Deflater self, byte[] input, int off, int len) {
         self.setInput(input, off, len);
@@ -201,9 +199,8 @@ public abstract class PacketDeflateMixin {
      * packet is seen.
      */
     @Redirect(
-        method = "*",
-        at = @At(value = "INVOKE", target = "Ljava/util/zip/Deflater;deflate([B)I"),
-        require = 0
+        method = "encode",
+        at = @At(value = "INVOKE", target = "Ljava/util/zip/Deflater;deflate([B)I")
     )
     private int oxi$deflateWhole(Deflater self, byte[] dst) {
         final int produced = self.deflate(dst);
@@ -214,9 +211,8 @@ public abstract class PacketDeflateMixin {
     }
 
     @Redirect(
-        method = "*",
-        at = @At(value = "INVOKE", target = "Ljava/util/zip/Deflater;deflate([BII)I"),
-        require = 0
+        method = "encode",
+        at = @At(value = "INVOKE", target = "Ljava/util/zip/Deflater;deflate([BII)I")
     )
     private int oxi$deflate(Deflater self, byte[] dst, int dstOff, int dstLen) {
         // 1. The JDK's own output is the fallback and the framing authority.
