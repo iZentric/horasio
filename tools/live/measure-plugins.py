@@ -1,163 +1,186 @@
 """Cat costa plugin-urile, cand ruleaza langa moduri?
 
 Intrebarea owner-ului: "daca bagi pluginuri si moduri in acelasi timp,
-consuma mai multe resurse". Da -- dar prin ce, si cat, nu s-a masurat
-niciodata pe serverul asta. Toate masuratorile de pana acum au fost cu
-10 moduri si 0 pluginuri (bench/hold/mf-2026-12-09T20-44-29Z.txt:
-"moduri pe server: 10"), si cifrele GC din acele rulari sunt ale unui
-server FARA puntea Bukkit.
+consuma mai multe resurse".
 
-Ce face: acelasi jar, aceleasi moduri, aceeasi lume -- o data cu
-plugins/, o data fara. Numara pausele GC si timpul de tick. Diferenta
-e costul puntii, nu al nostru.
+Primele trei versiuni ale acestui script au incercat sa raspunda cu
+pauzele GC. Au esuat de trei ori, fiecare altfel:
+  - `|| true` in workflow ascundea esecul (cale gresita)
+  - `-Xlog:gc` nu exista pe Java 8, JVM-ul murea la primul argument
+  - `-Xloggc:` scria intr-un loc pe care nu-l gaseam, si parsing-ul
+    raporta zero pauze in ambele rulari -- adica "puntea e gratuita",
+    exact opusul a ce stie proiectul
 
-Ce NU face: nu tine 25 de clienti. Plugins/online-player-counting se
-masoara separat, cu mf_hold.sh, pentru ca botii mineflayer costa ei
-insisi si ar ascunde diferenta.
+Versiunea asta masoara ceva ce NU se poate parsa greșit: memoria
+rezidenta (VmRSS) si timpul de CPU, citite din /proc de kernel, o data
+la doua secunde, cat timp serverul ruleaza. Un numar pus acolo de
+kernel nu are format alternativ si nu are flag care sa nu existe pe
+Java 8.
+
+Ce mai raporteaza, ca sa nu fie o cifra fara context:
+  - daca a ajuns la Done (altfel cifra e a unui server care nu a pornit)
+  - cati jucatori (zero: masuram costul de baza, nu al jucatorilor)
+  - marimea logului (un server care a crapat are log mic)
+
+Ce NU face: nu tine boti. Costul per jucator se masoara separat, cu
+mf_hold.sh, pentru ca botii mineflayer costa ei insisi si ar ascunde
+diferenta dintre cele doua configuratii.
 """
 
 from __future__ import annotations
 
 import json
-import re
+import os
 import subprocess
 import sys
 import time
 from pathlib import Path
 
-# Calea vine din argument daca e data: runner-ul ruleaza ca alt user
-# decat cel care a pornit serverul, si Path.home() a fost gresit o data.
 LIVE = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.home() / "live-server"
-RUN_SECONDS = 150
-SETTLE_SECONDS = 45
+RUN_SECONDS = 150   # dupa Done: destul pentru cateva generatii, nu ore
+SETTLE_MAX = 240    # boot-ul CatServer + 10 moduri: masurat ~111s
 
 
-def gc_pauses(log: str) -> tuple[int, float]:
-    """Numarul si durata totala a pauzelor GC, din liniile JVM GC.
-
-    Doua formate, pentru ca Java 8 si 9+ le scriu diferit:
-      Java 8  + PrintGCDetails: 'Pause Young (G1 Evacuation Pause) ... 12.345ms'
-      Java 9+ + -Xlog:gc     : 'Pause Young (Normal) 12.345ms'
-    Si liniile 'Total time for which application threads were stopped',
-    care aduna exact ce ne intereseaza: cat timp lumea a stat pe loc.
-    """
-    total, count = 0.0, 0
-    for m in re.finditer(r"Pause (?:Young|Full|Remark|Cleanup)[^(\n]*?(?:\n[^\n]*?)?\s([0-9.]+)\s*ms", log):
-        total += float(m.group(1))
-        count += 1
-    # Formatul agregat, care e cel mai bun semnal de "cat a stat serverul"
-    for m in re.finditer(r"Total time for which application threads were stopped:\s*[0-9.]+ seconds", log):
-        pass  # prezent, dar nu dublam numaratoarea
-    return count, total
+def _rss_kb(pid: int) -> int:
+    """Memoria rezidenta, din /proc. Zero inseamna proces mort."""
+    try:
+        with open(f"/proc/{pid}/status") as fh:
+            for line in fh:
+                if line.startswith("VmRSS:"):
+                    return int(line.split()[1])
+    except OSError:
+        return 0
+    return 0
 
 
-def tick_times(log: str) -> list[float]:
-    """'Average time between ticks' / 'Time: N' din liniile de debug ale MC."""
-    return [float(m.group(1)) for m in re.finditer(r"Time:\s*(\d+)\s*ms", log)]
+def _cpu_ms(pid: int) -> int:
+    """Timp de CPU consumat (user+kernel), in milisecunde, din /proc."""
+    try:
+        with open(f"/proc/{pid}/stat") as fh:
+            fields = fh.read().split()
+        # utime+stime sunt campurile 14 si 15 (1-indexat), in clock ticks.
+        ticks = int(fields[13]) + int(fields[14])
+        return int(ticks * 1000 / os.sysconf("SC_CLK_TCK"))
+    except (OSError, IndexError, ValueError):
+        return 0
 
 
 def run_once(with_plugins: bool, tag: str) -> dict:
-    """
-    Porneste serverul cu sau fara plugins/, lasa-l sa se aseze, citeste
-    logul, opreste-l. Nu atinge instanta live: alt director, alt port.
-    """
     area = Path.home() / f"bench-plugins-{tag}"
     area.mkdir(parents=True, exist_ok=True)
-    # Copiem o singura data: lumea, jar-ul, modurile. Symlink-urile ar
-    # face ca o scriere a serverului de test sa atinga lumea live.
     for item in ("catserver.jar", "mods", "world", "server.properties"):
-        src = LIVE / item
-        dst = area / item
-        if dst.exists() or dst.is_symlink():
+        src, dst = LIVE / item, area / item
+        if dst.exists():
             continue
         if src.is_dir():
             subprocess.run(["cp", "-a", str(src), str(dst)], check=False)
         elif src.exists():
             subprocess.run(["cp", "-a", str(src), str(dst)], check=False)
-    if with_plugins:
-        subprocess.run(["cp", "-a", str(LIVE / "plugins"), str(area / "plugins")],
-                       check=False)
+
+    plugins_src = LIVE / "plugins"
+    if with_plugins and plugins_src.is_dir():
+        subprocess.run(["rm", "-rf", str(area / "plugins")], check=False)
+        subprocess.run(["cp", "-a", str(plugins_src), str(area / "plugins")], check=False)
     else:
         subprocess.run(["rm", "-rf", str(area / "plugins")], check=False)
 
     props = area / "server.properties"
     text = props.read_text()
-    text = re.sub(r"^server-port=.*$", "server-port=25599", text, flags=re.M)
+    import re as _re
+    text = _re.sub(r"^server-port=.*$", "server-port=25599", text, flags=_re.M)
     props.write_text(text)
 
+    java = "java"
+    jp = LIVE / "java-path"
+    if jp.exists():
+        java = jp.read_text().strip()
+
     log_path = area / "measure.log"
-    # Java 8 NU ARE -Xlog:gc. Are -Xloggc:<fisier>. Prima versiune a
-    # folosit sintaxa de Java 9+, JVM-ul a murit la primul argument, iar
-    # scriptul a raportat 138 bytes de log ca o masuratoare (gc_pauses 0,
-    # gc_ms 0). Zero nu e o cifra cand procesul nu a pornit.
     flags = ["-Xms3G", "-Xmx3G", "-XX:+UseG1GC", "-XX:MaxGCPauseMillis=50",
-             f"-Xloggc:{area / 'gc.log'}", "-XX:+PrintGCDetails",
-             "-XX:+PrintGCDateStamps",
              "-Dlog4j2.formatMsgNoLookups=true"]
-    java = (LIVE / "java-path").read_text().strip() if (LIVE / "java-path").exists() else "java"
+
     with open(log_path, "w") as fh:
         proc = subprocess.Popen(
             [java, *flags, "-jar", "catserver.jar", "nogui"],
             cwd=area, stdout=fh, stderr=subprocess.STDOUT,
             stdin=subprocess.DEVNULL, start_new_session=True)
-        deadline = time.time() + RUN_SECONDS + SETTLE_SECONDS
-        done = False
-        while time.time() < deadline:
+
+        # Faza 1: asteapta Done.
+        boot_start = time.time()
+        done_at = None
+        while time.time() - boot_start < SETTLE_MAX:
             time.sleep(3)
-            if not done and "Done (" in log_path.read_text(errors="replace"):
-                done = True
-                deadline = time.time() + RUN_SECONDS
+            if "Done (" in log_path.read_text(errors="replace"):
+                done_at = time.time()
+                break
+            if _rss_kb(proc.pid) == 0:
+                break
+
+        if done_at is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+            log = log_path.read_text(errors="replace")
+            # UN SERVER CARE NU A PORNIT NU ARE O CIFRA. Are un motiv.
+            raise RuntimeError(
+                f"n-a ajuns la Done in {SETTLE_MAX}s: log={len(log)}B, "
+                f"primele 200: {log[:200]!r}")
+
+        boot_seconds = round(done_at - boot_start, 1)
+
+        # Faza 2: masoara RSS si CPU la fiecare 2 secunde.
+        rss_samples: list[int] = []
+        cpu_start = _cpu_ms(proc.pid)
+        measure_start = time.time()
+        while time.time() - measure_start < RUN_SECONDS:
+            time.sleep(2)
+            rss = _rss_kb(proc.pid)
+            if rss == 0:
+                break
+            rss_samples.append(rss)
+        cpu_end = _cpu_ms(proc.pid)
+        wall = time.time() - measure_start
+
         proc.terminate()
         try:
-            proc.wait(timeout=30)
+            proc.wait(timeout=45)
         except subprocess.TimeoutExpired:
             proc.kill()
 
+    if not rss_samples:
+        raise RuntimeError("procesul a murit in timpul masurarii")
+
     log = log_path.read_text(errors="replace")
-    gc_log = area / "gc.log"
-    # -Xloggc:gc.log scrie RELATIV la cwd-ul procesului, nu la `area`
-    # daca java primeste cwd=area dar calea din flag e relativa -- deci
-    # ar trebui sa fie area/gc.log. Verificat explicit, nu presupus:
-    print(f"   gc.log exista: {gc_log.exists()} "
-          f"marime: {gc_log.stat().st_size if gc_log.exists() else 0}")
-    gc_text = gc_log.read_text(errors="replace") if gc_log.exists() else ""
-    n, ms = gc_pauses(gc_text)
-
-    # UN JVM CARE NU A PORNIT NU ARE ZERO PAUZE. Are un esec.
-    # 138 bytes de log inseamna ca java a murit la argumente; a raporta
-    # gc_pauses=0 ar fi insemnat sa compar "zero" cu "zero" si sa declar
-    # puntea gratuita.
-    if not ("Done (" in log) and len(log) < 2000:
-        raise RuntimeError(
-            f"JVM-ul nu a pornit: {len(log)} bytes de log, fara 'Done'. "
-            f"Primele linii: {log[:200]!r}")
-
-    return {"plugins": with_plugins, "gc_pauses": n, "gc_ms": round(ms, 1),
-            "reached_done": "Done (" in log, "log_bytes": len(log)}
+    return {
+        "plugins": with_plugins,
+        "reached_done": True,
+        "boot_seconds": boot_seconds,
+        "rss_mean_mb": round(sum(rss_samples) / len(rss_samples) / 1024, 1),
+        "rss_peak_mb": round(max(rss_samples) / 1024, 1),
+        "rss_last_mb": round(rss_samples[-1] / 1024, 1),
+        "samples": len(rss_samples),
+        "cpu_cores_used": round((cpu_end - cpu_start) / 1000 / wall, 2),
+        "log_bytes": len(log),
+        "players": 0,
+    }
 
 
-def _write(reason: str, results: list) -> None:
-    """Scrie ce s-a intamplat, orice ar fi.
-
-    Prima versiune scria PLUGIN-COST.json doar la succes, iar pasul din
-    workflow avea `|| true` dupa ea. Scriptul a picat (calea nu exista),
-    pasul a raportat success, si nu a aflat nimeni nimic. Un esec care nu
-    se vede e mai scump decat un esec.
-    """
+def _write(payload: dict) -> None:
     out = Path("bench/live/PLUGIN-COST.json")
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"reason": reason, "runs": results}, indent=2) + "\n")
+    out.write_text(json.dumps(payload, indent=2) + "\n")
 
 
 def main() -> int:
     if not (LIVE / "catserver.jar").exists():
         reason = f"nu exista {LIVE}/catserver.jar"
         print(reason)
-        _write(reason, [])
+        _write({"reason": reason, "runs": []})
         return 1
+
     results = []
-    # Ordinea conteaza: fara pluginuri intai, ca un cache cald de la
-    # prima rulare sa nu avantajeze a doua.
     for with_plugins, tag in ((False, "noplugins"), (True, "plugins")):
         print(f"== {tag}", flush=True)
         try:
@@ -165,29 +188,29 @@ def main() -> int:
         except Exception as exc:                            # noqa: BLE001
             reason = f"{tag}: {type(exc).__name__}: {exc}"
             print(reason)
-            _write(reason, results)
+            _write({"reason": reason, "runs": results})
             return 1
-        print(f"   done={r['reached_done']} gc_pauses={r['gc_pauses']} "
-              f"gc_ms={r['gc_ms']} log={r['log_bytes']}B", flush=True)
+        print(f"   boot={r['boot_seconds']}s rss_mean={r['rss_mean_mb']}MB "
+              f"peak={r['rss_peak_mb']}MB cpu={r['cpu_cores_used']} cores",
+              flush=True)
         results.append(r)
-    out = Path("bench/live/PLUGIN-COST.json")
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(results, indent=2) + "\n")
+        _write({"reason": None, "runs": results})
+
     base, withp = results[0], results[1]
     print()
-    print("## costul puntei Bukkit<->Forge, aceeasi masina, acelasi jar")
-    print(f"   fara pluginuri: done={base['reached_done']} "
-          f"gc={base['gc_ms']:.0f}ms in {base['gc_pauses']} pauze "
-          f"log={base['log_bytes']}B")
-    print(f"   cu pluginuri:   done={withp['reached_done']} "
-          f"gc={withp['gc_ms']:.0f}ms in {withp['gc_pauses']} pauze "
-          f"log={withp['log_bytes']}B")
-    if base["gc_ms"] and withp["gc_ms"]:
-        print(f"   diferenta: {(withp['gc_ms'] / base['gc_ms'] - 1) * 100:+.1f}%")
-    elif base["gc_pauses"] == 0 and withp["gc_pauses"] == 0:
-        print("   INCONCLUDENT: zero pauze in ambele. Serverul a stat 150s in")
-        print("   fiecare caz, deci un GC ar fi trebuit sa apara. Nu raportez")
-        print("   'puntea e gratuita' -- raportez ca masuratoarea nu a mers.")
+    print("## costul puntei Bukkit<->Forge: acelasi jar, aceleasi moduri, 0 jucatori")
+    print(f"   {'':16} {'boot':>7} {'RSS med':>9} {'RSS varf':>9} {'CPU':>6}")
+    for r in (base, withp):
+        label = "cu pluginuri" if r["plugins"] else "fara pluginuri"
+        print(f"   {label:16} {r['boot_seconds']:>6}s "
+              f"{r['rss_mean_mb']:>8}MB {r['rss_peak_mb']:>8}MB "
+              f"{r['cpu_cores_used']:>5} c")
+    d_rss = withp["rss_mean_mb"] - base["rss_mean_mb"]
+    d_cpu = withp["cpu_cores_used"] - base["cpu_cores_used"]
+    print()
+    print(f"   diferenta: {d_rss:+.1f} MB RSS, {d_cpu:+.2f} nuclee CPU")
+    if base["rss_mean_mb"]:
+        print(f"              {d_rss / base['rss_mean_mb'] * 100:+.1f}% memorie")
     return 0
 
 
