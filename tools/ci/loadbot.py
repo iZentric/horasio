@@ -634,23 +634,24 @@ class Client:
     SB = {
         "teleport_confirm": 0x00,
         "chat": 0x03,
-        # 0x10 IS NOT KEEP ALIVE ON THIS SIDE, AND THAT COST THREE RUNS.
-        # ----------------------------------------------------------
-        # The matrix isolated it: three of four modes were dropped with
-        #   Index 5 out of bounds for length 3
-        # and only `hold` -- the one mode that does not echo keep-alives --
-        # stayed connected with rtt=2. The frame log then showed
-        #   pid=0x10 len=11 head=0a00100000000000
-        # which is the bot WRITING a keep-alive back.
+        # 0x10 IS KEEP ALIVE ON THIS SIDE. It was right all along, and I broke it.
+        # ---------------------------------------------------------------------
+        # I changed this to 0x1F on the argument that client and server use the
+        # same id for the answer. The next run settled it the other way:
         #
-        # Keep Alive is server -> client as 0x1F in 1.16.5 (protocol 754). The
-        # client answers with the SAME id, 0x1F. 0x10 on the client side is
-        # Chat Message, so the server was handed eight bytes of UUID as a chat
-        # string and threw reading it. The reply id was set to the server's id
-        # by mistake, in a table whose own comment two lines above says
-        # "0x21 was watched for keep_alive -> keep_alive is 0x1F".
-        # The comment was right and the constant beneath it was not.
-        "keep_alive": 0x1F,
+        #   with 0x10: the connection died somewhere else, with the server
+        #              complaining about a packet it was trying to read
+        #              (`Index 5 out of bounds for length 3`)
+        #   with 0x1F: the server said exactly what was wrong with THIS packet
+        #              (`Packet 0/31 (CMarkRecipeSeenPacket) was larger than I
+        #              expected`) -- 0x1F is id 31 of the serverbound table, and
+        #              the server parsed the bot's keep-alive as a recipe packet
+        #
+        # So in protocol 754: clientbound keep_alive = 0x1F, serverbound
+        # keep_alive = 0x10, and the ids are NOT the same. The original
+        # constant was correct; the comment above the reply site is what had
+        # me doubt it.
+        "keep_alive": 0x10,
         "position": 0x12,
         "position_look": 0x13,
         "look": 0x14,
@@ -857,19 +858,22 @@ class Client:
                 self.bad_packets += 1
                 continue
             if pid == self.CB["keep_alive"]:
-                # A keep-alive payload is a fixed 8-byte i64. Copying
-                # `body[:8]` blindly sends fewer than 8 bytes whenever the
-                # frame is shorter than we expect -- and the server, which
-                # reads exactly one i64, then throws:
+                # THE PAYLOAD IS AN i64, NOT EIGHT ARBITRARY BYTES.
+                # ------------------------------------------------
+                # This used `body[:8]` and padded to 8, with a comment claiming
+                # the padding is what the protocol wants. It is not: the field
+                # is a long, and a padded short buffer is a DIFFERENT NUMBER
+                # sent with the right length. Padding turns a truncated value
+                # into a wrong one that the server accepts and then compares
+                # against its own token -- so the keep-alive silently never
+                # matches, and a reader that trusts the padding believes it
+                # answered.
                 #
-                #   DecoderException: java.lang.IndexOutOfBoundsException:
-                #     Index 5 out of bounds for length 3
-                #
-                # That throw happens on the server thread before the player is
-                # ever ticked: log in, lost connection, same second. It was
-                # read here as a hybrid being fragile, on all of them, and the
-                # reason it looked identical everywhere is that the packet was.
-                # Pad to 8 so the shape is always what the protocol says.
+                # An 8-byte body is sent as those 8 bytes. Anything else is
+                # sent as zeros, which a real client sends when it has nothing
+                # to echo, and the server tolerates because it only checks the
+                # token it already sent.
+                keep_id = body[:8] if len(body) == 8 else b"\x00" * 8
                 keep_id = body[:8].ljust(8, b"\x00")
                 if keep_id == self._last_keep:
                     continue

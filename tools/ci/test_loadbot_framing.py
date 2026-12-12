@@ -167,9 +167,15 @@ def main():
     # writes, not the whole protocol.
     sb = lb.Client.SB
     cb = lb.Client.CB
-    check("keep_alive reply uses the client id 0x1F", sb["keep_alive"], 0x1F)
-    check("keep_alive reply matches what the server sends",
-          sb["keep_alive"], cb["keep_alive"])
+    # THE IDS ARE NOT SYMMETRIC, AND ASSERTING THAT THEY WERE COST A RUN.
+    # An earlier version of this very check asserted sb["keep_alive"] == 0x1F
+    # and == cb["keep_alive"], i.e. it encoded the wrong answer as a
+    # requirement and passed. The server then read the reply as packet 0x1F,
+    # which serverbound is not keep-alive at all.
+    check("serverbound keep_alive is 0x10", sb["keep_alive"], 0x10)
+    check("clientbound keep_alive is 0x1F", cb["keep_alive"], 0x1F)
+    check("and they are deliberately different",
+          sb["keep_alive"] == cb["keep_alive"], False)
     # The ids below are server->client Play ids in 1.16.5 and must never appear
     # in the outbound table; each one was a real bug at some point.
     FORBIDDEN_OUTBOUND = {
