@@ -75,6 +75,16 @@ jobs:
 
       - name: receipt
         if: always()
+        # THE RECEIPT IS NOT THE PRODUCT. It failed the job on 12 December
+        # while every step that matters -- toolchain, build and test, artifact,
+        # status ping -- was green. A push rejection on a divergent branch
+        # turned "the Rust server compiled and answered a status ping" into a
+        # red X, which is the opposite of what a receipt is for.
+        #
+        # So the file is always written (it is the evidence), the git write is
+        # attempted (it is the convenience), and neither one can fail this job.
+        # The verdict is already in the step summary above.
+        continue-on-error: true
         run: |
           mkdir -p bench/live
           {
@@ -85,9 +95,13 @@ jobs:
             echo "--- log:"
             cat /tmp/oximc.log 2>/dev/null
           } > bench/live/RUST-SERVER.txt
-          git add -f bench/live/RUST-SERVER.txt
-          bash tools/ci/commit.sh -m "rust server: built and answered a status ping" || true
-          git push origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null || true
+          cat bench/live/RUST-SERVER.txt
+          if git add -f bench/live/RUST-SERVER.txt 2>/dev/null \
+             && bash tools/ci/commit.sh -m "rust server: built and answered a status ping" 2>/dev/null \
+             && git push origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null; then
+            echo "receipt committed to $GITHUB_REF_NAME"
+          else
+            echo "::notice::receipt written to bench/live/RUST-SERVER.txt but not pushed; the branch rejected the write. The build above is the result."
 
   # 24 DE ORE FĂRĂ RESTART, ÎN ACELAȘI WORKFLOW CARE E DEJA ÎNREGISTRAT.
   # -------------------------------------------------------------------

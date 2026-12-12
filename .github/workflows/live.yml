@@ -140,6 +140,34 @@ jobs:
         shell: bash
         run: |
           set -uo pipefail
+          # THE MIXIN ANNOTATIONS FIRST, OR THIS SERVER RUNS A JAR THAT
+          # CANNOT TOUCH MINECRAFT.
+          # ------------------------------------------------------------
+          # `build_mod.sh` compiles core/mixin/*.java only when it is handed a
+          # jar that really contains org.spongepowered.asm.mixin.Mixin. Without
+          # one it prints why and sets MIXIN_OK=0, and the jar it produces has
+          # the native libraries and none of the hooks that call them.
+          #
+          # This step is the one that puts the jar on the LIVE server. It was
+          # calling build_mod.sh with the variable unset, which means the live
+          # server has been running (when it ran the jar at all) a jar whose
+          # every .so is present and whose every mixin is absent.
+          #
+          # `fetch_mixin_jar.sh` looks inside a server jar first and falls back
+          # to three Maven hosts in order; it is not a single curl because no
+          # single host is reachable everywhere. Failure here is not fatal for
+          # this workflow -- it is `continue-on-error`, and the step says so --
+          # but the reason is now printed instead of inferred.
+          if [ -f build/mixin-annotations.jar ]; then
+            echo "   adnotari Mixin: exista deja"
+          else
+            bash tools/ci/fetch_mixin_jar.sh "" build/mixin-annotations.jar 2>&1 | tail -6 \
+              || echo "   ATENTIE: nu am adnotarile Mixin; jarul ar iesi fara mixin-uri"
+          fi
+          if [ -s build/mixin-annotations.jar ]; then
+            export MIXIN_SERVER_JAR="$PWD/build/mixin-annotations.jar"
+            echo "   MIXIN_SERVER_JAR=$MIXIN_SERVER_JAR"
+          fi
           if [ -f mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar ]; then
             echo "   exista deja"
           else
@@ -150,6 +178,17 @@ jobs:
             cp -f "$J" "$HOME/live-server/mods/"
             echo "   instalat: $(stat -c%s "$J") bytes"
             unzip -l "$J" | grep -c . | xargs echo "   intrari in jar:"
+            # THE NUMBER THAT DECIDES WHETHER THIS INSTALL DID ANYTHING.
+            # A jar with nine .so files and zero mixin classes loads, prints
+            # "nativ activ", and never replaces a Minecraft method. Counting
+            # them here puts that in the live log instead of leaving it to a
+            # later investigation.
+            n_mx=$(unzip -l "$J" | grep -c 'ro/oxihybrid/core/mixin/.*\.class$' || true)
+            n_so=$(unzip -l "$J" | grep -c 'natives/.*\.so$' || true)
+            echo "   mixin classes in jar: $n_mx | native libraries: $n_so"
+            if [ "$n_mx" -lt 1 ]; then
+              echo "   ::warning::jarul instalat nu are nicio clasa de mixin: serverul ruleaza Java pur"
+            fi
           else
             echo "   jar-ul nostru lipseste -- serverul merge fara el (asta e varianta 'stock')"
           fi
