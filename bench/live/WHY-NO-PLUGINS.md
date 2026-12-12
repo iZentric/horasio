@@ -1,6 +1,6 @@
 # De ce zero pluginuri, cu 14 jaruri pe disc
 
-Generat: 2026-12-12T01:18:56Z
+Generat: 2026-12-12T01:25:20Z
 
 ## ce e in plugins/
 ```
@@ -17,7 +17,7 @@ EssentialsXSpawn-2.19.7.jar 18119
 ProtocolLib 4096
 ProtocolLib.jar 4977063
 SkinsRestorer 4096
-SkinsRestorer.jar 8016648
+SkinsRestorer.jar 8127194
 Vault 4096
 Vault.jar 272259
 WorldEdit 4096
@@ -76,7 +76,7 @@ EssentialsXChat-2.19.7.jar -> name: EssentialsChat main: com.earth2me.essentials
 EssentialsXProtect-2.19.7.jar -> name: EssentialsProtect main: com.earth2me.essentials.protect.EssentialsProtect version: 2.19.7 api-version: 1.13 
 EssentialsXSpawn-2.19.7.jar -> name: EssentialsSpawn main: com.earth2me.essentials.spawn.EssentialsSpawn version: 2.19.7 api-version: 1.13 
 ProtocolLib.jar -> name: ProtocolLib version: 4.8.0 main: com.comphenix.protocol.ProtocolLib api-version: "1.13" 
-SkinsRestorer.jar -> name: SkinsRestorer main: net.skinsrestorer.bukkit.SRBukkitBootstrap version: 15.12.6 api-version: 1.13 
+SkinsRestorer.jar -> name: SkinsRestorer main: net.skinsrestorer.bukkit.SRBukkitBootstrap version: 15.12.7 api-version: 1.13 
 Vault.jar -> name: Vault version: 1.7.3-b131 api-version: 1.13 main: net.milkbowl.vault.Vault 
 claimchunk-0.0.22.jar -> name: 'ClaimChunk' main: 'com.cjburkey.claimchunk.ClaimChunk' version: '0.0.21' api-version: '1.13' 
 worldedit-bukkit-7.2.5-dist.jar -> name: WorldEdit main: com.sk89q.worldedit.bukkit.WorldEditPlugin version: "7.2.5+57d5ac9" api-version: 1.13 
@@ -85,50 +85,50 @@ worldguard-bukkit-7.0.5-dist.jar -> name: WorldGuard main: com.sk89q.worldguard.
 
 ## toate warningurile si erorile din log
 ```
-2026-12-12 02:10:08,400 main WARN Advanced terminal features are not available in this environment
-[02:10:18] [main/INFO]: [org.slf4j.helpers.Util:report:128]: SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
-[02:10:31] [main/WARN]: Mods loaded with 2 warnings
-[02:10:31] [main/WARN]: modernfix.no_lazydfu
-[02:10:31] [main/WARN]: modernfix.perf_mod_warning
-[02:10:33] [main/INFO]: Invalidating pack caches
-[02:10:34] [Worker-Main-10/ERROR]: Couldn't load block tag farmersdelight:mushroom_colony_growable_on as it is missing following references: supplementaries:planter_rich (from supplementaries-1.16.5-0.18.4b.jar)
-[02:10:54] [Server thread/WARN]: [Vault] Loaded class com.earth2me.essentials.api.Economy from Essentials v2.19.7 which is not a depend, softdepend or loadbefore of this plugin.
-[02:11:24] [Server thread/WARN]: [33;1m[[32;22mSkinsRestorer[33;1m] [0;39m[33;1m[33;1mYou are running an outdated Java version, please update it to at least Java 21 (your version is 8).[0;39m
-[02:11:24] [Server thread/WARN]: [33;1m[[32;22mSkinsRestorer[33;1m] [0;39m[33;1m[33;1mSkinsRestorer no longer officially supports this version of Java, you are currently using an unsupported compatibility build.[0;39m
-[02:11:24] [Server thread/WARN]: [33;1m[[32;22mSkinsRestorer[33;1m] [0;39m[33;1m[33;1mYou can still use the plugin, but you may encounter issues that are not present in newer versions of Java.[0;39m
-[02:11:32] [Server thread/WARN]: Missing userdata folder, aborting
-[02:11:32] [Server thread/WARN]: Initializing Legacy Material Support. Unless you have legacy plugins and/or data this is a bug!
-[02:11:49] [Server thread/WARN]: Dedicated server took 107.039 seconds to load
-[02:11:51] [Craft Scheduler Thread - 0/WARN]: There is a new EssentialsX version available for download: 2.22.0.
-[02:11:51] [Craft Scheduler Thread - 0/WARN]: Download it here: https://essentialsx.net/downloads.html?branch=stable
+2026-12-12 02:20:19,109 main WARN Advanced terminal features are not available in this environment
+[02:20:32] [main/INFO]: [org.slf4j.helpers.Util:report:128]: SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+[02:20:45] [main/WARN]: Mods loaded with 2 warnings
+[02:20:45] [main/WARN]: modernfix.no_lazydfu
+[02:20:45] [main/WARN]: modernfix.perf_mod_warning
+[02:20:47] [main/INFO]: Invalidating pack caches
+[02:20:48] [Worker-Main-10/ERROR]: Couldn't load block tag farmersdelight:mushroom_colony_growable_on as it is missing following references: supplementaries:planter_rich (from supplementaries-1.16.5-0.18.4b.jar)
+[02:21:11] [Server thread/WARN]: [Vault] Loaded class com.earth2me.essentials.api.Economy from Essentials v2.19.7 which is not a depend, softdepend or loadbefore of this plugin.
+[02:21:34] [Server thread/WARN]: [33;1m[[32;22mSkinsRestorer[33;1m] [0;39m[33;1m[33;1mYou are running an outdated Java version, please update it to at least Java 21 (your version is 8).[0;39m
+[02:21:34] [Server thread/WARN]: [33;1m[[32;22mSkinsRestorer[33;1m] [0;39m[33;1m[33;1mSkinsRestorer no longer officially supports this version of Java, you are currently using an unsupported compatibility build.[0;39m
+[02:21:34] [Server thread/WARN]: [33;1m[[32;22mSkinsRestorer[33;1m] [0;39m[33;1m[33;1mYou can still use the plugin, but you may encounter issues that are not present in newer versions of Java.[0;39m
+[02:21:41] [Server thread/WARN]: Missing userdata folder, aborting
+[02:21:41] [Server thread/WARN]: Initializing Legacy Material Support. Unless you have legacy plugins and/or data this is a bug!
+[02:22:00] [Server thread/WARN]: Dedicated server took 105.486 seconds to load
+[02:22:07] [Craft Scheduler Thread - 4/WARN]: There is a new EssentialsX version available for download: 2.22.0.
+[02:22:07] [Craft Scheduler Thread - 4/WARN]: Download it here: https://essentialsx.net/downloads.html?branch=stable
 ```
 
 ## ce zice logul, in jurul lui Loading plugins
 ```
-[02:10:27] [modloading-worker-11/INFO]: MinecraftForge v36.2.39 Initialized
-[02:10:29] [main/INFO]: Potentially Dangerous alternative prefix `minecraft` for name `shulker_shell`, expected `supplementaries`. This could be a intended override, but in most cases indicates a broken mod.
-[02:10:29] [modloading-worker-4/INFO]: RoadStuff setup started!
-[02:10:29] [modloading-worker-11/INFO]: Compatibility version 15
-[02:10:29] [modloading-worker-15/INFO]: Mapper Base setup started!
-[02:10:29] [Thread-1/INFO]: Please use /mfsrc to reload any changed mod config files
-[02:10:30] [modloading-worker-11/INFO]: Loading plugins
-[02:10:30] [modloading-worker-11/INFO]: Loaded 0 plugin(s)
-[02:10:30] [modloading-worker-11/INFO]: Initializing plugins
-[02:10:30] [modloading-worker-11/INFO]: Initialized 0 plugin(s)
-[02:10:31] [main/WARN]: Mods loaded with 2 warnings
-[02:10:31] [main/WARN]: modernfix.no_lazydfu
-[02:10:31] [main/WARN]: modernfix.perf_mod_warning
+[02:20:41] [modloading-worker-11/INFO]: MinecraftForge v36.2.39 Initialized
+[02:20:43] [main/INFO]: Potentially Dangerous alternative prefix `minecraft` for name `shulker_shell`, expected `supplementaries`. This could be a intended override, but in most cases indicates a broken mod.
+[02:20:44] [Thread-1/INFO]: Please use /mfsrc to reload any changed mod config files
+[02:20:44] [modloading-worker-11/INFO]: Compatibility version 15
+[02:20:44] [modloading-worker-1/INFO]: Mapper Base setup started!
+[02:20:44] [modloading-worker-10/INFO]: RoadStuff setup started!
+[02:20:44] [modloading-worker-11/INFO]: Loading plugins
+[02:20:44] [modloading-worker-11/INFO]: Loaded 0 plugin(s)
+[02:20:44] [modloading-worker-11/INFO]: Initializing plugins
+[02:20:44] [modloading-worker-11/INFO]: Initialized 0 plugin(s)
+[02:20:45] [main/WARN]: Mods loaded with 2 warnings
+[02:20:45] [main/WARN]: modernfix.no_lazydfu
+[02:20:45] [main/WARN]: modernfix.perf_mod_warning
 ```
 
 ## warningurile complete despre pluginuri
 ```
-[02:10:30] [modloading-worker-11/INFO]: Loading plugins
-[02:10:30] [modloading-worker-11/INFO]: Loaded 0 plugin(s)
-[02:10:30] [modloading-worker-11/INFO]: Initializing plugins
-[02:10:30] [modloading-worker-11/INFO]: Initialized 0 plugin(s)
-[02:10:54] [Server thread/WARN]: [Vault] Loaded class com.earth2me.essentials.api.Economy from Essentials v2.19.7 which is not a depend, softdepend or loadbefore of this plugin.
-[02:11:07] [Server thread/INFO]: [WorldEdit]  All of your plugins should still work, and the
-[02:11:24] [Server thread/WARN]: [33;1m[[32;22mSkinsRestorer[33;1m] [0;39m[33;1m[33;1mYou can still use the plugin, but you may encounter issues that are not present in newer versions of Java.[0;39m
-[02:11:30] [Server thread/INFO]: [Cuantic] Motor hibrid activ: Cuantic 1.7.7 (MC 1.16.5, API 1.16.5-R0.1-SNAPSHOT, motor CatServer) | based on: 1.16.5-1d8d6313 (MC: 1.16.5) | runtime-tech: keepSpawnInMemory=false, enableSkipEntityTick=true, enableSkipTileEntityTick=true, maxEntityCollision=2, worldGenMaxTickTime=8, disableFMLStatusModInfo=true, enableDynmapCompatible=false, enableMythicMobsPatcherCompatible=false, defaultInstallPluginSpark=false, versionCheck=false, forceSaveOnWatchdog=true, noHopperEvent=3w, autoUnloadDims=[-1,1], disableStatSaving=true, saveUserCacheOnStopOnly=true, logVillagerDeaths=false, movedWronglyThreshold=0.35, movedTooQuicklyMultiplier=25.0
-[02:11:32] [Server thread/WARN]: Initializing Legacy Material Support. Unless you have legacy plugins and/or data this is a bug!
+[02:20:44] [modloading-worker-11/INFO]: Loading plugins
+[02:20:44] [modloading-worker-11/INFO]: Loaded 0 plugin(s)
+[02:20:44] [modloading-worker-11/INFO]: Initializing plugins
+[02:20:44] [modloading-worker-11/INFO]: Initialized 0 plugin(s)
+[02:21:11] [Server thread/WARN]: [Vault] Loaded class com.earth2me.essentials.api.Economy from Essentials v2.19.7 which is not a depend, softdepend or loadbefore of this plugin.
+[02:21:21] [Server thread/INFO]: [WorldEdit]  All of your plugins should still work, and the
+[02:21:34] [Server thread/WARN]: [33;1m[[32;22mSkinsRestorer[33;1m] [0;39m[33;1m[33;1mYou can still use the plugin, but you may encounter issues that are not present in newer versions of Java.[0;39m
+[02:21:39] [Server thread/INFO]: [Cuantic] Motor hibrid activ: Cuantic 1.7.7 (MC 1.16.5, API 1.16.5-R0.1-SNAPSHOT, motor CatServer) | based on: 1.16.5-1d8d6313 (MC: 1.16.5) | runtime-tech: keepSpawnInMemory=false, enableSkipEntityTick=true, enableSkipTileEntityTick=true, maxEntityCollision=2, worldGenMaxTickTime=8, disableFMLStatusModInfo=true, enableDynmapCompatible=false, enableMythicMobsPatcherCompatible=false, defaultInstallPluginSpark=false, versionCheck=false, forceSaveOnWatchdog=true, noHopperEvent=3w, autoUnloadDims=[-1,1], disableStatSaving=true, saveUserCacheOnStopOnly=true, logVillagerDeaths=false, movedWronglyThreshold=0.35, movedTooQuicklyMultiplier=25.0
+[02:21:41] [Server thread/WARN]: Initializing Legacy Material Support. Unless you have legacy plugins and/or data this is a bug!
 ```
