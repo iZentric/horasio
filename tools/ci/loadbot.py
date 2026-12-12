@@ -994,7 +994,24 @@ class Client:
                 t = time.time()
                 try:
                     only = getattr(self, "only", "")
-                    if move and (not only or only == "move"):
+                    # MOVE AT A PLAYER'S RATE, NOT AT THE TICK RATE.
+                    # ----------------------------------------------
+                    # Position Look went out on EVERY tick: 20 per second. The
+                    # families that stay connected all send at most one packet
+                    # per second (dig 1 Hz, place 0.5 Hz, chat 0.1 Hz), and
+                    # swing is tiny.
+                    #
+                    # A real client sends Position Look 20 times a second too,
+                    # but it sends it because its position actually changed by
+                    # a client-side step. This bot sends a circle of radius
+                    # 0.35 at 20 Hz, which is ~7 blocks/second of reported
+                    # movement -- a speed no player reaches on foot, and every
+                    # packet is a chance for the server to disagree.
+                    #
+                    # So: four per second, which is what a client sends while
+                    # walking steadily, and the same total displacement.
+                    move_due = ticks % 5 == 0
+                    if move and (not only or only == "move") and move_due:
                         # A SLOW CIRCLE AROUND WHERE THE SERVER SAYS WE ARE.
                         # ------------------------------------------------
                         # This used cached `base_x`/`base_z`/`y` from login.
