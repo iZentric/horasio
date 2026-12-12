@@ -77,7 +77,13 @@ public final class CompressLevelHook {
         final long pass = passthrough.get();
         return "packet compression level: " + one + " Deflater(s) at level " + LEVEL
                 + ", " + pass + " left at the requested level"
-                + (one == 0 ? " -- THE MIXIN DID NOT APPLY, packets use the JDK default" : "");
+                + (one == 0
+                   ? (enabled
+                      ? " -- THE MIXIN DID NOT APPLY, packets use the JDK default"
+                      : " -- OFF BY DESIGN (CompressLevelHook.enabled == false), packets"
+                        + " use the JDK default. The redirect IS applied; the body"
+                        + " declines to change the level until a byte count exists")
+                   : "");
     }
 
     static void resetForTest() {

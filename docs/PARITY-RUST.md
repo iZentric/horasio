@@ -1,4 +1,4 @@
-# Paritatea, kernel cu kernel — și de ce `shipped` e 0
+# Paritatea, kernel cu kernel — și cum a trecut `shipped` de 0
 
 Scris pe 2026-12-12, după ce am citit `AGENTS.md` din
 [`LmVictor20/horizon-essentials`](https://github.com/LmVictor20/horizon-essentials) —
@@ -44,9 +44,67 @@ grep -c "#\[test\]" native/kernels/<k>/tests/*.rs
 | `tick_loop` | **0** | 0 | 11 | fără JNI |
 | `worldgen_noise` | **0** | 0 | 8 | fără JNI |
 
-**`shipped`: 0 din 13.** Coloana „fișiere Java care îl numesc" e cea care
-păcălește: un fișier care **declară** metoda nativă (`NativeLibrary.stoveCookStep`)
-nu e un fișier care o **cheamă**.
+**`shipped`: 1 din 13, și e `VoxelShapeSweepMixin`.** Coloana „fișiere Java
+care îl numesc" nu dovedește nimic: un fișier care **declară** metoda nativă
+(`NativeLibrary.stoveCookStep`) nu e un fișier care o **cheamă**. Dovada vine de
+pe un server real, nu din grep.
+
+### Cum arată `shipped > 0` — logul, nu părerea
+
+Run `48952782785`, job `does a real server load it`, `.live/mod-load.txt`:
+
+```
+Done (10.383s)! For help, type "help"
+OxiHybrid hook: collision sweeps: ~6400 (sampled 1 in 256), 25 counted, native=true
+```
+
+Zero linii `Mixin apply failed`. Boot complet. Contorul raportează trafic real,
+eșantionat 1 în 256, și `native=true` înseamnă că ramura nativă a rulat, nu cea
+de rezervă. Pe run-urile dinainte cifra a fost 5120, apoi 14848 — crește cu cât
+serverul rulează mai mult, ceea ce e ce ar trebui să facă un contor.
+
+Ce a fost nevoie, în ordine, și fiecare pas a fost prins de un eșec, nu ghicit:
+
+| ce era greșit | cum s-a aflat |
+|---|---|
+| `refmap: false` — numele nu se rezolvă literal pe Arclight | `could not find any targets` + `No refMap loaded` |
+| `@Mixin(VoxelShapes)` + o metodă inventată cu 5 parametri | stub-ul inventat compila și nu exista; mappings: ținta e `VoxelShapeSpliterator.func_234878_a_(Consumer)Z` |
+| handler `boolean(Consumer)Z` | `Invalid descriptor … Expected (Consumer;CallbackInfoReturnable;)V` |
+| handlere `static` | `'static' modifier of handler method does not match target` |
+| `@Redirect NEW Deflater` în constructor | `ctor invocation was not found in <init>(I)V` — constructorul nu-l construiește |
+| `method = "setThreshold"` | `could not find any targets matching 'setThreshold'` — mappings cara doar SRG |
+
+Fiecare rând din tabel e un mesaj de eroare de la Mixin, nu o deducție. Asta e
+motivul pentru care `defaultRequire` e 1 și de ce `require = 0` a fost scos de pe
+redirect-ul de compresie: un hook care nu se aplică trebuie să spargă boot-ul și
+să-și spună numele.
+
+### Al doilea hook: aplicat, oprit intenționat
+
+`NetworkCompressMixin` se aplică acum (`@Redirect` pe `func_179299_a`, singura
+metodă cu parametru de pe `NettyCompressionEncoder`). Contorul lui citește tot
+`0 Deflater(s) at level 1` — și **nu** din cauza mixin-ului:
+`CompressLevelHook.enabled` e `false` din construcție. Nivelul de compresie nu se
+schimbă până nu există un număr de bytes pe ambele părți ale comparației, pentru
+că un nivel schimbat e o schimbare de protocol pe care clientul trebuie să o
+decodeze. Mesajul de summary spune acum asta în clar, în loc să dea vina pe
+mixin.
+
+### Un mixin scos din config, cu motiv scris
+
+`PlayerTrackingSetMixin` nu a prins nici la a doua încercare
+(`field_219403_c` nu e slotul `Set`-ului). A treia ar fi fost tot o presupunere,
+iar întrebarea corectă nu era „care e numele câmpului" ci „merită clasa asta un
+mixin": `docs/HOTSPOTS.csv` nu are **nicio** linie despre `EntityTracker`,
+player tracking sau `ChunkManager`. Cele două hook-uri care se plătesc singure
+sunt baleiajul de coliziuni (`VoxelShapeSpliterator`, 1.02% self time măsurat) și
+compresia. Al treilea n-are măsurătoare.
+
+Iese din `mixins.json`, fișierul rămâne, nota e în capul lui. Se întoarce când
+există un rând în `HOTSPOTS.csv` care îl numește. Verificatorul
+(`tools/ci/verify_mixin_sources.py`) acceptă un mixin în afara config-ului **doar**
+dacă sursa lui conține `NOT IN THE CONFIG` — registru de datorii, nu permisiune.
+9 verificări, 0 eșecuri.
 
 Verificat și mai dur — niciun mixin nu cheamă nimic nativ:
 
@@ -59,9 +117,11 @@ done
 
 ---
 
-## 2. De ce e 0, și nu e lene
+## 2. De ce 12 din 13 sunt tot la 0, și nu e lene
 
-Sunt trei motive distincte, fiecare cu dovada lui în arbore. **Nu sunt interschimbabile.**
+`shipped` a trecut de 0 pentru un kernel. Pentru celelalte 12 rămân trei motive
+distincte, fiecare cu dovada lui în arbore. **Nu sunt interschimbabile** — un
+motiv nu se rezolvă cu leacul altuia.
 
 ### (a) `stove_cook`, `entity_cull` — kernelul e corect, modul gazdă lipsește
 
@@ -78,6 +138,11 @@ Sunt trei motive distincte, fiecare cu dovada lui în arbore. **Nu sunt intersch
 > - ❌ **niciun client nu a intrat cu el**
 >
 > Ultimele trei cer un JDK. Nu există aici.
+
+Notă, 2026-12-04: CI-ul are acum JDK (`mod-jar.yml` descarcă unul) și a dovedit
+că un mixin se încarcă. Citatul de mai sus rămâne adevărat pentru ce afirmă el —
+`stove_cook` **nu** a fost încărcat, fiindcă Farmer's Delight nu e în
+`bench/lineup/srv-live/mods/`. JDK-ul a apărut; modul gazdă, nu.
 
 Deci: **paritatea e dovedită (13/13 vectori de aur), integrarea nu.** Nu e o
 promisiune — Farmer's Delight nu e în `bench/lineup/srv-live/mods/`, deci nici nu
@@ -101,41 +166,67 @@ Arborele are deja tot lanțul:
 | `parity/ParityOracle.java` | rulează nativ + oracol Java în paralel pe 1/64 tick-uri, oprește kernelul la divergență | scris |
 | `parity/CollisionKernel.java` | oracolul Java, perechea kernelului Rust | scris |
 | `hook/CallEconomy.java` | decide dacă traversarea JNI merită (`floor(crossing/(java−native))+1`) | scris, 11/11 teste |
-| `mixin/VoxelShapeSweepMixin.java` | **singurul consumator**, și doar numără | scris, niciodată încărcat |
+| `mixin/VoxelShapeSweepMixin.java` | **singurul consumator**, și doar numără | **încărcat, rulat, numără** |
 
-`VoxelShapeSweepMixin.java` își declară singur starea, la linia 46:
+`VoxelShapeSweepMixin.java` declara la linia 46, până azi:
 
 > **Status: written, never loaded by a JVM.** No Forge toolchain exists in this
-> environment. `bench/verify_mixin_sources.py` compiles it against stubs that
-> mirror the real signatures, which proves it parses and that the types line up —
-> not that it runs.
+> environment.
+
+Acea propoziție a fost adevărată pentru 13 kerneluri și 8.446 de linii de Rust.
+Nu mai e. Run `48952782785` a încărcat-o într-un Arclight 1.16.5 real, iar
+contorul ei a raportat `~6400` baleieri de coliziune în 40 de secunde de server.
+Ce a lipsit nu a fost unelte: a fost un fapt despre mappings — și mapa e în
+`bench/profile/catserver/libraries/de/oceanlabs/mcp/`, în repo, de la început.
 
 ---
 
-## 3. Nodul care blochează tot, și e unul singur
+## 3. Nodul care bloca tot a căzut — și a căzut pe rând, nu dintr-o dată
 
-Jarul care ar putea încărca mixin-urile **nu e construit niciodată de CI**.
+La începutul documentului ăstuia, secțiunea asta se numea „Nodul care blochează
+tot, și e unul singur", și spunea: jarul care ar putea încărca mixin-urile **nu e
+construit niciodată de CI**.
 
-Pașii `build.yml` sunt, în ordine: simboluri `nm` → JUnit → **compile every Java
-source that ships** → compile the tests → run the tests → boot Arclight → boot
-CatServer. **Niciun pas `jar`.** Linia 24 din workflow o recunoaște:
+**Nu mai e adevărat.** `.github/workflows/mod-jar.yml` are trei joburi, și
+ultimul run le are pe toate verzi:
 
-> „the kernel in it — waited behind **kernels and mod-jar** from two commits"
+| job | ce face | stare |
+|---|---|---|
+| `jar` | descarcă Arclight 1.16.5, compilează mixin-urile cu el pe classpath, construiește jarul | verde |
+| `does a real server load it` | pornește un server **real**, pune jarul în `mods/`, citește logul | verde |
+| `the EssentialsX bridge reaches Rust` | verifică puntea de plugin | verde |
 
-Și `mods/oxihybrid-core/build.gradle` explică de ce: `OxiHybridCore.java` (singurul
-`@Mod`) e **exclus din compilare** pentru că importă `net.minecraftforge.*`, iar
-ForgeGradle nu a rulat niciodată aici. Ce rămâne se compilează cu `javac` gol.
+Drumul până aici n-a fost o reparație. A fost șase, fiecare găsită de un eșec:
 
-**Dar `mods.toml` există** (`src/main/resources/META-INF/mods.toml`) și e complet:
+1. **`MIXIN_SERVER_JAR`** lipsea din workflow → `MIXIN_OK=0`, jar fără mixin-uri.
+2. **`cp --parents` cu `$WORK` relativ** → copia 0 fișiere, iar `||` nu rula
+   pentru că `cp` ieșea 0. Fix: cale absolută + numărătoare.
+3. **`refmap: false`** → `could not find any targets`. Numele nu se rezolvă
+   literal pe Arclight; e nevoie de un refmap MCP→SRG.
+4. **Mixin-urile scrise cu nume MCP** → refmap-ul generat traduce MCP→SRG, dar
+   `func_241457_a_` nu era pe `VoxelShapes` (era pe `ICollisionReader`).
+5. **Ținta greșită** → baleiajul real e `VoxelShapeSpliterator.func_234878_a_`,
+   nu o metodă cu 5 parametri care nu exista nicăieri.
+6. **Semnătura handler-ului** → `Invalid descriptor`, `'static' modifier`,
+   `ctor invocation was not found`, `could not find any targets matching
+   'setThreshold'`. Patru mesaje de la Mixin, patru fixuri.
+
+Fiecare dintre cele șase a fost diagnosticată din **logul de boot**, nu din citit
+cod. Asta e lecția care se generalizează: un hook care nu se aplică trebuie să
+spargă boot-ul și să-și spună numele, iar `require = 0` e opusul.
+
+`mods.toml` rămâne cum era, și e corect:
 
 | cheie | valoare | de ce contează |
 |---|---|---|
 | `modId` | `oxihybridcore` | |
 | `displayTest` | `IGNORE_ALL_VERSION` | **clientul nu are nevoie de jar** — fără handshake |
-| `mixins` | în `[[mods]]`, nu la nivel de top | **asta a fost bug-ul**: *„two of the three mixins never existed as far as the launcher was concerned"* |
+| `mixins` | în `[[mods]]`, nu la nivel de top | altfel mixin-urile nu există pentru launcher |
 | `[[dependencies]]` | doar `forge` și `minecraft` | se încarcă pe Forge pur |
 
-Deci **jarul e proiectat corect. Nu e produs.**
+Ce **nu** s-a dovedit: că `PacketDeflateMixin` și `ChunkListReuseMixin` se aplică.
+Primul are redirect-uri cu `require = 0` și nu are încă un contor care să spună
+dacă a prins; al doilea la fel. `VoxelShapeSweepMixin` e singurul cu dovadă.
 
 ---
 
@@ -147,21 +238,30 @@ Deci **jarul e proiectat corect. Nu e produs.**
 | să folosim **`cguz/java-to-rust`** sau **`sahilsgovekar/j2r`** | convertoare automate. Nu pot traduce `net.minecraft.*` — nu există sursă cu care să le hrănești. |
 | să înlocuim `PairSeam` cu **`j4rs`/`robusta`** | legătura JNI merge deja; un macro nu schimbă arhitectura, doar mută 20 de linii. |
 | să cablăm `stove_cook` pe `AbstractFurnaceTileEntity` | **FastFurnace mixinează deja aceeași clasă** (`MixinAbstractFurnaceTileEntity`, `tick()V`). Am două mixin-uri pe același `@Inject` — conflict, nu optimizare. |
-| să raportăm `shipped` > 0 | ar fi exact ce `docs/TABEL-PROBLEME.md` numește „o promisiune ruptă". |
+| să raportăm `shipped` > 0 **fără log** | ar fi exact ce `docs/TABEL-PROBLEME.md` numește „o promisiune ruptă". Acum e 1, și e însoțit de linia din `.live/mod-load.txt`. |
 
 ---
 
-## 5. Ce ar face `shipped` să fie 1 — și nu e un kernel nou
+## 5. Ce ar face `shipped` să treacă de 1 — și nu e un kernel nou
 
-Nu un kernel nou. Nu un mixin nou. **Un jar care conține mixin-urile.**
+**Un consumator pentru fiecare kernel care are deja unul scris.** Nu un kernel
+nou, nu un mixin nou: un `@Redirect` sau un `@Inject` care cheamă ce există deja.
 
-Am crezut la început că lipsește un pas de build. Nu lipsește: `tools/ci/build_mod.sh`
-construiește jarul, iar `.live/mod-jar.txt` păstrează dovada unui build reușit —
-1.640.451 bytes, `META-INF/mods.toml`, `oxihybrid-core.mixins.json`,
-`OxiHybridCore.class`, **9 librării native**. Și release-urile v0.1 / v0.2 sunt
-publicate, cu jar și SHA256.
+Dovada că lanțul funcționează există acum: `.live/mod-jar.txt` arată jarul
+construit de `tools/ci/build_mod.sh` — 1.640.451 bytes, `META-INF/mods.toml`,
+`oxihybrid-core.mixins.json`, `OxiHybridCore.class`, **9 librării native** — iar
+`.live/mod-load.txt` arată un server real care l-a încărcat și a rulat.
 
-Ce lipsește e un **argument**, și `build_mod.sh` îl cere explicit la linia 102:
+Deci jarul nu mai e întrebarea. Întrebarea e, pentru fiecare kernel: **are un loc
+în bytecode-ul 1.16.5 unde să fie chemat, și există un rând în `HOTSPOTS.csv`
+care să spună că merită?** Pentru `VoxelShapeSweepMixin` răspunsul a fost da la
+amândouă. Pentru `PlayerTrackingSetMixin` a fost nu la al doilea, și de aceea a
+ieșit din config.
+
+Și o capcană care a rămas, fiindcă e cea care a costat cel mai mult timp:
+`build_mod.sh` **nu se plânge tare** când nu are cu ce compila mixin-urile. Cere
+un argument explicit, la linia 102, iar dacă nu-l primește, construiește un jar
+care arată complet și nu conține mixin-urile:
 
 ```bash
 if [ -z "${MIXIN_SERVER_JAR:-}" ] || [ ! -f "${MIXIN_SERVER_JAR:-}" ]; then
