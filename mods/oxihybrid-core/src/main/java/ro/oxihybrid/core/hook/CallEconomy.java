@@ -255,24 +255,48 @@ public final class CallEconomy {
                 || Double.isNaN(javaPerElemNs)) {
             return -1;
         }
+        if (crossingNs < 0) {
+            // A negative crossing is a clock that went backwards.
+            return -1;
+        }
         final double savedPerElem = javaPerElemNs - nativePerElemNs;
         if (savedPerElem <= 0) {
             // Native is not cheaper per element. A bigger batch makes it worse,
             // not better, so there is no threshold to find.
             return -1;
         }
+        // THE STRICT INEQUALITY IS THE WHOLE THING.
+        // ----------------------------------------
+        // Native costs `crossing + n*nativePerElem`, Java costs `n*javaPerElem`.
+        // Native is cheaper when `crossing < n*(javaPerElem - nativePerElem)`.
+        // The threshold is the smallest INTEGER n for which that is true, so
+        // the answer is floor(n) + 1, not ceil(n).
+        //
+        // The difference is not pedantry. At crossing 20 ns and saving 5 ns per
+        // element the ratio is exactly 4.0: at four elements native costs
+        // 20 + 0 = 20 and Java costs 4*5 = 20. They are EQUAL, and "equal" is
+        // not "better". ceil() would answer 4 and take the crossing for a batch
+        // that cannot pay for it. floor()+1 answers 5, which is the first batch
+        // where native is actually ahead.
         final double n = crossingNs / savedPerElem;
-        if (Double.isNaN(n) || n <= 0) {
+        // NaN is checked BEFORE the comparison, and it has to be: every
+        // comparison with NaN is false, so `n < 0` is false for NaN and a
+        // check written only that way lets NaN through to Math.floor, which
+        // casts to a long and produces zero -- a threshold of 1, meaning
+        // "cross the boundary for every single element". That is the worst
+        // possible answer from a measurement that failed.
+        if (Double.isNaN(n) || Double.isInfinite(n) || n < 0) {
             return -1;
         }
-        // Round UP, toward Java: crossing slightly too late loses nothing that
-        // is not already lost today, while crossing slightly too early is a
-        // regression the owner would feel.
-        final int threshold = (int) Math.ceil(n);
-        if (threshold > MAX_BATCH) {
+        final double floor = Math.floor(n);
+        if (floor >= MAX_BATCH) {
             return -1;
         }
-        return Math.max(1, threshold);
+        // A zero crossing (a measurement that came out at the resolution of the
+        // clock) yields floor 0, and the smallest honest threshold is 1: native
+        // is worth calling for every non-empty batch, which is exactly what a
+        // free crossing means.
+        return Math.max(1, (int) floor + 1);
     }
 
     /** The last profile, or null. Cheap enough to call from a command handler. */

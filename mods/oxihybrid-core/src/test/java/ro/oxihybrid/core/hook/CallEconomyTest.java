@@ -69,20 +69,48 @@ final class CallEconomyTest {
     }
 
     /**
-     * The threshold is the arithmetic answer, rounded up.
+     * The threshold is the smallest integer where native is STRICTLY cheaper.
      *
-     * <p>Crossing 20 ns, saving 5 ns per element: native pays off when
-     * {@code n * 5 > 20}, so from {@code n = 5} onward. Rounding UP means 5, not
-     * 4 -- at 4 elements a batch the crossing still costs more than it saves.
+     * <p>Native costs {@code crossing + n*nativePerElem}; Java costs
+     * {@code n*javaPerElem}. Native wins when {@code crossing < n*saved}.
+     *
+     * <p>At crossing 20 and saving 5 the ratio is exactly 4.0, and at four
+     * elements the two are <b>equal</b> -- 20 against 20. Equal is not better:
+     * taking the crossing for a batch that only breaks even adds a boundary to
+     * a path that was doing fine without it. So the answer is 5, and a
+     * {@code ceil()} that returned 4 would be wrong on the one case that is
+     * easiest to get wrong.
+     *
+     * <p>Every assertion below is checked <b>at the threshold and one below
+     * it</b>, because a threshold that is merely "close" is the failure mode
+     * nobody reviews.
      */
     @Test
-    void thresholdIsThePaybackPointRoundedTowardJava() {
-        assertEquals(5, CallEconomy.decide(20.0, 0.0, 5.0, true));
-        // 21/5 = 4.2 -> ceil -> 5. Rounding down to 4 would call native where
-        // the crossing is still a net loss.
+    void thresholdIsTheSmallestBatchWhereNativeIsStrictlyCheaper() {
+        // Exactly 4.0: equal at 4, cheaper at 5.
+        final int t = CallEconomy.decide(20.0, 0.0, 5.0, true);
+        assertEquals(5, t, "at 4 the two are equal, so 4 is not a win");
+        assertTrue(costNative(20.0, 0.0, t) < costJava(5.0, t),
+                "at the threshold native must actually be cheaper");
+        assertTrue(costNative(20.0, 0.0, t - 1) >= costJava(5.0, t - 1),
+                "below the threshold native must not be cheaper, or the threshold is too high");
+
+        // 21/5 = 4.2: still 5.
         assertEquals(5, CallEconomy.decide(21.0, 0.0, 5.0, true));
-        // 19/5 = 3.8 -> 4.
-        assertEquals(4, CallEconomy.decide(19.0, 0.0, 5.0, true));
+
+        // 19/5 = 3.8: 4 pays.
+        final int four = CallEconomy.decide(19.0, 0.0, 5.0, true);
+        assertEquals(4, four);
+        assertTrue(costNative(19.0, 0.0, four) < costJava(5.0, four));
+        assertTrue(costNative(19.0, 0.0, four - 1) >= costJava(5.0, four - 1));
+    }
+
+    private static double costNative(double crossing, double perElem, int n) {
+        return crossing + n * perElem;
+    }
+
+    private static double costJava(double perElem, int n) {
+        return n * perElem;
     }
 
     /**
@@ -114,7 +142,10 @@ final class CallEconomyTest {
         final int t = CallEconomy.decideForTest(30.0, 0.5, 1.0);
         assertTrue(t > 0, "native is cheaper per element, so a threshold exists");
         assertTrue(t < 4096, "the threshold must be reachable; got " + t);
-        assertTrue(t > 30, "at 30 ns crossing and 1 ns saved, 30 elements cannot pay; got " + t);
+        // 30 ns crossing, 0.5 ns saved per element -> 60.0 exactly, so 60 is a
+        // break-even batch and 61 is the first win. Asserting 61 rather than 60
+        // is the same strict-inequality rule the decide() test pins down.
+        assertEquals(61, t, "60 elements is exactly break-even; the first win is 61");
     }
 
     /**
