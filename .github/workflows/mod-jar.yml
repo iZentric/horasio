@@ -347,6 +347,27 @@ jobs:
             fi
           done
           echo "players that got in: $JOINED of 2"
+          # THE VERDICT GOES INTO THE FILE THAT IS KEPT, NOT JUST STDOUT.
+          # Job logs are not downloadable from every environment (they are
+          # signed blob URLs that expire), so a verdict that only exists in
+          # stdout is a verdict nobody can cite later. This appends to the same
+          # .live file the rest of the evidence lives in.
+          #
+          # Deliberately a loop of one-line python -c calls and not a heredoc:
+          # a multi-line heredoc inside a YAML block scalar loses its
+          # indentation for the first line, and that is exactly how this file
+          # stopped parsing once before (see the note further up).
+          {
+            echo
+            echo "== who got in"
+            for MODE in fml vanilla; do
+              echo "-- $MODE"
+              python3 -c "import json,sys;m='$MODE';r=json.load(open('/tmp/bot-'+m+'.json'));print('   joined=%s alive=%s framing=%s rtt=%s' % (r.get('joined'),r.get('still_connected'),r.get('framing'),r.get('rtt_samples')))" 2>/dev/null \
+                || echo "   (no report)"
+              python3 -c "import json;r=json.load(open('/tmp/bot-$MODE.json'));[print('   error:',e) for e in (r.get('errors') or [])[:2]]" 2>/dev/null || true
+            done
+            echo "players that got in: $JOINED of 2"
+          } >> ../.live/mod-load.txt
           if [ "$JOINED" = "0" ]; then
             echo "FAILED: no bot logged in, so nothing about packet compression"
             echo "could be measured. The hook counters below are an absence,"
