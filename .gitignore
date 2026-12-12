@@ -110,3 +110,18 @@ site/dl/*.tar.gz
 # cifra. reason.txt ramine (acolo e numarul), log-ul se poate regenera.
 bench/lineup/*/*-boot.log
 bench/live/opt-run/
+
+# Pluginurile de server, singurele jaruri care intra in git.
+# ---------------------------------------------------------
+# `*.jar` e corect ca regula generala si a fost prima linie din proiect.
+# Dar bench/lineup/srv-live/plugins/ trebuie sa ajunga pe runner: serverul
+# nu are punte Bukkit<->Forge fara ele, iar intrebarea owner-ului ("bag
+# pluginuri si moduri impreuna, consuma mai mult?") nu se poate raspunde pe
+# un server fara pluginuri. INVENTAR.json are doar metadate (modids, side,
+# size_mb), nu un link de descarcare -- deci nu se pot reface ca modurile.
+# 22.7 MB total, sub limita de 100 MB per fisier.
+#
+# Asta e a doua oara cand lipsa lor a produs un diagnostic fals: prima
+# data 'the server was empty' (documentat in fetch_server_mods.py), acum
+# 'Loaded 0 plugin(s)' cu contorul spunand 14. Aceeasi cauza, alt simptom.
+!bench/lineup/srv-live/plugins/*.jar
