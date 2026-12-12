@@ -939,17 +939,53 @@ class Client:
             stop.set()
             return
 
-        # A different patch of ground per bot, so 300 players are a crowd.
-        ox = (seed % 17) - 8
-        oz = ((seed // 17) % 17) - 8
-        base_x, base_z = self.x + ox, self.z + oz
+        # MOVE AROUND WHERE THE SERVER PUT US, NOT AROUND AN INVENTED ORIGIN.
+        # ------------------------------------------------------------------
+        # This used to offset the base by up to 8 blocks per bot (`ox`, `oz`)
+        # and then send positions around that offset -- while keeping `y` from
+        # the teleport. Two ways for the server to disagree with every packet:
+        #
+        #   * `y` is the spawn height; the offset base is somewhere else, and
+        #     in a FLAT world the difference is a block or two, which is
+        #     enough for the server to decide the player is inside terrain.
+        #   * `self.x`/`self.z` never update to the base, so `near()` -- the
+        #     block that `dig` and `place` hit -- points at a block the server
+        #     never agreed the player was standing on.
+        #
+        # The matrix said which families die: `move` and `place`. `dig` uses
+        # the same `near()`, and `dig` stays connected -- so the position is
+        # not rejected outright, it is merely wrong, and the packet that
+        # forces the server to act on it is the one that fails.
+        #
+        # A real client does exactly one thing here: it walks away from where
+        # it already is. So the circle is centred on the server's own position
+        # and `y` stays whatever the teleport said.
+        base_x, base_z = self.x, self.z
         y = self.y
         ticks = 0
         end = time.time() + seconds
 
         def near():
-            """A block to hit: the ground under the bot's feet."""
-            return int(self.x), int(math.floor(self.y)) - 1, int(self.z)
+            """A block to hit: the block the bot is standing IN.
+
+            `int(floor(y)) - 1` is the block under the feet, which is what
+            `dig` should hit. But `place` was aimed at `by + 1`, i.e. back at
+            the feet -- a position that already contains the player. A real
+            client never places a block inside its own bounding box: the server
+            rejects it, and on this one the rejection arrives as a decoder
+            error that closes the connection.
+
+            So `place` gets its own target, one block to the side at foot
+            height, which is empty in a flat world and is where a player
+            actually builds.
+            """
+            fx, fy, fz = int(math.floor(self.x)), int(math.floor(self.y)), int(math.floor(self.z))
+            return fx, fy - 1, fz
+
+        def place_at():
+            """One block to the side, at foot height: empty, and not our box."""
+            fx, fy, fz = int(math.floor(self.x)), int(math.floor(self.y)), int(math.floor(self.z))
+            return fx + 1, fy, fz
 
         try:
             while time.time() < end:
@@ -970,8 +1006,9 @@ class Client:
                         self.send_dig(bx, by, bz, 0)
                         self.send_dig(bx, by, bz, 2)
                     if dig and (not only or only == "place") and ticks % 40 == 0:
-                        bx, by, bz = near()
-                        self.send_place(bx, by + 1, bz)
+                        # NOT INSIDE THE PLAYER. See place_at.
+                        px, py, pz = place_at()
+                        self.send_place(px, py, pz)
                     if (not only or only == "swing") and ticks % 3 == 0:
                         self.send_swing()
                     if chat and (not only or only == "chat") and ticks % 200 == 0:
