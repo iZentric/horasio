@@ -101,17 +101,32 @@ def main():
               % ("ok  " if ok else "FAIL"))
 
     print()
-    print("read and write must agree -- the mirrored-framing bug")
-    # The bot read raw and wrote compressed, or vice versa, and the server's
-    # own decoder said so: Index 5 out of bounds for length 3. This pins the
-    # rule: once a side is known, BOTH directions use it.
-    def thr_for(compression, framing, threshold=256):
-        return threshold if compression and framing != "raw" else None
+    print("the two directions do NOT follow the same rule")
+    # This is the finding, not a workaround. Mirroring inbound framing onto
+    # outbound is what produced, in the server's own words:
+    #
+    #   DecoderException: Badly compressed packet - size of 5 is below
+    #   server threshold of 256
+    #
+    # where "size of 5" was the client's packet id read as a data_length.
+    # Outbound carries the prefix unconditionally once Set Compression
+    # arrives, whatever the inbound side looks like.
+    def thr_for(compression, threshold=256):
+        return threshold if compression else None
 
-    check("no compression yet -> no prefix", thr_for(False, None), None)
-    check("compressed framing -> prefix", thr_for(True, "compressed"), 256)
-    check("raw framing -> no prefix", thr_for(True, "raw"), None)
-    check("undecided but announced -> declared", thr_for(True, None), 256)
+    check("no compression yet -> no prefix", thr_for(False), None)
+    check("Set Compression seen -> prefix, always", thr_for(True), 256)
+
+    print()
+    print("inbound is decided per packet, because this server mixes the two")
+    # Login Success after Set Compression arrives raw; everything after it is
+    # compressed. A sticky decision gets one of the two wrong.
+    m = Frame()
+    check("raw Login Success still parses", m._try_raw(LOGIN_SUCCESS)[0], 0x02)
+    n = Frame()
+    check("a compressed frame still parses",
+          n._try_framed(lb.varint(len(LOGIN_SUCCESS)) + zlib.compress(LOGIN_SUCCESS))[0],
+          0x02)
 
     print()
     failed = checks.count(False)

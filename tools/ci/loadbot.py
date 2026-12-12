@@ -216,7 +216,19 @@ class Client:
         #
         # Until it is decided (the first packets of login), the declared
         # framing is correct: Set Compression has not been sent yet.
-        thr = self.threshold if self.compression and self.framing != "raw" else None
+        # OUTBOUND IS NOT ADAPTIVE. The server enforces the declared framing and
+        # says so in its own words:
+        #
+        #   DecoderException: Badly compressed packet - size of 5 is below
+        #   server threshold of 256
+        #
+        # "size of 5" is the bot's packet id (0x05, Client Settings) being read
+        # as a data_length. So once Set Compression arrives, every byte this
+        # client writes carries the prefix, per the spec, always. Mirroring the
+        # inbound framing here was the bug: the server's INBOUND and OUTBOUND
+        # conventions are not the same, which is exactly what one round of real
+        # evidence shows and no amount of reading the spec would have.
+        thr = self.threshold if self.compression else None
         frame = packet(pid, payload, thr)
         with self._wlock:
             self.sock.sendall(frame)
@@ -329,34 +341,35 @@ class Client:
     _LOGIN_IDS = (0x00, 0x02, 0x04)
 
     def _read_packet_auto(self):
-        """One packet after Set Compression -- in the framing the server uses.
+        """One packet after Set Compression -- decided PER PACKET, not once.
 
-        THE SPEC SAYS ONE THING AND THIS SERVER DOES ANOTHER.
-        -----------------------------------------------
-        Minecraft 1.16.5 says: once Set Compression is sent, EVERY packet is
-        framed `varint data_length` + payload, and the payload is zlib when
-        data_length > 0 and the length clears the threshold. Real client, real
-        server, no ambiguity.
+        THE TWO DIRECTIONS DO NOT FOLLOW THE SAME RULE, AND THAT IS THE FINDING.
+        ---------------------------------------------------------------------
+        Every earlier version of this reader made one assumption and applied it
+        to both directions. Both assumptions were wrong, in opposite ways, and
+        each one was named by the server in its own decoder message:
 
-        What actually arrived, from this run's own report:
+          * Assuming the declared framing for INBOUND gave
+              ValueError: inflate failed (incorrect header check)
+              raw_first_bytes=02c7987880db983e
+            -- 0x02 is Login Success, then 16 bytes of UUID. Login Success is
+            the last login packet and this server sends it raw, after Set
+            Compression, without the data_length prefix.
 
-            packet_len=26 data_len=2 body_off=1
-            first_bytes=c7987880db983e41 raw_first_bytes=02c7987880db983e
+          * Mirroring that raw framing back for OUTBOUND gave
+              DecoderException: Badly compressed packet - size of 5 is below
+              server threshold of 256
+            -- "size of 5" is this client's own packet id (0x05, Client
+            Settings) being read by the server as a data_length. Outbound must
+            carry the prefix, always, the moment Set Compression arrives.
 
-        Read those bytes. `02` is Login Success. `c7987880db983e41` is the
-        first half of a player UUID. So the frame is
+        So: outbound is unconditional (see _send). Inbound is tried the declared
+        way first, and only a frame that cannot be parsed that way is read raw.
+        The decision is per packet, because this server mixes the two: login
+        tail raw, everything after compressed.
 
-            [len=26][02][16-byte UUID][username string]
-
-        -- raw. There is no data_length in front. The bot read `02` as a
-        data_length of 2, shifted one byte, and asked zlib to inflate a UUID,
-        which is where "incorrect header check" came from. The compression is
-        fine; the FRAMING assumption was wrong.
-
-        So this does not assume. It tries the declared framing, checks that the
-        result is a packet id a login can contain, and falls back to raw if it
-        is not -- then remembers which one worked, so the answer is decided
-        once per connection and never guessed again mid-stream.
+        `framing` records which way the FIRST inbound packet went, for the
+        report. It is evidence, not a mode.
         """
         length = read_varint(self.sock)
         data = b""
@@ -366,28 +379,21 @@ class Client:
                 raise EOFError("closed mid-packet")
             data += chunk
 
-        if self.framing is None:
-            declared = self._try_framed(data)
-            if declared is not None and declared[0] in self._LOGIN_IDS:
+        framed = self._try_framed(data)
+        if framed is not None:
+            if self.framing is None:
                 self.framing = "compressed"
-                return declared
-            raw = self._try_raw(data)
+            return framed
+
+        raw = self._try_raw(data)
+        if self.framing is None:
             self.framing = "raw"
             self.framing_note = (
-                f"Set Compression announced a data_length prefix and this "
-                f"server did not send one; fell back to raw framing on the "
-                f"first packet (packet_len={length}, "
-                f"first_bytes={data[:8].hex()})")
-            return raw
-
-        if self.framing == "compressed":
-            got = self._try_framed(data)
-            if got is None:
-                raise ValueError(
-                    f"framing was compressed and packet_len={length} with "
-                    f"first_bytes={data[:8].hex()} is not readable that way")
-            return got
-        return self._try_raw(data)
+                f"the first packet after Set Compression carried no "
+                f"data_length prefix (packet_len={length}, "
+                f"first_bytes={data[:8].hex()}); it is read raw, and later "
+                f"packets are decided one at a time")
+        return raw
 
     def _try_framed(self, data: bytes):
         """`data_length` + payload, per the spec. None if it does not parse."""
