@@ -81,9 +81,24 @@ public abstract class NetworkCompressMixin {
     // project wants: a hook that does not apply must be visible. So the fix is
     // the right class, and the card that reports `Deflater(s) at level 1` is
     // how a future move of this constructor shows up as a number.
+    // THE CONSTRUCTOR DOES NOT BUILD THE DEFLATER. `setThreshold` DOES.
+    // ---------------------------------------------------------------
+    // With `method = "*"` Mixin reported:
+    //
+    //   @Redirect ctor invocation was not found in
+    //   net/minecraft/network/NettyCompressionEncoder::<init>(I)V
+    //
+    // It had found the class and the constructor -- and no `new Deflater` in
+    // it. The Deflater is built lazily, in `setThreshold(I)V`, which the
+    // mappings call `func_179299_a` (line 7243) and which is the only method
+    // on the class that takes an argument. That is where a threshold change
+    // reallocates the compressor, so that is where the redirect belongs.
+    //
+    // `require = 0` STAYS OFF ON PURPOSE. A target that moves must fail the
+    // boot and name itself, which is exactly what happened twice today and is
+    // the only reason either mistake was found.
     @Redirect(
-        method = "*",
-        require = 0,
+        method = "setThreshold",
         at = @At(value = "NEW", target = "java/util/zip/Deflater")
     )
     private static Deflater oxi$levelOne(int level, boolean nowrap) {

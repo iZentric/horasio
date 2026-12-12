@@ -64,8 +64,28 @@ public abstract class VoxelShapeSweepMixin {
      * seen. A mixin that silently does nothing is the bug this class exists to
      * make impossible to miss.
      */
+    // THE DESCRIPTOR MIXIN ASKED FOR, WRITTEN OUT.
+    // -------------------------------------------
+    // The previous version was `private boolean oxi$countSweep(Consumer)`, and
+    // Mixin said exactly why it was wrong:
+    //
+    //   Invalid descriptor on VoxelShapeSweepMixin->@Inject::oxi$countSweep
+    //   (Ljava/util/function/Consumer;)Z! Expected
+    //   (Ljava/util/function/Consumer;CallbackInfoReturnable;)V
+    //   but found (Ljava/util/function/Consumer;)Z
+    //
+    // An @Inject handler takes the target's parameters, then a CallbackInfo (or
+    // CallbackInfoReturnable when the target returns something), and returns
+    // void. It is an INSTANCE method unless the target is static; tryAdvance
+    // is not, so `static` was the second mismatch on the same line:
+    //
+    //   'static' modifier of handler method does not match target
+    //
+    // The boolean the target returns is untouched: this handler never calls
+    // cir.setReturnValue(), so tryAdvance returns whatever it would have.
     @Inject(method = "tryAdvance", at = @At("HEAD"))
-    private boolean oxi$countSweep(Consumer<VoxelShape> action) {
+    private void oxi$countSweep(Consumer<VoxelShape> action,
+                                CallbackInfoReturnable<Boolean> cir) {
         // SAMPLED, BECAUSE THE FIRST VERSION COST 2.5x THE TICK.
         // ----------------------------------------------------
         // This method is at the head of every collision sweep in the world, and
@@ -81,7 +101,7 @@ public abstract class VoxelShapeSweepMixin {
         // The mask is a power of two so there is no division; the counter is a
         // plain static long, written by one server thread.
         if ((++oxi$sweeps & 0xFF) != 0) {
-            return false;
+            return;
         }
         try {
             EntityBoxHook.observeSweep(EntityBoxHook.SAMPLED_ONE);
@@ -89,19 +109,6 @@ public abstract class VoxelShapeSweepMixin {
             // A COUNTER MAY NOT KILL A SERVER. Kept from the first version: this
             // sits where every collision in the world goes through.
         }
-        // RETURNING FALSE FROM AN @Inject AT HEAD IS NOT THE SAME AS RETURNING
-        // NOTHING, AND GETTING IT WRONG IS A COLLISION BUG.
-        // ------------------------------------------------------------------
-        // `tryAdvance` returns boolean: did the iterator advance. `false` means
-        // "no more elements", and the caller stops walking the shapes. An
-        // @Inject with a return value is a `CallbackInfo`, not a
-        // CallbackInfoReturnable -- without one, Mixin discards the boolean
-        // this method returns and the injected code runs as a plain prefix.
-        //
-        // So the return here is `false` only because Mixin ignores it. If a
-        // future version adds a CallbackInfo (which it would need to, to make
-        // `ci.cancel()` available), this must return `true` -- the original.
-        return false;
     }
 
     /** Incremented on every sweep, read by the 1-in-256 sampler above. */

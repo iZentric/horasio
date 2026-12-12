@@ -116,7 +116,13 @@ public abstract class PacketDeflateMixin {
         at = @At(value = "INVOKE", target = "Ljava/util/zip/Deflater;setInput([B)V"),
         require = 0
     )
-    private static void oxi$setInput(Deflater self, byte[] input) {
+    // NOT STATIC, AND MIXIN SAID SO IN ONE LINE:
+    //   'static' modifier of handler method does not match target
+    //   in NettyCompressionEncoder::oxi$setInputSlice
+    // The target `encode` is an instance method, so a redirect handler is an
+    // instance method too. It was static in all four handlers here -- they
+    // never matched, and `require = 0` made that silent.
+    private void oxi$setInput(Deflater self, byte[] input) {
         // The real call first. If it throws, the packet was never accepted and
         // there is nothing to remember.
         self.setInput(input);
@@ -128,7 +134,7 @@ public abstract class PacketDeflateMixin {
         at = @At(value = "INVOKE", target = "Ljava/util/zip/Deflater;setInput([BII)V"),
         require = 0
     )
-    private static void oxi$setInputSlice(Deflater self, byte[] input, int off, int len) {
+    private void oxi$setInputSlice(Deflater self, byte[] input, int off, int len) {
         self.setInput(input, off, len);
         // NU ALOCA PE FIECARE PACHET.
         // ------------------------
@@ -199,7 +205,7 @@ public abstract class PacketDeflateMixin {
         at = @At(value = "INVOKE", target = "Ljava/util/zip/Deflater;deflate([B)I"),
         require = 0
     )
-    private static int oxi$deflateWhole(Deflater self, byte[] dst) {
+    private int oxi$deflateWhole(Deflater self, byte[] dst) {
         final int produced = self.deflate(dst);
         if (produced <= 0) {
             return produced;
@@ -212,7 +218,7 @@ public abstract class PacketDeflateMixin {
         at = @At(value = "INVOKE", target = "Ljava/util/zip/Deflater;deflate([BII)I"),
         require = 0
     )
-    private static int oxi$deflate(Deflater self, byte[] dst, int dstOff, int dstLen) {
+    private int oxi$deflate(Deflater self, byte[] dst, int dstOff, int dstLen) {
         // 1. The JDK's own output is the fallback and the framing authority.
         //    Compressing the input with the kernel does NOT depend on this call,
         //    but a Deflater that refuses to produce anything is a Deflater whose
@@ -228,7 +234,7 @@ public abstract class PacketDeflateMixin {
      * One body for both overloads. The kernel's answer if it answers, the JDK's
      * bytes otherwise -- never a mixture, and never a partial stream.
      */
-    private static int oxi$kernelOrJdk(Deflater self, int produced, byte[] dst, int dstOff) {
+    private int oxi$kernelOrJdk(Deflater self, int produced, byte[] dst, int dstOff) {
         // 2. Recover the bytes the Deflater was fed. The kernel compresses THE
         //    PACKET, never this method's output -- that distinction is the bug
         //    that made the first version of this file dangerous.
