@@ -1,0 +1,33 @@
+cati jucatori tine fiecare server, cu clienti mineflayer
+data: 2026-12-12T09:26:09Z
+boți: ramp 30,60,100, ținuți 120s fiecare
+
+=== arclight-pack ===============================================
+  moduri pe server: 10 (din bench/lineup/modpack/mods)
+  jar: 9954594 bytes
+  heap: 1024M..1024M 
+  nuclee: server 0-1, boți 2-3 (separate)
+  jvm: aikar (20 flags)
+  procesul a murit înainte de Done
+  NU A BOOTAT -- nu se măsoară jucători pe el
+    cauza:   Extra com/mojang/datafixers/types/Type$FieldNotFoundException.class
+    cauza:   Extra com/mojang/authlib/exceptions/AuthenticationException.class
+    cauza:   Extra com/mojang/authlib/exceptions/AuthenticationUnavailableException.class
+    tip:       2 ClassNotFoundException
+    coada: [m[0m[09:26:57] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
+    coada: [m[0m[09:26:57] [Server thread/INFO] [minecraft/MinecraftServer]: Saving players
+    coada: [m[0m[09:26:57] [Server thread/INFO] [minecraft/MinecraftServer]: Saving worlds
+    coada: [m
+    --- throwable (what was actually missing) ---
+    X [m[0m[09:26:56] [Server thread/INFO] [STDERR/]: [io.izzel.arclight.common.mod.server.ArclightServer:createOrLoad:38]: org.spongepowered.asm.mixin.transformer.throwables.MixinTransformerError: An unexpected critical error was encountered
+    X org.spongepowered.asm.mixin.transformer.throwables.MixinTransformerError: An unexpected critical error was encountered
+
+=== oxihybrid ===============================================
+  moduri pe server: 10 (din bench/lineup/modpack/mods)
+  mod: oxihybrid-core.jar (din lineup-modjar/oxihybrid-core.jar)
+  jar: 9954594 bytes
+  heap: 1024M..1024M 
+  nuclee: server 0-1, boți 2-3 (separate)
+  jvm: aikar (20 flags)
+  BOOT: Done în 75s
+  boți: 30 în 4 procese
