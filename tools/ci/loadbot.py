@@ -634,7 +634,23 @@ class Client:
     SB = {
         "teleport_confirm": 0x00,
         "chat": 0x03,
-        "keep_alive": 0x10,
+        # 0x10 IS NOT KEEP ALIVE ON THIS SIDE, AND THAT COST THREE RUNS.
+        # ----------------------------------------------------------
+        # The matrix isolated it: three of four modes were dropped with
+        #   Index 5 out of bounds for length 3
+        # and only `hold` -- the one mode that does not echo keep-alives --
+        # stayed connected with rtt=2. The frame log then showed
+        #   pid=0x10 len=11 head=0a00100000000000
+        # which is the bot WRITING a keep-alive back.
+        #
+        # Keep Alive is server -> client as 0x1F in 1.16.5 (protocol 754). The
+        # client answers with the SAME id, 0x1F. 0x10 on the client side is
+        # Chat Message, so the server was handed eight bytes of UUID as a chat
+        # string and threw reading it. The reply id was set to the server's id
+        # by mistake, in a table whose own comment two lines above says
+        # "0x21 was watched for keep_alive -> keep_alive is 0x1F".
+        # The comment was right and the constant beneath it was not.
+        "keep_alive": 0x1F,
         "position": 0x12,
         "position_look": 0x13,
         "look": 0x14,

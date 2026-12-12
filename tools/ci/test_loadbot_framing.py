@@ -158,6 +158,30 @@ def main():
     check("a body below it is not", below[1], 0)
 
     print()
+    print("the bot must never write a server-to-client packet id")
+    # Three runs were spent on `Index 5 out of bounds for length 3`. The cause
+    # was the bot echoing a keep-alive with the SERVER's id: client-side 0x10 is
+    # Chat Message, so the server read eight UUID bytes as a chat string.
+    #
+    # This check is narrow on purpose: it covers the ids this bot actually
+    # writes, not the whole protocol.
+    sb = lb.Client.SB
+    cb = lb.Client.CB
+    check("keep_alive reply uses the client id 0x1F", sb["keep_alive"], 0x1F)
+    check("keep_alive reply matches what the server sends",
+          sb["keep_alive"], cb["keep_alive"])
+    # The ids below are server->client Play ids in 1.16.5 and must never appear
+    # in the outbound table; each one was a real bug at some point.
+    FORBIDDEN_OUTBOUND = {
+        0x0E: "chat message (server->client)",
+        0x19: "disconnect (server->client)",
+        0x34: "position and look (server->client)",
+    }
+    for pid, why in FORBIDDEN_OUTBOUND.items():
+        check(f"{pid:#x} is not sent by the bot ({why})",
+              pid in sb.values(), False)
+
+    print()
     failed = checks.count(False)
     print("%d checks, %d failed" % (len(checks), failed))
     return 1 if failed else 0
