@@ -306,6 +306,42 @@ jobs:
           python3 tools/live/probe.py "$ip" 25574 || true
           echo "$ok" > "$D/answering"
 
+      - name: memoria masinii, si cine o ocupa
+        if: always()
+        shell: bash
+        run: |
+          set -uo pipefail
+          {
+            echo "# Memoria masinii"
+            echo
+            echo "Generat: $(date -u +%FT%TZ)"
+            echo
+            echo '```'
+            awk '/MemTotal|MemAvailable|MemFree|SwapTotal|SwapFree/{printf "%-14s %8.1f GB\n", $1, $2/1048576}' /proc/meminfo
+            echo
+            echo "== top 8 procese dupa RSS:"
+            ps -eo rss,pid,etimes,cmd --sort=-rss 2>/dev/null | head -9 | \
+              awk 'NR==1{print "   RSS_MB  PID     SEC   CMD"} NR>1{printf "   %6.0f  %-7s %-5s %.60s\n", $1/1024, $2, $3, $4" "$5" "$6}'
+            echo
+            echo "== serverul live consuma:"
+            for f in "$HOME"/live-server/pid; do
+              [ -f "$f" ] || continue
+              p=$(cat "$f")
+              if [ -r "/proc/$p/status" ]; then
+                awk '/VmRSS|VmSwap|Threads/{printf "   %-10s %s\n", $1, $2" "$3}' "/proc/$p/status"
+              else
+                echo "   pid $p nu mai ruleaza"
+              fi
+            done
+            echo
+            echo "== OOM killer: l-a omorat ceva?"
+            sudo -n dmesg 2>/dev/null | grep -iE "oom|killed process|out of memory" | tail -10 \
+              || echo "   (dmesg nu se poate citi fara root, sau nu s-a intamplat nimic)"
+            sudo -n journalctl -k --no-pager 2>/dev/null | grep -iE "oom|killed process" | tail -10 || true
+            echo '```'
+          } > bench/live/MEMORY.md
+          cat bench/live/MEMORY.md
+
       - name: cat costa pluginurile langa moduri (A/B, aceeasi masina)
         if: always()
         shell: bash
@@ -513,7 +549,7 @@ jobs:
           set -uo pipefail
           source tools/ci/identity.sh 2>/dev/null || true
           identify bench 2>/dev/null || true
-          git add -f bench/live/LIVE.md bench/live/WHY-NOT-DONE.md bench/live/WHY-NO-PLUGINS.md bench/live/PLUGIN-COST.json 2>/dev/null || true
+          git add -f bench/live/LIVE.md bench/live/WHY-NOT-DONE.md bench/live/WHY-NO-PLUGINS.md bench/live/PLUGIN-COST.json bench/live/MEMORY.md 2>/dev/null || true
           bash tools/ci/commit.sh -m "live: serverul e sus, la adresa din LIVE.md ($(date -u +%FT%TZ))" || true
           for a in 1 2 3 4 5; do
             git push origin "HEAD:$GITHUB_REF_NAME" && break
