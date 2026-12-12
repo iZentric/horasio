@@ -182,13 +182,33 @@ jobs:
       # is no wrapper in the repo, so `gradle -p hybrid test` cannot succeed
       # and never has. javac plus the JUnit console launcher does exactly what
       # the build file was trying to do, with two explicit commands.
-      - name: fetch the JUnit console launcher
+      # DESCARCAREA NU ARE VOIE SA OPREASCA COMPILAREA.
+      # ------------------------------------------
+      # repo1.maven.org a raspuns cu eroare HTTP (curl exit 22) in trei rulari
+      # consecutive pe 12 decembrie, si pasul asta era `set -euo pipefail`,
+      # deci jobul se oprea AICI -- inainte de javac. Trei rulari au raportat
+      # "javac esuat" pentru un javac care nu apucase sa ruleze. Diagnosticul
+      # a costat o ora: adnotarea zicea exit 22, nu o eroare de compilare.
+      #
+      # Acum descarcarea poate esua: compilarea si testele care nu au nevoie de
+      # JUnit merg oricum, iar testele JUnit se sar cu un mesaj clar. Un job
+      # care nu poate compila codul pentru ca un CDN a clipit nu e un job.
+      - name: fetch the JUnit console launcher (optional)
+        id: junitjar
         run: |
-          set -euo pipefail
           mkdir -p hybrid/libs
-          curl -fsSL -o hybrid/libs/junit-console.jar \
-            https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/1.10.2/junit-platform-console-standalone-1.10.2.jar
-          ls -l hybrid/libs/junit-console.jar
+          for i in 1 2 3; do
+            if curl -fsSL --max-time 60 -o hybrid/libs/junit-console.jar \
+              https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/1.10.2/junit-platform-console-standalone-1.10.2.jar; then
+              echo "descarcat, incercarea $i"
+              echo "have=yes" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "incercarea $i a esuat; astept"
+            sleep $((i * 10))
+          done
+          echo "::warning::JUnit nu s-a putut descarca; compilarea merge, testele JUnit se sar"
+          echo "have=no" >> "$GITHUB_OUTPUT"
 
       - name: compile every Java source that ships
         run: |
@@ -237,11 +257,19 @@ jobs:
                 -d build/classes @build/srcs.txt
 
       - name: compile the tests
+        if: steps.junitjar.outputs.have == 'yes'
         run: |
           set -euo pipefail
           mkdir -p build/test-classes
           find hybrid/src/test/java mods/oxihybrid-core/src/test/java \
                -name '*.java' > build/tests.txt
+          # Iesirea bruta inainte de annotate: adnotarea a tinut ascunsa o
+          # eroare de compilare de trei ori pe 12 decembrie.
+          if ! javac -encoding UTF-8 \
+                -cp "build/classes:hybrid/libs/junit-console.jar" \
+                -d build/test-classes @build/tests.txt 2>&1 | head -80; then
+            echo "== javac pe teste a raportat erori (vezi mai sus)"
+          fi
           python3 tools/ci/annotate.py -- javac -encoding UTF-8 \
                 -cp "build/classes:hybrid/libs/junit-console.jar" \
                 -d build/test-classes @build/tests.txt
@@ -265,6 +293,9 @@ jobs:
         run: python3 tools/ci/verify_soak_ledger.py
 
       - name: run the tests, one class at a time
+        # Fara jar-ul JUnit nu exista ce rula. Sarit cu mesaj, nu esuat:
+        # lipsa unui CDN nu e o regresie a codului.
+        if: steps.junitjar.outputs.have == 'yes'
         shell: bash
         # This step produced NO output on four consecutive runs while the two
         # steps before it produced annotations. Either it is killed before its
