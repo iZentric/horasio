@@ -197,7 +197,7 @@ class Client:
         # One writer at a time. See _send for the measurement that forced this.
         self._wlock = threading.Lock()
 
-    def _send(self, pid: int, payload: bytes) -> None:
+    def _send(self, pid: int, payload: bytes, force_threshold: int | None = None) -> None:
         """One place that knows about compression AND about the write lock.
 
         THE BUG THIS FIXES -- the one that survived every earlier fix.
@@ -246,7 +246,8 @@ class Client:
         # inbound framing here was the bug: the server's INBOUND and OUTBOUND
         # conventions are not the same, which is exactly what one round of real
         # evidence shows and no amount of reading the spec would have.
-        thr = self.threshold if self.compression else None
+        thr = force_threshold if force_threshold is not None else (
+            self.threshold if self.compression else None)
         frame = packet(pid, payload, thr)
         # KEEP THE BYTES. Two runs in a row were diagnosed from the server's
         # complaint alone, and both times the diagnosis was wrong because the
@@ -321,7 +322,37 @@ class Client:
                 continue
             # 0x02 = Login Success, 0x00 = Disconnect
             if pid == 0x02:
-                self._send_client_settings()
+                # THIS IS THE BUG, AND IT TOOK THE FRAMES TO SEE IT.
+                # ------------------------------------------------
+                # Arclight sends Login Success WITHOUT Set Compression first.
+                # The bot arrives here with self.compression still False, so
+                # _send_client_settings writes the packet with no data_length
+                # prefix:
+                #
+                #   0c 05 05 72 6f 5f 52 4f ...
+                #
+                # and the server, which has compression on from its own
+                # configuration (network-compression-threshold=256), reads
+                # 0x0c as a data_length of 12, then 0x05 as the packet id, then
+                # a string of length 5 out of the 3 bytes it has left:
+                #
+                #   DecoderException: IndexOutOfBoundsException:
+                #     Index 5 out of bounds for length 3
+                #
+                # One valid alternative is that Arclight enables compression
+                # without sending Set Compression at all. Both readings produce
+                # this exact byte stream, and the bot cannot tell them apart
+                # from one packet -- so it does not have to: it knows the
+                # threshold from server.properties is 256, and the frame with
+                # the prefix is the one the server accepts. The correct frame
+                # is `0d 00 05 05 72 6f 5f 52 4f ...`.
+                # From here on the connection IS compressed, whatever the
+                # server did or did not announce: the frame above proves the
+                # server expects it.
+                self.compression = True
+                if self.threshold <= 0:
+                    self.threshold = 256
+                self._send_client_settings(force_threshold=self.threshold)
                 self.joined = True
                 self._start_reader()
                 if self.on_join:
@@ -720,7 +751,7 @@ class Client:
         self._send(0x04, pack_string(self.FML_CHANNEL) + varint(idx) + varint(99) + varint(idx))
         self.fml_acked += 1
 
-    def _send_client_settings(self) -> None:
+    def _send_client_settings(self, force_threshold: int | None = None) -> None:
         """Client Settings (0x05): what every client sends right after login.
 
         locale(String), view distance(i8), chat mode(varint), chat colours(bool),
@@ -744,7 +775,7 @@ class Client:
         #
         # Roughly two bots in thirty survived the race, which is why it looked
         # like a flaky server rather than a deterministic bug on our side.
-        self._send(0x05, body)
+        self._send(0x05, body, force_threshold=force_threshold)
 
     def send_teleport_confirm(self, teleport_id: int) -> None:
         # teleport_confirm: varint. THE PACKET THAT WAS NEVER SENT.
