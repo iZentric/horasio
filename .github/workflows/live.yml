@@ -100,6 +100,32 @@ jobs:
           # `cp && np++` si a raportat 14 pluginuri in timp ce serverul
           # raporta 'Loaded 0 plugin(s)' -- pentru ca directorul era gol.
           # Un contor care numara intentia nu e un contor.
+          # LUCKPERMS 5.5 NU MERGE PE JAVA 8, SI SERVERUL ARE 8.
+          # -------------------------------------------------
+          # Logul, exact:
+          #   Cannot find main class 'me.lucko...BukkitLoaderPlugin'
+          #   UnsupportedClassVersionError: class file version 55.0,
+          #     this JVM recognizes up to 52.0
+          # 55 = Java 11. Serverul ruleaza 8 si trebuie s-o faca (1.16.5
+          # nu citeste clasele scrise de 21; ASM-ul lui CatServer se
+          # opreste la 61).
+          #
+          # Descarcarea corecta e de pe luckperms.net/download si nu are
+          # URL stabil, iar GitHub-ul proiectului nu are releases cu
+          # assets. Am incercat doua tag-uri inventate (v5.3.98, v5.3.97)
+          # si am luat 404 -- deci nu ghicesc.
+          #
+          # Se scoate din plugins/ si se noteaza: 13 din 14 pluginuri
+          # merg. Permisiunile sunt un plus, nu un blocaj pentru
+          # intrebarea owner-ului (cat costa puntea).
+          LP="$HOME/live-server/plugins/LuckPerms-Bukkit-5.5.71.jar"
+          if [ -f "$LP" ]; then
+            mkdir -p "$HOME/live-server/plugins-off"
+            mv -f "$LP" "$HOME/live-server/plugins-off/"
+            echo "LuckPerms 5.5.71 mutat in plugins-off/: cere Java 11, serverul are 8"
+            echo "   pentur permisiuni: luckperms.net/download, versiunea pentru 1.16.5 + Java 8"
+          fi
+
           on_disk=$(ls -1 "$HOME/live-server/plugins"/*.jar 2>/dev/null | wc -l)
           echo "pluginuri pe disc: $on_disk (copiate acum: $np)"
           if [ "$on_disk" -eq 0 ]; then
