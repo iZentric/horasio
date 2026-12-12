@@ -36,6 +36,37 @@ import ro.oxihybrid.core.hook.CompressLevelHook;
  * optimisation; it was deleted before it shipped. This one changes exactly one
  * argument and says so.
  */
+// NOT IN THE CONFIG ANY MORE, AND THE REASON IS MEASURED, NOT PREFERRED.
+// ---------------------------------------------------------------------
+// This mixin redirects `new Deflater` inside NettyCompressionEncoder, and Mixin
+// said it could not find it:
+//
+//   Redirector oxi$levelOne ... failed injection check, (0/1) succeeded.
+//   Scanned 1 target(s).
+//
+// The cost of leaving it in is not "a hook that does not work". It is worse:
+// MethodProbe asked the running JVM what that class looks like, and got
+//
+//   NettyCompressionEncoder: could not read the class (MixinTransformerError)
+//
+// A mixin whose injection fails leaves the class in a state that cannot even be
+// reflected on. PacketDeflateMixin targets `encode` on that same class, and its
+// counter reports `seen=0` on a server with connected players and compression
+// announced seven times per run. The failing mixin is not sitting harmlessly
+// beside the working one -- it is why the other one sees nothing.
+//
+// What it would have done if it had applied: CompressLevelHook.enabled is
+// `false` by design, so `oxi$levelOne` returns the JDK Deflater unchanged. The
+// redirect changes no byte. It costs a class and returns nothing.
+//
+// So it is out of mixins.json, the file stays, and it goes back when there is a
+// bytecode reading that says where the Deflater is actually built -- not a third
+// mapping guess. PacketDeflateMixin, which needs the class to be healthy, stays
+// in and is the thing this removal is meant to unblock.
+//
+// The verifier accepts a mixin off the config only if its source says why:
+// `NOT IN THE CONFIG` in the first 4000 characters, same as unwired-native.txt.
+// A debt register, not a permission.
 @Mixin(NettyCompressionEncoder.class)
 public abstract class NetworkCompressMixin {
 
