@@ -46,6 +46,26 @@ public final class PacketCompressHook {
 
     private static volatile boolean disabled = false;
     private static volatile boolean trusted = false;
+
+    /**
+     * Un {@link java.util.zip.Inflater} pe thread, refolosit prin {@code reset()}.
+     *
+     * <p>Alocarea lui nu e doar un obiect Java: constructorul lui rezerva
+     * memoria nativa a zlib, iar {@code end()} o elibereaza. Un Inflater nou pe
+     * pachet insemna o alocare nativa si o eliberare nativa la fiecare pachet
+     * din primele 512 -- munca pe care nimeni nu o vede in profile, pentru ca
+     * nu e Java si nu e GC.
+     */
+    private static final ThreadLocal<java.util.zip.Inflater> INFLATER =
+            new ThreadLocal<java.util.zip.Inflater>() {
+                @Override
+                protected java.util.zip.Inflater initialValue() {
+                    return new java.util.zip.Inflater();
+                }
+            };
+
+    /** Bufferul de decompresie, refolosit. Creste, nu se taie. */
+    private static final ThreadLocal<byte[]> INFLATE_OUT = new ThreadLocal<byte[]>();
     /** -1 unknown, 0 absent, 1 present. Asked once, on the first packet. */
     private static volatile int nativeState = -1;
 
@@ -197,33 +217,47 @@ public final class PacketCompressHook {
      * client.
      */
     private static boolean sameAfterInflate(byte[] candidate, byte[] original, int off, int len) {
+        // UN INFLATER SI UN BUFFER PER THREAD, NU PER PACHET.
+        // ----------------------------------------------
+        // Fiecare apel aloca un Inflater (care aloca si memoria nativa a
+        // zlib, eliberata abia la end()) si un byte[len]. Asta se intampla pe
+        // primele 512 pachete -- exact fereastra in care serverul e cel mai
+        // ocupat cu pornirea -- si degeaba: forma fluxului nu se schimba de
+        // la un pachet la altul, deci nici bufferul nu trebuie sa fie nou.
+        //
+        // Inflater e refolosit prin reset(), care arunca starea fluxului
+        // anterior si pastreaza memoria alocata. Daca un apel anterior a
+        // lasat Inflater-ul intr-o stare pe care reset() nu o curata, iese
+        // la iveala ca un mismatch si kernel-ul se opreste -- exact
+        // comportamentul sigur pe care il vrem.
+        final java.util.zip.Inflater inf = INFLATER.get();
+        byte[] out = INFLATE_OUT.get();
+        if (out == null || out.length < len) {
+            out = new byte[len];
+            INFLATE_OUT.set(out);
+        }
         try {
-            java.util.zip.Inflater inf = new java.util.zip.Inflater();
-            try {
-                inf.setInput(candidate);
-                byte[] out = new byte[len];
-                int n = 0;
-                while (n < len && !inf.finished()) {
-                    int r = inf.inflate(out, n, len - n);
-                    if (r == 0) {
-                        if (inf.needsInput() || inf.needsDictionary()) {
-                            break;
-                        }
+            inf.reset();
+            inf.setInput(candidate);
+            int n = 0;
+            while (n < len && !inf.finished()) {
+                int r = inf.inflate(out, n, len - n);
+                if (r == 0) {
+                    if (inf.needsInput() || inf.needsDictionary()) {
+                        break;
                     }
-                    n += r;
                 }
-                if (n != len) {
+                n += r;
+            }
+            if (n != len) {
+                return false;
+            }
+            for (int i = 0; i < len; i++) {
+                if (out[i] != original[off + i]) {
                     return false;
                 }
-                for (int i = 0; i < len; i++) {
-                    if (out[i] != original[off + i]) {
-                        return false;
-                    }
-                }
-                return true;
-            } finally {
-                inf.end();
             }
+            return true;
         } catch (Throwable t) {
             return false;
         }
