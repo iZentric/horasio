@@ -179,6 +179,9 @@ class Client:
         self.framing_note = None
         self.threshold = 0             # the threshold that came with it
         self.compression_since = None  # when Set Compression arrived, for the report
+        # (pid, frame length, first 8 bytes, threshold used) for the last few
+        # outbound frames -- evidence for the report, never read by the logic.
+        self.sent = []
         self.bad_packets = 0           # counted, never fatal
         self.got_teleport = False
         self.teleports_confirmed = 0
@@ -245,6 +248,18 @@ class Client:
         # evidence shows and no amount of reading the spec would have.
         thr = self.threshold if self.compression else None
         frame = packet(pid, payload, thr)
+        # KEEP THE BYTES. Two runs in a row were diagnosed from the server's
+        # complaint alone, and both times the diagnosis was wrong because the
+        # complaint (Index 5 out of bounds for length 3) is identical for
+        # several different mistakes. The bot now remembers the last frames it
+        # wrote, so the report can show both ends of the conversation instead
+        # of one end and a guess.
+        try:
+            self.sent.append((pid, len(frame), frame[:8].hex(), thr))
+            if len(self.sent) > 12:
+                del self.sent[:6]
+        except Exception:
+            pass
         with self._wlock:
             self.sock.sendall(frame)
 
@@ -1015,6 +1030,7 @@ def main() -> int:
         # then did not prefix packet bodies -- a fact about the server that no
         # amount of reading the spec would have predicted.
         "threshold": next((c.threshold for c in clients if c.compression), None),
+        "sent_frames": next((c.sent for c in clients if c.sent), []),
         "framing": max((c.framing for c in clients if c.framing), default=None),
         "framing_note": next((c.framing_note for c in clients if c.framing_note), None),
         # Latency as the bots felt it. Not TPS: a server can hold 20 TPS and

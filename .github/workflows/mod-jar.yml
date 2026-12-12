@@ -365,6 +365,10 @@ jobs:
               python3 -c "import json,sys;m='$MODE';r=json.load(open('/tmp/bot-'+m+'.json'));print('   joined=%s alive=%s framing=%s rtt=%s' % (r.get('joined'),r.get('still_connected'),r.get('framing'),r.get('rtt_samples')))" 2>/dev/null \
                 || echo "   (no report)"
               python3 -c "import json;r=json.load(open('/tmp/bot-$MODE.json'));[print('   error:',e) for e in (r.get('errors') or [])[:2]]" 2>/dev/null || true
+              # BOTH ENDS OF THE CONVERSATION. The server's complaint alone has
+              # misled this file twice; the frames the bot actually wrote are
+              # the other half, and they cost one line to keep.
+              python3 -c "import json;r=json.load(open('/tmp/bot-$MODE.json'));f=r.get('sent_frames') or [];print('   threshold=%s frames_sent=%d' % (r.get('threshold'), len(f)));[print('     pid=%#x len=%d head=%s thr=%s' % (x[0],x[1],x[2],x[3])) for x in f[-4:]]" 2>/dev/null || true
             done
             echo "players that got in: $JOINED of 2"
           } >> ../.live/mod-load.txt
