@@ -201,7 +201,22 @@ class Client:
         split. Cost: a mutex per packet at 20 Hz per bot -- irrelevant next to
         the syscall it protects.
         """
-        thr = self.threshold if self.compression else None
+        # WRITE IN THE FRAMING THE SERVER ACTUALLY USED, NOT THE ONE THE SPEC
+        # SAYS IT WOULD. See _read_packet_auto: this server announces Set
+        # Compression and then frames bodies raw. Writing the declared framing
+        # back at it is what produced, from the server's own decoder:
+        #
+        #   DecoderException: IndexOutOfBoundsException:
+        #     Index 5 out of bounds for length 3
+        #
+        # The bot was compressing its own replies while the server sent
+        # uncompressed ones -- both sides reading each other's bytes one way
+        # and writing the other. `framing` is decided on the first inbound
+        # packet and used for every outbound one after it.
+        #
+        # Until it is decided (the first packets of login), the declared
+        # framing is correct: Set Compression has not been sent yet.
+        thr = self.threshold if self.compression and self.framing != "raw" else None
         frame = packet(pid, payload, thr)
         with self._wlock:
             self.sock.sendall(frame)

@@ -101,6 +101,19 @@ def main():
               % ("ok  " if ok else "FAIL"))
 
     print()
+    print("read and write must agree -- the mirrored-framing bug")
+    # The bot read raw and wrote compressed, or vice versa, and the server's
+    # own decoder said so: Index 5 out of bounds for length 3. This pins the
+    # rule: once a side is known, BOTH directions use it.
+    def thr_for(compression, framing, threshold=256):
+        return threshold if compression and framing != "raw" else None
+
+    check("no compression yet -> no prefix", thr_for(False, None), None)
+    check("compressed framing -> prefix", thr_for(True, "compressed"), 256)
+    check("raw framing -> no prefix", thr_for(True, "raw"), None)
+    check("undecided but announced -> declared", thr_for(True, None), 256)
+
+    print()
     failed = checks.count(False)
     print("%d checks, %d failed" % (len(checks), failed))
     return 1 if failed else 0
