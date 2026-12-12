@@ -16,11 +16,37 @@
 #
 # Oprirea: SOAK_HOURS=24. Pe runnerul self-hosted, un job de 24h are nevoie de
 # timeout-minutes 1500 în workflow, altfel GitHub îl taie la 6 ore.
+#
+# DE CE ARE DOI BRAȚI — și asta e reparația care conta.
+# ---------------------------------------------
+# Prima versiune măsura un singur server: "tick 18 ms la ora 20". Cifra asta nu
+# spune nimic, pentru că nu se compară cu nimic. Dacă vanilla face 19 ms la ora
+# 20, atunci 18 e o îmbunătățire; dacă vanilla face 8, 18 e o regresie pe care
+# un soak cu un singur braț ar fi raportat-o ca "funcționează".
+#
+# Regula proiectului e ca modul să fie mai ușor sau la fel de ușor ca vanilla
+# fără el. Un soak nu poate verifica asta cu un braț. Așa că:
+#   SOAK_ARM=mod      — cu modurile pe disc (implicit, comportamentul de dinainte)
+#   SOAK_ARM=vanilla  — fără jarul nostru, cu același seed și același forceload
+#
+# Cele două rulări scriu în fișiere diferite și se compară cu
+# tools/ci/soak_compare.py, care refuză să dea un verdict dacă eșantioanele nu
+# acoperă aceleași ore. O comparație între ora 1 și ora 20 nu e o comparație.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 STAMP="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-OUT="$ROOT/bench/live/SOAK-LAST.txt"
-TSV="$ROOT/bench/live/SOAK-LAST.tsv"
+# ARM is resolved BEFORE the filenames that use it -- $ARM expands at
+# assignment time, so defining it later would have named both runs SOAK-.txt.
+ARM="${SOAK_ARM:-mod}"
+case "$ARM" in
+  mod|vanilla) ;;
+  *) echo "SOAK_ARM trebuie să fie 'mod' sau 'vanilla', nu '$ARM'" >&2; exit 4 ;;
+esac
+
+# Per-arm filenames. A shared SOAK-LAST.txt meant the second run silently
+# overwrote the first, which is how a one-armed "comparison" gets published.
+OUT="$ROOT/bench/live/SOAK-$ARM.txt"
+TSV="$ROOT/bench/live/SOAK-$ARM.tsv"
 HOURS="${SOAK_HOURS:-24}"
 SAMPLE="${SOAK_SAMPLE:-600}"   # secunde între eșantioane
 HEAP="${HEAP:-4G}"
@@ -66,6 +92,27 @@ MODS=$(find "$ROOT/bench/lineup/srv-live/mods" -name '*.jar' 2>/dev/null | wc -l
 if [ "$MODS" -gt 0 ]; then
   cp "$ROOT"/bench/lineup/srv-live/mods/*.jar "$D/mods/" 2>/dev/null
   cp "$ROOT"/bench/lineup/srv-live/plugins/*.jar "$D/plugins/" 2>/dev/null
+fi
+
+# The vanilla arm removes ONLY our jar. Everything else -- the other mods, the
+# plugins, the world, the seed, the forceload -- stays identical, because the
+# question is "does OUR code cost anything", not "is a bare server faster than
+# a modded one". Removing the whole lineup would answer a different question
+# and would flatter us by comparison.
+if [ "$ARM" = "vanilla" ]; then
+  BEFORE=$(ls -1 "$D/mods" 2>/dev/null | wc -l)
+  rm -f "$D"/mods/oxihybrid*.jar "$D"/mods/oxihybrid-core*.jar 2>/dev/null
+  AFTER=$(ls -1 "$D/mods" 2>/dev/null | wc -l)
+  if [ "$BEFORE" = "$AFTER" ]; then
+    say "ESEC: bratul vanilla nu a gasit jarul nostru in $D/mods --"
+    say "  un 'vanilla' fara jar de scos ar fi de fapt tot bratul mod, si"
+    say "  comparatia ar iesi 0.00 ms diferenta, adica exact rezultatul care"
+    say "  nu spune nimic. Fisiere prezente: $(ls -1 "$D/mods" 2>/dev/null|tr '\n' ' ')"
+    exit 5
+  fi
+  say "   bratul VANILLA: scos $(ls -1 "$ROOT"/bench/lineup/srv-live/mods/oxihybrid*.jar 2>/dev/null|wc -l) jar(uri) de-al nostru, $AFTER moduri straine ramase"
+else
+  say "   bratul MOD: $(ls -1 "$D/mods" 2>/dev/null|wc -l) moduri, inclusiv al nostru"
 fi
 say "   moduri: $(ls -1 "$D/mods" | wc -l)   pluginuri: $(ls -1 "$D/plugins" | wc -l)"
 

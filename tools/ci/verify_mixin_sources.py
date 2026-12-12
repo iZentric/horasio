@@ -456,6 +456,41 @@ def check_compress_counters() -> list[str]:
     return out
 
 
+def check_soak_has_two_arms():
+    """Soak-ul trebuie sa poata raspunde 'mai usor ca vanilla', nu doar 'o cifra'.
+
+    Un soak cu un brat raporteaza "18 ms la ora 20". Nu e nici bine nici rau
+    pana nu stii ce face vanilla la ora 20. Regula proiectului e ca modul sa nu
+    fie mai greu decat vanilla fara el, deci instrumentul care verifica regula
+    peste o zi trebuie sa aiba doua brate. Verificarea exista pentru ca versiunea
+    cu un brat statea in repo aratand completa.
+    """
+    root = pathlib.Path(__file__).resolve().parents[2]
+    sh = root / "tools" / "ci" / "soak.sh"
+    cmp_ = root / "tools" / "ci" / "soak_compare.py"
+    wf = root / ".github" / "workflows" / "soak.yml"
+    for f in (sh, cmp_, wf):
+        if not f.exists():
+            return "soak harness incomplete: %s is missing" % f.name
+    s = sh.read_text()
+    if "SOAK_ARM" not in s:
+        return "soak.sh has no SOAK_ARM -- one arm cannot compare against vanilla"
+    if 'SOAK-$ARM.txt' not in s:
+        return ("soak.sh does not name outputs per arm -- the vanilla run would "
+                "overwrite the mod run and the comparison would be with itself")
+    if "nu a gasit jarul nostru" not in s:
+        return ("soak.sh vanilla arm does not verify it removed our jar -- a "
+                "vanilla arm that removes nothing measures the same thing twice")
+    w = wf.read_text()
+    if w.count("SOAK_ARM=") < 2:
+        return ("soak workflow runs fewer than two arms -- the comparison would "
+                "print LIPSA on every run")
+    if "NU SE STIE" not in cmp_.read_text():
+        return ("soak_compare.py does not say that one arm proves nothing; it "
+                "must refuse to produce a verdict")
+    return None
+
+
 def main() -> int:
     sources = (sorted(MIXIN_DIR.glob("*.java"))
                + sorted(HOOK_DIR.glob("*.java"))
@@ -596,6 +631,11 @@ def main() -> int:
                f"the config the manifest names exists in resources ({CONFIG.name})")
 
         # File questions first, so the BLOCKED branch below cannot swallow them.
+        soak = check_soak_has_two_arms()
+        ok(soak is None,
+           "soak-ul are doua brate si poate zice 'mai usor ca vanilla'" if soak is None
+           else soak)
+
         counters = check_compress_counters()
         ok(not counters,
            "PacketCompressHook counts entries (" + ", ".join(counters) + ")"

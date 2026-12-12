@@ -11,6 +11,11 @@
 name: soak
 on:
   workflow_dispatch:
+    inputs:
+      hours:
+        description: 'ore per brat (doua brate, deci totalul e dublu)'
+        required: false
+        default: '6'
 
 jobs:
   soak:
@@ -24,7 +29,18 @@ jobs:
           bash tools/ci/vps_toolchain.sh 2>&1 | tail -12 | tee /tmp/tc.txt
           { echo '## toolchain'; echo '```'; cat /tmp/tc.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: 24h fara restart
+      # DOUA BRATE, NU UNUL.
+      # A single 24h run produces a number, not a conclusion. "18 ms at hour
+      # 20" is neither good nor bad until you know what vanilla does at hour 20.
+      # The project's rule is that the mod must be no heavier than vanilla
+      # without it, and a one-armed soak cannot check that rule -- it can only
+      # report a figure that looks like a verdict.
+      #
+      # SOAK_HOURS here is per arm, so the job is 2x the configured length. The
+      # default is 6 per arm for the scheduled run (12h total, inside the 1500
+      # minute timeout with room for two boots); set SOAK_HOURS via
+      # workflow_dispatch to go longer.
+      - name: mod, fara restart
         continue-on-error: true
         run: |
           set +e
@@ -32,15 +48,37 @@ jobs:
             [ -x "$j/java" ] && { export PATH="$j:$PATH"; export JAVA_HOME="$(dirname "$j")"; break; }
           done
           echo "java: $(command -v java || echo LIPSA)" >> "$GITHUB_STEP_SUMMARY"
-          SOAK_HOURS=24 SOAK_SAMPLE=600 HEAP=4G \
+          echo "## bratul MOD (${{ inputs.hours || 6 }}h)" >> "$GITHUB_STEP_SUMMARY"
+          SOAK_ARM=mod SOAK_HOURS=${{ inputs.hours || 6 }} SOAK_SAMPLE=600 HEAP=4G \
             bash tools/ci/soak.sh 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "rc=${PIPESTATUS[0]}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: vanilla, fara restart
+        continue-on-error: true
+        run: |
+          set +e
+          for j in "$HOME/.oxi-tools/jdk/bin" "$HOME"/.oxi-tools/jdk*/bin /usr/lib/jvm/*/bin; do
+            [ -x "$j/java" ] && { export PATH="$j:$PATH"; export JAVA_HOME="$(dirname "$j")"; break; }
+          done
+          echo "## bratul VANILLA (${{ inputs.hours || 6 }}h)" >> "$GITHUB_STEP_SUMMARY"
+          SOAK_ARM=vanilla SOAK_HOURS=${{ inputs.hours || 6 }} SOAK_SAMPLE=600 HEAP=4G \
+            bash tools/ci/soak.sh 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "rc=${PIPESTATUS[0]}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: comparatia, adica verdictul
+        continue-on-error: true
+        run: |
+          set +e
+          python3 tools/ci/soak_compare.py 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
           echo "rc=${PIPESTATUS[0]}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: raportul, pe branch
         if: always()
         run: |
           set +e
-          git add -f bench/live/SOAK-LAST.txt bench/live/SOAK-LAST.tsv bench/live/SOAK-GC.log 2>/dev/null
+          git add -f bench/live/SOAK-mod.txt bench/live/SOAK-mod.tsv \
+                     bench/live/SOAK-vanilla.txt bench/live/SOAK-vanilla.tsv \
+                     bench/live/SOAK-GC.log 2>/dev/null
           git status --short | head -6 >> "$GITHUB_STEP_SUMMARY"
           bash tools/ci/commit.sh -m "soak: 24 de ore fara restart, cu optimizarile noastre" || true
           git push origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null || true

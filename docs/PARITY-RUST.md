@@ -385,6 +385,58 @@ nu o putea reflecta.
 rând: un mixin care nu se aplica, o clasă pe care nu o puteam citi, și un
 redirect pe o instrucțiune care nu există. Abia acum se știe unde să se țintească.
 
+## "O să fie lag peste o zi întreagă?" — răspunsul cinstit
+
+Întrebarea e corectă și merită un răspuns cu cifre. Răspunsul, în decembrie 2026:
+
+**Nu se știe.** Nu pentru că ar fi rău, ci pentru că nu a fost măsurat niciodată.
+`bench/history/runs.tsv` nu există, iar `soak.yml` are zero rulări.
+
+### Ce e respectat, verificabil
+
+| Regula | Stare |
+|---|---|
+| "light" — puțin cod, puțin risc | 2 mixin-uri, ambele dovedite: `VoxelShapeSweepMixin` (2048 baleieri într-un run scurt), `ChunkListReuseMixin` |
+| cache-ul nu crește în timp | `cachedChunkList` e `ArrayList(512)` cu `clear()` per tick, **mărginit prin construcție** — singurul lucru care *ar fi putut* crește |
+| fără regres de performanță | A/B Rust: 69,2 s vs 169,1 s (2,4×); heap 993,7 MB vs 2.394,0 MB |
+| cod care strică o clasă vanilla | scos: `PacketDeflateMixin` + `NetworkCompressMixin`, ambele în `unwired-native.txt` cu motiv |
+
+### Ce NU e respectat
+
+Soak-ul de 24 de ore **exista și nu rulase niciodată**. Și, mai grav, avea **un
+singur braț**: măsura serverul cu moduri și raporta "tick 18 ms la ora 20". Cifra
+aia nu spune nimic, pentru că nu se compara cu nimic:
+
+- dacă vanilla face 19 ms la ora 20 → 18 e o îmbunătățire;
+- dacă vanilla face 8 ms → 18 e o regresie de 2×, raportată ca "funcționează".
+
+### Ce am reparat
+
+`soak.sh` are acum două brațe (`SOAK_ARM=mod|vanilla`), fișiere de ieșire
+separate per braț, și refuză să ruleze brațul vanilla dacă n-a găsit jarul
+nostru de scos — altfel ar fi măsurat același lucru de două ori și ar fi ieșit
+"0.00 ms diferență", adică exact rezultatul care nu spune nimic.
+
+`soak_compare.py` are trei ieșiri și doar una e un verdict:
+
+- `VERDICT` — ambele brațe, aceleași ore, diferență sub prag;
+- `REGRESIE` — mediana peste 5%, sau **coada p95 peste 10%**;
+- `LIPSA` — și spune exact ce lipsește.
+
+A treia nu e un eșec al scriptului. E scriptul refuzând să transforme o
+măsurătoare pe jumătate în assurance.
+
+Pragul pe coadă există pentru întrebarea ta: o regresie care apare **doar după
+20 de ore**, în vârfuri, nu în medie, e exact genul pe care un test de boot nu
+îl vede niciodată. Testat cu date sintetice: mediană identică (+0,8%), p95 cu
++27,5% → `REGRESIE PE COADĂ`, corect prinsă.
+
+### Ce rămâne de făcut
+
+`soak.yml` rulează acum ambele brațe. Până la prima rulare completă, răspunsul
+la "o să fie lag peste o zi" rămâne **"nu se știe"**, iar orice alt răspuns ar fi
+o presupunere purtând hainele unei cifre.
+
 **Ce e sigur**: `ChunkListReuseMixin` și `VoxelShapeSweepMixin` se aplică (primul
 fără eroare, al doilea cu 103424 baleieri numărate în același run). Doar cele două
 care ating compresia sunt oarbe, și amândouă dintr-un singur motiv — un injector
