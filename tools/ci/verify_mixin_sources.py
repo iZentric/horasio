@@ -210,22 +210,33 @@ public class NetworkManager {
     # class, with that method, and a signature a real implementation could
     # have. A stub that mirrors a method nobody wrote is a compile that proves
     # nothing.
+    # NO NETTY IN THIS STUB, AND THAT IS THE POINT.
+    # -------------------------------------------
+    # The first version declared `extends ChannelOutboundHandlerAdapter` and
+    # took `ByteBuf`/`ChannelHandlerContext` parameters, and javac failed on it
+    # in the build:
+    #
+    #   NettyCompressionEncoder.java:4: error: package io.netty.buffer does not exist
+    #
+    # Netty is not on this compile's classpath and does not need to be. The
+    # mixins here redirect `new Deflater(...)` and `Deflater.setInput(...)`:
+    # both are java.util.zip, both are in the JDK, and neither needs the
+    # Netty types to type-check. A stub that carries a dependency the real
+    # compile does not have is a stub that breaks the build it was meant to
+    # make possible.
     "net/minecraft/network/NettyCompressionEncoder.java": """
 package net.minecraft.network;
 
-import io.netty.buffer.ByteBuf;
-import io.netty.channel.ChannelHandlerContext;
 import java.util.zip.Deflater;
 
-public class NettyCompressionEncoder extends io.netty.channel.ChannelOutboundHandlerAdapter {
-    private final byte[] buffer = new byte[8192];
+public class NettyCompressionEncoder {
     private final Deflater deflater;
     public NettyCompressionEncoder(int threshold) {
         this.deflater = new Deflater();
     }
     public void setThreshold(int threshold) {
     }
-    public void encode(ChannelHandlerContext ctx, ByteBuf in, ByteBuf out) {
+    public void encode(Object ctx, Object in, Object out) {
     }
 }
 """,
