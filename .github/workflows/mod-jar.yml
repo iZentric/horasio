@@ -300,6 +300,14 @@ jobs:
             echo
             echo "== tail"
             tail -25 boot.log
+            echo
+            # A CRASH DURING BOOT LEAVES NOTHING BEHIND IN A tail OF 25 LINES.
+            # The stack trace is long and its first lines -- the ones that say
+            # WHAT threw -- are exactly the ones `tail -25` cuts off. So the
+            # first 40 lines of the first exception are kept separately.
+            echo "== the first exception, from its head"
+            grep -a -A40 -m1 -E "Exception|Error:" boot.log \
+              | head -40 || echo "   (no exception in the log)"
           } > ../.live/mod-load.txt
           cat ../.live/mod-load.txt
           if ! grep -aq 'OxiHybrid backend' boot.log; then
