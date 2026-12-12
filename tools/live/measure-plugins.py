@@ -130,7 +130,13 @@ def run_once(with_plugins: bool, tag: str) -> dict:
         proc = subprocess.Popen(
             [java, *flags, "-jar", "catserver.jar", "nogui"],
             cwd=area, stdout=fh, stderr=subprocess.STDOUT,
-            stdin=subprocess.DEVNULL, start_new_session=True)
+            # STDIN=PIPE, NU DEVNULL. Consola Minecraft citeste stdin;
+            # DEVNULL ii da EOF imediat si serverul se opreste singur, curat,
+            # dupa ~6 secunde. Logul spune 'Shutting down server' si arata
+            # ca o oprire normala -- deci cinci rulari au raportat 'a murit'
+            # cand de fapt i-am spus noi sa moara. Tinem pipe-ul deschis si
+            # nu scriem niciodata in el.
+            stdin=subprocess.PIPE, start_new_session=True)
 
         # Faza 1: asteapta Done.
         boot_start = time.time()
