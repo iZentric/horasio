@@ -1,15 +1,15 @@
-# soak smoke, 2026-12-12T11:49:38Z
+# soak smoke, 2026-12-12T11:50:22Z
 
 ## rc: mod=rc=1 vanilla=rc=5
 
 ## bratul mod (ultimele 60 linii)
 == soak: 24h fara restart, cu optimizarile noastre
-   2026-12-12T11:49:38Z  heap 4G  esantion la 60s  port 25670
+   2026-12-12T11:50:22Z  heap 4G  esantion la 60s  port 25670
    flag-uri: G1, fara AlwaysPreTouch, -Xlog:gc
    java: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin/java
    bratul MOD: 0 moduri, inclusiv al nostru
    moduri: 0   pluginuri: 0
-   pid 2487, bootez...
+   pid 2326, bootez...
 ESEC: nu a bootat
     Error: VM option 'G1NewSizePercent' is experimental and must be enabled via -XX:+UnlockExperimentalVMOptions.
     Error: The unlock option must precede 'G1NewSizePercent'.
@@ -18,7 +18,7 @@ ESEC: nu a bootat
 
 ## bratul vanilla (ultimele 60 linii)
 == soak: 24h fara restart, cu optimizarile noastre
-   2026-12-12T11:49:38Z  heap 4G  esantion la 60s  port 25670
+   2026-12-12T11:50:22Z  heap 4G  esantion la 60s  port 25670
    flag-uri: G1, fara AlwaysPreTouch, -Xlog:gc
    java: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin/java
 ESEC: bratul vanilla nu a gasit jarul nostru in /home/runner/work/horasio/horasio/bench/live/soak-run/mods --
