@@ -389,6 +389,44 @@ if [ -f "$MIXIN_CFG" ]; then
   cp "$MIXIN_CFG" "$WORK/classes/oxihybrid-core.mixins.json"
   echo "packed the mixin config: $(basename "$MIXIN_CFG")"
 fi
+# THE REFMAP, BECAUSE THE CONFIG NOW NAMES ONE.
+# ---------------------------------------------
+# `"refmap": false` meant Mixin resolved target names literally, and the
+# comment said that was right because Arclight runs the obfuscated SRG jar.
+# The boot on run 48949802282 disproved it:
+#
+#   @Inject ... could not find any targets matching 'func_241457_a_' in
+#   VoxelShapes. No refMap loaded.
+#   Redirector oxi$levelOne ... (0/1) succeeded. Scanned 40 target(s).
+#
+# Forty methods were enumerated; the class was right; the name was not there.
+# Arclight is a Forge hybrid and loads ModLauncher's classes, so the SRG name
+# Mixin compiled against is not the only name to try -- it needs the map that
+# says both.
+#
+# The config and this file are generated together by bench/mixin/gen_refmap.py,
+# which is the single place the SRG table lives. This step checks they agree and
+# packs the file the config names, so a refmap that exists on disk but not in
+# the jar cannot happen again -- that is the same class of bug as the mixin
+# classes that compiled and were dropped.
+if [ -f "$MIXIN_CFG" ]; then
+  REFMAP_NAME=$(python3 -c "
+import json,sys
+cfg = json.load(open('$MIXIN_CFG'))
+r = cfg.get('refmap')
+print(r if isinstance(r, str) else '')
+" 2>/dev/null)
+  if [ -n "$REFMAP_NAME" ]; then
+    REFMAP_SRC="mods/oxihybrid-core/src/main/resources/$REFMAP_NAME"
+    if [ ! -f "$REFMAP_SRC" ]; then
+      echo "FAILED: the mixin config names refmap '$REFMAP_NAME', which does not exist."
+      echo "        Run: python3 bench/mixin/gen_refmap.py"
+      exit 1
+    fi
+    cp "$REFMAP_SRC" "$WORK/classes/$REFMAP_NAME"
+    echo "packed the refmap the config names: $REFMAP_NAME"
+  fi
+fi
 JAR="$OUT/oxihybrid-core-0.1.0.jar"
 rm -f "$JAR"
 
@@ -458,7 +496,10 @@ add_tree() { # prefix
   [ "$n" -gt 0 ] || { echo "FAILED: no .class files under $p -- the jar would be empty"; exit 1; }
 }
 add_tree "/ro/oxihybrid"
-for f in META-INF/mods.toml pack.mcmeta oxihybrid-core.mixins.json oxihybrid-native.properties; do
+# THE REFMAP BELONGS IN THIS LIST TOO, AND IT WAS NOT IN IT.
+# A file packed into $WORK/classes but missing from the jar's include list is
+# the same bug as the mixin classes: present on disk, absent from the artifact.
+for f in META-INF/mods.toml pack.mcmeta oxihybrid-core.mixins.json oxihybrid-native.properties ${REFMAP_NAME:-}; do
   [ -f "$WORK/classes/$f" ] && echo "$f" >> "$INCLUDE"
 done
 if [ -d "$WORK/classes/natives" ]; then
@@ -552,6 +593,11 @@ print(' '.join(cfg.get('mixins', [])))
     NEEDED="$NEEDED ro/oxihybrid/core/mixin/$mx.class"
   done
   NEEDED="$NEEDED ro/oxihybrid/core/hook/EntityBoxHook.class"
+  # AND THE REFMAP, IF THE CONFIG NAMES ONE. It is the file that turns the SRG
+  # name in the annotation into a name the loaded class actually has; a jar
+  # with the config and without it fails every injection with
+  # "No refMap loaded", on a server that started fine.
+  if [ -n "${REFMAP_NAME:-}" ]; then NEEDED="$NEEDED $REFMAP_NAME"; fi
 fi
 for so in native/target/release/*.so; do
   NEEDED="$NEEDED natives/$(basename "$so")"
