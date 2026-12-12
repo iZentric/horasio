@@ -63,6 +63,28 @@ public final class PacketCompressHook {
      * the project reported the same {@code 0} for both.
      */
     private static final AtomicLong ENTERED = new AtomicLong();
+    /**
+     * THE STAGE BEFORE {@link #ENTERED}, WHICH IS WHERE THE ANSWER ACTUALLY WAS.
+     *
+     * <p>{@code entered=0} was true and still told the wrong story. The mixin
+     * had been reached, had run, and had returned before ever calling
+     * {@link #deflateInto} -- because of one line in the mixin:
+     *
+     * <pre>{@code if (inputLen < PacketCompressHook.NATIVE_MIN) return produced;}</pre>
+     *
+     * <p>So every packet below 256 bytes stopped there, {@code entered} stayed
+     * zero, and the summary said "the redirect never fired" about a redirect
+     * that was firing on every packet. The instrumentation was in the wrong
+     * place: it measured the callee's opinion of packets the caller had already
+     * discarded.
+     *
+     * <p>{@link #SEEN} is incremented by the mixin the moment it has a packet,
+     * before any decision. {@link #SMALL} is the packets that stopped at the
+     * size gate. Between them they say which of the two is happening without
+     * needing another run.
+     */
+    private static final AtomicLong SEEN = new AtomicLong();
+    private static final AtomicLong SMALL = new AtomicLong();
     /** The first reason {@link #deflateInto} declined, kept for the summary. */
     private static volatile String firstRefusal = null;
 
@@ -152,6 +174,14 @@ public final class PacketCompressHook {
      * the caller, load the library -- so a number that cannot distinguish them
      * is not a measurement.
      */
+    /** Called by the mixin for every packet it sees, before any gate. */
+    public static void sawPacket(int len) {
+        SEEN.incrementAndGet();
+        if (len < NATIVE_MIN) {
+            SMALL.incrementAndGet();
+        }
+    }
+
     private static int decline(String reason) {
         FALLBACKS.incrementAndGet();
         if (firstRefusal == null) {
@@ -366,9 +396,16 @@ public final class PacketCompressHook {
         // entered=0  -> the redirect never fired. Nothing was tested.
         // entered>0  -> it fired and either worked or declined; `why` says which.
         sb.append(" entered=").append(entered);
-        if (entered == 0) {
-            sb.append(" -- the redirect never fired, so this is an absence,")
+        sb.append(" seen=").append(SEEN.get());
+        sb.append(" small=").append(SMALL.get());
+        if (SEEN.get() == 0) {
+            sb.append(" -- the mixin saw no packet at all, so this is an absence,")
               .append(" not a zero");
+        } else if (entered == 0) {
+            sb.append(" -- the mixin saw ").append(SEEN.get())
+              .append(" packet(s) and called the kernel 0 times; ")
+              .append(SMALL.get()).append(" were below NATIVE_MIN=")
+              .append(NATIVE_MIN);
         } else if (n == 0 && firstRefusal != null) {
             sb.append(" -- fired and declined every time: ").append(firstRefusal);
         }

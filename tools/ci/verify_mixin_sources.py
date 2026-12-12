@@ -411,6 +411,28 @@ def check_compress_counters() -> list[str]:
         out.append("PacketCompressHook does not record why it declined")
     if "entered=" not in h:
         out.append("PacketCompressHook.stats() does not publish entered=")
+    # AND THE STAGE BEFORE IT. `entered=0` was true and still wrong: the mixin
+    # was reached and stopped at its own size gate before calling the kernel, so
+    # the counter in the callee said "never fired" about a redirect firing on
+    # every packet. `seen=` is the caller's testimony and must exist.
+    if "sawPacket" not in h:
+        out.append("PacketCompressHook has no sawPacket(): the mixin cannot report"
+                   " that it was reached before its own gates")
+    if "seen=" not in h:
+        out.append("PacketCompressHook.stats() does not publish seen=")
+    mixin = ROOT / "mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/mixin/PacketDeflateMixin.java"
+    if mixin.is_file():
+        m = mixin.read_text(encoding="utf-8", errors="replace")
+        if "sawPacket(inputLen)" not in m:
+            out.append("PacketDeflateMixin does not call sawPacket(inputLen)")
+        # The call must come BEFORE the size gate. A sawPacket after the gate
+        # would report exactly the packets that already passed and reproduce
+        # the bug it was added to catch.
+        before = m.find("sawPacket(inputLen)")
+        gate = m.find("inputLen < PacketCompressHook.NATIVE_MIN")
+        if before > 0 and gate > 0 and before > gate:
+            out.append("sawPacket() is called AFTER the NATIVE_MIN gate, so it"
+                       " cannot see the packets that gate discards")
     # Every refusal must go through decline(), so no path can be silent. A bare
     # FALLBACKS.incrementAndGet() outside decline() is the pattern this
     # prevents; exactly one is expected, inside decline itself.

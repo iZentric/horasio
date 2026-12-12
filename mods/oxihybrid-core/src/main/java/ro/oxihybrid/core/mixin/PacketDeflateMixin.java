@@ -299,6 +299,19 @@ public abstract class PacketDeflateMixin {
         if (inputLen == 0) {
             return produced;
         }
+        // TELL THE HOOK WE HAVE A PACKET, BEFORE ANY GATE DECIDES OTHERWISE.
+        // ----------------------------------------------------------------
+        // `entered=0` was true and told the wrong story: the mixin WAS reached
+        // on every packet, and then stopped at the size check two lines below
+        // without ever calling the kernel. The counter lived in the callee, so
+        // it reported the callee's opinion of packets the caller had already
+        // discarded -- and the summary said "the redirect never fired" about a
+        // redirect firing constantly.
+        //
+        // This call is the caller's own testimony. It comes after the
+        // inputLen == 0 guard (an empty capture is not a packet) and before
+        // everything else.
+        PacketCompressHook.sawPacket(inputLen);
         // Consumed: the next deflate() on this thread belongs to a new packet.
         OXI_INPUT.remove();
         if (inputLen < PacketCompressHook.NATIVE_MIN) {
