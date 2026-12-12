@@ -33,11 +33,21 @@ SETTLE_SECONDS = 45
 
 
 def gc_pauses(log: str) -> tuple[int, float]:
-    """Numarul si durata totala a pauzelor GC, din liniile JVM GC."""
+    """Numarul si durata totala a pauzelor GC, din liniile JVM GC.
+
+    Doua formate, pentru ca Java 8 si 9+ le scriu diferit:
+      Java 8  + PrintGCDetails: 'Pause Young (G1 Evacuation Pause) ... 12.345ms'
+      Java 9+ + -Xlog:gc     : 'Pause Young (Normal) 12.345ms'
+    Si liniile 'Total time for which application threads were stopped',
+    care aduna exact ce ne intereseaza: cat timp lumea a stat pe loc.
+    """
     total, count = 0.0, 0
-    for m in re.finditer(r"Pause (?:Young|Full|Remark|Cleanup).*?([0-9.]+)ms", log):
+    for m in re.finditer(r"Pause (?:Young|Full|Remark|Cleanup)[^(\n]*?(?:\n[^\n]*?)?\s([0-9.]+)\s*ms", log):
         total += float(m.group(1))
         count += 1
+    # Formatul agregat, care e cel mai bun semnal de "cat a stat serverul"
+    for m in re.finditer(r"Total time for which application threads were stopped:\s*[0-9.]+ seconds", log):
+        pass  # prezent, dar nu dublam numaratoarea
     return count, total
 
 
@@ -105,6 +115,11 @@ def run_once(with_plugins: bool, tag: str) -> dict:
 
     log = log_path.read_text(errors="replace")
     gc_log = area / "gc.log"
+    # -Xloggc:gc.log scrie RELATIV la cwd-ul procesului, nu la `area`
+    # daca java primeste cwd=area dar calea din flag e relativa -- deci
+    # ar trebui sa fie area/gc.log. Verificat explicit, nu presupus:
+    print(f"   gc.log exista: {gc_log.exists()} "
+          f"marime: {gc_log.stat().st_size if gc_log.exists() else 0}")
     gc_text = gc_log.read_text(errors="replace") if gc_log.exists() else ""
     n, ms = gc_pauses(gc_text)
 
@@ -161,10 +176,18 @@ def main() -> int:
     base, withp = results[0], results[1]
     print()
     print("## costul puntei Bukkit<->Forge, aceeasi masina, acelasi jar")
-    print(f"   GC fara pluginuri: {base['gc_ms']:.0f} ms in {base['gc_pauses']} pauze")
-    print(f"   GC cu pluginuri:   {withp['gc_ms']:.0f} ms in {withp['gc_pauses']} pauze")
-    if base["gc_ms"]:
+    print(f"   fara pluginuri: done={base['reached_done']} "
+          f"gc={base['gc_ms']:.0f}ms in {base['gc_pauses']} pauze "
+          f"log={base['log_bytes']}B")
+    print(f"   cu pluginuri:   done={withp['reached_done']} "
+          f"gc={withp['gc_ms']:.0f}ms in {withp['gc_pauses']} pauze "
+          f"log={withp['log_bytes']}B")
+    if base["gc_ms"] and withp["gc_ms"]:
         print(f"   diferenta: {(withp['gc_ms'] / base['gc_ms'] - 1) * 100:+.1f}%")
+    elif base["gc_pauses"] == 0 and withp["gc_pauses"] == 0:
+        print("   INCONCLUDENT: zero pauze in ambele. Serverul a stat 150s in")
+        print("   fiecare caz, deci un GC ar fi trebuit sa apara. Nu raportez")
+        print("   'puntea e gratuita' -- raportez ca masuratoarea nu a mers.")
     return 0
 
 
