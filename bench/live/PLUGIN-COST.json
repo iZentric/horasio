@@ -1,4 +1,37 @@
 {
-  "reason": "noplugins: RuntimeError: procesul a murit in timpul masurarii; ultimele linii: \"R]: Shutting down server\\n[03:01:34] [Server thread/INFO]: Shutting down locating executor service\\n[03:01:34] [Server thread/INFO]: Stopping server\\n[03:01:34] [Server thread/INFO]: Saving players\\n[03:01:34] [Server thread/INFO]: Saving worlds\\n[03:01:34] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld\\n[03:01:37] [Server thread/INFO]: ThreadedAnvilChunkStorage (world): All chunks are saved\\n[03:01:37] [Server thread/INFO]: Saving chunks for level 'ServerLevel[DIM-1]'/minecraft:the_nether\\n[03:01:37] [Server thread/INFO]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved\\n[03:01:37] [Server thread/INFO]: Saving chunks for level 'ServerLevel[DIM1]'/minecraft:the_end\\n[03:01:37] [Server thread/INFO]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved\\n\"",
-  "runs": []
+  "reason": null,
+  "runs": [
+    {
+      "plugins": false,
+      "reached_done": true,
+      "died_after_seconds": 4.0,
+      "died_detail": "exit 0",
+      "exit_code": 0,
+      "tail": "2:15] [Server thread/INFO]: Saving worlds\n[03:12:15] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld\n[03:12:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (world): All chunks are saved\n[03:12:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[DIM-1]'/minecraft:the_nether\n[03:12:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved\n[03:12:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[DIM1]'/minecraft:the_end\n[03:12:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved\n",
+      "boot_seconds": 69.2,
+      "rss_mean_mb": 993.7,
+      "rss_peak_mb": 993.7,
+      "rss_last_mb": 993.7,
+      "samples": 1,
+      "cpu_cores_used": -53.89,
+      "log_bytes": 16061,
+      "players": 0
+    },
+    {
+      "plugins": true,
+      "reached_done": true,
+      "died_after_seconds": 8.1,
+      "died_detail": "exit 0",
+      "exit_code": 0,
+      "tail": "erver thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld\n[03:15:15] [Server thread/INFO]: ThreadedAnvilChunkStorage (world): All chunks are saved\n[03:15:15] [Server thread/INFO]: Saving chunks for level 'ServerLevel[DIM-1]'/minecraft:the_nether\n[03:15:15] [Server thread/INFO]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved\n[03:15:15] [Server thread/INFO]: Saving chunks for level 'ServerLevel[DIM1]'/minecraft:the_end\n[03:15:15] [Server thread/INFO]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved\n[03:15:15] [Server thread/INFO]: Saving usercache.json\n",
+      "boot_seconds": 169.1,
+      "rss_mean_mb": 2393.6,
+      "rss_peak_mb": 2394.0,
+      "rss_last_mb": 2393.3,
+      "samples": 3,
+      "cpu_cores_used": -79.81,
+      "log_bytes": 25761,
+      "players": 0
+    }
+  ]
 }
