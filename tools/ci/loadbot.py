@@ -135,9 +135,23 @@ def packet(pid: int, payload: bytes, threshold: int | None = None) -> bytes:
     if threshold is None:
         return varint(len(body)) + body
     if len(body) >= threshold:
+        # At or above the threshold: data_length is the UNCOMPRESSED size and
+        # the data is zlib. This is the only case that carries a real length.
         comp = zlib.compress(body)
         out = varint(len(body)) + comp
     else:
+        # BELOW THE THRESHOLD: data_length is 0 AND THE DATA IS STILL PREFIXED.
+        #
+        # The old version got this right. What made it look wrong was a
+        # threshold of 0 arriving from a misread Set Compression packet: with
+        # threshold=0 every body takes the compressed branch, the server reads
+        # a packet id as a length, and the connection dies with
+        #
+        #   Index 5 out of bounds for length 3
+        #
+        # which is the same message that two interleaved writes produce, which
+        # is why this was mistaken for a threading bug twice. It was never the
+        # threads. See the threshold <= 0 guard in _login.
         out = varint(0) + body
     return varint(len(out)) + out
 
@@ -164,6 +178,7 @@ class Client:
         self.framing = None
         self.framing_note = None
         self.threshold = 0             # the threshold that came with it
+        self.compression_since = None  # when Set Compression arrived, for the report
         self.bad_packets = 0           # counted, never fatal
         self.got_teleport = False
         self.teleports_confirmed = 0
@@ -309,7 +324,20 @@ class Client:
                 # nothing read, so every subsequent packet was read with the
                 # wrong framing: that is where the garbage ids came from.
                 self.threshold, _ = read_varint_bytes(body, 0)
+                # A THRESHOLD OF 0 IS NOT A THRESHOLD, IT IS THE ABSENCE OF ONE.
+                # Vanilla sends -1 to mean "no compression"; anything <= 0 that
+                # ends up here means this read is wrong, and silently using it
+                # compresses EVERY outbound packet -- which the server then
+                # rejects, one connection at a time, with a message about a
+                # packet id read as a length. Refuse it instead of proceeding.
+                if self.threshold <= 0:
+                    raise ValueError(
+                        f"Set Compression announced threshold={self.threshold}, "
+                        f"which means this packet was not parsed as intended "
+                        f"(body={body[:8].hex()}); vanilla uses -1 for 'off' and "
+                        f"a positive number for a real threshold")
                 self.compression = True
+                self.compression_since = time.time()
                 return self._login_compressed()
         self.error = "login timed out"
 
@@ -986,6 +1014,7 @@ def main() -> int:
         # and reported here. "raw" means the server sent Set Compression and
         # then did not prefix packet bodies -- a fact about the server that no
         # amount of reading the spec would have predicted.
+        "threshold": next((c.threshold for c in clients if c.compression), None),
         "framing": max((c.framing for c in clients if c.framing), default=None),
         "framing_note": next((c.framing_note for c in clients if c.framing_note), None),
         # Latency as the bots felt it. Not TPS: a server can hold 20 TPS and

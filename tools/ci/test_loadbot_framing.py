@@ -129,6 +129,35 @@ def main():
           0x02)
 
     print()
+    print("outbound framing at and below the threshold")
+    # small body, threshold 256 -> data_length 0, body still prefixed.
+    # Frame is: packet_length, data_length, body.
+    small = lb.packet(0x05, b"abc", 256)
+    check("small packet's data_length is 0", small[1], 0)
+    check("small packet keeps its id after the zero length", small[2], 0x05)
+    # big body -> data_length is the UNCOMPRESSED size, then zlib
+    big_payload = b"x" * 400
+    big = lb.packet(0x05, big_payload, 256)
+    _, off = lb.read_varint_bytes(big, 0)             # packet length (2 bytes)
+    inner, ioff = lb.read_varint_bytes(big, off)      # data_length
+    check("big packet's data_length is uncompressed size", inner, 401)
+    check("big packet round-trips", zlib.decompress(big[ioff:]), b"\x05" + big_payload)
+
+    print()
+    print("a threshold of 0 must never reach packet()")
+    # With threshold=0 every body takes the compressed branch, the server reads
+    # a packet id as a length, and the connection dies with
+    # `Index 5 out of bounds for length 3`. The guard lives in _login, which
+    # refuses a Set Compression that parses to <= 0 -- so there is nothing for
+    # packet() to decide here, and pretending otherwise in a test would be a
+    # test that always passes. What CAN be checked is that the two branches
+    # really are different, which is what makes the wrong one detectable.
+    at_threshold = lb.packet(0x05, b"x" * 300, 256)
+    below = lb.packet(0x05, b"x" * 10, 256)
+    check("a body at the threshold is compressed", at_threshold[1] != 0, True)
+    check("a body below it is not", below[1], 0)
+
+    print()
     failed = checks.count(False)
     print("%d checks, %d failed" % (len(checks), failed))
     return 1 if failed else 0
