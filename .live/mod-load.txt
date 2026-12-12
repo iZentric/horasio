@@ -1,28 +1,28 @@
 == what was actually in mods/
-total 13500
--rw-r--r-- 1 runner runner 13823570 Dec 12 07:59 oxihybrid-core-0.1.0.jar
+total 13504
+-rw-r--r-- 1 runner runner 13824156 Dec 12 08:04 oxihybrid-core-0.1.0.jar
 
 == our line (the whole point)
-[m[0m[08:00:17] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid backend: nativ activ (ABI 1)
+[m[0m[08:05:10] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid backend: nativ activ (ABI 1)
 
 == how many mods Forge constructed
 none
 
 == any line naming us, from any logger
-[m[33m[08:00:11] [main/WARN] [mixin/]: Reference map 'false' for oxihybrid-core.mixins.json could not be read. If this is a development environment you can ignore this message
-[m[33m[08:00:13] [main/WARN] [mixin/]: Mixin apply failed oxihybrid-core.mixins.json:VoxelShapeSweepMixin -> net.minecraft.util.math.shapes.VoxelShapes: org.spongepowered.asm.mixin.injection.throwables.InvalidInjectionException Critical injection failure: @Inject annotation on oxi$countSweep could not find any targets matching 'func_241457_a_' in net.minecraft.util.math.shapes.VoxelShapes. No refMap loaded. [ -> handler$zza000$oxi$countSweep(Lnet/minecraft/world/IBlockReader;Lnet/minecraft/entity/Entity;Lnet/minecraft/util/math/AxisAlignedBB;Lnet/minecraft/util/math/shapes/ISelectionContext;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;)V -> Parse]
-[m[0m[08:00:17] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid backend: nativ activ (ABI 1)
-[m[0m[08:00:17] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid hook: mixin config: unknown (NoSuchMethodException: org.spongepowered.asm.service.IMixinService.getMixinConfigs()) | collision counter=VoxelShapeSweepMixin | deflater-level-1=on (a JDK-only win, no Rust) | packet-source: NetworkManager.setInput (captured at the call site, no module flags); reflection fallback: packet input readable via Deflater.inputArray || NetworkManager: nu am putut citi clasa (MixinTransformerError) || NetworkManager fields: necitibil (MixinTransformerError)
+[m[33m[08:05:04] [main/WARN] [mixin/]: Mixin apply failed oxihybrid-core.mixins.json:VoxelShapeSweepMixin -> net.minecraft.util.math.shapes.VoxelShapes: org.spongepowered.asm.mixin.injection.throwables.InvalidInjectionException Critical injection failure: @Inject annotation on oxi$countSweep could not find any targets matching 'func_241457_a_' in net.minecraft.util.math.shapes.VoxelShapes. Using refmap oxihybrid-core.refmap.json [ -> handler$zza000$oxi$countSweep(Lnet/minecraft/world/IBlockReader;Lnet/minecraft/entity/Entity;Lnet/minecraft/util/math/AxisAlignedBB;Lnet/minecraft/util/math/shapes/ISelectionContext;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;)V -> Parse]
+org.spongepowered.asm.mixin.injection.throwables.InvalidInjectionException: Critical injection failure: @Inject annotation on oxi$countSweep could not find any targets matching 'func_241457_a_' in net.minecraft.util.math.shapes.VoxelShapes. Using refmap oxihybrid-core.refmap.json [ -> handler$zza000$oxi$countSweep(Lnet/minecraft/world/IBlockReader;Lnet/minecraft/entity/Entity;Lnet/minecraft/util/math/AxisAlignedBB;Lnet/minecraft/util/math/shapes/ISelectionContext;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;)V -> Parse]
+[m[0m[08:05:10] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid backend: nativ activ (ABI 1)
+[m[0m[08:05:11] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid hook: mixin config: unknown (NoSuchMethodException: org.spongepowered.asm.service.IMixinService.getMixinConfigs()) | collision counter=VoxelShapeSweepMixin | deflater-level-1=on (a JDK-only win, no Rust) | packet-source: NetworkManager.setInput (captured at the call site, no module flags); reflection fallback: packet input readable via Deflater.inputArray || NetworkManager: nu am putut citi clasa (MixinTransformerError) || NetworkManager fields: necitibil (MixinTransformerError)
 [m[OxiHybrid/native] afk_idle: kernel apelat: decizie AFK pe tot lotul, o singura intrare JNI pe tick
 [OxiHybrid/native] afk_idle: 1
-[0m[08:00:17] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid kernel: kernel apelat: 4 jucatori de proba, 3 decizii AFK si 1 in gratie; net_stage: 4 octeti incadrati corect si parsati la intoarcere
-[m[0m[08:00:17] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid granita: JNI crossing 323.62 ns, Java op 22.82 ns, native 0.01 ns/elem vs Java 12.59 ns/elem -- native wins from batch >= 26
-[m[0m[08:00:20] [main/INFO] [minecraft/SimpleReloadableResourceManager]: Reloading ResourceManager: Default, forge-1.16.5-36.2.39-universal.jar, oxihybrid-core-0.1.0.jar, server.jar
-Caused by: org.spongepowered.asm.mixin.injection.throwables.InjectionError: Critical injection failure: Redirector oxi$levelOne(IZ)Ljava/util/zip/Deflater; in oxihybrid-core.mixins.json:NetworkCompressMixin failed injection check, (0/1) succeeded. Scanned 40 target(s). No refMap loaded.
-org.spongepowered.asm.mixin.injection.throwables.InjectionError: Critical injection failure: Redirector oxi$levelOne(IZ)Ljava/util/zip/Deflater; in oxihybrid-core.mixins.json:NetworkCompressMixin failed injection check, (0/1) succeeded. Scanned 40 target(s). No refMap loaded.
-[m[0m[08:00:22] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compress: UNPROVEN -- native=0 refusals=0 mismatch=0
-[m[0m[08:00:22] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compression level: 0 Deflater(s) at level 1, 0 left at the requested level -- THE MIXIN DID NOT APPLY, packets use the JDK default
-[m[0m[08:00:22] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: collision sweeps: ~0 (sampled 1 in 256), 0 counted, native=true
+[0m[08:05:11] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid kernel: kernel apelat: 4 jucatori de proba, 3 decizii AFK si 1 in gratie; net_stage: 4 octeti incadrati corect si parsati la intoarcere
+[m[0m[08:05:11] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid granita: JNI crossing 541.58 ns, Java op 147.27 ns, native 1.42 ns/elem vs Java 52.14 ns/elem -- native wins from batch >= 11
+[m[0m[08:05:14] [main/INFO] [minecraft/SimpleReloadableResourceManager]: Reloading ResourceManager: Default, forge-1.16.5-36.2.39-universal.jar, oxihybrid-core-0.1.0.jar, server.jar
+Caused by: org.spongepowered.asm.mixin.injection.throwables.InjectionError: Critical injection failure: Redirector oxi$levelOne(IZ)Ljava/util/zip/Deflater; in oxihybrid-core.mixins.json:NetworkCompressMixin failed injection check, (0/1) succeeded. Scanned 40 target(s). Using refmap oxihybrid-core.refmap.json
+org.spongepowered.asm.mixin.injection.throwables.InjectionError: Critical injection failure: Redirector oxi$levelOne(IZ)Ljava/util/zip/Deflater; in oxihybrid-core.mixins.json:NetworkCompressMixin failed injection check, (0/1) succeeded. Scanned 40 target(s). Using refmap oxihybrid-core.refmap.json
+[m[0m[08:05:17] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compress: UNPROVEN -- native=0 refusals=0 mismatch=0
+[m[0m[08:05:17] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compression level: 0 Deflater(s) at level 1, 0 left at the requested level -- THE MIXIN DID NOT APPLY, packets use the JDK default
+[m[0m[08:05:17] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: collision sweeps: ~0 (sampled 1 in 256), 0 counted, native=true
 
 == what the bot did
 -- fml
@@ -60,11 +60,11 @@ org.spongepowered.asm.mixin.injection.throwables.InjectionError: Critical inject
 	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServerMixin.java:1879) ~[?:?] {re:mixin,pl:accesstransformer:B,pl:runtimedistcleaner:A,re:classloading,pl:accesstransformer:B,pl:mixin:APP:mixins.arclight.core.json:server.MinecraftServerMixin,pl:mixin:A,pl:runtimedistcleaner:A}
 	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServerMixin.java:232) ~[?:?] {re:mixin,pl:accesstransformer:B,pl:runtimedistcleaner:A,re:classloading,pl:accesstransformer:B,pl:mixin:APP:mixins.arclight.core.json:server.MinecraftServerMixin,pl:mixin:A,pl:runtimedistcleaner:A}
 	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[m[1;31m[08:00:22] [Server thread/FATAL] [forge/ForgeMod]: Preparing crash report with UUID 339e3936-7b76-4514-8f81-b65cb1b7253f
-[m[1;31m[08:00:22] [Server thread/ERROR] [minecraft/MinecraftServer]: This crash report has been saved to: /home/runner/work/horasio/horasio/srv/./crash-reports/crash-2026-12-12_08.00.22-server.txt
-[m[0m[08:00:22] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
-[m[0m[08:00:22] [Server thread/INFO] [minecraft/MinecraftServer]: Saving worlds
-[m[0m[08:00:22] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compress: UNPROVEN -- native=0 refusals=0 mismatch=0
-[m[0m[08:00:22] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compression level: 0 Deflater(s) at level 1, 0 left at the requested level -- THE MIXIN DID NOT APPLY, packets use the JDK default
-[m[0m[08:00:22] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: collision sweeps: ~0 (sampled 1 in 256), 0 counted, native=true
+[m[1;31m[08:05:16] [Server thread/FATAL] [forge/ForgeMod]: Preparing crash report with UUID d24fe7e5-a457-496a-94be-d4c309c4e6dd
+[m[1;31m[08:05:17] [Server thread/ERROR] [minecraft/MinecraftServer]: This crash report has been saved to: /home/runner/work/horasio/horasio/srv/./crash-reports/crash-2026-12-12_08.05.16-server.txt
+[m[0m[08:05:17] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
+[m[0m[08:05:17] [Server thread/INFO] [minecraft/MinecraftServer]: Saving worlds
+[m[0m[08:05:17] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compress: UNPROVEN -- native=0 refusals=0 mismatch=0
+[m[0m[08:05:17] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compression level: 0 Deflater(s) at level 1, 0 left at the requested level -- THE MIXIN DID NOT APPLY, packets use the JDK default
+[m[0m[08:05:17] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: collision sweeps: ~0 (sampled 1 in 256), 0 counted, native=true
 [m
