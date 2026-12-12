@@ -57,6 +57,24 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * {@code equals} behave exactly as before -- this changes the container, never
  * the contents.
  */
+// NOT IN THE CONFIG ANY MORE, AND THE REASON IS THE POINT.
+// -------------------------------------------------------
+// This was in mixins.json and it never applied: the first attempt shadowed a
+// field called `playersTracking` (which does not exist), the second shadowed
+// `field_219403_c` (which sits at a different slot than the Set it wants).
+//
+// Rather than guess a third time, the question to answer first is whether this
+// class is worth a mixin at all. The profile in docs/HOTSPOTS.csv does not
+// mention EntityTracker, player tracking, or anything on ChunkManager at that
+// granularity -- zero rows. The two hooks that DO pay for themselves are the
+// collision sweep (VoxelShapeSpliterator, 1.02% of tick self time, measured)
+// and packet compression. This one has no measurement behind it.
+//
+// So it is out of the config, with the file left in place and this note on it.
+// It goes back in when there is a row in HOTSPOTS.csv that names it, and the
+// field name comes from a source that can be checked -- not from a third guess.
+// The class still compiles, so it cannot rot silently: a rename in 1.16.5 shows
+// up as a javac error here, not as a mixin that quietly does nothing.
 @Mixin(ChunkManager.EntityTracker.class)
 public abstract class PlayerTrackingSetMixin {
 
