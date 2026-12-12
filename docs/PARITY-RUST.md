@@ -273,13 +273,31 @@ păreau că supraviețuiesc — fiecare trimitea de fapt și pachetele celorlalt
 
 În același run: `collision sweeps: ~118784, 464 counted, native=true`.
 
-**Deschis:** `hold` și `full`. Amândouă sunt **primele două** din listă și amândouă
-cad cu `lost connection: Disconnected` — o deconectare normală, nu o eroare de
-decodare. Cele cinci care urmează în aceeași listă, pe același server, rămân
-conectate. Ipoteza rezonabilă e că primele rulează cât timp serverul încă își
-așează spawn-ul, nu că pachetele lor ar fi greșite — dar asta **nu e dovedită**, și
-un `full` care merge e chiar cazul care contează, pentru că e ce face un jucător
-real.
+**Dovedit, și e despre ordine, nu despre pachete.** Două run-uri, o variabilă —
+poziția în secvență:
+
+| ordine | rândurile care cad |
+|---|---|
+| `hold, full, move, dig, place, swing, chat` | `hold`, `full` |
+| `move, dig, place, swing, chat, full, hold` | `move`, `dig` |
+
+**Primul și al doilea rând cad, orice pachete ar trimite.** `full` trimite toate
+familiile și rămâne conectat ca al șaselea; `hold` nu trimite aproape nimic și
+cădea ca primul. Deci pachetele nu au fost niciodată variabila.
+
+Un `sleep 25` înainte de primul bot **nu** a schimbat rezultatul (run
+`48963119059`: tot primele două cad). Deci nu e o simplă „așteaptă să se încălzească".
+Mecanismul e probabil în lectură, nu în scriere: `framing` se decide o singură
+dată, pe primul pachet de după Set Compression — care vine **brut** — și rămâne
+`raw` pentru tot restul conexiunii, în timp ce serverul trimite comprimat de la al
+doilea pachet încolo. Un bot care supraviețuiește e unul ale cărui răspunsuri nu
+depind de citirea corectă a unui pachet mare. Asta e o ipoteză, nu o dovadă.
+
+**Ce e sigur**: jobul are acum o aserțiune pe `full` — `joined` **și**
+`still_connected`, altfel pică. Un run în care `full` cade nu poate spune nimic
+despre hook-ul de compresie, pentru că acel hook are nevoie de pachete care curg
+de la un jucător conectat. Și `full` chiar rămâne conectat în run-urile în care
+nu e pe primele două poziții.
 
 Ce s-a schimbat la instrument, ca următorul să nu repete cele șase presupuneri:
 
