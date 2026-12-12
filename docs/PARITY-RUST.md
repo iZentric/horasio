@@ -344,6 +344,47 @@ clasa și a scanat-o, dar nu a găsit invocația `NEW Deflater` în ea — deci
 `Deflater`-ul nu se construiește în `setThreshold` pe Arclight. Următorul pas e să
 se citească `<init>` și `func_179299_a` din bytecode-ul real, nu din mappings.
 
+### Ce a spus JVM-ul despre clasa de compresie — observația care lipsea
+
+După ce am scos ambele mixin-uri care ating `NettyCompressionEncoder`, clasa a
+devenit citibilă prin reflecție, iar `MethodProbe` a tipărit, la boot:
+
+```
+NettyCompressionEncoder: 3 methods
+  [func_179299_a(int):void
+   encode(ChannelHandlerContext,Object,ByteBuf):void
+   encode(ChannelHandlerContext,ByteBuf,ByteBuf):void],
+5 fields
+  [field_179302_a:byte[]
+   field_179300_b:Deflater
+   field_179301_c:int
+   DISABLE_PACKET_DEBUG:boolean
+   LOGGER:Logger],
+holds a Deflater field: true
+```
+
+Trei fapte care invalidează trei presupuneri de-ale mele:
+
+1. **`Deflater`-ul e un CÂMP** (`field_179300_b`), nu ceva construit în
+   `func_179299_a`. Deci redirect-ul pe `NEW Deflater` în `setThreshold` nu putea
+   găsi nimic — nu pentru că numele era greșit, ci pentru că **nu exista nicio
+   instrucțiune `NEW Deflater` de redirectat acolo**. Construcția e în
+   constructor sau în inițializatorul de câmp.
+2. **`encode` are DOUĂ supraîncărcări**, nu una: `(Context,Object,ByteBuf)` și
+   `(Context,ByteBuf,ByteBuf)`. Redirect-urile mele declarau `method = "encode"`
+   fără descriptor — o țintă ambiguă pe o clasă cu două metode cu același nume.
+3. **`field_179301_c:int`** e threshold-ul, ceea ce confirmă că `func_179299_a`
+   îl setează — dar nu pe Deflater.
+
+Iar `MixinTransformerError` de dinainte se citea pe clasa asta chiar și după ce
+`NetworkCompressMixin` fusese scos, deci vinovatul era `PacketDeflateMixin`:
+acceptat de Mixin, niciodată invocat, și lăsa clasa într-o stare pe care JVM-ul
+nu o putea reflecta.
+
+**Deci `native=0` nu a fost niciodată o măsurătoare despre kernel.** A fost, pe
+rând: un mixin care nu se aplica, o clasă pe care nu o puteam citi, și un
+redirect pe o instrucțiune care nu există. Abia acum se știe unde să se țintească.
+
 **Ce e sigur**: `ChunkListReuseMixin` și `VoxelShapeSweepMixin` se aplică (primul
 fără eroare, al doilea cu 103424 baleieri numărate în același run). Doar cele două
 care ating compresia sunt oarbe, și amândouă dintr-un singur motiv — un injector
