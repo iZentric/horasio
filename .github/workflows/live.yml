@@ -394,6 +394,25 @@ jobs:
             fi
             echo '```'
             echo
+            echo '## fiecare jar: ce declara despre el'
+            echo '```'
+            for pj in "$D"/plugins/*.jar; do
+              [ -f "$pj" ] || continue
+              n=$(basename "$pj")
+              # plugin.yml e mic si e mereu la radacina jarului.
+              meta=$(unzip -p "$pj" plugin.yml 2>/dev/null | grep -iE "^name:|^version:|^main:|^api-version:" | tr '\n' ' ')
+              echo "$n -> $meta"
+            done
+            echo '```'
+            echo
+            echo '## toate warningurile si erorile din log'
+            echo '```'
+            # Nu filtra pe 'plugin': un warning despre un jar poate sa nu
+            # contina cuvantul. Prima versiune a acestui diagnostic
+            # filtra si a ratat exact linia care conta.
+            grep -iE "warn|error|exception|invalid|unsupported|fail" "$D/live.log" 2>/dev/null | head -30 || echo "nimic"
+            echo '```'
+            echo
             echo '## ce zice logul, in jurul lui Loading plugins'
             echo '```'
             grep -B6 -A6 "Loading plugins" "$D/live.log" 2>/dev/null | head -30 || echo "nu apare"
