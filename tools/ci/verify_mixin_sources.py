@@ -389,6 +389,38 @@ def check_every_import_has_a_stub() -> list[str]:
     return problems
 
 
+def check_compress_counters() -> list[str]:
+    """The counters that make `native=0` a statement instead of an absence.
+
+    The boot line said `native=0 refusals=0` for a whole session, and that had
+    two possible meanings: the redirect never fired, or it fired and declined
+    every time. Different bugs, different fixes, identical output.
+
+    PacketCompressHook now counts entries and records the first refusal reason.
+    This check exists so those cannot be quietly removed again -- a counter
+    nobody asserts on is a comment.
+    """
+    out = []
+    hook = ROOT / "mods/oxihybrid-core/src/main/java/ro/oxihybrid/core/net/PacketCompressHook.java"
+    if not hook.is_file():
+        return ["PacketCompressHook.java is missing"]
+    h = hook.read_text(encoding="utf-8", errors="replace")
+    if "ENTERED.incrementAndGet()" not in h:
+        out.append("PacketCompressHook does not count entries (ENTERED)")
+    if "firstRefusal" not in h:
+        out.append("PacketCompressHook does not record why it declined")
+    if "entered=" not in h:
+        out.append("PacketCompressHook.stats() does not publish entered=")
+    # Every refusal must go through decline(), so no path can be silent. A bare
+    # FALLBACKS.incrementAndGet() outside decline() is the pattern this
+    # prevents; exactly one is expected, inside decline itself.
+    bare = h.count("FALLBACKS.incrementAndGet()")
+    if bare != 1:
+        out.append(f"PacketCompressHook has {bare} bare FALLBACKS increments;"
+                   f" every refusal must go through decline() (expected 1)")
+    return out
+
+
 def main() -> int:
     sources = (sorted(MIXIN_DIR.glob("*.java"))
                + sorted(HOOK_DIR.glob("*.java"))
@@ -528,6 +560,13 @@ def main() -> int:
             ok(CONFIG.is_file() and CONFIG.name == named[0].strip(),
                f"the config the manifest names exists in resources ({CONFIG.name})")
 
+        # File questions first, so the BLOCKED branch below cannot swallow them.
+        counters = check_compress_counters()
+        ok(not counters,
+           "PacketCompressHook counts entries (" + ", ".join(counters) + ")"
+           if counters else
+           "PacketCompressHook counts entries and names its first refusal")
+
         # Only compilation needs a compiler. Everything above answers a
         # question about files, and the BLOCKED branch below must not take
         # those answers down with it.
@@ -557,7 +596,7 @@ def main() -> int:
         else:
             shutil.rmtree(work, ignore_errors=True)
 
-    print(f"\n{checks} checks, {len(fails)} failed")
+
     for f in fails:
         print(f"  FAIL {f}")
     return 1 if fails else 0

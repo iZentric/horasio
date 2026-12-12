@@ -43,6 +43,28 @@ public final class PacketCompressHook {
     private static final AtomicLong BYTES_IN = new AtomicLong();
     private static final AtomicLong BYTES_OUT = new AtomicLong();
     private static final AtomicLong FALLBACKS = new AtomicLong();
+    /**
+     * HOW MANY TIMES THIS METHOD WAS ENTERED AT ALL -- the counter whose absence
+     * made {@code native=0} unreadable.
+     *
+     * <p>{@code native=0 refusals=0} had two possible meanings and the boot line
+     * could not tell them apart:
+     *
+     * <ul>
+     *   <li>{@code entered=0} -- the redirect never fired. The mixin did not
+     *       apply, or it applied to a class whose {@code encode} is not called.
+     *       Nothing about the kernel was tested.</li>
+     *   <li>{@code entered>0, native=0, refusals=entered} -- the redirect fired
+     *       every time and the kernel declined every time. Something specific
+     *       in {@link #deflateInto} said no, and {@link #why} names it.</li>
+     * </ul>
+     *
+     * <p>Those are different bugs with different fixes, and for a whole session
+     * the project reported the same {@code 0} for both.
+     */
+    private static final AtomicLong ENTERED = new AtomicLong();
+    /** The first reason {@link #deflateInto} declined, kept for the summary. */
+    private static volatile String firstRefusal = null;
 
     private static volatile boolean disabled = false;
     private static volatile boolean trusted = false;
@@ -120,35 +142,60 @@ public final class PacketCompressHook {
      * a length is exactly the kind of value that gets added to a counter
      * somewhere and produces a receipt nobody can explain.
      */
+    /**
+     * One place that records WHY a packet stayed with the JDK.
+     *
+     * <p>Five different early returns used to increment the same counter, so
+     * {@code refusals=17} could mean seventeen packets below {@link #NATIVE_MIN},
+     * seventeen with a bad buffer, or seventeen where the kernel was not ready.
+     * The fix for each of those is different -- do not send small packets, check
+     * the caller, load the library -- so a number that cannot distinguish them
+     * is not a measurement.
+     */
+    private static int decline(String reason) {
+        FALLBACKS.incrementAndGet();
+        if (firstRefusal == null) {
+            firstRefusal = reason;
+        }
+        return 0;
+    }
+
     public static int deflateInto(byte[] src, int off, int len, byte[] dst, int dstOff) {
+        // FIRST LINE: we were called. Everything below may decline, but the
+        // fact that the redirect fired is the one fact the summary cannot
+        // reconstruct from the others.
+        ENTERED.incrementAndGet();
         // ARGUMENTS FIRST. Every one of these would throw a different exception
         // three frames deeper, inside a Netty flush, where the stack says
         // "IndexOutOfBoundsException" and nothing says which packet.
-        if (src == null || dst == null || disabled || len < NATIVE_MIN) {
-            FALLBACKS.incrementAndGet();
-            return 0;
+        if (src == null || dst == null) {
+            return decline("a null buffer");
+        }
+        if (disabled) {
+            return decline("the hook disabled itself (see the log above)");
+        }
+        if (len < NATIVE_MIN) {
+            return decline("packet below NATIVE_MIN=" + NATIVE_MIN + " bytes");
         }
         if (off < 0 || dstOff < 0 || off + len > src.length || dstOff > dst.length) {
-            FALLBACKS.incrementAndGet();
-            return 0;
+            return decline("buffer bounds: off=" + off + " len=" + len
+                    + " src=" + src.length + " dstOff=" + dstOff + " dst=" + dst.length);
         }
         if (!ready()) {
-            FALLBACKS.incrementAndGet();
-            return 0;
+            return decline("the native library is not ready (ready()==false)");
         }
         final PacketBuffers pool = PacketBuffers.get();
         if (!pool.load(src, off, len)) {
             // Larger than the pool: the packet is big enough that allocation is
             // not the problem, but correctness still is. The JDK handles it.
-            FALLBACKS.incrementAndGet();
-            return 0;
+            return decline("packet larger than the buffer pool (" + len + " bytes)");
         }
         final ByteBuffer in = pool.input();
         final ByteBuffer outp = pool.output();
         final int capacity = pool.outputCapacity();
         if (capacity > dst.length - dstOff) {
-            FALLBACKS.incrementAndGet();
-            return 0;
+            return decline("no room at the destination: pool capacity " + capacity
+                    + " > " + (dst.length - dstOff) + " free bytes");
         }
 
         final int produced;
@@ -158,12 +205,12 @@ public final class PacketCompressHook {
             // A native call that throws is a native library that cannot be
             // trusted for the rest of the run. Stop asking.
             disabled = true;
-            FALLBACKS.incrementAndGet();
-            return 0;
+            return decline("the native call threw " + t + " -- hook disabled for"
+                    + " the rest of the run");
         }
         if (produced <= 0) {
-            FALLBACKS.incrementAndGet();
-            return 0;
+            return decline("the kernel produced " + produced + " (its own refusal,"
+                    + " not a Java-side guard)");
         }
 
         // Copy the kernel's stream out, then decide whether to use it.
@@ -199,8 +246,9 @@ public final class PacketCompressHook {
         if (produced > dst.length - dstOff) {
             // The kernel's stream is longer than the room the caller has. Valid
             // stream, wrong place. The JDK's bytes are already there.
-            FALLBACKS.incrementAndGet();
-            return 0;
+            return decline("kernel produced " + produced + " bytes into "
+                    + (dst.length - dstOff) + " available -- compression made"
+                    + " the packet bigger");
         }
         System.arraycopy(candidate, 0, dst, dstOff, produced);
         BYTES_IN.addAndGet(len);
@@ -310,8 +358,20 @@ public final class PacketCompressHook {
         final long in = BYTES_IN.get();
         final long out = BYTES_OUT.get();
         final StringBuilder sb = new StringBuilder(128);
+        final long entered = ENTERED.get();
         sb.append("native=").append(n);
         sb.append(" refusals=").append(FALLBACKS.get());
+        // THE NUMBER THAT TURNS `native=0` INTO A STATEMENT.
+        // ------------------------------------------------
+        // entered=0  -> the redirect never fired. Nothing was tested.
+        // entered>0  -> it fired and either worked or declined; `why` says which.
+        sb.append(" entered=").append(entered);
+        if (entered == 0) {
+            sb.append(" -- the redirect never fired, so this is an absence,")
+              .append(" not a zero");
+        } else if (n == 0 && firstRefusal != null) {
+            sb.append(" -- fired and declined every time: ").append(firstRefusal);
+        }
         sb.append(" mismatch=").append(MISMATCHES.get());
         if (n > 0 && in > 0) {
             sb.append(String.format(" ratio=%.2f", (double) out / (double) in));
