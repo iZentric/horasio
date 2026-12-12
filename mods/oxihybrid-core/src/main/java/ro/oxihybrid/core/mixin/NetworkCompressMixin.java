@@ -89,16 +89,26 @@ public abstract class NetworkCompressMixin {
     //   net/minecraft/network/NettyCompressionEncoder::<init>(I)V
     //
     // It had found the class and the constructor -- and no `new Deflater` in
-    // it. The Deflater is built lazily, in `setThreshold(I)V`, which the
-    // mappings call `func_179299_a` (line 7243) and which is the only method
-    // on the class that takes an argument. That is where a threshold change
-    // reallocates the compressor, so that is where the redirect belongs.
+    // it. The Deflater is built in `func_179299_a(I)V` (mappings line 7246),
+    // the only method on the class that takes an argument -- a threshold
+    // change reallocates the compressor, so that is where the redirect belongs.
+    //
+    // THE NAME HERE IS THE SRG ONE, `func_179299_a`, AND THAT IS DELIBERATE.
+    // The mappings file maps obfuscated `a` to SRG `func_179299_a`; it does not
+    // carry the readable name `setThreshold`, which lives in the MCP names file
+    // that is not in this repository. Writing `setThreshold` here was a guess,
+    // and the boot named it:
+    //
+    //   @Redirect annotation on oxi$levelOne could not find any targets
+    //   matching 'setThreshold' in NettyCompressionEncoder
+    //
+    // When only one side of a mapping is in the tree, use that side.
     //
     // `require = 0` STAYS OFF ON PURPOSE. A target that moves must fail the
     // boot and name itself, which is exactly what happened twice today and is
     // the only reason either mistake was found.
     @Redirect(
-        method = "setThreshold",
+        method = "func_179299_a",
         at = @At(value = "NEW", target = "java/util/zip/Deflater")
     )
     private static Deflater oxi$levelOne(int level, boolean nowrap) {

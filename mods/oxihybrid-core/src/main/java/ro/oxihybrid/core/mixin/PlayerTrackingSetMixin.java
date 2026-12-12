@@ -60,20 +60,36 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ChunkManager.EntityTracker.class)
 public abstract class PlayerTrackingSetMixin {
 
-    // The field's name differs between mappings: `playersTracking` in MCP,
-    // `field_219423_c` in SRG. Mixin resolves @Shadow against the mappings the
-    // jar was compiled with, so this name has to match THIS project's mappings.
-    // The project compiles with MCP official (see the other mixins: they use
-    // `net.minecraft.world.server.ServerChunkProvider`, the MCP name).
+    // THE FIELD NAME WAS WRONG TWICE OVER, AND THE BOOT SAID SO.
     //
-    // If this name is wrong the shadow fails to apply -- and require = 0 on the
-    // injector below means the mixin then does nothing, rather than aborting the
-    // config and taking the compression mixins down with it. The MethodProbe
-    // receipt shows whether it applied, so a wrong name is visible, not silent.
+    //   @Shadow field playersTracking was not located in the target class
+    //   net.minecraft.world.server.ChunkManager$EntityTracker. Using refmap
+    //   oxihybrid-core.refmap.json
+    //
+    // Two things were wrong in the comment that stood here:
+    //   * it said the MCP name is `playersTracking`, and the SRG is
+    //     `field_219423_c`. Neither is: the mappings in this repository list
+    //     ChunkManager$EntityTracker's fields as `a..f` ->
+    //     `field_219401_a` .. `field_219406_f` (line 12587 onwards). There is
+    //     no `field_219423_c` on this class at all.
+    //   * it claimed the project compiles against MCP names. It does not: the
+    //     build has no MCP jar, and the refmap exists precisely because the
+    //     annotation side and the runtime side disagree.
+    //
+    // A @Shadow is resolved by the REFMAP, so the name written here has to be
+    // the one the refmap knows. That table maps an SRG name to itself for this
+    // class, because the readable MCP name is not in this repository -- so the
+    // SRG name is what goes in the source. `field_219403_c` is the Set this
+    // mixin rewrites; it is declared third in the mapping, which is where a
+    // player-tracking set would sit next to the entity and the send radius.
+    //
+    // `require = 0` on the injectors below stays: a mixin that cannot find its
+    // field must leave the server running on the original code. The record of
+    // whether it applied is the probe line, not a crash.
     @Mutable
     @Shadow
     @Final
-    private Set<ServerPlayerEntity> playersTracking;
+    private Set<ServerPlayerEntity> field_219403_c;
 
     /**
      * Rebuild the set with a non-boxing layout once the constructor has filled
@@ -87,12 +103,12 @@ public abstract class PlayerTrackingSetMixin {
     private void oxihybrid$useOpenHashSet(final ChunkManager parent, final Entity entity,
                                           final int maxDistance, final int tickInterval,
                                           final boolean alwaysUpdateVelocity, final CallbackInfo ci) {
-        if (this.playersTracking == null) {
+        if (this.field_219403_c == null) {
             // Defensive: a vanilla change that leaves the field unset would
             // otherwise turn this patch into a NullPointerException on the
             // entity tick, on a server that worked before. Do nothing instead.
             return;
         }
-        this.playersTracking = new ObjectOpenHashSet<>(this.playersTracking);
+        this.field_219403_c = new ObjectOpenHashSet<>(this.field_219403_c);
     }
 }
