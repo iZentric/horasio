@@ -137,5 +137,32 @@ jobs:
           cp -f bench/live/SOAK-vanilla.tsv .live/ 2>/dev/null
           wc -l .live/soak-smoke.txt
           git add -f .live/soak-smoke.txt .live/SOAK-mod.tsv .live/SOAK-vanilla.tsv 2>/dev/null
-          git -c user.name=oxi-ci -c user.email=ci@local commit -m "soak smoke: ce au spus cele doua brate" -q 2>/dev/null
-          git push origin "HEAD:$GITHUB_REF_NAME" 2>&1 | tail -2
+          git -c user.name=oxi-ci -c user.email=ci@local commit \
+            -m "soak smoke: mod=\$(cat /tmp/mod-rc.txt 2>/dev/null) vanilla=\$(cat /tmp/van-rc.txt 2>/dev/null)" \
+            -q 2>/dev/null || echo "nimic de comis"
+          # THE PUSH THAT LOOKED LIKE SUCCESS AND WAS NOT.
+          # ---------------------------------------------
+          # Every earlier version ended with `git push ... 2>/dev/null`, so a
+          # rejected push printed nothing and the job finished green. The file
+          # .live/soak-smoke.txt in the repo was five runs old while the job
+          # reported success -- the results of the last four runs were never
+          # published at all, and nothing said so. This is the same failure as
+          # `bash soak.sh | tail` swallowing rc: a command whose result is
+          # discarded reports success for free.
+          #
+          # mod-jar.yml runs on the same branch and commits .live/mod-load.txt,
+          # so the two race. Losing that race is fine; losing it silently is not.
+          # Fetch, rebase, retry, and print what happened either way.
+          for attempt in 1 2 3 4 5; do
+            if git pull --rebase --autostash origin "$GITHUB_REF_NAME" 2>&1 | tail -2; then
+              :
+            fi
+            if OUT=$(git push origin "HEAD:$GITHUB_REF_NAME" 2>&1); then
+              echo "push ok (incercarea $attempt)"
+              break
+            fi
+            echo "push respins (incercarea $attempt): $(echo "$OUT" | head -2)"
+            sleep 5
+          done
+          echo "=== ultimul commit local ==="
+          git log --oneline -1
