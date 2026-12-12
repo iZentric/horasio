@@ -1,24 +1,32 @@
-# soak smoke, 2026-12-12T11:50:22Z
+# soak smoke, 2026-12-12T11:50:57Z
 
-## rc: mod=rc=1 vanilla=rc=5
+## rc: mod=rc=7 vanilla=rc=5
 
 ## bratul mod (ultimele 60 linii)
 == soak: 24h fara restart, cu optimizarile noastre
-   2026-12-12T11:50:22Z  heap 4G  esantion la 60s  port 25670
+   2026-12-12T11:50:53Z  heap 4G  esantion la 60s  port 25670
    flag-uri: G1, fara AlwaysPreTouch, -Xlog:gc
    java: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin/java
-   bratul MOD: 0 moduri, inclusiv al nostru
-   moduri: 0   pluginuri: 0
-   pid 2326, bootez...
-ESEC: nu a bootat
-    Error: VM option 'G1NewSizePercent' is experimental and must be enabled via -XX:+UnlockExperimentalVMOptions.
-    Error: The unlock option must precede 'G1NewSizePercent'.
-    Error: Could not create the Java Virtual Machine.
-    Error: A fatal exception has occurred. Program will exit.
+   jarul nu e pe disc, il aduc (fetch_servers catserver-1d8d6313)...
+   adus: catserver-1d8d6313.jar (7.7M)
+   jarul nostru nu e in lineup, il construiesc...
+ESEC: build_mod.sh a esuat. Bratul 'mod' fara mod nu e bratul mod.
+    ---------                     -------
+        89311                     36 files
+    == checks
+    ok   META-INF/mods.toml
+    ok   pack.mcmeta
+    MISS oxihybrid-native.properties
+    ok   ro/oxihybrid/core/OxiHybridCore.class
+    ok   oxihybrid-core.mixins.json
+    MISS natives/*.so
+    FAILED: jar is missing files listed above
+  (nici bratul vanilla nu poate rula fara jar de scos, deci comparatia
+   nu exista. Ies fara cifre.)
 
 ## bratul vanilla (ultimele 60 linii)
 == soak: 24h fara restart, cu optimizarile noastre
-   2026-12-12T11:50:22Z  heap 4G  esantion la 60s  port 25670
+   2026-12-12T11:50:56Z  heap 4G  esantion la 60s  port 25670
    flag-uri: G1, fara AlwaysPreTouch, -Xlog:gc
    java: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin/java
 ESEC: bratul vanilla nu a gasit jarul nostru in /home/runner/work/horasio/horasio/bench/live/soak-run/mods --
