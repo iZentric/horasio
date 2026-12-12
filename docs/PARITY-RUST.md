@@ -151,27 +151,88 @@ Deci **jarul e proiectat corect. Nu e produs.**
 
 ---
 
-## 5. Ce ar face `shipped` să fie 1 — și e o singură comandă
+## 5. Ce ar face `shipped` să fie 1 — și nu e un kernel nou
 
-Nu un kernel nou. Nu un mixin nou. Un **pas de build** care să producă jarul pe
-care `mods.toml` îl descrie deja:
+Nu un kernel nou. Nu un mixin nou. **Un jar care conține mixin-urile.**
 
+Am crezut la început că lipsește un pas de build. Nu lipsește: `tools/ci/build_mod.sh`
+construiește jarul, iar `.live/mod-jar.txt` păstrează dovada unui build reușit —
+1.640.451 bytes, `META-INF/mods.toml`, `oxihybrid-core.mixins.json`,
+`OxiHybridCore.class`, **9 librării native**. Și release-urile v0.1 / v0.2 sunt
+publicate, cu jar și SHA256.
+
+Ce lipsește e un **argument**, și `build_mod.sh` îl cere explicit la linia 102:
+
+```bash
+if [ -z "${MIXIN_SERVER_JAR:-}" ] || [ ! -f "${MIXIN_SERVER_JAR:-}" ]; then
+  echo "no MIXIN_SERVER_JAR: the mixin cannot be compiled, and this build"
+  echo "will produce a jar WITHOUT it."
+  MIXIN_OK=0
+fi
 ```
-gradle -p mods/oxihybrid-core jar   # sau: javac + jar cf, cu mods.toml și mixins.json în el
+
+Fără un jar care să conțină `org.spongepowered.asm.mixin.Mixin`, cele cinci fișiere
+din `core/mixin/` **nu se compilează**, `MIXIN_OK` devine 0, iar verificarea de
+accesibilitate de la final pică build-ul — pe drept, pentru că un jar cu toate
+`.so`-urile împachetate și fără consumator e exact jarul care raportează „nativ
+activ" și nu cheamă nimic.
+
+**Dovada că asta s-a întâmplat:** în `.live/mod-jar.txt`, lista `NEEDED` verificată
+de build conține `ok` pentru `META-INF/mods.toml`, `pack.mcmeta`,
+`oxihybrid-native.properties`, `OxiHybridCore.class`, `oxihybrid-core.mixins.json`
+și toate cele 9 `natives/*.so` — **și niciun rând pentru
+`ro/oxihybrid/core/mixin/*.class`.** Configul care numește mixin-urile e în jar;
+clasele pe care le numește, nu.
+
+### Cauza, măsurată pe cele cinci workflow-uri
+
+| workflow | cheamă `build_mod.sh` | setează `MIXIN_SERVER_JAR` |
+|---|---|---|
+| `hold.yml` | 11× | **da** (3×, și are pas de `fetch_mixin_jar.sh`) |
+| `measure-vps.yml` | 2× | **da** (1×) |
+| `build.yml` | 1× (doar un comentariu) | **nu** |
+| `live.yml` | 1× | **nu** |
+| `release.yml` | 1× | **nu** |
+
+`hold.yml` e singurul care face lucrurile în ordine — și e și singurul care nu
+ajunge niciodată acolo: pică în ~50 de secunde, înainte de build, pe
+`No files were found with the provided path: srv/mf/**`.
+
+Iar `release.yml` — workflow-ul care **publică** jarul — nu seta variabila. v0.1
+și v0.2 au ieșit cu succes; dacă mixin-urile au fost în ele, a fost pentru că
+variabila se întâmpla să fie în mediu, nu pentru că fișierul o cerea.
+
+### Al doilea bug, găsit în același fișier
+
+`release.yml:94` avea numărul de librării scris de mână:
+
+```bash
+grep -c '^library\.[0-9]*\.name=' /tmp/nat.txt | xargs -I{} test {} -eq 4 \
+  || { echo "FAILED: manifest does not name all four libraries"; exit 1; }
 ```
 
-Apoi, pe server, **același boot pe care îl facem deja** în jobul Arclight, cu
-jarul în `mods/`, și citit contorul din linia de shutdown pe care
-`VoxelShapeSweepMixin` o tipărește.
+Arborul are **9** (`library.count=9` în `.live/mod-jar.txt`). `-eq 4` era adevărat
+când a fost scris. Următorul tag ar fi picat cu „manifest does not name all four
+libraries" **pe un manifest care numește nouă, corect** — o verificare care
+măsoară trecutul în loc de artefact.
 
-**De ce nu l-am făcut aici:** `gradle` nu e instalat în sandbox și
-`native/kernels` compilează cu `cargo`, care există; un jar fără clasa `@Mod`
-încărcată nu dovedește nimic. Pasul cere fie un wrapper Gradle comis în arbore,
-fie `javac` + `jar` explicit în `build.yml` — ambele fezabile pe runner, niciuna
-fezabilă aici.
+### Ce am schimbat
 
-**Ce NU am:** cifra de la primul boot cu jarul încărcat. Până atunci,
-`VoxelShapeSweepMixin` rămâne `partial` — scris, neîncărcat — și o spun în tabel.
+1. **`build.yml`** — job nou `mod-jar`: descarcă adnotările Mixin
+   (`tools/ci/fetch_mixin_jar.sh`, trei hosturi, în ordine), rulează
+   `build_mod.sh` cu `MIXIN_SERVER_JAR`, apoi **deschide jarul** și pică dacă
+   `mixins.json` numește un mixin a cărui clasă nu e în arhivă. Numără
+   mixin-urile și librăriile ca `::notice`, ca cifra să fie în log.
+2. **`release.yml`** — același pas **înainte** de build, cu `MIXIN_SERVER_JAR`
+   în `$GITHUB_ENV`. Plus `-eq 4` înlocuit cu un calcul din manifest: fiecare
+   index `0..count-1` trebuie să aibă `.name` și `.platform`, fără goluri, iar
+   fiecare nume trebuie să existe ca fișier în jar.
+
+**Ce NU am dovedit:** că noul job trece. Branch-ul e divergent de `main`
+(2.696 de commituri într-o parte, 1.623 în cealaltă), iar `build.yml` se
+declanșează pe `push: branches: [main]` — un `gh workflow run` raportează ce e pe
+`main`, nu ce e pe branch. Deci dovada pentru reparație e prima rulare de pe un
+commit care conține schimbarea, și o spun ca atare.
 
 ---
 
