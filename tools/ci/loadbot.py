@@ -1010,6 +1010,29 @@ class Client:
                     #
                     # So: four per second, which is what a client sends while
                     # walking steadily, and the same total displacement.
+                    # OPEN, AND HONESTLY LABELLED.
+                    # ---------------------------
+                    # Five hypotheses have been tested and all five were wrong:
+                    #   1. two interleaved writes     -- only one write, under a lock
+                    #   2. threshold of 0             -- the guard changed nothing
+                    #   3. Client Settings uncompr.   -- `nosettings` fails the same
+                    #   4. coordinates off the base   -- `place` was fixed by this,
+                    #                                    `move` was not
+                    #   5. 20 packets/second          -- sending 4/second fails the same
+                    #
+                    # What IS known, from runs 48959754077 to 48961128334:
+                    #   * dig, place, swing, chat stay connected (alive=1, rtt=2)
+                    #   * move does not, and it is the only family that sends
+                    #     0x13 Position Look
+                    #   * the same run shows the collision hook counting 110k+
+                    #     sweeps, so the server is healthy while those four run
+                    #
+                    # The next experiment is not another theory about why 0x13
+                    # fails; it is to send 0x12 Position (25 bytes, no rotation)
+                    # instead. If 0x12 works and 0x13 does not, the fault is in
+                    # the two f32 fields or in how the server treats rotation
+                    # without a preceding position. If 0x12 also fails, 0x13 is
+                    # not the problem and the axis is wrong.
                     move_due = ticks % 5 == 0
                     if move and (not only or only == "move") and move_due:
                         # A SLOW CIRCLE AROUND WHERE THE SERVER SAYS WE ARE.

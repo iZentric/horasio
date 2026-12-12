@@ -224,6 +224,46 @@ spargă boot-ul și să-și spună numele, iar `require = 0` e opusul.
 | `mixins` | în `[[mods]]`, nu la nivel de top | altfel mixin-urile nu există pentru launcher |
 | `[[dependencies]]` | doar `forge` și `minecraft` | se încarcă pe Forge pur |
 
+### Botul de test: ce s-a dovedit și ce a rămas deschis
+
+Până azi, jobul `does a real server load it` raporta `success` cu un bot care
+**nu se conecta niciodată**. Ambele moduri eșuau la login, iar raportul tipărea
+`joined=False` fără ca nimeni să se uite. Deci „verde" însemna „serverul a
+pornit", nu „un jucător a intrat" — și orice cifră despre compresie dintr-un
+astfel de run era o absență, nu o măsurătoare.
+
+Asertiunea există acum: cel puțin un mod trebuie să raporteze `joined=True`, altfel
+jobul **pică**. Iar verdictul se scrie în `.live/mod-load.txt`, nu doar în stdout —
+logurile de job sunt URL-uri semnate care expiră, deci un verdict care trăiește
+doar acolo nu poate fi citat mai târziu.
+
+**Dovedit, pe un server real** (run `48961128334`):
+
+| mod | pachet trimis | rezultat |
+|---|---|---|
+| `dig` | Block Dig `0x1B` | `alive=1 rtt=2` |
+| `place` | Block Place `0x2E` | `alive=1 rtt=2` |
+| `swing` | Arm Animation `0x2C` | `alive=1 rtt=2` |
+| `chat` | Chat `0x03` | `alive=1 rtt=2` |
+| `move` | Position Look `0x13` | **cade**, `Index 5 out of bounds` |
+
+În același run, `collision sweeps: ~110336, 431 counted, native=true`. Deci
+serverul e sănătos cât timp rulează cele patru familii — hook-ul numără.
+
+**Deschis:** de ce `0x13` singur. Cinci ipoteze au fost testate și toate cinci au
+fost greșite — două scrieri intercalate (e o singură scriere, sub lock), pragul 0
+(guard-ul n-a schimbat nimic), Client Settings necomprimat (`nosettings` cade la
+fel), coordonate față de o bază inventată (asta a reparat `place`, nu `move`),
+20 de pachete pe secundă (4/secundă cade la fel).
+
+Următorul pas nu e a șasea teorie, ci un experiment care schimbă o singură
+variabilă: trimite `0x12` Position (25 octeți, fără rotație) în loc de `0x13`.
+Dacă `0x12` merge, vina e în cele două câmpuri `f32`; dacă nu, `0x13` nu e
+problema și axa de căutare e greșită. E scris și în sursă, la locul unde se
+decide, ca următorul care deschide fișierul să nu repete cele cinci presupuneri.
+
+---
+
 Ce **nu** s-a dovedit: că `PacketDeflateMixin` și `ChunkListReuseMixin` se aplică.
 Primul are redirect-uri cu `require = 0` și nu are încă un contor care să spună
 dacă a prins; al doilea la fel. `VoxelShapeSweepMixin` e singurul cu dovadă.
