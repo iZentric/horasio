@@ -10,16 +10,52 @@
 # plus boot.
 name: soak
 on:
+  # A `push` trigger, for the reason hold.yml documents at length: GitHub only
+  # registers a workflow after it has SEEN it in a push on a branch, and only
+  # registers the workflow_dispatch entry for the DEFAULT branch. soak.yml had
+  # nothing but workflow_dispatch, so:
+  #
+  #   gh workflow run soak.yml  ->  HTTP 404: Not Found
+  #
+  # while the file was tracked, valid YAML, and present in HEAD. That 404 is
+  # the real reason this project has zero 24h soak runs -- not a missing
+  # runner, not a broken script. A workflow whose only trigger is
+  # workflow_dispatch on a non-default branch cannot be started at all.
+  #
+  # The paths include this file so that editing it triggers a run, which is
+  # what makes the workflow exist as far as dispatch is concerned.
+  push:
+    paths:
+      - .github/workflows/soak.yml
+      - tools/ci/soak.sh
+      - tools/ci/soak_compare.py
   workflow_dispatch:
     inputs:
       hours:
         description: 'ore per brat (doua brate, deci totalul e dublu)'
         required: false
         default: '6'
+      runner:
+        description: 'runner pentru rularea lunga: ubuntu-latest sau self-hosted'
+        required: false
+        default: 'ubuntu-latest'
 
 jobs:
   soak:
-    runs-on: self-hosted
+    # WHERE THIS CAN RUN, AND WHY IT MATTERS
+    # --------------------------------------
+    # The real question -- "is it laggy after a full day" -- needs 24h and a
+    # self-hosted runner, because GitHub-hosted jobs are capped at 6 hours.
+    # Everything short of that fits on ubuntu-latest, and ubuntu-latest is
+    # where this project's runs actually succeed: mod-jar.yml boots real
+    # servers there on every push.
+    #
+    # So: the DEFAULT is ubuntu-latest, which can prove the harness works
+    # (two arms, two TSVs, one honest comparison) in well under the cap. Set
+    # runs-on to self-hosted via the input for the 24h run. A workflow that
+    # only schedules where the runner might not exist is a workflow that never
+    # tells you anything.
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
     timeout-minutes: 1500
     steps:
       - uses: actions/checkout@v4
@@ -48,8 +84,23 @@ jobs:
             [ -x "$j/java" ] && { export PATH="$j:$PATH"; export JAVA_HOME="$(dirname "$j")"; break; }
           done
           echo "java: $(command -v java || echo LIPSA)" >> "$GITHUB_STEP_SUMMARY"
-          echo "## bratul MOD (${{ inputs.hours || 6 }}h)" >> "$GITHUB_STEP_SUMMARY"
-          SOAK_ARM=mod SOAK_HOURS=${{ inputs.hours || 6 }} SOAK_SAMPLE=600 HEAP=4G \
+          # A push run is a SMOKE TEST, not a soak. It exists to prove the
+          # harness can boot two servers, take samples, and write two TSVs that
+          # compare.py can read -- in minutes, not hours. The hours default
+          # differs by trigger on purpose: 6h per arm on every push would mean
+          # a 12h job on every commit, which nobody would keep.
+          # SOAK_SECONDS, not SOAK_HOURS=0.05: bash arithmetic is integer-only
+          # and `$(( 0.05*3600 ))` is a syntax error, not 180. The script now
+          # rejects fractional HOURS with a message instead of dying later.
+          H="${{ inputs.hours }}"
+          if [ -z "$H" ]; then
+            export SOAK_SECONDS=240
+            echo "## bratul MOD (smoke, 240 s)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            export SOAK_HOURS="$H"
+            echo "## bratul MOD (${H}h)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          SOAK_ARM=mod SOAK_SAMPLE=60 HEAP=4G \
             bash tools/ci/soak.sh 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
           echo "rc=${PIPESTATUS[0]}" >> "$GITHUB_STEP_SUMMARY"
 
@@ -60,8 +111,15 @@ jobs:
           for j in "$HOME/.oxi-tools/jdk/bin" "$HOME"/.oxi-tools/jdk*/bin /usr/lib/jvm/*/bin; do
             [ -x "$j/java" ] && { export PATH="$j:$PATH"; export JAVA_HOME="$(dirname "$j")"; break; }
           done
-          echo "## bratul VANILLA (${{ inputs.hours || 6 }}h)" >> "$GITHUB_STEP_SUMMARY"
-          SOAK_ARM=vanilla SOAK_HOURS=${{ inputs.hours || 6 }} SOAK_SAMPLE=600 HEAP=4G \
+          H="${{ inputs.hours }}"
+          if [ -z "$H" ]; then
+            export SOAK_SECONDS=240
+            echo "## bratul VANILLA (smoke, 240 s)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            export SOAK_HOURS="$H"
+            echo "## bratul VANILLA (${H}h)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          SOAK_ARM=vanilla SOAK_SAMPLE=60 HEAP=4G \
             bash tools/ci/soak.sh 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
           echo "rc=${PIPESTATUS[0]}" >> "$GITHUB_STEP_SUMMARY"
 

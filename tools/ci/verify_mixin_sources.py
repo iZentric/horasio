@@ -488,6 +488,25 @@ def check_soak_has_two_arms():
     if "NU SE STIE" not in cmp_.read_text():
         return ("soak_compare.py does not say that one arm proves nothing; it "
                 "must refuse to produce a verdict")
+    # A WORKFLOW THAT CANNOT BE STARTED IS NOT A HARNESS.
+    # soak.yml had workflow_dispatch as its only trigger while living off the
+    # default branch, so `gh workflow run soak.yml` answered 404 forever and
+    # the project had zero 24h runs while the script looked finished. GitHub
+    # registers the dispatch entry only for workflows it has seen run, and it
+    # sees runs on the default branch. A push trigger is what creates that run.
+    if "  push:" not in w:
+        return ("soak workflow has no push trigger -- with workflow_dispatch "
+                "alone, and the file not on the default branch, gh workflow run "
+                "answers 404 and the soak can never start (hold.yml documents "
+                "this at length)")
+    if "inputs.runner" not in w:
+        return ("soak workflow has no runner input -- the default must be a "
+                "runner this repo has proven works (ubuntu-latest boots real "
+                "servers in mod-jar.yml), with self-hosted opt-in, otherwise "
+                "the workflow only schedules where the runner may not exist")
+    if "SOAK_SECONDS" not in s:
+        return ("soak.sh cannot express a short run -- SOAK_HOURS is "
+                "integer-only in bash, so a smoke test needs SOAK_SECONDS")
     return None
 
 

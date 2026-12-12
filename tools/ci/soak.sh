@@ -48,6 +48,23 @@ esac
 OUT="$ROOT/bench/live/SOAK-$ARM.txt"
 TSV="$ROOT/bench/live/SOAK-$ARM.tsv"
 HOURS="${SOAK_HOURS:-24}"
+# A smoke run cannot ask for 0.05 hours: bash arithmetic is integer-only, and
+# `$(( 0.05*3600 ))` is a syntax error, not 180 seconds. SOAK_SECONDS exists so
+# a short run can be expressed in the unit that actually works, and a fractional
+# HOURS is rejected with a message instead of dying at the deadline arithmetic
+# three hundred lines later.
+SECS="${SOAK_SECONDS:-}"
+if [ -z "$SECS" ]; then
+  case "$HOURS" in
+    *.*|*,*)
+      echo "SOAK_HOURS=$HOURS nu e intreg; foloseste SOAK_SECONDS=180 pentru o rulare scurta" >&2
+      exit 4 ;;
+  esac
+  SECS=$(( HOURS * 3600 ))
+fi
+case "$SECS" in
+  ''|*[!0-9]*) echo "SOAK_SECONDS trebuie sa fie un numar de secunde, nu '$SECS'" >&2; exit 4 ;;
+esac
 SAMPLE="${SOAK_SAMPLE:-600}"   # secunde între eșantioane
 HEAP="${HEAP:-4G}"
 PORT=25670
@@ -159,7 +176,7 @@ say "   boot: $BOOT"
 python3 "$ROOT/tools/ci/rcon.py" 127.0.0.1 "$RCON" soak "forceload add -48 -48 48 48" >/dev/null 2>&1
 say "   49 chunk-uri forceload. Incep esantioanele."
 
-END=$(( $(date +%s) + HOURS*3600 ))
+END=$(( $(date +%s) + SECS ))
 N=0
 FAILED=0
 printf "min\tuptime_s\ttick_ms\trss_mb\tcpu_pct\tgc_pauses\tgc_ms\n" >> "$TSV"
@@ -172,7 +189,7 @@ while [ "$(date +%s)" -lt "$END" ]; do
     break
   fi
   N=$((N+1))
-  UP=$(( $(date +%s) - END + HOURS*3600 ))
+  UP=$(( $(date +%s) - END + SECS ))
   TICK=$(python3 "$ROOT/tools/ci/rcon.py" 127.0.0.1 "$RCON" soak "forge tps" 2>/dev/null \
          | grep -oE "Mean tick time: [0-9.]+" | grep -oE "[0-9.]+" | head -1)
   RSS=$(awk '/VmRSS/{print int($2/1024)}' "/proc/$SRV/status" 2>/dev/null)
