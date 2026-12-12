@@ -1,46 +1,49 @@
 == what was actually in mods/
 total 13504
--rw-r--r-- 1 runner runner 13824333 Dec 12 09:25 oxihybrid-core-0.1.0.jar
+-rw-r--r-- 1 runner runner 13824333 Dec 12 09:30 oxihybrid-core-0.1.0.jar
 
 == our line (the whole point)
-[m[0m[09:26:37] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid backend: nativ activ (ABI 1)
+[m[0m[09:30:47] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid backend: nativ activ (ABI 1)
 
 == how many mods Forge constructed
 none
 
 == any line naming us, from any logger
-[m[0m[09:26:37] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid backend: nativ activ (ABI 1)
-[m[0m[09:26:37] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid hook: mixin config: unknown (NoSuchMethodException: org.spongepowered.asm.service.IMixinService.getMixinConfigs()) | collision counter=VoxelShapeSweepMixin | deflater-level-1=on (a JDK-only win, no Rust) | packet-source: NetworkManager.setInput (captured at the call site, no module flags); reflection fallback: packet input readable via Deflater.inputArray || NetworkManager: nicio metoda cu deflate/compress/flush (clasa net.minecraft.network.NetworkManager, 40 metode) || NetworkManager: niciun camp Deflater
+[m[0m[09:30:47] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid backend: nativ activ (ABI 1)
+[m[0m[09:30:47] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid hook: mixin config: unknown (NoSuchMethodException: org.spongepowered.asm.service.IMixinService.getMixinConfigs()) | collision counter=VoxelShapeSweepMixin | deflater-level-1=on (a JDK-only win, no Rust) | packet-source: NetworkManager.setInput (captured at the call site, no module flags); reflection fallback: packet input readable via Deflater.inputArray || NetworkManager: nicio metoda cu deflate/compress/flush (clasa net.minecraft.network.NetworkManager, 40 metode) || NetworkManager: niciun camp Deflater
 [m[OxiHybrid/native] afk_idle: kernel apelat: decizie AFK pe tot lotul, o singura intrare JNI pe tick
 [OxiHybrid/native] afk_idle: 1
-[0m[09:26:37] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid kernel: kernel apelat: 4 jucatori de proba, 3 decizii AFK si 1 in gratie; net_stage: 4 octeti incadrati corect si parsati la intoarcere
-[m[0m[09:26:37] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid granita: JNI crossing 33.69 ns, Java op 24.96 ns, native 0.06 ns/elem vs Java 109.37 ns/elem -- native wins from batch >= 1
-[m[0m[09:26:41] [main/INFO] [minecraft/SimpleReloadableResourceManager]: Reloading ResourceManager: Default, forge-1.16.5-36.2.39-universal.jar, oxihybrid-core-0.1.0.jar, server.jar
-[m[0m[09:26:45] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compress: UNPROVEN -- native=0 refusals=0 mismatch=0
-[m[0m[09:26:45] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compression level: 0 Deflater(s) at level 1, 0 left at the requested level -- OFF BY DESIGN (CompressLevelHook.enabled == false), packets use the JDK default. The redirect IS applied; the body declines to change the level until a byte count exists
-[m[0m[09:26:45] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: collision sweeps: ~0 (sampled 1 in 256), 0 counted, native=true
+[0m[09:30:47] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid kernel: kernel apelat: 4 jucatori de proba, 3 decizii AFK si 1 in gratie; net_stage: 4 octeti incadrati corect si parsati la intoarcere
+[m[0m[09:30:47] [modloading-worker-3/INFO] [OxiHybrid/Core/]: OxiHybrid granita: JNI crossing 218.15 ns, Java op 16.05 ns, native 0.05 ns/elem vs Java 14.51 ns/elem -- native wins from batch >= 16
+[m[0m[09:30:50] [main/INFO] [minecraft/SimpleReloadableResourceManager]: Reloading ResourceManager: Default, forge-1.16.5-36.2.39-universal.jar, oxihybrid-core-0.1.0.jar, server.jar
+Caused by: org.spongepowered.asm.mixin.injection.throwables.InjectionError: Critical injection failure: Redirector oxi$levelOne(IZ)Ljava/util/zip/Deflater; in oxihybrid-core.mixins.json:NetworkCompressMixin failed injection check, (0/1) succeeded. Scanned 1 target(s). Using refmap oxihybrid-core.refmap.json
+Caused by: org.spongepowered.asm.mixin.injection.throwables.InjectionError: Critical injection failure: Redirector oxi$levelOne(IZ)Ljava/util/zip/Deflater; in oxihybrid-core.mixins.json:NetworkCompressMixin failed injection check, (0/1) succeeded. Scanned 1 target(s). Using refmap oxihybrid-core.refmap.json
+Caused by: org.spongepowered.asm.mixin.injection.throwables.InjectionError: Critical injection failure: Redirector oxi$levelOne(IZ)Ljava/util/zip/Deflater; in oxihybrid-core.mixins.json:NetworkCompressMixin failed injection check, (0/1) succeeded. Scanned 1 target(s). Using refmap oxihybrid-core.refmap.json
+[m[0m[09:32:07] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compress: UNPROVEN -- native=0 refusals=0 mismatch=0
+[m[0m[09:32:07] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compression level: 0 Deflater(s) at level 1, 0 left at the requested level -- OFF BY DESIGN (CompressLevelHook.enabled == false), packets use the JDK default. The redirect IS applied; the body declines to change the level until a byte count exists
+[m[0m[09:32:07] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: collision sweeps: ~42496 (sampled 1 in 256), 166 counted, native=true
 
 == what the bot did
 -- vanilla
-  "framing": null,
-  "framing_note": null,
+  "framing": "raw",
+  "framing_note": "the first packet after Set Compression carried no data_length prefix (packet_len=26, first_bytes=02c7987880db983e); it is read raw, and later packets are decided one at a time",
   "rtt_samples": 0,
   "rtt_p50_ms": null,
   "rtt_p95_ms": null
 }
 -- nosettings
-  "framing": null,
-  "framing_note": null,
+  "framing": "raw",
+  "framing_note": "the first packet after Set Compression carried no data_length prefix (packet_len=26, first_bytes=02c7987880db983e); it is read raw, and later packets are decided one at a time",
   "rtt_samples": 0,
   "rtt_p50_ms": null,
   "rtt_p95_ms": null
 }
 -- hold
-  "framing": null,
-  "framing_note": null,
-  "rtt_samples": 0,
-  "rtt_p50_ms": null,
-  "rtt_p95_ms": null
+  "framing": "raw",
+  "framing_note": "the first packet after Set Compression carried no data_length prefix (packet_len=26, first_bytes=02c7987880db983e); it is read raw, and later packets are decided one at a time",
+  "rtt_samples": 2,
+  "rtt_p50_ms": 0.03,
+  "rtt_p95_ms": 0.04
 }
 -- fml
   "framing": null,
@@ -51,30 +54,102 @@ none
 }
 
 == did it reach Done
+[m[0m[09:31:01] [Server thread/INFO] [minecraft/DedicatedServer]: Done (7.441s)! For help, type "help"
 
 == tail
+	at org.spongepowered.asm.mixin.transformer.MixinApplicatorStandard.apply(MixinApplicatorStandard.java:325) ~[mixin-0.8.4.jar:0.8.4+Jenkins-b308.git-2accda5000f7602229606b39437565542cc6fba4] {}
+	at org.spongepowered.asm.mixin.transformer.TargetClassContext.apply(TargetClassContext.java:383) ~[mixin-0.8.4.jar:0.8.4+Jenkins-b308.git-2accda5000f7602229606b39437565542cc6fba4] {}
+	at org.spongepowered.asm.mixin.transformer.TargetClassContext.applyMixins(TargetClassContext.java:365) ~[mixin-0.8.4.jar:0.8.4+Jenkins-b308.git-2accda5000f7602229606b39437565542cc6fba4] {}
 	at org.spongepowered.asm.mixin.transformer.MixinProcessor.applyMixins(MixinProcessor.java:363) ~[mixin-0.8.4.jar:0.8.4+Jenkins-b308.git-2accda5000f7602229606b39437565542cc6fba4] {}
-	at org.spongepowered.asm.mixin.transformer.MixinTransformer.transformClass(MixinTransformer.java:250) ~[mixin-0.8.4.jar:0.8.4+Jenkins-b308.git-2accda5000f7602229606b39437565542cc6fba4] {}
-	at org.spongepowered.asm.service.modlauncher.MixinTransformationHandler.processClass(MixinTransformationHandler.java:131) ~[mixin-0.8.4.jar:0.8.4+Jenkins-b308.git-2accda5000f7602229606b39437565542cc6fba4] {}
-	at org.spongepowered.asm.launch.MixinLaunchPluginLegacy.processClass(MixinLaunchPluginLegacy.java:131) ~[mixin-0.8.4.jar:0.8.4+Jenkins-b308.git-2accda5000f7602229606b39437565542cc6fba4] {}
-	at cpw.mods.modlauncher.serviceapi.ILaunchPluginService.processClassWithFlags(ILaunchPluginService.java:154) ~[modlauncher-8.1.3.jar:8.1.3+8.1.3+main-8.1.x.c94d18ec] {}
-	at cpw.mods.modlauncher.LaunchPluginHandler.offerClassNodeToPlugins(LaunchPluginHandler.java:85) ~[modlauncher-8.1.3.jar:?] {}
-	at cpw.mods.modlauncher.ClassTransformer.transform(ClassTransformer.java:120) ~[modlauncher-8.1.3.jar:?] {}
-	at cpw.mods.modlauncher.TransformingClassLoader$DelegatedClassLoader.findClass(TransformingClassLoader.java:265) ~[modlauncher-8.1.3.jar:?] {}
-	at cpw.mods.modlauncher.TransformingClassLoader.loadClass(TransformingClassLoader.java:136) ~[modlauncher-8.1.3.jar:?] {re:classloading}
-	at cpw.mods.modlauncher.TransformingClassLoader.loadClass(TransformingClassLoader.java:98) ~[modlauncher-8.1.3.jar:?] {re:classloading}
-	at java.lang.ClassLoader.loadClass(ClassLoader.java:527) ~[?:?] {}
-	at net.minecraft.server.dedicated.DedicatedServer.handler$bad000$arclight$loadPlugins(DedicatedServerMixin.java:637) ~[?:?] {re:mixin,pl:accesstransformer:B,re:classloading,pl:accesstransformer:B,pl:mixin:APP:mixins.arclight.core.json:server.dedicated.DedicatedServerMixin,pl:mixin:A}
-	at net.minecraft.server.dedicated.DedicatedServer.func_71197_b(DedicatedServerMixin.java:160) ~[?:?] {re:mixin,pl:accesstransformer:B,re:classloading,pl:accesstransformer:B,pl:mixin:APP:mixins.arclight.core.json:server.dedicated.DedicatedServerMixin,pl:mixin:A}
-	at net.minecraft.server.MinecraftServer.func_240802_v_(MinecraftServerMixin.java:1879) ~[?:?] {re:mixin,pl:accesstransformer:B,pl:runtimedistcleaner:A,re:classloading,pl:accesstransformer:B,pl:mixin:APP:mixins.arclight.core.json:server.MinecraftServerMixin,pl:mixin:A,pl:runtimedistcleaner:A}
-	at net.minecraft.server.MinecraftServer.func_240783_a_(MinecraftServerMixin.java:232) ~[?:?] {re:mixin,pl:accesstransformer:B,pl:runtimedistcleaner:A,re:classloading,pl:accesstransformer:B,pl:mixin:APP:mixins.arclight.core.json:server.MinecraftServerMixin,pl:mixin:A,pl:runtimedistcleaner:A}
-	at java.lang.Thread.run(Thread.java:829) [?:?] {}
-[m[1;31m[09:26:45] [Server thread/FATAL] [forge/ForgeMod]: Preparing crash report with UUID 813a8a70-bd7f-4399-9a3f-3c51acbffb9f
-[m[1;31m[09:26:45] [Server thread/ERROR] [minecraft/MinecraftServer]: This crash report has been saved to: /home/runner/work/horasio/horasio/srv/./crash-reports/crash-2026-12-12_09.26.45-server.txt
-[m[0m[09:26:45] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
-[m[0m[09:26:45] [Server thread/INFO] [minecraft/MinecraftServer]: Saving players
-[m[0m[09:26:45] [Server thread/INFO] [minecraft/MinecraftServer]: Saving worlds
-[m[0m[09:26:45] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compress: UNPROVEN -- native=0 refusals=0 mismatch=0
-[m[0m[09:26:45] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compression level: 0 Deflater(s) at level 1, 0 left at the requested level -- OFF BY DESIGN (CompressLevelHook.enabled == false), packets use the JDK default. The redirect IS applied; the body declines to change the level until a byte count exists
-[m[0m[09:26:45] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: collision sweeps: ~0 (sampled 1 in 256), 0 counted, native=true
+	... 24 more
+[m[0m[09:31:33] [Server thread/INFO] [minecraft/ServerPlayNetHandler]: OxiBot00 lost connection: Disconnected
+[m[0m[09:31:33] [Server thread/INFO] [minecraft/DedicatedServer]: OxiBot00 left the game
+[m[0m[09:31:33] [User Authenticator #4/INFO] [minecraft/ServerLoginNetHandler]: UUID of player OxiBot00 is c7987880-db98-3e41-8963-2fa80ba0d44c
+[m[0m[09:32:03] [Server thread/INFO] [minecraft/ServerLoginNetHandler]: com.mojang.authlib.GameProfile@6f2add20[id=c7987880-db98-3e41-8963-2fa80ba0d44c,name=OxiBot00,properties={},legacy=false] (/127.0.0.1:45760) lost connection: Timed out
+[m[0m[09:32:07] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compress: UNPROVEN -- native=0 refusals=0 mismatch=0
+[m[0m[09:32:07] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: packet compression level: 0 Deflater(s) at level 1, 0 left at the requested level -- OFF BY DESIGN (CompressLevelHook.enabled == false), packets use the JDK default. The redirect IS applied; the body declines to change the level until a byte count exists
+[m[0m[09:32:07] [oxihybrid-hook-summary/INFO] [OxiHybrid/Core/]: OxiHybrid hook: collision sweeps: ~42496 (sampled 1 in 256), 166 counted, native=true
+[m[0m[09:32:07] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
+[m[0m[09:32:07] [Server thread/INFO] [minecraft/MinecraftServer]: Saving players
+[m[0m[09:32:07] [Server thread/INFO] [minecraft/MinecraftServer]: Saving worlds
+[m[0m[09:32:07] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[m[0m[09:32:07] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[m[0m[09:32:07] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world/DIM-1]'/minecraft:the_nether
+[m[0m[09:32:07] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[m[0m[09:32:07] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world/DIM1]'/minecraft:the_end
+[m[0m[09:32:07] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[m[0m[09:32:07] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[m[0m[09:32:07] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[m[0m[09:32:07] [Server thread/INFO] [minecraft/ChunkManager]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
 [m
+== the first exception, from its head
+  Extra com/mojang/datafixers/types/Type$FieldNotFoundException.class
+  Extra com/mojang/datafixers/types/Type$Mu.class
+  Extra com/mojang/datafixers/types/Type$TypeError.class
+  Extra com/mojang/datafixers/types/Type$TypeMatcher.class
+  Extra com/mojang/datafixers/types/Type.class
+  Data  com/mojang/datafixers/types/constant/
+  Extra com/mojang/datafixers/types/constant/EmptyPart.class
+  Extra com/mojang/datafixers/types/constant/EmptyPartPassthrough.class
+  Data  com/mojang/datafixers/types/families/
+  Extra com/mojang/datafixers/types/families/Algebra.class
+  Extra com/mojang/datafixers/types/families/ListAlgebra.class
+  Extra com/mojang/datafixers/types/families/RecursiveTypeFamily.class
+  Extra com/mojang/datafixers/types/families/TypeFamily.class
+  Data  com/mojang/datafixers/types/templates/
+  Extra com/mojang/datafixers/types/templates/Check$1.class
+  Extra com/mojang/datafixers/types/templates/Check$CheckType.class
+  Extra com/mojang/datafixers/types/templates/Check.class
+  Extra com/mojang/datafixers/types/templates/CompoundList$CompoundListType.class
+  Extra com/mojang/datafixers/types/templates/CompoundList.class
+  Extra com/mojang/datafixers/types/templates/Const$1.class
+  Extra com/mojang/datafixers/types/templates/Const$PrimitiveType.class
+  Extra com/mojang/datafixers/types/templates/Const.class
+  Extra com/mojang/datafixers/types/templates/Hook$HookFunction$1.class
+  Extra com/mojang/datafixers/types/templates/Hook$HookFunction.class
+  Extra com/mojang/datafixers/types/templates/Hook$HookType$1.class
+  Extra com/mojang/datafixers/types/templates/Hook$HookType.class
+  Extra com/mojang/datafixers/types/templates/Hook.class
+  Extra com/mojang/datafixers/types/templates/List$1.class
+  Extra com/mojang/datafixers/types/templates/List$ListType.class
+  Extra com/mojang/datafixers/types/templates/List.class
+  Extra com/mojang/datafixers/types/templates/Named$NamedType$1.class
+  Extra com/mojang/datafixers/types/templates/Named$NamedType.class
+  Extra com/mojang/datafixers/types/templates/Named.class
+  Extra com/mojang/datafixers/types/templates/Product$1.class
+  Extra com/mojang/datafixers/types/templates/Product$2.class
+  Extra com/mojang/datafixers/types/templates/Product$ProductType.class
+  Extra com/mojang/datafixers/types/templates/Product.class
+  Extra com/mojang/datafixers/types/templates/RecursivePoint$1.class
+  Extra com/mojang/datafixers/types/templates/RecursivePoint$RecursivePointType$1.class
+  Extra com/mojang/datafixers/types/templates/RecursivePoint$RecursivePointType.class
+
+== who got in
+-- vanilla
+   joined=1 alive=0 framing=raw rtt=0
+   error: kicked after join: b'\xb8\x01{"translate":"disconnect.genericReason","with":["Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out'
+   threshold=256 frames_sent=3
+     pid=0x0 len=17 head=1000f20509313237 thr=None
+     pid=0x0 len=11 head=0a00084f7869426f thr=None
+     pid=0x5 len=14 head=0d000505726f5f52 thr=256
+-- nosettings
+   joined=1 alive=0 framing=raw rtt=0
+   error: kicked after join: b'\xb8\x01{"translate":"disconnect.genericReason","with":["Internal Exception: io.netty.handler.codec.DecoderException: java.lang.IndexOutOfBoundsException: Index 5 out'
+   threshold=256 frames_sent=3
+     pid=0x0 len=17 head=1000f20509313237 thr=None
+     pid=0x0 len=11 head=0a00084f7869426f thr=None
+     pid=0x5 len=14 head=0d000505726f5f52 thr=256
+-- hold
+   joined=1 alive=1 framing=raw rtt=2
+   threshold=256 frames_sent=6
+     pid=0x5 len=14 head=0d000505726f5f52 thr=256
+     pid=0x0 len=4 head=03000001 thr=256
+     pid=0x10 len=11 head=0a00100000000000 thr=256
+     pid=0x10 len=11 head=0a00100000000000 thr=256
+-- fml
+   joined=0 alive=0 framing=None rtt=0
+   error: EOFError: connection closed
+   threshold=None frames_sent=2
+     pid=0x0 len=23 head=1600f2050f313237 thr=None
+     pid=0x0 len=11 head=0a00084f7869426f thr=None
+players that got in: 3 of 4
