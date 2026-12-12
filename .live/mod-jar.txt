@@ -5,6 +5,7 @@ jar is how class-loading conflicts start
 sources include the mixin: 5 file(s)
 compiling 24 sources (decision layer)
 minecraft stubs only; the annotations come from the real jar
+mixin classes merged into the jar input: 5 file(s)
 mixin compiled against mixin.jar
 mixin annotations from mixin.jar
 == running the compression proof
@@ -57,74 +58,79 @@ library.name=liboxihybrid_long_map.so
 library.platform=linux-x86_64
 native.count=12
 packed the mixin config: oxihybrid-core.mixins.json
-jar will contain 47 entries, all named
+jar will contain 52 entries, all named
 ok   the jar contains no net/minecraft, net/minecraftforge or com/mojang class
 ok   manifest names the mixin config: MixinConfigs: oxihybrid-core.mixins.json
-== built mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar (13818431 bytes)
+== built mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar (13823570 bytes)
 Archive:  mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar
   Length      Date    Time    Name
 ---------  ---------- -----   ----
-     2382  2026-12-12 07:46   ro/oxihybrid/longmap/NativeLongMap.class
-     2477  2026-12-12 07:46   ro/oxihybrid/parity/CollisionKernel.class
-     2189  2026-12-12 07:46   ro/oxihybrid/parity/PairSeam.class
-     3087  2026-12-12 07:46   ro/oxihybrid/parity/ParityOracle.class
-     1111  2026-12-12 07:46   ro/oxihybrid/parity/CollisionKernel$Codes.class
-     5790  2026-12-12 07:46   ro/oxihybrid/jni/NativeLoader.class
-      604  2026-12-12 07:46   ro/oxihybrid/jni/NativeBindings.class
-     7777  2026-12-12 07:46   ro/oxihybrid/core/NativeProbe.class
-     1146  2026-12-12 07:46   ro/oxihybrid/core/backend/Backend.class
-     1899  2026-12-12 07:46   ro/oxihybrid/core/backend/BackendSelector$Probe.class
-     3149  2026-12-12 07:46   ro/oxihybrid/core/backend/BackendSelector.class
-     2219  2026-12-12 07:46   ro/oxihybrid/core/net/DeflaterInput.class
-     1390  2026-12-12 07:46   ro/oxihybrid/core/net/PacketAdmit.class
-     2672  2026-12-12 07:46   ro/oxihybrid/core/net/MethodProbe.class
-     4988  2026-12-12 07:46   ro/oxihybrid/core/net/PacketCompressProof.class
-      615  2026-12-12 07:46   ro/oxihybrid/core/net/PacketCompressHook$1.class
-     4376  2026-12-12 07:46   ro/oxihybrid/core/net/PacketCompressHook.class
-     1997  2026-12-12 07:46   ro/oxihybrid/core/net/PacketBuffers.class
-     1634  2026-12-12 07:46   ro/oxihybrid/core/hook/CompressLevelHook.class
-     1636  2026-12-12 07:46   ro/oxihybrid/core/hook/CallEconomy$Profile.class
-     3766  2026-12-12 07:46   ro/oxihybrid/core/hook/CallEconomy.class
-     1205  2026-12-12 07:46   ro/oxihybrid/core/hook/EntityBoxHook.class
-     1610  2026-12-12 07:46   ro/oxihybrid/core/NativePerf.class
-      607  2026-12-12 07:46   ro/oxihybrid/core/NativeSelfTest$Report.class
-     1205  2026-12-12 07:46   ro/oxihybrid/core/essentials/EssentialsAfkProvider.class
-     2247  2026-12-12 07:46   ro/oxihybrid/core/essentials/EssentialsAfkProvider$Handler.class
-      269  2026-12-12 07:46   ro/oxihybrid/core/essentials/EssentialsAfkProvider$1.class
-     5810  2026-12-12 07:46   ro/oxihybrid/core/OxiHybridCore.class
-     1822  2026-12-12 07:46   ro/oxihybrid/core/NativeLibrary.class
-     4098  2026-12-12 07:46   ro/oxihybrid/core/NativeSelfTest.class
-      982  2026-12-12 07:46   ro/oxihybrid/core/BackendState.class
-     3077  2026-12-12 07:46   META-INF/mods.toml
-      425  2026-12-12 07:46   pack.mcmeta
-      375  2026-12-12 07:46   oxihybrid-core.mixins.json
-     1053  2026-12-12 07:46   oxihybrid-native.properties
-  4460104  2026-12-12 07:46   natives/liboxihybrid_packet_admit.so
-  4460184  2026-12-12 07:46   natives/liboxihybrid_tick_budget.so
-  4466848  2026-12-12 07:46   natives/liboxihybrid_entity_cull.so
-  4619000  2026-12-12 07:46   natives/liboxihybrid_packet_zlib.so
-  4489344  2026-12-12 07:46   natives/liboxihybrid_worldgen_noise.so
-  4460696  2026-12-12 07:46   natives/liboxihybrid_clumps_xp.so
-  4467040  2026-12-12 07:46   natives/liboxihybrid_afk_idle.so
-  4466456  2026-12-12 07:46   natives/liboxihybrid_stove_cook.so
-  4477312  2026-12-12 07:46   natives/liboxihybrid_spatial_hash.so
-  4476648  2026-12-12 07:46   natives/liboxihybrid_long_map.so
-  4460704  2026-12-12 07:46   natives/liboxihybrid_tick_loop.so
-  4474336  2026-12-12 07:46   natives/liboxihybrid_net_stage.so
-      130  2026-12-12 07:46   META-INF/MANIFEST.MF
+     1111  2026-12-12 07:49   ro/oxihybrid/parity/CollisionKernel$Codes.class
+     2189  2026-12-12 07:49   ro/oxihybrid/parity/PairSeam.class
+     3087  2026-12-12 07:49   ro/oxihybrid/parity/ParityOracle.class
+     2477  2026-12-12 07:49   ro/oxihybrid/parity/CollisionKernel.class
+      604  2026-12-12 07:49   ro/oxihybrid/jni/NativeBindings.class
+     5790  2026-12-12 07:49   ro/oxihybrid/jni/NativeLoader.class
+      269  2026-12-12 07:49   ro/oxihybrid/core/essentials/EssentialsAfkProvider$1.class
+     1205  2026-12-12 07:49   ro/oxihybrid/core/essentials/EssentialsAfkProvider.class
+     2247  2026-12-12 07:49   ro/oxihybrid/core/essentials/EssentialsAfkProvider$Handler.class
+      607  2026-12-12 07:49   ro/oxihybrid/core/NativeSelfTest$Report.class
+     1610  2026-12-12 07:49   ro/oxihybrid/core/NativePerf.class
+     4098  2026-12-12 07:49   ro/oxihybrid/core/NativeSelfTest.class
+     7777  2026-12-12 07:49   ro/oxihybrid/core/NativeProbe.class
+      982  2026-12-12 07:49   ro/oxihybrid/core/BackendState.class
+     2219  2026-12-12 07:49   ro/oxihybrid/core/net/DeflaterInput.class
+     1997  2026-12-12 07:49   ro/oxihybrid/core/net/PacketBuffers.class
+      615  2026-12-12 07:49   ro/oxihybrid/core/net/PacketCompressHook$1.class
+     4988  2026-12-12 07:49   ro/oxihybrid/core/net/PacketCompressProof.class
+     2672  2026-12-12 07:49   ro/oxihybrid/core/net/MethodProbe.class
+     1390  2026-12-12 07:49   ro/oxihybrid/core/net/PacketAdmit.class
+     4376  2026-12-12 07:49   ro/oxihybrid/core/net/PacketCompressHook.class
+     1205  2026-12-12 07:49   ro/oxihybrid/core/hook/EntityBoxHook.class
+     3766  2026-12-12 07:49   ro/oxihybrid/core/hook/CallEconomy.class
+     1634  2026-12-12 07:49   ro/oxihybrid/core/hook/CompressLevelHook.class
+     1636  2026-12-12 07:49   ro/oxihybrid/core/hook/CallEconomy$Profile.class
+     5810  2026-12-12 07:49   ro/oxihybrid/core/OxiHybridCore.class
+     1146  2026-12-12 07:49   ro/oxihybrid/core/backend/Backend.class
+     1899  2026-12-12 07:49   ro/oxihybrid/core/backend/BackendSelector$Probe.class
+     3149  2026-12-12 07:49   ro/oxihybrid/core/backend/BackendSelector.class
+      852  2026-12-12 07:49   ro/oxihybrid/core/mixin/NetworkCompressMixin.class
+     2767  2026-12-12 07:49   ro/oxihybrid/core/mixin/PacketDeflateMixin.class
+     1383  2026-12-12 07:49   ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.class
+     1384  2026-12-12 07:49   ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.class
+     1944  2026-12-12 07:49   ro/oxihybrid/core/mixin/ChunkListReuseMixin.class
+     1822  2026-12-12 07:49   ro/oxihybrid/core/NativeLibrary.class
+     2382  2026-12-12 07:49   ro/oxihybrid/longmap/NativeLongMap.class
+     3077  2026-12-12 07:49   META-INF/mods.toml
+      425  2026-12-12 07:49   pack.mcmeta
+      375  2026-12-12 07:49   oxihybrid-core.mixins.json
+     1053  2026-12-12 07:49   oxihybrid-native.properties
+  4619000  2026-12-12 07:49   natives/liboxihybrid_packet_zlib.so
+  4467040  2026-12-12 07:49   natives/liboxihybrid_afk_idle.so
+  4460696  2026-12-12 07:49   natives/liboxihybrid_clumps_xp.so
+  4466848  2026-12-12 07:49   natives/liboxihybrid_entity_cull.so
+  4466456  2026-12-12 07:49   natives/liboxihybrid_stove_cook.so
+  4460104  2026-12-12 07:49   natives/liboxihybrid_packet_admit.so
+  4474336  2026-12-12 07:49   natives/liboxihybrid_net_stage.so
+  4489344  2026-12-12 07:49   natives/liboxihybrid_worldgen_noise.so
+  4476648  2026-12-12 07:49   natives/liboxihybrid_long_map.so
+  4460184  2026-12-12 07:49   natives/liboxihybrid_tick_budget.so
+  4477312  2026-12-12 07:49   natives/liboxihybrid_spatial_hash.so
+  4460704  2026-12-12 07:49   natives/liboxihybrid_tick_loop.so
+      130  2026-12-12 07:49   META-INF/MANIFEST.MF
 ---------                     -------
- 53860491                     48 files
+ 53868821                     53 files
 == checks
 ok   META-INF/mods.toml
 ok   pack.mcmeta
 ok   oxihybrid-native.properties
 ok   ro/oxihybrid/core/OxiHybridCore.class
 ok   oxihybrid-core.mixins.json
-MISS ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.class
-MISS ro/oxihybrid/core/mixin/NetworkCompressMixin.class
-MISS ro/oxihybrid/core/mixin/PacketDeflateMixin.class
-MISS ro/oxihybrid/core/mixin/ChunkListReuseMixin.class
-MISS ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.class
+ok   ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.class
+ok   ro/oxihybrid/core/mixin/NetworkCompressMixin.class
+ok   ro/oxihybrid/core/mixin/PacketDeflateMixin.class
+ok   ro/oxihybrid/core/mixin/ChunkListReuseMixin.class
+ok   ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.class
 ok   ro/oxihybrid/core/hook/EntityBoxHook.class
 ok   natives/liboxihybrid_afk_idle.so
 ok   natives/liboxihybrid_clumps_xp.so
@@ -138,5 +144,20 @@ ok   natives/liboxihybrid_stove_cook.so
 ok   natives/liboxihybrid_tick_budget.so
 ok   natives/liboxihybrid_tick_loop.so
 ok   natives/liboxihybrid_worldgen_noise.so
-FAILED: jar is missing files listed above
+all required entries present
+== mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar
+  12 native libraries packed
+  6 class file(s) mention `native`; 6 declare a symbol the packed .so exports
+    ro/oxihybrid/jni/NativeBindings.class  ->  Java_ro_oxihybrid_jni_NativeBindings_*
+    ro/oxihybrid/core/NativePerf.class  ->  Java_ro_oxihybrid_core_NativePerf_*
+    ro/oxihybrid/core/NativeProbe.class  ->  Java_ro_oxihybrid_core_NativeProbe_*
+    ro/oxihybrid/core/net/PacketAdmit.class  ->  Java_ro_oxihybrid_core_net_PacketAdmit_*
+    ro/oxihybrid/core/NativeLibrary.class  ->  Java_ro_oxihybrid_core_NativeLibrary_*
+    ro/oxihybrid/longmap/NativeLongMap.class  ->  Java_ro_oxihybrid_longmap_NativeLongMap_*
+    called from: ro/oxihybrid/core/NativeSelfTest.class, ro/oxihybrid/jni/NativeLoader.class, ro/oxihybrid/parity/PairSeam.class, ro/oxihybrid/parity/ParityOracle.class
+    called from: ro/oxihybrid/core/hook/CallEconomy.class
+    called from: ro/oxihybrid/core/OxiHybridCore.class, ro/oxihybrid/core/hook/CallEconomy.class
+  FAIL ro/oxihybrid/core/net/PacketAdmit.class is in the jar and no class refers to it,
+        and it is not in unwired-native.txt with a reason
+FAILED: the jar contains Rust that nothing in it can call
 exit=1
