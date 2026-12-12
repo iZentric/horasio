@@ -203,17 +203,13 @@ final class CallEconomyTest {
 
     private static CallEconomy.Profile profile(double crossing, double nativePerElem,
                                                double javaPerElem, int threshold) {
-        // The constructor is package-private on purpose: a Profile is something
-        // the measurement makes, not something a caller invents.
-        try {
-            final java.lang.reflect.Constructor<CallEconomy.Profile> c =
-                    CallEconomy.Profile.class.getDeclaredConstructor(
-                            double.class, double.class, double.class, double.class,
-                            int.class, int.class);
-            c.setAccessible(true);
-            return c.newInstance(crossing, 0.0, nativePerElem, javaPerElem, threshold, 0);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError("Profile could not be constructed for the test", e);
-        }
+        // Constructorul lui Profile e package-private pe motiv: un Profile e
+        // ceva ce face masuratoarea, nu ceva ce inventeaza un apelant. Testul
+        // e in acelasi pachet, deci il poate chema direct -- fara reflectie.
+        // Prima versiune folosea getDeclaredConstructor + setAccessible, care
+        // ar fi mers, dar e o unealta pentru altceva si aici nu dovedeste nimic
+        // in plus.
+        return new CallEconomy.Profile(crossing, 0.0, nativePerElem, javaPerElem,
+                threshold, 0);
     }
 }

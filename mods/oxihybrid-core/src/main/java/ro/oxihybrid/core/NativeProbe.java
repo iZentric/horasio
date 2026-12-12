@@ -20,7 +20,7 @@ import java.util.Properties;
  * Un mod care încearcă să-și procure singur binare de pe rețea la pornire e un
  * mod pe care nu l-ai vrea pe server.
  */
-final class NativeProbe {
+public final class NativeProbe {
 
     /**
      * Numele fișierului de metadate din jar. E scris de build când împachetează
