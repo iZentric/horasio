@@ -1,0 +1,58 @@
+hold: no receipt -- the run failed before a server booted
+diagnostics: .live/hold-diag.txt (committed by the step above)
+
+the compiler's words, last 40 lines of build_mod.log:
+        130  2026-12-12 07:54   META-INF/MANIFEST.MF
+  ---------                     -------
+   42556597                     53 files
+  == checks
+  ok   META-INF/mods.toml
+  ok   pack.mcmeta
+  ok   oxihybrid-native.properties
+  ok   ro/oxihybrid/core/OxiHybridCore.class
+  ok   oxihybrid-core.mixins.json
+  ok   ro/oxihybrid/core/mixin/VoxelShapeSweepMixin.class
+  ok   ro/oxihybrid/core/mixin/NetworkCompressMixin.class
+  ok   ro/oxihybrid/core/mixin/PacketDeflateMixin.class
+  ok   ro/oxihybrid/core/mixin/ChunkListReuseMixin.class
+  ok   ro/oxihybrid/core/mixin/PlayerTrackingSetMixin.class
+  ok   ro/oxihybrid/core/hook/EntityBoxHook.class
+  ok   natives/liboxihybrid_afk_idle.so
+  ok   natives/liboxihybrid_clumps_xp.so
+  ok   natives/liboxihybrid_entity_cull.so
+  ok   natives/liboxihybrid_long_map.so
+  ok   natives/liboxihybrid_net_stage.so
+  ok   natives/liboxihybrid_packet_admit.so
+  ok   natives/liboxihybrid_packet_zlib.so
+  ok   natives/liboxihybrid_spatial_hash.so
+  ok   natives/liboxihybrid_stove_cook.so
+  ok   natives/liboxihybrid_tick_budget.so
+  ok   natives/liboxihybrid_tick_loop.so
+  ok   natives/liboxihybrid_worldgen_noise.so
+  all required entries present
+  == mods/oxihybrid-core/build/libs/oxihybrid-core-0.1.0.jar
+    12 native libraries packed
+    6 class file(s) mention `native`; 6 declare a symbol the packed .so exports
+      ro/oxihybrid/longmap/NativeLongMap.class  ->  Java_ro_oxihybrid_longmap_NativeLongMap_*
+      ro/oxihybrid/jni/NativeBindings.class  ->  Java_ro_oxihybrid_jni_NativeBindings_*
+      ro/oxihybrid/core/NativeProbe.class  ->  Java_ro_oxihybrid_core_NativeProbe_*
+      ro/oxihybrid/core/net/PacketAdmit.class  ->  Java_ro_oxihybrid_core_net_PacketAdmit_*
+      ro/oxihybrid/core/NativePerf.class  ->  Java_ro_oxihybrid_core_NativePerf_*
+      ro/oxihybrid/core/NativeLibrary.class  ->  Java_ro_oxihybrid_core_NativeLibrary_*
+    FAIL ro/oxihybrid/longmap/NativeLongMap.class is in the jar and no class refers to it,
+          and it is not in unwired-native.txt with a reason
+  FAILED: the jar contains Rust that nothing in it can call
+
+the cargo verdict, last 12 lines:
+  [0m[1m[38;5;12m13[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse oxihybrid_worldgen_noise::random::RandomImpl;[0m
+  [0m   [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [0m   [0m[0m[1m[38;5;12m|[0m
+  [0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_imports)]` on by default[0m
+  
+  [1m[32m   Compiling[0m oxi-host v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/host)
+  [1m[32m   Compiling[0m oxihybrid-net-stage v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/net_stage)
+  [1m[32m   Compiling[0m oxihybrid-spatial-hash v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/spatial_hash)
+  [1m[32m   Compiling[0m oxihybrid-packet-admit v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/packet_admit)
+  [1m[32m   Compiling[0m oxihybrid-long-map v0.1.0 (/home/runner/work/horasio/horasio/native/kernels/long_map)
+  [1m[33mwarning[0m[1m:[0m `oxihybrid-worldgen-noise` (bin "noise_bench") generated 1 warning (run `cargo fix --bin "noise_bench"` to apply 1 suggestion)
+  [1m[32m    Finished[0m `release` profile [optimized] target(s) in 5.01s
