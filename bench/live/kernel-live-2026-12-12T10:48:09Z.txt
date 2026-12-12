@@ -1,0 +1,24 @@
+== kernel-live: does Rust touch a real packet
+   java: openjdk version "11.0.33.1" 2026-11-17
+== compiling the decision layer (18 sources, no Minecraf)
+   compiled 25 sources
+   .so files placed for the loader: 12
+   running…
+   probe: present=true loaded=true abi=1 detail=incarcat: 12/12 biblioteci
+   native library loaded: true
+
+payload            bytes     jdk-ns    rust-ns     jdk-B    rust-B verdict
+--------------------------------------------------------------------------
+[OxiHybrid/native] packet_zlib: kernel apelat: compresie pachete in Rust, zero obiecte alocate
+[OxiHybrid/native] packet_zlib: 34
+small-256B           256      24301         -1        37        -1  REFUSED
+packet-1KiB         1024      11112         -1       123        -1  REFUSED
+batch-4KiB          4096      17922         -1       468        -1  REFUSED
+chunk-64KiB        65536     265018         -1      6845        -1  REFUSED
+entropy-64KiB      65536    1348015         -1     65562        -1  REFUSED
+
+   faster on 0 payload(s), slower on 0, refused on 5, corrupt on 0
+   native=0 refusals=1100 entered=1100 seen=0 small=0 -- the mixin saw no packet at all, so this is an absence, not a zero mismatch=0
+RESULT: NO-GO — the kernel refused every payload, so nothing crossed the boundary. The server is safe and Rust is unused; that is a result, not a crash, and it is what the fallback contract promises.
+== harness exit: 3
+== NO-GO: the kernel is loaded and refused every payload
