@@ -76,8 +76,14 @@ def run_once(with_plugins: bool, tag: str) -> dict:
     props.write_text(text)
 
     log_path = area / "measure.log"
+    # Java 8 NU ARE -Xlog:gc. Are -Xloggc:<fisier>. Prima versiune a
+    # folosit sintaxa de Java 9+, JVM-ul a murit la primul argument, iar
+    # scriptul a raportat 138 bytes de log ca o masuratoare (gc_pauses 0,
+    # gc_ms 0). Zero nu e o cifra cand procesul nu a pornit.
     flags = ["-Xms3G", "-Xmx3G", "-XX:+UseG1GC", "-XX:MaxGCPauseMillis=50",
-             "-Xlog:gc", "-Dlog4j2.formatMsgNoLookups=true"]
+             f"-Xloggc:{area / 'gc.log'}", "-XX:+PrintGCDetails",
+             "-XX:+PrintGCDateStamps",
+             "-Dlog4j2.formatMsgNoLookups=true"]
     java = (LIVE / "java-path").read_text().strip() if (LIVE / "java-path").exists() else "java"
     with open(log_path, "w") as fh:
         proc = subprocess.Popen(
@@ -98,7 +104,19 @@ def run_once(with_plugins: bool, tag: str) -> dict:
             proc.kill()
 
     log = log_path.read_text(errors="replace")
-    n, ms = gc_pauses(log)
+    gc_log = area / "gc.log"
+    gc_text = gc_log.read_text(errors="replace") if gc_log.exists() else ""
+    n, ms = gc_pauses(gc_text)
+
+    # UN JVM CARE NU A PORNIT NU ARE ZERO PAUZE. Are un esec.
+    # 138 bytes de log inseamna ca java a murit la argumente; a raporta
+    # gc_pauses=0 ar fi insemnat sa compar "zero" cu "zero" si sa declar
+    # puntea gratuita.
+    if not ("Done (" in log) and len(log) < 2000:
+        raise RuntimeError(
+            f"JVM-ul nu a pornit: {len(log)} bytes de log, fara 'Done'. "
+            f"Primele linii: {log[:200]!r}")
+
     return {"plugins": with_plugins, "gc_pauses": n, "gc_ms": round(ms, 1),
             "reached_done": "Done (" in log, "log_bytes": len(log)}
 
