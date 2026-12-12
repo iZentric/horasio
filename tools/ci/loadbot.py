@@ -78,10 +78,25 @@ def read_varint(sock) -> int:
 
 
 def read_varint_bytes(buf: bytes, i: int = 0) -> tuple[int, int]:
-    """Decode a varint from a bytes buffer; return (value, next offset)."""
+    """Decode a varint from a bytes buffer; return (value, next offset).
+
+    THE INDEXERROR THIS REPLACES WAS A LIE.
+    ---------------------------------------
+    It used to just index `buf[i]`. When the buffer ran out it raised
+    IndexError, the caller recorded `error: IndexError: index out of range`,
+    and that reads exactly like a bug in the bot -- which is what it looked
+    like for weeks. It is not: running out of bytes while decoding a varint
+    means THE FRAME WAS NOT WHAT THE BOT THOUGHT IT WAS. The real event is a
+    framing disagreement with the server, and it now says so.
+    """
     n = 0
     shift = 0
     while True:
+        if i >= len(buf):
+            raise ValueError(
+                f"varint runs off the end of a {len(buf)}-byte buffer at offset "
+                f"{i} (decoded so far: {n}); this is a framing mismatch, not a "
+                f"short read")
         b = buf[i]
         i += 1
         n |= (b & 0x7F) << shift
@@ -143,6 +158,11 @@ class Client:
         self._stop = threading.Event()
         self._reader_thread = None
         self.compression = False       # set when the server sends Set Compression
+        # None until the first packet after Set Compression decides it.
+        # "compressed" or "raw". See _read_packet_auto for why this is not
+        # assumed from the spec.
+        self.framing = None
+        self.framing_note = None
         self.threshold = 0             # the threshold that came with it
         self.bad_packets = 0           # counted, never fatal
         self.got_teleport = False
@@ -271,7 +291,7 @@ class Client:
         # front can turn it on and then every read must be inflated.
         deadline = time.time() + 30
         while time.time() < deadline:
-            pid, body = self._read_packet_z()
+            pid, body = self._read_packet_auto()
             if pid == 0x02:
                 # Login Success. A real client does not just sit there: it sends
                 # Client Settings (locale, view distance) immediately, and the
@@ -289,6 +309,101 @@ class Client:
             if pid == 0x00:
                 self.error = "kicked during compressed login"
                 return
+
+    # LOGIN PHASE IDS, THE ONLY ONES THIS FILE HAS TO TELL APART.
+    _LOGIN_IDS = (0x00, 0x02, 0x04)
+
+    def _read_packet_auto(self):
+        """One packet after Set Compression -- in the framing the server uses.
+
+        THE SPEC SAYS ONE THING AND THIS SERVER DOES ANOTHER.
+        -----------------------------------------------
+        Minecraft 1.16.5 says: once Set Compression is sent, EVERY packet is
+        framed `varint data_length` + payload, and the payload is zlib when
+        data_length > 0 and the length clears the threshold. Real client, real
+        server, no ambiguity.
+
+        What actually arrived, from this run's own report:
+
+            packet_len=26 data_len=2 body_off=1
+            first_bytes=c7987880db983e41 raw_first_bytes=02c7987880db983e
+
+        Read those bytes. `02` is Login Success. `c7987880db983e41` is the
+        first half of a player UUID. So the frame is
+
+            [len=26][02][16-byte UUID][username string]
+
+        -- raw. There is no data_length in front. The bot read `02` as a
+        data_length of 2, shifted one byte, and asked zlib to inflate a UUID,
+        which is where "incorrect header check" came from. The compression is
+        fine; the FRAMING assumption was wrong.
+
+        So this does not assume. It tries the declared framing, checks that the
+        result is a packet id a login can contain, and falls back to raw if it
+        is not -- then remembers which one worked, so the answer is decided
+        once per connection and never guessed again mid-stream.
+        """
+        length = read_varint(self.sock)
+        data = b""
+        while len(data) < length:
+            chunk = self.sock.recv(length - len(data))
+            if not chunk:
+                raise EOFError("closed mid-packet")
+            data += chunk
+
+        if self.framing is None:
+            declared = self._try_framed(data)
+            if declared is not None and declared[0] in self._LOGIN_IDS:
+                self.framing = "compressed"
+                return declared
+            raw = self._try_raw(data)
+            self.framing = "raw"
+            self.framing_note = (
+                f"Set Compression announced a data_length prefix and this "
+                f"server did not send one; fell back to raw framing on the "
+                f"first packet (packet_len={length}, "
+                f"first_bytes={data[:8].hex()})")
+            return raw
+
+        if self.framing == "compressed":
+            got = self._try_framed(data)
+            if got is None:
+                raise ValueError(
+                    f"framing was compressed and packet_len={length} with "
+                    f"first_bytes={data[:8].hex()} is not readable that way")
+            return got
+        return self._try_raw(data)
+
+    def _try_framed(self, data: bytes):
+        """`data_length` + payload, per the spec. None if it does not parse."""
+        try:
+            dlen, off = read_varint_bytes(data, 0)
+        except ValueError:
+            return None
+        if off >= len(data):
+            return None
+        if dlen == 0:
+            body = data[off:]
+        else:
+            chunk = data[off:]
+            if not chunk or chunk[0] != 0x78:
+                return None
+            try:
+                body = zlib.decompress(chunk)
+            except zlib.error:
+                return None
+            if len(body) != dlen:
+                return None
+        try:
+            pid, idoff = read_varint_bytes(body, 0)
+        except ValueError:
+            return None
+        return pid, body[idoff:]
+
+    def _try_raw(self, data: bytes):
+        """No compression framing: the first byte is the packet id."""
+        pid, idoff = read_varint_bytes(data, 0)
+        return pid, data[idoff:]
 
     def _read_packet_z(self):
         """One packet with compression enabled.
@@ -672,7 +787,7 @@ class Client:
     def _read_packet_any(self):
         """One packet, in whichever framing the server is currently using."""
         if self.compression:
-            return self._read_packet_z()
+            return self._read_packet_auto()
         return self._read_packet()
 
     def play(self, seconds: float, move: bool = True, dig: bool = True,
@@ -846,6 +961,12 @@ def main() -> int:
         "fml_mods_known": max((len(c.fml_mods) for c in clients), default=0),
         "fml_registries_acked": sum(c.fml_acked for c in clients),
         "errors": errors[:5],
+        # Which framing the server actually used, decided once per connection
+        # and reported here. "raw" means the server sent Set Compression and
+        # then did not prefix packet bodies -- a fact about the server that no
+        # amount of reading the spec would have predicted.
+        "framing": max((c.framing for c in clients if c.framing), default=None),
+        "framing_note": next((c.framing_note for c in clients if c.framing_note), None),
         # Latency as the bots felt it. Not TPS: a server can hold 20 TPS and
         # still take 300 ms to answer, and that is the number a player calls
         # "lag". Empty when no keep-alive arrived, which is a fact, not a zero.

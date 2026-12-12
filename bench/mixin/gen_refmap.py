@@ -119,6 +119,24 @@ MAPPINGS: dict[str, dict[str, str]] = {
         # honours for `@At("NEW")` in a class-scoped redirect.
         "Lnet/minecraft/network/NettyCompressionEncoder;":
             "Lnet/minecraft/network/NettyCompressionEncoder;",
+        # THE METHOD ENTRY, WHICH WAS MISSING AND WHICH THE BOOT NAMED:
+        #
+        #   Critical injection failure: Redirector oxi$levelOne(IZ)Ljava/util/zip/Deflater;
+        #   in NetworkCompressMixin failed injection check, (0/1) succeeded.
+        #   Scanned 1 target(s). Using refmap oxihybrid-core.refmap.json
+        #
+        # "Scanned 1 target" is the tell: the class resolved, the METHOD did
+        # not. The annotation says `method = "func_179299_a"`, which is the SRG
+        # name -- but Mono resolves the name through the refmap first, and a
+        # name that is absent from the refmap is looked up as written against
+        # the runtime class, where `func_179299_a` does not exist because the
+        # runtime names are still obfuscated (`a`).
+        #
+        # So the source keeps the SRG name and the refmap maps SRG -> SRG, the
+        # same convention this file already uses for VoxelShapeSweepMixin.
+        # The descriptor is (I)V: mappings 7246, `a (I)V func_179299_a`.
+        "Lnet/minecraft/network/NettyCompressionEncoder;func_179299_a(I)V":
+            "Lnet/minecraft/network/NettyCompressionEncoder;func_179299_a(I)V",
     },
     "ro/oxihybrid/core/mixin/PacketDeflateMixin": {
         # NettyCompressionEncoder -- same class as NetworkCompressMixin, for the
@@ -126,6 +144,18 @@ MAPPINGS: dict[str, dict[str, str]] = {
         # there (mappings 7242). It was NetworkManager, which has no Deflater.
         "Lnet/minecraft/network/NettyCompressionEncoder;":
             "Lnet/minecraft/network/NettyCompressionEncoder;",
+        # AND `encode` ITSELF. Same lesson as NetworkCompressMixin above: the
+        # class entry alone does not let Mono find a METHOD, and every one of
+        # the four redirects here names `method = "encode"`.
+        #
+        # mappings 7247: `a (Lio/netty/channel/ChannelHandlerContext;Lio/netty/
+        # buffer/ByteBuf;Lio/netty/buffer/ByteBuf;)V encode` -- so `encode` IS
+        # the SRG name, and SRG maps to itself. The descriptor names Netty
+        # types, which the STUB used for javac cannot import (Netty is not on
+        # that classpath), so the entry is keyed on the bare method name plus
+        # descriptor exactly as Mono writes it.
+        "Lnet/minecraft/network/NettyCompressionEncoder;encode(Lio/netty/channel/ChannelHandlerContext;Lio/netty/buffer/ByteBuf;Lio/netty/buffer/ByteBuf;)V":
+            "Lnet/minecraft/network/NettyCompressionEncoder;encode(Lio/netty/channel/ChannelHandlerContext;Lio/netty/buffer/ByteBuf;Lio/netty/buffer/ByteBuf;)V",
         # Deflater.setInput(byte[]) and Deflater.deflate(byte[],int,int) are
         # java.util.zip members: no SRG name exists and none is needed. Listed
         # so the absence is a statement, not an omission.

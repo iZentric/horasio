@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""The two framings, tested against the bytes a real server actually sent.
+
+WHY THIS FILE EXISTS
+--------------------
+For weeks loadbot.py raised IndexError and "incorrect header check" on the login
+path, and both looked like bugs in the bot. They were not. The bot was reading a
+frame the server did not send -- and there was no test that could tell the
+difference between "the bot is wrong" and "the bot does not know yet".
+
+The bytes below are copied out of a real run's report (.live/mod-load.txt, run
+48953823842):
+
+    packet_len=26 data_len=2 body_off=1
+    first_bytes=c7987880db983e41 raw_first_bytes=02c7987880db983e
+
+02 is Login Success, then 16 bytes of UUID, then the username. Read as the
+spec's framing, 02 becomes a data_length of 2 and zlib is handed a UUID.
+
+Run: python3 tools/ci/test_loadbot_framing.py
+"""
+
+import importlib.util
+import sys
+import zlib
+
+SRC = "tools/ci/loadbot.py"
+
+
+def load():
+    spec = importlib.util.spec_from_file_location("loadbot_under_test", SRC)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+lb = load()
+
+
+class Frame:
+    """Just the two decoders, without a socket."""
+
+    framing = None
+    framing_note = None
+    _LOGIN_IDS = lb.Client._LOGIN_IDS
+    _try_framed = lb.Client._try_framed
+    _try_raw = lb.Client._try_raw
+
+
+# The exact shape from the log: 0x02, 16 UUID bytes, a 5-byte name string.
+LOGIN_SUCCESS = bytes([0x02]) + bytes(range(16)) + bytes([5]) + b"hello"
+
+checks = []
+
+
+def check(name, got, want):
+    ok = got == want
+    checks.append(ok)
+    print("  %s %s: %r" % ("ok  " if ok else "FAIL", name, got))
+
+
+def main():
+    print("framing tests against bytes a real server sent")
+    print()
+
+    print("raw framing -- what run 48953823842 actually sent")
+    f = Frame()
+    check("_try_framed refuses it", f._try_framed(LOGIN_SUCCESS), None)
+    pid, body = f._try_raw(LOGIN_SUCCESS)
+    check("_try_raw reads packet id", pid, 0x02)
+    check("_try_raw leaves the body intact", body,
+          bytes(range(16)) + bytes([5]) + b"hello")
+
+    print()
+    print("declared framing -- what the spec says should arrive")
+    g = Frame()
+    comp = zlib.compress(LOGIN_SUCCESS)
+    framed = lb.varint(len(LOGIN_SUCCESS)) + comp
+    pid, body = g._try_framed(framed)
+    check("_try_framed reads packet id", pid, 0x02)
+    check("_try_framed inflates the body", len(body), len(LOGIN_SUCCESS) - 1)
+
+    print()
+    print("the declared framing must not swallow a raw packet")
+    truncated = lb.varint(len(LOGIN_SUCCESS)) + comp[:-4]
+    h = Frame()
+    check("_try_framed refuses a truncated stream", h._try_framed(truncated), None)
+    wrong_len = lb.varint(len(LOGIN_SUCCESS) + 7) + comp
+    check("_try_framed refuses a wrong length", h._try_framed(wrong_len), None)
+
+    print()
+    print("a varint that runs off the buffer names the framing problem")
+    try:
+        lb.read_varint_bytes(b"\x80\x80\x80", 0)
+        check("read_varint_bytes raised", False, True)
+    except ValueError as e:
+        ok = "framing mismatch" in str(e)
+        checks.append(ok)
+        print("  %s read_varint_bytes says 'framing mismatch'"
+              % ("ok  " if ok else "FAIL"))
+
+    print()
+    failed = checks.count(False)
+    print("%d checks, %d failed" % (len(checks), failed))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
