@@ -25,7 +25,9 @@ import sys
 import time
 from pathlib import Path
 
-LIVE = Path.home() / "live-server"
+# Calea vine din argument daca e data: runner-ul ruleaza ca alt user
+# decat cel care a pornit serverul, si Path.home() a fost gresit o data.
+LIVE = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.home() / "live-server"
 RUN_SECONDS = 150
 SETTLE_SECONDS = 45
 
@@ -101,16 +103,37 @@ def run_once(with_plugins: bool, tag: str) -> dict:
             "reached_done": "Done (" in log, "log_bytes": len(log)}
 
 
+def _write(reason: str, results: list) -> None:
+    """Scrie ce s-a intamplat, orice ar fi.
+
+    Prima versiune scria PLUGIN-COST.json doar la succes, iar pasul din
+    workflow avea `|| true` dupa ea. Scriptul a picat (calea nu exista),
+    pasul a raportat success, si nu a aflat nimeni nimic. Un esec care nu
+    se vede e mai scump decat un esec.
+    """
+    out = Path("bench/live/PLUGIN-COST.json")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({"reason": reason, "runs": results}, indent=2) + "\n")
+
+
 def main() -> int:
     if not (LIVE / "catserver.jar").exists():
-        print(f"nu exista {LIVE}/catserver.jar -- porneste serverul intai (live.yml)")
+        reason = f"nu exista {LIVE}/catserver.jar"
+        print(reason)
+        _write(reason, [])
         return 1
     results = []
     # Ordinea conteaza: fara pluginuri intai, ca un cache cald de la
     # prima rulare sa nu avantajeze a doua.
     for with_plugins, tag in ((False, "noplugins"), (True, "plugins")):
         print(f"== {tag}", flush=True)
-        r = run_once(with_plugins, tag)
+        try:
+            r = run_once(with_plugins, tag)
+        except Exception as exc:                            # noqa: BLE001
+            reason = f"{tag}: {type(exc).__name__}: {exc}"
+            print(reason)
+            _write(reason, results)
+            return 1
         print(f"   done={r['reached_done']} gc_pauses={r['gc_pauses']} "
               f"gc_ms={r['gc_ms']} log={r['log_bytes']}B", flush=True)
         results.append(r)
